@@ -3,22 +3,46 @@
 import ipaddress
 import logging
 import re
+from concurrent.futures import wait
 
+from pydantic import BaseModel
+
+from eidolon import config
 from eidolon.analysis.digest import _build_analysis_digest
 from eidolon.analysis.narrative import _ask_llm
+from eidolon.analysis.normalize import _clean_handles
 from eidolon.analysis.prompts import CORRELATION_PROMPT
 from eidolon.config import is_test_mode
-from eidolon.core.findings import Credential, Finding, merge_findings
+from eidolon.core.findings import Confidence, Credential, Finding, merge_findings
 from eidolon.core.registry import REGISTRY, SourceSpec
-from eidolon.core.state import CorrelationRun, ScanState
+from eidolon.core.state import (
+    CorrelationRun,
+    InputClassification,
+    ScanState,
+    Selector,
+    SourceResult,
+)
+from eidolon.pipeline.collect import _apply_selector_confidence
 from eidolon.sources.base import collect
+from eidolon.utils import daemon_future
 
 logger = logging.getLogger(__name__)
 
 
 def _covered(state: ScanState) -> set[tuple[str, str]]:
     """The (type, value) pairs the scan already searched on."""
-    return {(c.type, c.value.lower()) for c in state.classifications}
+    return {(c.type, c.value.lower()) for c in state.classifications} | {
+        (s.kind, s.value.lower()) for s in state.selectors
+    }
+
+
+def _mailbox(email: str) -> str:
+    """The mailbox behind an address: no +tag, and no dots for Gmail."""
+    local, _, domain = email.lower().partition("@")
+    local = local.split("+")[0]
+    if domain in ("gmail.com", "googlemail.com"):
+        local = local.replace(".", "")
+    return f"{local}@{domain}"
 
 
 def _is_grounded(pivot: object, digest: str) -> bool:
@@ -30,91 +54,39 @@ def _is_grounded(pivot: object, digest: str) -> bool:
 
 
 def _extract_deterministic_pivots(state: ScanState) -> list[dict]:
-    """Extract pivot candidates from findings without an LLM call."""
-    pivots: list[dict] = []
-
-    for f in state.generic_findings("account"):
-        p = f.payload
-        username = p.get("username")
-        if username and not re.search(r"[.@]", username):
-            pivots.append(
-                {
-                    "type": "username",
-                    "value": username,
-                    "source": f.kind,
-                    "reason": "Username found in "
-                    f"{p.get('platform', 'account')} scan",
-                }
-            )
-
-    for f in state.generic_findings("phone_intel"):
-        p = f.payload
-        number = p.get("number")
-        if number:
-            pivots.append(
-                {
-                    "type": "phone",
-                    "value": number,
-                    "source": f.kind,
-                    "reason": "Phone number found in intel scan",
-                }
-            )
-
-    for f in state.generic_findings("exposed_host"):
-        p = f.payload
-        ip = p.get("ip")
-        if ip and _valid_pivot_value("ip", str(ip)):
-            pivots.append(
-                {
-                    "type": "ip",
-                    "value": str(ip),
-                    "source": f.kind,
-                    "reason": "IP address found in Shodan scan",
-                }
-            )
-
-    for f in state.generic_findings("broker_exposure"):
-        p = f.payload
-        name = p.get("name")
-        if name:
-            pivots.append(
-                {
-                    "type": "name",
-                    "value": name,
-                    "source": f.kind,
-                    "reason": "Name found in broker data",
-                }
-            )
-
-    # Credential findings: extract email aliases (user+tag@domain, user.name@domain)
-    # Cap at 3 to limit correlation scope (test: test_capped_at_three)
-    alias_count = 0
-    for f in state.findings_of(Credential):
-        if alias_count >= 3:
-            break
-        p = f.payload
-        email = f.email or p.get("email", "")
-        if email and ("+" in email.split("@")[0] or "." in email.split("@")[0]):
-            pivots.append(
-                {
-                    "type": "email",
-                    "value": email,
-                    "source": f.kind,
-                    "reason": "Email alias found in credential dump",
-                }
-            )
-            alias_count += 1
-
-    # Deduplicate by (type, value); the scan already covered its own inputs
+    """Aliases, usernames and phones in the leaked records of the target's
+    own mailbox. At most three of each type and five in total."""
+    mailboxes = {_mailbox(c.value) for c in state.classifications if c.type == "email"}
+    found: dict[str, list[str]] = {"email": [], "username": [], "phone": []}
+    for c in state.findings_of(Credential):
+        if _mailbox(c.email) in mailboxes:
+            found["email"].append(c.email)
+            found["username"] += _clean_handles([c.username])
+            found["phone"].append(c.phone)
+    reasons = {
+        "email": "Email alias of the same mailbox in a breach record",
+        "username": "Username in a breach record of this mailbox",
+        "phone": "Phone number in a breach record of this mailbox",
+    }
     seen = _covered(state)
-    unique = []
-    for p in pivots:
-        key = (p["type"], p["value"].lower())
-        if key not in seen:
-            seen.add(key)
-            unique.append(p)
-
-    return unique[:5]
+    pivots: list[dict] = []
+    for ptype, values in found.items():
+        fresh = []
+        for value in values:
+            key = (ptype, value.lower())
+            if key not in seen and _valid_pivot_value(ptype, value):
+                seen.add(key)
+                fresh.append(value)
+        pivots += [
+            {
+                "type": ptype,
+                "value": value,
+                "source": "credential",
+                "reason": reasons[ptype],
+            }
+            for value in fresh[:3]
+        ]
+    return pivots[:5]
 
 
 def correlation_planner_node(state: ScanState) -> ScanState:
@@ -185,68 +157,64 @@ def _valid_pivot_value(ptype: str, pvalue: str) -> bool:
 
 
 def correlation_execute_node(state: ScanState) -> ScanState:
-    """Execute correlation pivots by mapping to source tools."""
-    plan = state.correlation_plan or []
-    if not plan:
+    """Search again on each pivot, with every source that takes its type."""
+    covered = _covered(state)
+    selectors: list[Selector] = []
+    calls: list[tuple[InputClassification, SourceSpec, BaseModel]] = []
+    trusted = {(p["type"], p["value"]) for p in _extract_deterministic_pivots(state)}
+    for pivot in state.correlation_plan or []:
+        ptype, value = pivot.get("type"), pivot.get("value")
+        if not _valid_pivot_value(ptype, value) or (ptype, value.lower()) in covered:
+            continue
+        covered.add((ptype, value.lower()))
+        known = (ptype, value) in trusted
+        selectors.append(
+            Selector(
+                kind=ptype,
+                value=value,
+                origin="derived",
+                derivation="breach record" if known else "LLM suggestion",
+                confidence=Confidence.PROBABLE if known else Confidence.UNVERIFIED,
+            )
+        )
+        target = InputClassification(type=ptype, value=value, raw=value)
+        pivot_state = state.model_copy(
+            update={"classifications": [target], "findings": [], "results": {}}
+        )
+        for spec in REGISTRY:
+            if ptype in spec.input_kinds and spec.input_for:
+                inp = spec.input_for(pivot_state)
+                if inp is not None:
+                    calls.append((target, spec, inp))
+    if not calls:
         return state
 
-    # Build a tool registry by input type
-    tools_by_input: dict[str, list[SourceSpec]] = {}
-    for spec in REGISTRY:
-        for ik in spec.input_kinds:
-            tools_by_input.setdefault(ik, []).append(spec)
-
+    futures = {daemon_future(collect, c[1].factory(), c[2]): c for c in calls}
+    wait(futures, timeout=float(config.get("PER_TOOL_TIMEOUT_S") or 120))
     runs: list[CorrelationRun] = []
     new_findings: list[Finding] = []
-    covered = _covered(state)
-
-    for pivot in plan:
-        ptype = pivot.get("type")
-        pvalue = pivot.get("value")
-        if not _valid_pivot_value(ptype, pvalue):
-            continue
-        if (ptype, pvalue.lower()) in covered:
-            continue
-        covered.add((ptype, pvalue.lower()))
-
-        specs = tools_by_input.get(ptype, [])
-        for spec in specs:
-            if spec.input_for is None:
-                continue
-            inp = spec.input_for(state)
-            if inp is None:
-                continue
-            # A source that cannot take the pivot would search the target again
-            if hasattr(inp, ptype):
-                setattr(inp, ptype, pvalue)
-            elif getattr(inp, "input_type", None) == ptype:
-                inp.value = pvalue  # type: ignore[attr-defined]
-            else:
-                continue
-            sr = collect(spec.factory(), inp)
-            runs.append(
-                CorrelationRun(
-                    pivot_type=ptype,
-                    value=pvalue,
-                    source=spec.name,
-                    status=sr.status,
-                    summary=f"{len(sr.findings)} findings",
-                )
+    for future, (target, spec, _) in futures.items():
+        sr = future.result() if future.done() else SourceResult(status="error")
+        new_findings.extend(sr.findings)
+        runs.append(
+            CorrelationRun(
+                pivot_type=target.type,
+                value=target.value,
+                source=spec.name,
+                status=sr.status,
+                summary=f"{len(sr.findings)} findings",
             )
-            if sr.status == "ok":
-                new_findings.extend(sr.findings)
-
-    merged = merge_findings(state.findings or [], new_findings)
-    correlation_runs = (state.correlation_runs or []) + runs
+        )
 
     logger.info(
-        "correlation: executed %d pivots -> %d findings",
-        len(plan),
-        len(new_findings),
+        "correlation: %d pivots, %d findings", len(selectors), len(new_findings)
     )
+    state = state.model_copy(update={"selectors": [*state.selectors, *selectors]})
+    new_findings, derived = _apply_selector_confidence(state, new_findings)
     return state.model_copy(
         update={
-            "findings": merged,
-            "correlation_runs": correlation_runs,
+            "findings": merge_findings(state.findings or [], new_findings),
+            "correlation_runs": [*state.correlation_runs, *runs],
+            "selectors": [*state.selectors, *derived],
         }
     )

@@ -156,6 +156,8 @@ def maigret_input(state: "ScanState") -> MaigretInput | None:
         username = primary.value.split("@")[0]
     elif primary.type == "name":
         username = primary.value.replace(" ", "").lower()
+    elif primary.type == "username":
+        username = primary.value
     else:
         return None
     return MaigretInput(username=username)
@@ -284,7 +286,7 @@ REGISTRY: tuple[SourceSpec, ...] = (
     ),
     SourceSpec("holehe", Holehe, 1, ("email",), holehe_input),
     SourceSpec("blackbird", Blackbird, 1, ("email",), blackbird_input),
-    SourceSpec("maigret", Maigret, 1, ("email", "name"), maigret_input),
+    SourceSpec("maigret", Maigret, 1, ("email", "name", "username"), maigret_input),
     SourceSpec("ghunt", Ghunt, 1, ("email",), ghunt_input),
     # wave 2: derive their input from wave-1 findings
     SourceSpec(

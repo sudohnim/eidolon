@@ -7,7 +7,10 @@ each recompute ``Path(__file__).parent...`` chains.
 from __future__ import annotations
 
 import json
+import threading
+from concurrent.futures import Future
 from pathlib import Path
+from typing import Any, Callable
 
 PACKAGE_DIR = Path(__file__).resolve().parent  # eidolon/
 PROJECT_ROOT = PACKAGE_DIR.parent  # repo root
@@ -49,3 +52,17 @@ def clean_url(url: str) -> str:
     if not u or any(m in u.lower() for m in BOGUS_URL_MARKERS):
         return ""
     return u
+
+
+def daemon_future(fn: Callable[..., Any], *args: Any) -> Future:
+    """Run ``fn`` on a daemon thread, so a hung vendor cannot delay the exit."""
+    future: Future = Future()
+
+    def work() -> None:
+        try:
+            future.set_result(fn(*args))
+        except BaseException as exc:
+            future.set_exception(exc)
+
+    threading.Thread(target=work, daemon=True).start()
+    return future

@@ -8,7 +8,7 @@ result into its slots instead of leaving them absent.
 """
 
 import logging
-from concurrent.futures import Future, ThreadPoolExecutor, TimeoutError, as_completed
+from concurrent.futures import Future, TimeoutError, as_completed
 from typing import Callable, cast
 
 from eidolon import config
@@ -17,6 +17,7 @@ from eidolon.core.registry import REGISTRY, SourceSpec
 from eidolon.core.state import ScanState, Selector, SourceResult
 from eidolon.sources.base import collect
 from eidolon.sources.shodan import Shodan, ShodanInput
+from eidolon.utils import daemon_future
 
 logger = logging.getLogger(__name__)
 
@@ -202,39 +203,34 @@ def _run_concurrent(
                 detail=f"{name} node raised: {exc}",
             )
 
-    executor = ThreadPoolExecutor(max_workers=max(1, len(node_slots)))
     futures: dict[Future, list[str]] = {
-        executor.submit(_guarded, node, base_state): slots for node, slots in node_slots
+        daemon_future(_guarded, node, base_state): slots for node, slots in node_slots
     }
     done: set[Future] = set()
     try:
-        try:
-            for fut in as_completed(futures, timeout=per_tool_timeout_s):
-                done.add(fut)
-                outcome = fut.result()
-                if isinstance(outcome, SourceResult):  # node raised (RESILIENCE.2)
-                    results.setdefault(outcome.name, outcome)
-                    continue
-                results.update(dict(outcome.results or {}))
-                if outcome.findings:
-                    findings = merge_findings(findings, outcome.findings)
-        except TimeoutError:
-            # RESILIENCE.1: every slot of a tool the wave stopped waiting for
-            # gets a visible error result, so a timeout never reads as a hole.
-            for fut, slots in futures.items():
-                if fut in done:
-                    continue
-                for slot in slots:
-                    if slot not in results:
-                        results[slot] = SourceResult(
-                            name=slot,
-                            status="error",
-                            findings=[],
-                            detail=f"{slot} timed out after {per_tool_timeout_s:g}s",
-                        )
-    finally:
-        # The orphan threads finish on their own caps; the wave does not wait.
-        executor.shutdown(wait=False)
+        for fut in as_completed(futures, timeout=per_tool_timeout_s):
+            done.add(fut)
+            outcome = fut.result()
+            if isinstance(outcome, SourceResult):  # node raised (RESILIENCE.2)
+                results.setdefault(outcome.name, outcome)
+                continue
+            results.update(dict(outcome.results or {}))
+            if outcome.findings:
+                findings = merge_findings(findings, outcome.findings)
+    except TimeoutError:
+        # RESILIENCE.1: every slot of a tool the wave stopped waiting for
+        # gets a visible error result, so a timeout never reads as a hole.
+        for fut, slots in futures.items():
+            if fut in done:
+                continue
+            for slot in slots:
+                if slot not in results:
+                    results[slot] = SourceResult(
+                        name=slot,
+                        status="error",
+                        findings=[],
+                        detail=f"{slot} timed out after {per_tool_timeout_s:g}s",
+                    )
 
     findings = sorted(findings, key=lambda f: (f.kind, f.dedup_key))
     findings, derived = _apply_selector_confidence(base_state, findings)

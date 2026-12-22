@@ -29,7 +29,7 @@ class ToolResult(BaseModel):
 
 
 class InputClassification(BaseModel):
-    type: Literal["email", "phone", "name", "org", "scope"]
+    type: Literal["email", "phone", "name", "org", "scope", "username"]
     value: str
     raw: str
 
