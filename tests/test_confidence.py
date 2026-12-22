@@ -9,6 +9,8 @@ username claim, without per-source hacks.
 import os
 from datetime import datetime, timezone
 
+import pytest
+
 os.environ.setdefault("TEST_MODE", "true")
 
 from eidolon.analysis.facts import _state_risk_floor  # noqa: E402
@@ -173,3 +175,24 @@ class TestSelectorEntityResolution:
         out = intake_node(ScanState(raw_input="email:a@b.com"))
         assert [s.origin for s in out.selectors] == ["input"]
         assert out.selectors[0].confidence == Confidence.CONFIRMED
+
+
+@pytest.mark.parametrize(
+    "profile, expected",
+    [
+        ({"fullname": "Jane Doe"}, Confidence.PROBABLE),
+        ({"email": "jane@b.com"}, Confidence.CONFIRMED),
+        ({"email": "mary-jane@b.com"}, Confidence.UNVERIFIED),
+        ({"fullname": "Jane Doering"}, Confidence.UNVERIFIED),
+    ],
+)
+def test_a_profile_that_shows_the_target_beats_the_username_cap(profile, expected):
+    from eidolon.pipeline.classify import intake_node
+    from eidolon.pipeline.collect import _apply_selector_confidence
+    from eidolon.sources.maigret import Maigret, MaigretOutput, MaigretProfile
+
+    state = intake_node(ScanState(raw_input="email:jane@b.com\nname:Jane Doe"))
+    hit = MaigretProfile(platform="GitHub", url="https://x", profile=profile)
+    [found] = Maigret().to_findings(MaigretOutput(profiles_found=[hit]))
+    found.selector = "jane"
+    assert _apply_selector_confidence(state, [found])[0][0].confidence == expected

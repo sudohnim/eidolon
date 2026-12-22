@@ -6,28 +6,28 @@
       "platform": "GitHub",
       "url": "https://github.com/testuser",
       "status": "CLAIMED",
-      "ids_found": [],
+      "profile": {},
       "links": []
     },
     {
       "platform": "Twitter",
       "url": "https://twitter.com/testuser",
       "status": "CLAIMED",
-      "ids_found": [],
+      "profile": {},
       "links": []
     },
     {
       "platform": "Reddit",
       "url": "https://www.reddit.com/user/testuser",
       "status": "CLAIMED",
-      "ids_found": [],
+      "profile": {},
       "links": []
     },
     {
       "platform": "Instagram",
       "url": "https://www.instagram.com/testuser",
       "status": "CLAIMED",
-      "ids_found": [],
+      "profile": {},
       "links": []
     }
   ],

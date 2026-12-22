@@ -5,6 +5,8 @@ from pathlib import Path
 import structlog
 from pydantic import BaseModel
 
+from eidolon import config
+from eidolon.core.egress import get_active_policy
 from eidolon.core.findings import Account, Confidence, Finding, Severity
 from eidolon.sources.base import Tool
 
@@ -19,7 +21,8 @@ class MaigretProfile(BaseModel):
     platform: str
     url: str
     status: str = "CLAIMED"
-    ids_found: list[str] = []
+    #: what the profile page shows, e.g. fullname, location, linked accounts
+    profile: dict[str, str] = {}
     links: list[str] = []
 
 
@@ -54,6 +57,7 @@ class Maigret(Tool[MaigretInput, MaigretOutput]):
                 platform=p.platform,
                 url=p.url,
                 active=False,
+                payload=({"profile": p.profile, "links": p.links} if p.profile else {}),
             )
             for p in out.profiles_found
             if p.platform
@@ -68,7 +72,9 @@ class Maigret(Tool[MaigretInput, MaigretOutput]):
     def _run(
         self, inp: MaigretInput, log: structlog.stdlib.BoundLogger
     ) -> MaigretOutput:
-        profiles, checked = asyncio.run(_run_async(inp))
+        profiles, checked, silent = asyncio.run(_run_async(inp))
+        if silent:
+            self.incomplete = f"{silent} of {checked} sites gave no usable answer"
         log.info("ok", checked=checked, found=len(profiles))
         return MaigretOutput(
             username=inp.username,
@@ -78,7 +84,7 @@ class Maigret(Tool[MaigretInput, MaigretOutput]):
         )
 
 
-async def _run_async(inp: MaigretInput) -> tuple[list[MaigretProfile], int]:
+async def _run_async(inp: MaigretInput) -> tuple[list[MaigretProfile], int, int]:
     import inspect
 
     from maigret.checking import maigret as maigret_check
@@ -89,8 +95,10 @@ async def _run_async(inp: MaigretInput) -> tuple[list[MaigretProfile], int]:
     db_file = Path(inspect.getfile(MaigretDatabase)).parent / "resources" / "data.json"
     db.load_from_path(str(db_file))
 
-    site_dict = {s.name: s for s in db.sites if not s.disabled}
+    top = int(config.get("MAIGRET_TOP_SITES"))
+    site_dict = db.ranked_sites_dict(top=top, disabled=False)
 
+    policy = get_active_policy()
     # Suppress maigret's own logging
     maigret_logger = logging.getLogger("maigret")
     maigret_logger.setLevel(logging.CRITICAL)
@@ -102,6 +110,8 @@ async def _run_async(inp: MaigretInput) -> tuple[list[MaigretProfile], int]:
         timeout=inp.timeout,
         max_connections=inp.max_connections,
         no_progressbar=True,
+        is_parsing_enabled=True,
+        proxy=policy.proxy if policy else None,
     )
 
     profiles: list[MaigretProfile] = []
@@ -118,16 +128,21 @@ async def _run_async(inp: MaigretInput) -> tuple[list[MaigretProfile], int]:
                 if hasattr(site_obj, "url")
                 else ""
             )
-            ids = [str(v) for k, v in (result.get("ids_userdata") or {}).items() if v]
-            links = result.get("links", []) or []
+            links = result.get("ids_links") or []
             profiles.append(
                 MaigretProfile(
                     platform=site_name,
                     url=url,
                     status="CLAIMED",
-                    ids_found=ids,
+                    profile={
+                        k: str(v) for k, v in (status.ids_data or {}).items() if v
+                    },
                     links=links if isinstance(links, list) else [],
                 )
             )
 
-    return profiles, len(site_dict)
+    silent = sum(
+        getattr(r.get("status"), "status", None) == MaigretCheckStatus.UNKNOWN
+        for r in results.values()
+    )
+    return profiles, len(site_dict), silent

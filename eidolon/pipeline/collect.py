@@ -7,12 +7,16 @@ gets a visible error result. A node that raises (RESILIENCE.2) writes an error
 result into its slots instead of leaving them absent.
 """
 
+import ipaddress
 import logging
+import re
+import socket
 from concurrent.futures import Future, TimeoutError, as_completed
-from typing import Callable, cast
+from typing import Any, Callable, cast
 
 from eidolon import config
-from eidolon.core.findings import Confidence, confidence_rank, merge_findings
+from eidolon.core.egress import resolve_policy
+from eidolon.core.findings import Confidence, Finding, confidence_rank, merge_findings
 from eidolon.core.registry import REGISTRY, SourceSpec
 from eidolon.core.state import ScanState, Selector, SourceResult
 from eidolon.sources.base import collect
@@ -32,26 +36,43 @@ def _apply_source(state: ScanState, sr: SourceResult) -> dict:
     return {"findings": findings, "results": results}
 
 
-def _shodan_slots(state: ScanState) -> list[str]:
-    """The per-IP result slots the shodan override writes."""
-    return [f"shodan_{c.value}" for c in state.classifications if c.type == "ip"]
+def _domain_ips(state: ScanState) -> dict[str, list[str]]:
+    """Public IP -> domains, for active domains registered by the target."""
+    # DNS goes around the proxy, so a proxied scan does not resolve names
+    if config.is_test_mode() or resolve_policy("shodan").proxy:
+        return {}
+    out: dict[str, list[str]] = {}
+    domains = [
+        str(f.payload.get("domain"))
+        for f in state.generic_findings("registered_domain")
+        if f.payload.get("active")
+    ]
+    for domain in domains[:5]:
+        try:
+            ip = socket.gethostbyname(domain)
+        except (OSError, UnicodeError):
+            continue
+        if ipaddress.ip_address(ip).is_global:
+            out.setdefault(ip, []).append(domain)
+    return out
 
 
 def shodan_node(state: ScanState) -> ScanState:
     """Shodan is a node override: it aggregates multiple IP collects."""
     from eidolon.core.findings import ExposedHost
 
-    classifications = state.classifications or []
-    ips = [c.value for c in classifications if c.type == "ip"]
+    ips = _domain_ips(state)
     if not ips:
-        logger.info("shodan: no IPs in classifications")
         return state
 
     all_findings: list = []
     all_results: dict[str, SourceResult] = {}
 
-    for ip in ips:
+    for ip, domains in ips.items():
         sr = collect(Shodan(), ShodanInput(ip=ip))
+        hosts: list[Any] = sr.findings
+        for host in hosts:
+            host.title = f"{host.title} ({', '.join(domains)})"
         if sr.status == "ok":
             logger.info("shodan %s: OK — %s", ip, sr.summary)
         else:
@@ -76,9 +97,6 @@ def shodan_node(state: ScanState) -> ScanState:
             "results": {**state.results, **all_results},
         }
     )
-
-
-shodan_node.slots = _shodan_slots  # type: ignore[attr-defined]
 
 
 SOURCE_NODE_OVERRIDES: dict[str, Callable[[ScanState], ScanState]] = {
@@ -126,6 +144,26 @@ def _node_slots(node: Callable[[ScanState], ScanState], state: ScanState) -> lis
     return []
 
 
+def _identity_proof(finding: Finding, inputs: list[Selector]) -> Confidence | None:
+    """Confidence from a profile that shows the target's own email, phone or
+    name. This replaces the cap of a guessed username."""
+    profile = finding.payload.get("profile")
+    if not profile:
+        return None
+    text = " ".join(str(v) for v in profile.values()).lower()
+    digits = re.sub(r"\D", "", text)
+    best = None
+    for sel in inputs:
+        value = sel.value.lower()
+        if sel.kind == "email" and re.search(rf"(?<![\w.+-]){re.escape(value)}", text):
+            return Confidence.CONFIRMED
+        if sel.kind == "phone" and re.sub(r"\D", "", value)[-10:] in digits:
+            return Confidence.CONFIRMED
+        if sel.kind == "name" and re.search(rf"\b{re.escape(value)}\b", text):
+            best = Confidence.PROBABLE
+    return best
+
+
 def _apply_selector_confidence(
     state: ScanState, findings: list
 ) -> tuple[list, list[Selector]]:
@@ -160,7 +198,10 @@ def _apply_selector_confidence(
             )
             known[f.selector] = sel
             derived.append(sel)
-        if confidence_rank(f.confidence) > confidence_rank(sel.confidence):
+        proof = _identity_proof(f, inputs)
+        if proof:
+            f.confidence = proof
+        elif confidence_rank(f.confidence) > confidence_rank(sel.confidence):
             f.confidence = sel.confidence
     return findings, derived
 

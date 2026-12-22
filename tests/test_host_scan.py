@@ -78,3 +78,30 @@ def test_a_bad_request_stops_before_any_lookup(scan, monkeypatch, extra, body, m
     monkeypatch.setattr(hosts, "collect", lambda *a: pytest.fail("a lookup ran"))
     with pytest.raises(SystemExit, match=message):
         scan(*extra, body=body)
+
+
+def test_people_scan_checks_the_hosts_of_registered_domains(monkeypatch):
+    from eidolon.core.findings import ExposedHost, Finding
+    from eidolon.core.state import ScanState, SourceResult
+    from eidolon.pipeline import collect as mod
+
+    def domain(name, active):
+        payload = {"domain": name, "active": active}
+        return Finding(kind="registered_domain", dedup_key=name, payload=payload)
+
+    def fake_collect(tool, inp):
+        host = ExposedHost(dedup_key=f"host:{inp.ip}", title=inp.ip, ip=inp.ip)
+        return SourceResult(name="shodan", findings=[host])
+
+    dns = {"jane.com": "93.184.216.34", "lan.jane.com": "10.0.0.5"}
+    monkeypatch.setenv("TEST_MODE", "false")
+    monkeypatch.setattr(mod.socket, "gethostbyname", dns.__getitem__)
+    monkeypatch.setattr(mod, "collect", fake_collect)
+    findings = [domain("jane.com", True), domain("lan.jane.com", True)]
+    findings.append(domain("expired.com", False))
+    out = mod.shodan_node(ScanState(raw_input="x", findings=findings))
+    [host] = out.findings_of(ExposedHost)
+    assert host.title == "93.184.216.34 (jane.com)"
+
+    monkeypatch.setenv("EIDOLON_PROXY", "http://127.0.0.1:9")
+    assert mod._domain_ips(ScanState(raw_input="x", findings=findings)) == {}
