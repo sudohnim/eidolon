@@ -210,6 +210,7 @@ class TestTargetDerivation:
             raw_input="test@example.com",
             findings=[
                 Account(
+                    confidence="confirmed",
                     dedup_key="account:github",
                     platform="GitHub",
                     url="https://github.com/jdoe",
@@ -224,11 +225,13 @@ class TestTargetDerivation:
             raw_input="test@example.com",
             findings=[
                 Account(
+                    confidence="confirmed",
                     dedup_key="account:adobe",
                     platform="Adobe",
                     url="https://auth.services.adobe.com/api/users/lookup",
                 ),
                 Account(
+                    confidence="confirmed",
                     dedup_key="account:real",
                     platform="Real",
                     url="https://realprofile.example/jdoe",

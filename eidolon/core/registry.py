@@ -225,12 +225,12 @@ def commoncrawl_input(state: "ScanState") -> CommonCrawlInput | None:
 
     Priority (most clearly "their content" first):
       1. Personal domains the person registered (reverse-WHOIS findings).
-      2. Profile/account URLs from account findings (probe URLs filtered out).
+      2. Profile URLs of proven accounts (probe URLs filtered out).
 
     Deduped (case-insensitive) and capped at 5 — the CDX index is rate-limited
     and we only need a representative sample of the person's footprint.
     """
-    from eidolon.core.findings import Account
+    from eidolon.core.findings import Account, confidence_rank
 
     targets: list[str] = []
     seen: set[str] = set()
@@ -246,7 +246,8 @@ def commoncrawl_input(state: "ScanState") -> CommonCrawlInput | None:
         if f.payload.get("domain"):
             add(str(f.payload["domain"]))
     for a in state.findings_of(Account):
-        add(clean_url(a.url))
+        if confidence_rank(a.confidence) >= confidence_rank("probable"):
+            add(clean_url(a.url))
     if not targets:
         return None
     return CommonCrawlInput(targets=targets[:5])

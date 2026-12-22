@@ -4,7 +4,7 @@ import httpx
 
 from eidolon.core.findings import Account, Confidence, Finding
 from eidolon.core.registry import resolve_name
-from eidolon.core.state import ScanState
+from eidolon.core.state import ScanState, SourceResult
 from eidolon.pipeline import collect as mod
 from eidolon.pipeline.classify import intake_node
 from eidolon.pipeline.correlate import _extract_deterministic_pivots
@@ -123,3 +123,35 @@ def test_a_pgp_name_is_a_weaker_lead_than_a_gravatar_name():
         name("Jane Doe", Confidence.CONFIRMED),
     ]
     assert resolve_name(ScanState(raw_input="x", findings=findings)) == "Jane Doe"
+
+
+def test_a_source_row_longer_than_a_page_still_gives_a_pdf(tmp_path, monkeypatch):
+    from eidolon.report import write_report
+
+    monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
+    names = [
+        Finding(kind="footprint_element", dedup_key=f"pgp:{i}", title=f"Name {i}")
+        for i in range(200)
+    ]
+    guess = Account(dedup_key="account:gravatar", title="Gravatar")
+    results = {
+        n: SourceResult(name=n, status="ok", summary="x") for n in ("pgp", "gravatar")
+    }
+    state = ScanState(
+        raw_input="x", run_id="r1", findings=[*names, guess], results=results
+    )
+    text = open(write_report(state)).read()
+    assert "  - Name 199" in text and "  - Gravatar" not in text
+    assert list(tmp_path.glob("*.pdf"))
+
+
+def test_common_crawl_checks_no_guessed_profiles():
+    from eidolon.core.registry import commoncrawl_input
+
+    def account(url, confidence):
+        return Account(dedup_key=url, url=url, confidence=confidence)
+
+    guess = account("https://a.com/jane", Confidence.UNVERIFIED)
+    own = account("https://b.com/jane", Confidence.CONFIRMED)
+    state = ScanState(raw_input="x", findings=[guess, own])
+    assert commoncrawl_input(state).targets == ["https://b.com/jane"]

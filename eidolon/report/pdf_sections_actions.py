@@ -161,6 +161,7 @@ def coverage(model: ReportModel, L: PdfLayout) -> list:
                 for lbl, val in rows
             ],
             colWidths=[L.W * 0.30, L.W * 0.70],
+            splitInRow=1,  # a source can have more lines than one page
         )
         tbl.setStyle(
             TableStyle(

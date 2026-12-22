@@ -439,13 +439,13 @@ def _coverage_subitems(name: str, findings: list[Finding]) -> list[str]:
     if name == "broker_scan":
         return [_broker_line(b) for b in findings if isinstance(b, BrokerExposure)]
     if name == "pgp":
-        return [f.title for f in findings]
+        return [f.title for f in findings if f.dedup_key.startswith("pgp:")]
     if name == "gravatar":
         return [
             f"{k}: {v}"
             for f in findings
-            if f.title == "Gravatar"
-            for k, v in f.payload["profile"].items()
+            if f.dedup_key == "account:gravatar"
+            for k, v in (f.payload.get("profile") or {}).items()
         ]
     if name == "public_records":
         courts = [c for c in findings if isinstance(c, CourtRecord)]
