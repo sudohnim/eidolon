@@ -22,12 +22,13 @@ def _classify_input(raw: str) -> list[InputClassification]:
         if not line:
             continue
         # Structured format: "type:value"
-        if line.startswith(("email:", "phone:", "name:")):
+        if line.startswith(("email:", "phone:", "name:", "org:")):
             kind, _, value = line.partition(":")
             type_map: dict[str, Literal["email", "phone", "name", "org"]] = {
                 "email": "email",
                 "phone": "phone",
                 "name": "name",
+                "org": "org",
             }
             out.append(
                 InputClassification(

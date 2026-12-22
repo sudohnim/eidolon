@@ -393,6 +393,31 @@ def _host_groups(state: ScanState) -> list[KnownGroup]:
     return groups
 
 
+def _org_groups(state: ScanState) -> list[KnownGroup]:
+    """The companies and websites of the person, then the unconfirmed ones."""
+    groups = [
+        KnownGroup(
+            title=f"{'Website' if x.kind == 'domain' else 'Company'}: {x.value}",
+            items=[f"Link to the target: {x.link}", *x.facts]
+            + ([] if x.looked_up else ["NOT CHECKED, the limit for one scan"]),
+        )
+        for x in state.org_leads
+        if x.strong
+    ]
+    weak = [x for x in state.org_leads if not x.strong]
+    if weak:
+        items = [f"{x.value}: {x.link}" for x in weak[:MAX_ISSUES]]
+        if len(weak) > MAX_ISSUES:
+            items.append(f"The JSON file lists the other {len(weak) - MAX_ISSUES}.")
+        items.append(
+            "These can belong to someone else, so the scan did not look them up. "
+            'To look one up, scan again with --org "NAME".'
+        )
+        title = "Possible Companies and Websites, Not Confirmed"
+        groups.append(KnownGroup(title=title, items=items))
+    return groups
+
+
 def _build_coverage(state: ScanState, findings: list[Finding]) -> Coverage | None:
     """Where we looked: one row per ran source, from the SourceResult envelopes
     plus finding-level detail lines. Skipped sources are listed explicitly so
@@ -628,7 +653,8 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
             KnownGroup(title=title, items=[str(i) for i in (known.get(key) or [])])
             for key, title in _KNOWN_GROUPS
             if known.get(key)
-        ],
+        ]
+        + _org_groups(state),
         dossier=_build_dossier(findings),
         top_risks=[str(r) for r in (analysis.get("top_risks") or [])],
         threat=_build_threat(state),

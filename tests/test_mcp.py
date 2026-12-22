@@ -80,6 +80,7 @@ def test_tool_schemas_pinned():
         "city": "string",
         "state": "string",
         "zip_code": "string",
+        "orgs": "array",
     }
     assert props("scan_target") == single
     assert required("scan_target") == ["authorized_by", "reason"]

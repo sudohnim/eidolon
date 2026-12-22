@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import ipaddress
 import logging
-from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
@@ -18,12 +17,11 @@ from eidolon.core.egress import resolve_policy
 from eidolon.core.findings import Confidence, ExposedHost, Finding, Vulnerability
 from eidolon.core.scope import Scope
 from eidolon.core.state import InputClassification, ScanState, Selector, SourceResult
+from eidolon.pipeline.cves import look_up_cves, skipped
 from eidolon.pipeline.graph import monitoring_node, report_node
 from eidolon.sources.base import Tool, collect
-from eidolon.sources.cve_org import CveOrg, CveOrgInput
 from eidolon.sources.nikto import Nikto, NiktoInput, site_url
 from eidolon.sources.nmap import Nmap, NmapInput
-from eidolon.sources.nvd import Nvd, NvdInput, cpe_parts, product_label
 from eidolon.sources.openvas import OpenVas, OpenVasInput
 from eidolon.sources.shodan import Shodan, ShodanInput
 
@@ -32,14 +30,10 @@ logger = logging.getLogger(__name__)
 MAX_SITES = 20
 
 
-def _skipped(name: str, detail: str) -> SourceResult:
-    return SourceResult(name=name, status="skipped", detail=detail)
-
-
 def _probe(tool: Tool, inp: Any) -> SourceResult:
     """Run a tool that sends traffic to the hosts."""
     if resolve_policy(tool.name).proxy:
-        return _skipped(tool.name, "not checked - this tool cannot use the proxy")
+        return skipped(tool.name, "not checked - this tool cannot use the proxy")
     logger.info("%s: started, this can take many minutes", tool.name)
     return collect(tool, inp)
 
@@ -81,24 +75,16 @@ def _scan_sites(
                 )
     labels = list(sites)
     detail = f"not checked - the limit is {MAX_SITES} sites in one scan"
-    results = {label: _skipped(label, detail) for label in labels[MAX_SITES:]}
+    results = {label: skipped(label, detail) for label in labels[MAX_SITES:]}
     with ThreadPoolExecutor(4) as pool:
         run = pool.map(lambda s: _probe(Nikto(), sites[s]), labels[:MAX_SITES])
         return results | dict(zip(labels, run))
 
 
-def _on_hosts(sr: SourceResult, ips_of: dict[str, list[str]]) -> list[Finding]:
-    """Write on each vulnerability the hosts that have it."""
-    for f in sr.findings:
-        if isinstance(f, Vulnerability):
-            f.hosts = ips_of[f.product or f.cve_id]
-    return list(sr.findings)
-
-
 def scan_hosts(scope: Scope, authorization: Authorization, run_id: str) -> ScanState:
     targets, unresolved = scope.targets()
     results = {
-        f"DNS {name}": _skipped(f"DNS {name}", "the host name has no address")
+        f"DNS {name}": skipped(f"DNS {name}", "the host name has no address")
         for name in unresolved
     }
     public = []
@@ -107,7 +93,7 @@ def scan_hosts(scope: Scope, authorization: Authorization, run_id: str) -> ScanS
             public.append(ip)
         else:
             detail = "a private address, so Shodan cannot see it"
-            results[f"Shodan {ip}"] = _skipped(f"Shodan {ip}", detail)
+            results[f"Shodan {ip}"] = skipped(f"Shodan {ip}", detail)
 
     with ThreadPoolExecutor(4) as pool:
         lookups = pool.map(lambda ip: collect(Shodan(), ShodanInput(ip=ip)), public)
@@ -126,33 +112,11 @@ def scan_hosts(scope: Scope, authorization: Authorization, run_id: str) -> ScanS
     hosts = [f for f in findings if isinstance(f, ExposedHost)]
     if "nikto" in scope.active:
         sites = _scan_sites(scope, targets, hosts)
-        results |= sites or {"Nikto": _skipped("Nikto", "Nmap found no web server")}
+        results |= sites or {"Nikto": skipped("Nikto", "Nmap found no web server")}
         findings += [f for sr in sites.values() for f in sr.findings]
-    cpes = {c: product_label(c) for h in hosts for c in h.cpes if cpe_parts(c)[2]}
-    ips_of: dict[str, list[str]] = defaultdict(list)
-    for host in hosts:
-        for cpe in host.cpes:
-            ips_of[product_label(cpe)].append(host.ip)
-
-    for n, (cpe, label) in enumerate(sorted(cpes.items()), 1):
-        logger.info("NVD lookup %d of %d", n, len(cpes))
-        results[f"NVD {label}"] = collect(Nvd(), NvdInput(cpe=cpe))
-        findings += _on_hosts(results[f"NVD {label}"], ips_of)
-
-    known = {
-        (ip, f.cve_id)
-        for f in findings
-        if isinstance(f, Vulnerability)
-        for ip in f.hosts
-    }
-    for host in hosts:
-        for cve_id in host.vulns:
-            if (host.ip, cve_id) not in known:
-                ips_of[cve_id].append(host.ip)
-    rest = sorted({c for h in hosts for c in h.vulns if c in ips_of})
-    if rest:
-        results["CVE.org"] = collect(CveOrg(), CveOrgInput(cve_ids=rest))
-        findings += _on_hosts(results["CVE.org"], ips_of)
+    cve_results, cves = look_up_cves(hosts)
+    results |= cve_results
+    findings += cves
 
     exploited = sorted(
         (f for f in findings if isinstance(f, Vulnerability) and f.exploited),

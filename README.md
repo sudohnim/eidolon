@@ -40,6 +40,9 @@ cp .env.example .env        # fill in your keys
 # scan yourself from the CLI
 uv run eidolon --email you@example.com
 
+# also look up a company or website that you confirm is yours
+uv run eidolon --name "Your Name" --state NY --org yoursite.com --authorized-by "you" --reason "self"
+
 # look up the open ports and possible CVEs of the hosts in a scope file
 cp scope.example.toml scope.toml        # list your hosts, and the active tools
 uv run eidolon --scope scope.toml --authorized-by "you" --reason "own hosts"

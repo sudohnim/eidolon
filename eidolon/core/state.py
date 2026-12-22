@@ -7,7 +7,7 @@ from eidolon.config import SOURCE_KEYS
 from eidolon.core.authorization import Authorization
 from eidolon.core.findings import Confidence, Finding, FindingUnion, Provenance
 
-InputType = Literal["email", "phone", "name", "org"]
+InputType = Literal["email", "phone", "name", "org", "domain"]
 
 F = TypeVar("F", bound=Finding)
 
@@ -120,6 +120,18 @@ class Selector(BaseModel):
     confidence: Confidence = Confidence.UNVERIFIED
 
 
+class OrgLead(BaseModel):
+    """A company or website tied to the person, and how the scan found it."""
+
+    kind: Literal["domain", "company"]
+    value: str
+    link: str = ""
+    #: only a strong lead gets a lookup; a weak one can belong to someone else
+    strong: bool = False
+    looked_up: bool = False
+    facts: list[str] = []
+
+
 class ScanDiff(BaseModel):
     """What changed since the previous scan of this target.
 
@@ -154,6 +166,7 @@ class ScanState(BaseModel):
     location_zip: str | None = None
     correlation_plan: list[dict] = []
     correlation_runs: list[CorrelationRun] = []
+    org_leads: list[OrgLead] = []
     findings: list[FindingUnion] = []
     #: run-to-run monitoring result (what appeared/disappeared since last scan)
     diff: ScanDiff | None = None

@@ -14,6 +14,7 @@ from eidolon.core.findings import (
     GoogleFootprint,
     InfostealerLog,
     PhoneIntel,
+    Vulnerability,
 )
 from eidolon.core.state import ScanState
 
@@ -59,6 +60,9 @@ def _build_analysis_digest(state: ScanState) -> str:
             add("google", f"{f.account_name}: {', '.join(f.services)}")
         elif isinstance(f, ExposedHost):
             add("host", f"{f.ip}: ports {', '.join(str(p) for p in f.ports)}")
+        elif isinstance(f, Vulnerability) and (f.exploited or (f.cvss or 0) >= 7):
+            use = ", attackers use it now" if f.exploited else ""
+            add("vulnerability", f"{f.title} on {', '.join(f.hosts)}{use}")
         elif isinstance(f, CourtRecord):
             add("court", f"{f.case_name} ({f.court}, {f.date_filed})")
         elif isinstance(f, CorporateRecord):
@@ -79,6 +83,7 @@ def _build_analysis_digest(state: ScanState) -> str:
         "phone",
         "google",
         "host",
+        "vulnerability",
         "court",
         "company",
         "domain",

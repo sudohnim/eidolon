@@ -7,20 +7,16 @@ gets a visible error result. A node that raises (RESILIENCE.2) writes an error
 result into its slots instead of leaving them absent.
 """
 
-import ipaddress
 import logging
 import re
-import socket
 from concurrent.futures import Future, TimeoutError, as_completed
-from typing import Any, Callable, cast
+from typing import Callable, cast
 
 from eidolon import config
-from eidolon.core.egress import resolve_policy
 from eidolon.core.findings import Confidence, Finding, confidence_rank, merge_findings
 from eidolon.core.registry import REGISTRY, SourceSpec, waves
 from eidolon.core.state import ScanState, Selector, SourceResult
 from eidolon.sources.base import collect
-from eidolon.sources.shodan import Shodan, ShodanInput
 from eidolon.utils import daemon_future
 
 logger = logging.getLogger(__name__)
@@ -34,74 +30,6 @@ def _apply_source(state: ScanState, sr: SourceResult) -> dict:
         findings = merge_findings(findings, sr.findings)
     results[sr.name] = sr
     return {"findings": findings, "results": results}
-
-
-def _domain_ips(state: ScanState) -> dict[str, list[str]]:
-    """Public IP -> domains, for active domains registered by the target."""
-    # DNS goes around the proxy, so a proxied scan does not resolve names
-    if config.is_test_mode() or resolve_policy("shodan").proxy:
-        return {}
-    out: dict[str, list[str]] = {}
-    domains = [
-        str(f.payload.get("domain"))
-        for f in state.generic_findings("registered_domain")
-        if f.payload.get("active")
-    ]
-    for domain in domains[:5]:
-        try:
-            ip = socket.gethostbyname(domain)
-        except (OSError, UnicodeError):
-            continue
-        if ipaddress.ip_address(ip).is_global:
-            out.setdefault(ip, []).append(domain)
-    return out
-
-
-def shodan_node(state: ScanState) -> ScanState:
-    """Shodan is a node override: it aggregates multiple IP collects."""
-    from eidolon.core.findings import ExposedHost
-
-    ips = _domain_ips(state)
-    if not ips:
-        return state
-
-    all_findings: list = []
-    all_results: dict[str, SourceResult] = {}
-
-    for ip, domains in ips.items():
-        sr = collect(Shodan(), ShodanInput(ip=ip))
-        hosts: list[Any] = sr.findings
-        for host in hosts:
-            host.title = f"{host.title} ({', '.join(domains)})"
-        if sr.status == "ok":
-            logger.info("shodan %s: OK — %s", ip, sr.summary)
-        else:
-            logger.error("shodan %s: FAILED — %s", ip, sr.detail)
-        all_results[f"shodan_{ip}"] = sr
-        all_findings.extend(sr.findings)
-
-    # Deduplicate ExposedHost findings by IP (dedup_key is host:<ip>)
-    merged = merge_findings(state.findings or [], all_findings)
-    merged_ips: dict[str, object] = {}
-    other: list = []
-    for f in merged:
-        if isinstance(f, ExposedHost):
-            merged_ips[f.dedup_key] = f
-        else:
-            other.append(f)
-    final_findings = other + list(merged_ips.values())
-
-    return state.model_copy(
-        update={
-            "findings": final_findings,
-            "results": {**state.results, **all_results},
-        }
-    )
-
-
-SOURCE_NODE_OVERRIDES: dict[str, Callable[[ScanState], ScanState]] = {
-    "shodan": shodan_node,
-}
 
 
 def _default_source_node(spec: SourceSpec) -> Callable[[ScanState], ScanState]:
@@ -129,11 +57,6 @@ def _default_source_node(spec: SourceSpec) -> Callable[[ScanState], ScanState]:
     node.__name__ = f"{spec.name}_node"
     node.slots = lambda _state: [spec.name]  # type: ignore[attr-defined]
     return node
-
-
-def _source_node(spec: SourceSpec) -> Callable[[ScanState], ScanState]:
-    override = SOURCE_NODE_OVERRIDES.get(spec.name)
-    return override if override is not None else _default_source_node(spec)
 
 
 def _node_slots(node: Callable[[ScanState], ScanState], state: ScanState) -> list[str]:
@@ -292,7 +215,7 @@ def wave_scan_node(state: ScanState, wave: int) -> ScanState:
     logger.info("wave %d: %d sources", wave, len(specs))
     node_slots: list[tuple[Callable[[ScanState], ScanState], list[str]]] = []
     for spec in specs:
-        node = _source_node(spec)
+        node = _default_source_node(spec)
         slots = _node_slots(node, state) or [spec.name]
         node_slots.append((node, slots))
     timeout_s = float(config.get("PER_TOOL_TIMEOUT_S") or 120)

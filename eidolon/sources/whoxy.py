@@ -32,7 +32,9 @@ _KEY_ERRORS = ("API Key", "Not Active", "Access Blocked", "Zero Account Balance"
 
 
 class WhoxyInput(BaseModel):
-    email: str
+    email: str = ""
+    #: search by the owner's company in place of the email
+    company: str = ""
 
 
 class WhoxyDomain(BaseModel):
@@ -74,7 +76,7 @@ class Whoxy(Tool[WhoxyInput, WhoxyOutput]):
         return bool(config.get("WHOXY_API_KEY"))
 
     def _input_value(self, inp: WhoxyInput) -> str:
-        return inp.email
+        return inp.email or inp.company
 
     def to_findings(self, out: WhoxyOutput) -> list[Finding]:
         today = datetime.now(timezone.utc).date().isoformat()
@@ -124,7 +126,7 @@ class Whoxy(Tool[WhoxyInput, WhoxyOutput]):
                 params = {
                     "key": api_key,
                     "reverse": "whois",
-                    "email": email,
+                    **({"email": email} if email else {"company": inp.company}),
                     "page": str(page),
                 }
                 resp = http.get(WHOXY_URL, params=params)
