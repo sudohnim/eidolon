@@ -23,6 +23,7 @@ from datetime import datetime
 from pathlib import Path
 
 from eidolon import config
+from eidolon.core.repository import remember
 from eidolon.core.state import PipelineState
 from eidolon.report.json import render_json
 from eidolon.report.markdown import render_markdown
@@ -97,6 +98,8 @@ def write_report(state: PipelineState) -> str:
 
     # The persisted state artifact (the repository/MCP reload path reads this).
     json_path.write_text(_stdlib_json.dumps(state.model_dump(), indent=2, default=str))
+
+    remember(state)
 
     model = build_report_model(state, results_json_path=str(json_path))
 

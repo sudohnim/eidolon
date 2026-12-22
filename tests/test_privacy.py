@@ -1,0 +1,112 @@
+"""Keys, leaked values and personal data do not leave through a side door."""
+
+import json
+
+import httpx
+import pytest
+
+from eidolon import config
+from eidolon.core import batch, repository, runner
+from eidolon.core.authorization import Authorization
+from eidolon.mcp import server
+from eidolon.sources.apify import Apify
+from eidolon.sources.base import collect
+from eidolon.sources.broker_scan import BrokerScanInput
+from eidolon.sources.whoxy import Whoxy, WhoxyInput
+
+
+def test_a_failed_request_does_not_show_the_key_or_the_target(monkeypatch):
+    def fail(self, request):
+        return httpx.Response(500, request=request)
+
+    monkeypatch.setenv("TEST_MODE", "false")
+    monkeypatch.setenv("WHOXY_API_KEY", "sekret-key")
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", fail)
+    sr = collect(Whoxy(), WhoxyInput(email="jane@b.com"))
+    assert sr.status == "error" and "500" in sr.detail
+    assert "sekret-key" not in sr.detail and "jane" not in sr.detail
+
+
+def test_scrub_removes_a_key_outside_a_url(monkeypatch):
+    monkeypatch.setenv("SHODAN_API_KEY", "sekret-key")
+    assert config.scrub("bad key sekret-key") == "bad key ***"
+
+
+def test_json_report_masks_leaked_values_and_reveal_shows_them():
+    res = runner.run_scan(email="test@example.com")
+    text = server.get_report(res.scan_id, "json")
+    leaks = [f for f in json.loads(text)["findings"] if f["kind"] == "credential"]
+    raw = repository.load_scan_state(res.scan_id)["findings"]
+    hashes = [f["password_hash"] for f in raw if f.get("password_hash")]
+    assert leaks and hashes
+    assert not any(h in text for h in hashes)
+    assert {f["address"] for f in leaks} <= {"", "********"}
+    assert "hunter2" in server.reveal_credentials(res.scan_id)
+
+    repository._live.clear()
+    after = server.reveal_credentials(res.scan_id)
+    assert "hunter2" not in after and "never stored on disk" in after
+
+
+@pytest.mark.parametrize("many", [False, True])
+def test_the_audit_entry_is_written_before_the_scan(monkeypatch, many):
+    from eidolon.core import authorization
+    from eidolon.pipeline import graph
+
+    log = []
+
+    class Broken:
+        def invoke(self, state):
+            log.append(("scan", state.run_id))
+            raise RuntimeError("scan died")
+
+    def record(auth, *, scan_id, target):
+        log.append((target, scan_id))
+
+    monkeypatch.setattr(authorization, "record_authorization", record)
+    monkeypatch.setattr(graph, "build_graph", Broken)
+    auth = Authorization(operator="op", reason="test")
+    with pytest.raises(RuntimeError):
+        if many:
+            batch.run_batch([{"email": "a@b.com"}], authorization=auth)
+        else:
+            runner.run_scan(email="a@b.com", authorization=auth)
+    assert [what for what, _ in log] == ["a@b.com", "scan"]
+    assert log[0][1] == log[1][1] != ""
+
+
+def test_apify_does_not_run_around_the_proxy(monkeypatch):
+    monkeypatch.setenv("TEST_MODE", "false")
+    monkeypatch.setenv("APIFY_API_TOKEN", "t")
+    monkeypatch.setenv("APIFY_ACTOR_ID", "a")
+    monkeypatch.setenv("EIDOLON_PROXY", "http://127.0.0.1:9")
+    inp = BrokerScanInput(input_type="name", value="Jane Doe", state="NV")
+    sr = collect(Apify(), inp)
+    assert sr.status == "error" and "proxy" in sr.detail
+
+
+@pytest.mark.parametrize("opt_in", ["false", "true"])
+def test_the_apify_actor_gets_the_scrapfly_key_only_on_request(monkeypatch, opt_in):
+    from eidolon.sources import apify
+
+    sent = {}
+
+    class Client:
+        def __init__(self, token):
+            pass
+
+        def actor(self, _):
+            return self
+
+        def call(self, run_input):
+            sent.update(run_input)
+
+    monkeypatch.setattr(apify, "ApifyClient", Client)
+    monkeypatch.setenv("TEST_MODE", "false")
+    monkeypatch.setenv("APIFY_API_TOKEN", "t")
+    monkeypatch.setenv("APIFY_ACTOR_ID", "a")
+    monkeypatch.setenv("SCRAPFLY_API_KEY", "sekret-key")
+    monkeypatch.setenv("APIFY_SEND_SCRAPFLY_KEY", opt_in)
+    inp = BrokerScanInput(input_type="name", value="Jane Doe", state="NV")
+    collect(Apify(), inp)
+    assert ("scrapFlyApiKey" in sent) == (opt_in == "true")

@@ -13,7 +13,7 @@ from eidolon import config
 from eidolon.sources._http import client
 from eidolon.sources.base import SourceLocked, Tool
 
-NUMVERIFY_URL = "http://apilayer.net/api/validate"
+NUMVERIFY_URL = "https://apilayer.net/api/validate"
 
 
 class NumverifyInput(BaseModel):

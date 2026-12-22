@@ -6,6 +6,7 @@ import structlog
 from pydantic import BaseModel
 
 from eidolon import config
+from eidolon.core.egress import get_active_policy
 from eidolon.core.findings import ExposedHost, Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import SourceLocked, Tool
@@ -63,12 +64,20 @@ def _query_shodan_api(ip: str, api_key: str) -> dict | None:
     try:
         import shodan  # type: ignore[import-untyped]
 
-        api = shodan.Shodan(api_key)  # type: ignore[call-arg]
+        policy = get_active_policy()
+        proxies = (
+            {"http": policy.proxy, "https": policy.proxy}
+            if policy and policy.proxy
+            else None
+        )
+        api = shodan.Shodan(api_key, proxies=proxies)  # type: ignore[call-arg]
         return api.host(ip)  # type: ignore[return-value,attr-defined]
     except Exception as exc:
         if re.search("invalid api key|access denied", str(exc), re.I):
             raise SourceLocked({"SHODAN_API_KEY": "rejected"})
-        logger.warning("shodan: Shodan API request failed for %s: %s", ip, exc)
+        logger.warning(
+            "shodan: Shodan API request failed for %s: %s", ip, config.scrub(str(exc))
+        )
         return None
 
 

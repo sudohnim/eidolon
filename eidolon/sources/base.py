@@ -221,7 +221,8 @@ def run_to_result(tool: Tool[TIn, TOut], inp: TIn) -> ToolResult:
                 error=str(SourceLocked(locked)),
                 locked_keys=locked,
             )
-        get_logger(f"eidolon.sources.{tool.name}").error("tool failed", error=str(exc))
+        reason = config.scrub(str(exc))
+        get_logger(f"eidolon.sources.{tool.name}").error("tool failed", error=reason)
         return ToolResult(
             success=False,
             status="error",
@@ -230,7 +231,7 @@ def run_to_result(tool: Tool[TIn, TOut], inp: TIn) -> ToolResult:
             input_value=ivalue,
             timestamp=ts,
             data={},
-            error=f"{tool.name} error: {exc}",
+            error=f"{tool.name} error: {reason}",
         )
 
 

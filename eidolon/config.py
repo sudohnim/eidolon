@@ -1,4 +1,5 @@
 import os
+import re
 
 from dotenv import load_dotenv
 
@@ -78,6 +79,7 @@ OPTIONAL_VARS_WITH_DEFAULTS = {
     "PER_TOOL_TIMEOUT_S": "120",  # soft per-tool cap in the wave runner (RESILIENCE.1)
     "HIBP_API_KEY": "",  # haveibeenpwned.com/API/Key (paid)
     "APIFY_API_TOKEN": "",  # apify.com — broker scanning
+    "APIFY_SEND_SCRAPFLY_KEY": "false",  # true: the actor's author gets your key
     "APIFY_ACTOR_ID": "",  # the Apify actor used for broker lookups
     "SCRAPFLY_API_KEY": "",  # scrapfly.io — people-search scraping backend
     "SHODAN_API_KEY": "",  # shodan.io — exposed-host intel
@@ -111,3 +113,11 @@ def get(key: str) -> str:
 
 def is_test_mode() -> bool:
     return get("TEST_MODE").lower() == "true"
+
+
+def scrub(text: str) -> str:
+    """Remove the key values and the URL queries from an error message."""
+    for key in SOURCE_KEYS:
+        if len(value := get(key)) > 5:
+            text = text.replace(value, "***")
+    return re.sub(r"(https?://[^\s?'\"]+)\?[^\s'\"]+", r"\1?***", text)

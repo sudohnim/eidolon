@@ -57,6 +57,8 @@ else
     warn ".githooks/pre-commit not found — skipping hook setup"
 fi
 
+mkdir -p output && chmod 700 output  # reports hold personal data
+
 # ── 3. .env ──────────────────────────────────────────
 echo ""
 echo "Checking .env..."
@@ -65,6 +67,7 @@ if [ ! -f ".env" ]; then
     info "cp .env.example .env"
     ERRORS=$((ERRORS + 1))
 else
+    chmod 600 .env
     ok ".env present"
     for var in $(grep -oE '^[A-Z]+_(API_KEY|API_TOKEN|ACTOR_ID)' .env.example | grep -v '^NVD'); do
         grep -qE "^${var}=[[:space:]]*[^#[:space:]]" .env ||
@@ -134,7 +137,7 @@ else
             git clone https://github.com/smicallef/spiderfoot.git "$SPIDERFOOT_DIR"
         fi
         docker build -t spiderfoot "$SPIDERFOOT_DIR"
-        docker run -d -p 5001:5001 --name spiderfoot spiderfoot
+        docker run -d -p 127.0.0.1:5001:5001 --name spiderfoot spiderfoot
         sleep 3
         ok "SpiderFoot built and started"
     fi

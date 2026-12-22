@@ -16,9 +16,11 @@ HTTP for the managed/background tier without changing these tools.
 
 from __future__ import annotations
 
+import json
 import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, redirect_stdout
+from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
@@ -235,13 +237,13 @@ def list_scans() -> list[dict]:
 def get_report(scan_id: str, fmt: str = "md") -> str:
     """Return a scan's report. ``fmt`` is 'md' (default) or 'json'.
 
-    The markdown is returned with the leaked-credentials section removed; call
+    Both leave out the leaked-credentials details; call
     reveal_credentials(scan_id) to see those.
     """
     content = repository.get_report(scan_id, fmt)
     if fmt == "md":
         return _strip_dossier(content)
-    return content
+    return json.dumps(_mask_credentials(json.loads(content)), indent=2)
 
 
 @mcp.tool()
@@ -254,10 +256,16 @@ def reveal_credentials(scan_id: str) -> str:
     from eidolon.core.state import ScanState
     from eidolon.report import dossier_lines
 
-    state = ScanState.model_validate(repository.load_scan_state(scan_id))
+    live = repository.live_state(scan_id)
+    state = live or ScanState.model_validate(repository.load_scan_state(scan_id))
     lines = dossier_lines(state)
     if not lines:
         return f"No leaked credentials on record for scan {scan_id}."
+    if not live:
+        lines.append(
+            "Passwords show as ******** because they are never stored on disk. "
+            "To see them, scan the target again in this session."
+        )
     return "\n".join(lines)
 
 
@@ -296,6 +304,26 @@ def get_evidence(scan_id: str, source: str | None = None) -> dict:
             }
         )
     return {"scan_id": scan_id, "sources": rows}
+
+
+def _mask_credentials(node: Any) -> Any:
+    """Mask the leaked values in every credential record of a state dump."""
+    if isinstance(node, list):
+        return [_mask_credentials(n) for n in node]
+    if isinstance(node, str) and node.startswith("credential:"):
+        # the last part of a credential dedup_key is the hash
+        return node.rpartition(":")[0]
+    if not isinstance(node, dict):
+        return node
+    secret = (
+        ("password", "password_hash", "address", "phone")
+        if node.get("kind") == "credential"
+        else ()
+    )
+    return {
+        k: "********" if k in secret and v else _mask_credentials(v)
+        for k, v in node.items()
+    }
 
 
 def _strip_dossier(md: str) -> str:

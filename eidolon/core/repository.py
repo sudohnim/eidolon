@@ -17,6 +17,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from eidolon import config
+from eidolon.core.state import ScanState
 
 # Identifier preference, mirrors report._build_identifier (email > phone > name > org).
 _IDENTIFIER_PRIORITY = ("email", "phone", "name", "org", "scope")
@@ -29,6 +30,21 @@ class ScanRef(BaseModel):
     json_path: str | None = None
     md_path: str | None = None
     pdf_path: str | None = None
+
+
+#: unmasked states of this process; the files on disk hold no plaintext password
+_live: dict[str, ScanState] = {}
+
+
+def remember(state: ScanState) -> None:
+    """Keep a finished scan in memory, for the reveal gate."""
+    _live[state.run_id] = state
+    while len(_live) > 20:
+        _live.pop(next(iter(_live)))
+
+
+def live_state(scan_id: str) -> ScanState | None:
+    return _live.get(scan_id)
 
 
 def _output_dir() -> Path:

@@ -22,6 +22,7 @@ blow a quota or raise attribution signal by doubling call rate.
 from __future__ import annotations
 
 import logging
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
@@ -100,16 +101,15 @@ def run_batch(
 
     def _one(target: dict[str, Any]) -> ScanState:
         raw_input = build_raw_input(**{k: v for k, v in target.items() if v})
-        final = graph.invoke(ScanState(raw_input=raw_input, authorization=auth))
-        state = (
+        run_id = uuid.uuid4().hex[:8]
+        name = target.get("email") or target.get("phone") or target.get("name")
+        record_authorization(auth, scan_id=run_id, target=str(name))
+        final = graph.invoke(
+            ScanState(raw_input=raw_input, run_id=run_id, authorization=auth)
+        )
+        return (
             final if isinstance(final, ScanState) else ScanState.model_validate(final)
         )
-        record_authorization(
-            auth,
-            scan_id=state.run_id,
-            target=next((c.value for c in state.classifications), ""),
-        )
-        return state
 
     logger.info(
         "batch: %d targets, max_concurrency=%d (pacing shared process-wide)",

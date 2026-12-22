@@ -1,4 +1,5 @@
 import argparse
+import os
 import sys
 import textwrap
 
@@ -206,6 +207,7 @@ def _run_batch(args: argparse.Namespace) -> None:
 
 
 def main():
+    os.umask(0o077)  # reports hold personal data
     config.validate()
 
     parser = _build_parser()

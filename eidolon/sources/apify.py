@@ -4,10 +4,13 @@ Requires APIFY_API_TOKEN + APIFY_ACTOR_ID. The actor needs a name AND an address
 (city/state/zip) together, so it returns nothing without a location.
 """
 
+from typing import Any
+
 import structlog
 from apify_client import ApifyClient
 
 from eidolon import config
+from eidolon.core.egress import get_active_policy
 from eidolon.sources.base import Tool
 from eidolon.sources.broker_scan import (
     BrokerProfile,
@@ -31,13 +34,20 @@ class Apify(Tool[BrokerScanInput, BrokerProfilesOutput]):
             log.info("skipped — actor requires a name and an address/state")
             return BrokerProfilesOutput()
 
-        run_input = {
-            "scrapFlyApiKey": config.get("SCRAPFLY_API_KEY"),
+        policy = get_active_policy()
+        if policy and policy.proxy:
+            raise RuntimeError(
+                "the Apify client cannot use the proxy, so it did not run"
+            )
+
+        run_input: dict[str, Any] = {
             "searches": [],
             "name": inp.value,
             "address": address,
             "maxConcurrency": 3,
         }
+        if config.get("APIFY_SEND_SCRAPFLY_KEY").lower() == "true":
+            run_input["scrapFlyApiKey"] = config.get("SCRAPFLY_API_KEY")
         client = ApifyClient(config.get("APIFY_API_TOKEN"))
         # ApifyClient.call() returns a pydantic Run object (or None), NOT a dict.
         run = client.actor(config.get("APIFY_ACTOR_ID")).call(run_input=run_input)

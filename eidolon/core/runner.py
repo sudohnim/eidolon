@@ -159,17 +159,17 @@ def run_scan(
             "'unattested'); the CLI/MCP surfaces require one"
         )
 
+    run_id = run_id or uuid.uuid4().hex[:8]
+    record_authorization(
+        auth, scan_id=run_id, target=email or phone or name or "unknown"
+    )
     graph = build_graph()
     final = graph.invoke(
-        ScanState(raw_input=raw_input, run_id=run_id or "", authorization=auth)
+        ScanState(raw_input=raw_input, run_id=run_id, authorization=auth)
     )
     scan_state = (
         final if isinstance(final, ScanState) else ScanState.model_validate(final)
     )
-    record_authorization(
-        auth, scan_id=scan_state.run_id, target=_identifier(scan_state)
-    )
-
     return _to_result(scan_state)
 
 
