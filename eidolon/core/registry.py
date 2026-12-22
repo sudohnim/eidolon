@@ -204,7 +204,9 @@ def public_records_input(state: "ScanState") -> PublicRecordsInput | None:
     name = resolve_name(state)
     if not name:
         return None
-    return PublicRecordsInput(name=name, state=state.location_state)
+    return PublicRecordsInput(
+        name=name, city=state.location_city, state=state.location_state
+    )
 
 
 def ai_audit_input(state: "ScanState") -> AiAuditInput | None:

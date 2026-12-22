@@ -120,8 +120,11 @@ class Tool(ABC, Generic[TIn, TOut]):
         for r in results:
             self.locked_keys.update(r.locked_keys)
         failed = [r.tool for r in results if r.status == "error"]
+        partial = [(r.error or "").removeprefix("INCOMPLETE: ") for r in results]
+        notes = [p for p, r in zip(partial, results) if p and r.status == "ok"]
         if failed:
-            self.incomplete = f"{', '.join(failed)} failed"
+            notes.append(f"{', '.join(failed)} failed")
+        self.incomplete = "; ".join(notes)
         if all(r.status == "skipped" for r in results):
             raise SourceLocked(self.locked_keys)
         if not any(r.status == "ok" for r in results):

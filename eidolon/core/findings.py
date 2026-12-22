@@ -266,6 +266,7 @@ class CorporateRecord(Finding):
     role: str = ""
     jurisdiction: str = ""
     status: str = ""
+    address: str = ""
 
 
 class PhoneIntel(Finding):
