@@ -22,6 +22,7 @@ from pydantic import BaseModel
 
 from eidolon.core.findings import (
     BrokerExposure,
+    BrokerRecord,
     Confidence,
     Finding,
     RemovalHint,
@@ -53,6 +54,8 @@ class BrokerProfile(BaseModel):
     data_found: list[str]
     confidence: Literal["high", "medium", "low"]
     optout_url: str
+    #: the person on the card; None when the vendor gives no details
+    record: BrokerRecord | None = None
 
 
 class BrokerProfilesOutput(BaseModel):
@@ -66,6 +69,8 @@ class BrokerScanOutput(BaseModel):
     query_value: str = ""
     brokers_found_count: int = 0
     brokers_found: list[BrokerProfile] = []
+    #: broker domain -> every matching person on that site
+    records: dict[str, list[BrokerRecord]] = {}
     exposure_score: int = 0
     easyoptouts_url: str = "https://easyoptouts.com/dashboard"
     priority_optouts: list[str] = []
@@ -174,6 +179,12 @@ def _cross_reference_bazzell(profiles: list[BrokerProfile]) -> dict:
     }
 
 
+def _same_name(target: str, found: str) -> bool:
+    """Whether the first and last name of the target are in the found name."""
+    want = re.findall(r"[^\W\d_]+", target.lower())
+    return {want[0], want[-1]} <= set(re.findall(r"[^\W\d_]+", found.lower()))
+
+
 def _calculate_exposure_score(profiles: list[BrokerProfile]) -> int:
     score = 0
     depth_weights = {
@@ -242,7 +253,12 @@ class BrokerScan(Tool[BrokerScanInput, BrokerScanOutput]):
         # De-duplicate by broker domain
         seen: set[str] = set()
         deduped: list[BrokerProfile] = []
+        records: dict[str, list[BrokerRecord]] = {}
         for p in all_profiles:
+            if p.record and not _same_name(inp.value, p.record.name):
+                continue
+            if p.record:
+                records.setdefault(p.broker_domain, []).append(p.record)
             if p.broker_domain not in seen:
                 seen.add(p.broker_domain)
                 deduped.append(p)
@@ -253,6 +269,7 @@ class BrokerScan(Tool[BrokerScanInput, BrokerScanOutput]):
             query_value=inp.value,
             brokers_found_count=len(deduped),
             brokers_found=deduped,
+            records=records,
             exposure_score=_calculate_exposure_score(deduped),
             priority_optouts=[p.broker_domain for p in priority[:5]],
             bazzell_tier1_found=bazzell["bazzell_tier1_found"],
@@ -282,6 +299,7 @@ class BrokerScan(Tool[BrokerScanInput, BrokerScanOutput]):
                     opt_out_url=p.optout_url,
                     data_points=list(p.data_found),
                     match_strength=p.confidence,
+                    records=out.records.get(p.broker_domain, []),
                     # name + location match: plausible, identity not verified
                     confidence=Confidence.POSSIBLE,
                 )

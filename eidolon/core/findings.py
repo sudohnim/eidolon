@@ -195,6 +195,16 @@ class Account(Finding):
     active: bool = False
 
 
+class BrokerRecord(BaseModel):
+    """One person on a broker site. Two records can be two people."""
+
+    name: str = ""
+    age: str = ""
+    addresses: list[str] = Field(default_factory=list)
+    relatives: list[str] = Field(default_factory=list)
+    url: str = ""
+
+
 class BrokerExposure(Finding):
     """A data broker holding a profile on the target (broker scan)."""
 
@@ -208,6 +218,8 @@ class BrokerExposure(Finding):
     #: the BROKER's own match-strength string ("high"/"medium"/...) — distinct
     #: from Finding.confidence, which rates the identity tie to this target.
     match_strength: str = ""
+    #: every person on the site who matches the name and the location
+    records: list[BrokerRecord] = Field(default_factory=list)
 
 
 class Paste(Finding):

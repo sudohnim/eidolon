@@ -4,12 +4,14 @@ Requires SCRAPFLY_API_KEY (render_js + asp bypass). Returns name, age, current
 location, and address history.
 """
 
+import html
 import re
 
 import httpx
 import structlog
 
 from eidolon import config
+from eidolon.core.findings import BrokerRecord
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.broker_scan import (
@@ -18,6 +20,7 @@ from eidolon.sources.broker_scan import (
     BrokerScanInput,
     state_to_abbrev,
 )
+from eidolon.utils import dedupe
 
 FPS_BASE = "https://www.fastpeoplesearch.com/name"
 SCRAPFLY_URL = "https://api.scrapfly.io/scrape"
@@ -60,14 +63,14 @@ class FastPeopleSearch(Tool[BrokerScanInput, BrokerProfilesOutput]):
         resp.raise_for_status()
         result_obj = resp.json().get("result", {})
         sc = result_obj.get("status_code")
-        html = result_obj.get("content", "")
+        page = result_obj.get("content", "")
         if sc and sc != 200:
             log.warning("non-200 from target site", status=sc)
             return BrokerProfilesOutput()
 
         profiles: list[BrokerProfile] = []
         cards = re.findall(
-            r'<div class="card-block">(.*?)</div>\s*</div>\s*</div>', html, re.DOTALL
+            r'<div class="card-block">(.*?)</div>\s*</div>\s*</div>', page, re.DOTALL
         )
         for card in cards[:10]:
             name_m = re.search(r'<span class="larger">(.*?)</span>', card)
@@ -96,15 +99,22 @@ class FastPeopleSearch(Tool[BrokerScanInput, BrokerProfilesOutput]):
 
             profiles.append(
                 BrokerProfile(
-                    broker_name=(
-                        f"FastPeopleSearch ({name})" if name else "FastPeopleSearch"
-                    ),
+                    broker_name="FastPeopleSearch",
                     broker_domain="fastpeoplesearch.com",
                     source="scrapfly",
                     profile_url=profile_url,
                     data_found=data_found,
                     confidence="high",
                     optout_url="https://www.fastpeoplesearch.com/removal",
+                    record=BrokerRecord(
+                        name=html.unescape(name),
+                        age=age,
+                        addresses=dedupe(
+                            [html.unescape(a) for a in [location, *addresses]]
+                        ),
+                        relatives=dedupe([]),
+                        url=profile_url,
+                    ),
                 )
             )
         log.info("ok", profiles=len(profiles))

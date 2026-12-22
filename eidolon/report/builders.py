@@ -406,6 +406,17 @@ def _build_coverage(state: ScanState, findings: list[Finding]) -> Coverage | Non
     return Coverage(rows=rows, skipped=skipped, follow_ups=follow_ups)
 
 
+def _broker_line(b: BrokerExposure) -> str:
+    people = []
+    for r in b.records[:5]:
+        facts = [r.name, f"age {r.age}" if r.age else "", "; ".join(r.addresses)]
+        if r.relatives:
+            facts.append(f"relatives: {', '.join(r.relatives)}")
+        people.append(", ".join(f for f in facts if f))
+    note = f" ({len(b.records)} different records)" if len(b.records) > 1 else ""
+    return f"{b.broker}{note}: {' | '.join(people) or ', '.join(b.data_points)}"
+
+
 def _coverage_subitems(name: str, findings: list[Finding]) -> list[str]:
     """Detail lines under a coverage row, from findings."""
     if name == "paste":
@@ -425,6 +436,8 @@ def _coverage_subitems(name: str, findings: list[Finding]) -> list[str]:
             for f in findings
             if isinstance(f, InfostealerLog)
         ]
+    if name == "broker_scan":
+        return [_broker_line(b) for b in findings if isinstance(b, BrokerExposure)]
     if name == "public_records":
         courts = [c for c in findings if isinstance(c, CourtRecord)]
         corps = [c for c in findings if isinstance(c, CorporateRecord)]

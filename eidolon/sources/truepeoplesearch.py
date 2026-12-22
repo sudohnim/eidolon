@@ -4,6 +4,7 @@ Requires SCRAPFLY_API_KEY. Returns name, age, current location, address history,
 and relatives — all free, no account required.
 """
 
+import html
 import re
 import urllib.parse
 
@@ -11,6 +12,7 @@ import httpx
 import structlog
 
 from eidolon import config
+from eidolon.core.findings import BrokerRecord
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.broker_scan import (
@@ -19,6 +21,7 @@ from eidolon.sources.broker_scan import (
     BrokerScanInput,
     state_to_abbrev,
 )
+from eidolon.utils import dedupe
 
 TPS_BASE = "https://www.truepeoplesearch.com/results"
 SCRAPFLY_URL = "https://api.scrapfly.io/scrape"
@@ -66,7 +69,7 @@ class TruePeopleSearch(Tool[BrokerScanInput, BrokerProfilesOutput]):
         resp.raise_for_status()
         result_obj = resp.json().get("result", {})
         sc = result_obj.get("status_code")
-        html = result_obj.get("content", "")
+        page = result_obj.get("content", "")
         if sc and sc != 200:
             log.warning("non-200 from target site", status=sc)
             return BrokerProfilesOutput()
@@ -75,7 +78,7 @@ class TruePeopleSearch(Tool[BrokerScanInput, BrokerProfilesOutput]):
         cards = re.findall(
             r'<div[^>]*class="[^"]*card-block[^"]*shadow-form[^"]*"[^>]*>'
             r"(.*?)</div>\s*</div>\s*</div>",
-            html,
+            page,
             re.DOTALL,
         )
         for card in cards[:10]:
@@ -117,15 +120,22 @@ class TruePeopleSearch(Tool[BrokerScanInput, BrokerProfilesOutput]):
 
             profiles.append(
                 BrokerProfile(
-                    broker_name=(
-                        f"TruePeopleSearch ({name})" if name else "TruePeopleSearch"
-                    ),
+                    broker_name="TruePeopleSearch",
                     broker_domain="truepeoplesearch.com",
                     source="scrapfly",
                     profile_url=profile_url,
                     data_found=data_found,
                     confidence="high",
                     optout_url="https://www.truepeoplesearch.com/removal",
+                    record=BrokerRecord(
+                        name=html.unescape(name),
+                        age=age,
+                        addresses=dedupe(
+                            [html.unescape(a) for a in [current_loc, *past_addresses]]
+                        ),
+                        relatives=dedupe(relatives),
+                        url=profile_url,
+                    ),
                 )
             )
         log.info("ok", profiles=len(profiles))

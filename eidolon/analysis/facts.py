@@ -140,8 +140,13 @@ def _filter_top_risks(risks: list, state: ScanState) -> list[str]:
 
 
 def _active_accounts(state: ScanState) -> list[str]:
-    """Platforms with an account that a source confirmed."""
-    return [f.platform for f in state.findings_of(Account) if f.active and f.platform]
+    """Platforms with an account that is confirmed or shows the target."""
+    return [
+        f.platform
+        for f in state.findings_of(Account)
+        if f.platform
+        and (f.active or confidence_rank(f.confidence) >= confidence_rank("probable"))
+    ]
 
 
 def _password_breaches(state: ScanState) -> list[str]:
@@ -156,9 +161,14 @@ def _password_breaches(state: ScanState) -> list[str]:
 
 
 def _addresses(state: ScanState) -> list[str]:
-    """Street addresses in leaked records and domain registrations."""
+    """Street addresses in leaked records, domain registrations and brokers."""
+    # two people on one broker site: no way to tell which one is the target
+    single = [
+        b.records[0] for b in state.findings_of(BrokerExposure) if len(b.records) == 1
+    ]
     return _clean_addresses(
-        [c.address for c in state.findings_of(Credential)]
+        [address for record in single for address in record.addresses]
+        + [c.address for c in state.findings_of(Credential)]
         + [
             d.payload.get("address")
             for d in state.generic_findings("registered_domain")
