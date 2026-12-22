@@ -49,7 +49,7 @@ class Scope(BaseModel):
     hosts: list[str] = Field(min_length=1)
     exclude: list[str] = []
     #: the tools that may send traffic to the hosts; none by default
-    active: list[Literal["nmap", "nikto"]] = []
+    active: list[Literal["nmap", "nikto", "openvas"]] = []
 
     @field_validator("expires")
     @classmethod

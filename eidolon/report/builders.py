@@ -361,9 +361,12 @@ def _host_groups(state: ScanState) -> list[KnownGroup]:
     ):
         by_host.setdefault(issue.ip, []).append(issue)
     for ip, issues in by_host.items():
-        items = [
-            f"{i.title} ({i.severity.value}, {i.location})" for i in issues[:MAX_ISSUES]
-        ]
+        items = []
+        for i in issues[:MAX_ISSUES]:
+            score = f"{i.cvss} {i.severity.value}" if i.cvss else i.severity.value
+            facts = ", ".join([score, i.location, *i.cve_ids[:3]])
+            fix = f" Solution: {i.solution[:200]}" if i.solution else ""
+            items.append(f"{i.title} ({facts}){fix}")
         if len(issues) > MAX_ISSUES:
             items.append(f"The JSON file lists the other {len(issues) - MAX_ISSUES}.")
         groups.append(KnownGroup(title=f"Possible Issues on {ip}", items=items))
@@ -650,7 +653,9 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
         model.header.title = "Host Exposure Report"
         model.known_title = "Hosts and Possible Vulnerabilities"
         active = [
-            n for n in ("Nmap", "Nikto") if any(r.startswith(n) for r in state.results)
+            n
+            for n in ("Nmap", "Nikto", "OpenVAS")
+            if any(r.startswith(n) for r in state.results)
         ]
         traffic = (
             f"Active scan: {', '.join(active)} sent traffic to the hosts."

@@ -78,6 +78,13 @@ def test_nikto_checks_the_web_servers_that_nmap_found(scan, tmp_path):
     assert sites == {f"Nikto https://{IP}:443", "Nikto http://10.0.0.5:80"}
 
 
+def test_openvas_issues_come_first(scan):
+    md = scan(body=NMAP.replace('"nmap"', '"nmap", "nikto", "openvas"'))
+    first, second = md.index("Weak SSH key exchange"), md.index("backup file found")
+    assert first < second
+    assert "(7.5 high, 2222/tcp, CVE-2020-0001) Solution: Disable the" in md
+
+
 def test_an_active_tool_does_not_go_around_the_proxy(scan, monkeypatch):
     monkeypatch.setenv("EIDOLON_PROXY", "http://127.0.0.1:9")
     assert "**Nmap:** not checked - this tool cannot use the proxy" in scan(body=NMAP)

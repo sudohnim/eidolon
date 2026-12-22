@@ -51,6 +51,10 @@ for ((i = 0; i < $# - 1; i++)); do
     [[ -f "$SCOPE" ]] || { echo "Error: no scope file at $SCOPE"; exit 1; }
     MOUNTS=(-v "$(cd "$(dirname "$SCOPE")" && pwd)/$(basename "$SCOPE"):/app/scope.toml:ro")
     AGENT_ARGS[i + 1]=/app/scope.toml
+    GVM_VOL=greenbone-community-edition_gvmd_socket_vol
+    if docker volume inspect "$GVM_VOL" &>/dev/null; then
+      MOUNTS+=(-v "$GVM_VOL:/run/gvmd")
+    fi
   fi
 done
 

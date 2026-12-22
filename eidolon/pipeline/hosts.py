@@ -24,6 +24,7 @@ from eidolon.sources.cve_org import CveOrg, CveOrgInput
 from eidolon.sources.nikto import Nikto, NiktoInput, site_url
 from eidolon.sources.nmap import Nmap, NmapInput
 from eidolon.sources.nvd import Nvd, NvdInput, cpe_parts, product_label
+from eidolon.sources.openvas import OpenVas, OpenVasInput
 from eidolon.sources.shodan import Shodan, ShodanInput
 
 logger = logging.getLogger(__name__)
@@ -117,6 +118,9 @@ def scan_hosts(scope: Scope, authorization: Authorization, run_id: str) -> ScanS
             ips = [ip for ip in targets if (":" in ip) == v6]
             if ips:
                 results[label] = _probe(Nmap(), NmapInput(ips=ips))
+
+    if "openvas" in scope.active and targets:
+        results["OpenVAS"] = _probe(OpenVas(), OpenVasInput(ips=list(targets)))
 
     findings = _join_hosts([f for sr in results.values() for f in sr.findings])
     hosts = [f for f in findings if isinstance(f, ExposedHost)]
