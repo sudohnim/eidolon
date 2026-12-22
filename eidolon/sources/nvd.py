@@ -23,6 +23,7 @@ from eidolon.sources._http import client
 from eidolon.sources.base import SourceLocked, Tool
 
 NVD_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0"
+CPE_URL = "https://services.nvd.nist.gov/rest/json/cpes/2.0"
 PAGE_SIZE = 2000
 
 _METRICS = ("cvssMetricV31", "cvssMetricV40", "cvssMetricV30", "cvssMetricV2")
@@ -193,7 +194,9 @@ class Nvd(Tool[NvdInput, NvdOutput]):
         unclear = f", {len(out.unclear)} without a clear version" if out.unclear else ""
         return f"{len(out.cves)} possible CVEs{unclear}"
 
-    def _get(self, http: httpx.Client, params: dict[str, str | int]) -> dict:
+    def _get(
+        self, http: httpx.Client, params: dict[str, str | int], url: str = NVD_URL
+    ) -> dict:
         """One request, inside NVD's limit of 5 (50 with a key) per 30 seconds."""
         global _last_request
         key = config.get("NVD_API_KEY")
@@ -202,7 +205,7 @@ class Nvd(Tool[NvdInput, NvdOutput]):
             if _last_request and wait > 0:
                 time.sleep(wait)
             _last_request = time.monotonic()
-        resp = http.get(NVD_URL, params=params, headers={"apiKey": key} if key else {})
+        resp = http.get(url, params=params, headers={"apiKey": key} if key else {})
         if "apikey" in resp.headers.get("message", "").lower():
             raise SourceLocked({"NVD_API_KEY": "rejected"})
         resp.raise_for_status()
@@ -219,6 +222,16 @@ class Nvd(Tool[NvdInput, NvdOutput]):
             for item in page["vulnerabilities"]:
                 yield item["cve"]
 
+    def _renamed(self, http: httpx.Client, cpe: str) -> list[str]:
+        """The names NVD uses now for a product whose vendor name changed."""
+        old = _cpe_name(cpe).split(":")
+        match = ":".join([*old[:3], "*", *old[4:6]])
+        page = self._get(http, {"cpeMatchString": match}, CPE_URL)
+        names = [
+            p["cpe"]["cpeName"] for p in page["products"] if not p["cpe"]["deprecated"]
+        ]
+        return [n for n in names if n.split(":")[4:] == old[4:] and n.split(":") != old]
+
     def _run(self, inp: NvdInput, log: structlog.stdlib.BoundLogger) -> NvdOutput:
         vendor, product, version = cpe_parts(inp.cpe)
         if not version:
@@ -229,6 +242,9 @@ class Nvd(Tool[NvdInput, NvdOutput]):
         with client(timeout=timeout) as http:
             by_version = {"cpeName": _cpe_name(inp.cpe), "isVulnerable": ""}
             found = {c["id"]: _to_match(c) for c in self._search(http, by_version)}
+            for name in [] if found else self._renamed(http, inp.cpe):
+                by_version["cpeName"] = name
+                found |= {c["id"]: _to_match(c) for c in self._search(http, by_version)}
             unclear = []
             by_name = {"keywordSearch": keyword.replace("_", " "), "noRejected": ""}
             for cve in self._search(http, by_name):
