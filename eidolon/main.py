@@ -3,7 +3,7 @@ import sys
 import textwrap
 
 from eidolon import config
-from eidolon.core import batch, runner
+from eidolon.core import batch, repository, runner
 from eidolon.core.authorization import Authorization
 from eidolon.core.logging import configure_logging, get_logger
 from eidolon.report.text import LOCKED_INTRO
@@ -123,6 +123,12 @@ targets.txt format: one target per line, "key:value" tokens separated by ';'
     return p
 
 
+def _print_report(scan_id: str) -> None:
+    print(repository.get_report(scan_id))
+    for kind, path in repository.report_paths(scan_id).items():
+        print(f"{kind.upper()} saved to: {path}")
+
+
 def _print_skipped(sources: list[str]) -> None:
     if not sources:
         return
@@ -188,6 +194,7 @@ def _run_batch(args: argparse.Namespace) -> None:
             state.raw_input,
             len(state.findings),
         )
+        _print_report(state.run_id)
     _print_skipped(list(dict.fromkeys(x for s in states for x in s.skipped_sources())))
 
 
@@ -259,6 +266,7 @@ def main():
         authorization=Authorization(operator=args.authorized_by, reason=args.reason),
     )
     logger.info("Pipeline complete (scan_id=%s)", result.scan_id)
+    _print_report(result.scan_id)
     _print_skipped(result.skipped_sources)
 
 

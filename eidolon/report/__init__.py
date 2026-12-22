@@ -110,11 +110,5 @@ def write_report(state: PipelineState) -> str:
         logger.warning("PDF generation failed: %s", exc)
         pdf_path = None
 
-    print(md_content)
-    print(f"\nFull results saved to: {json_path}")
-    print(f"Report saved to:       {md_path}")
-    if pdf_path:
-        print(f"PDF saved to:          {pdf_path}")
-
     logger.info("report written to %s", md_path)
     return str(md_path)

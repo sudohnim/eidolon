@@ -16,12 +16,24 @@ HTTP for the managed/background tier without changing these tools.
 
 from __future__ import annotations
 
+import sys
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager, redirect_stdout
+
 from mcp.server.fastmcp import FastMCP
 
 from eidolon.core import jobs, repository
 from eidolon.core.authorization import Authorization
 
-mcp = FastMCP("eidolon")
+
+@asynccontextmanager
+async def _protocol_only_stdout(_: FastMCP) -> AsyncIterator[None]:
+    """Stdout carries the MCP protocol, so every print goes to stderr."""
+    with redirect_stdout(sys.stderr):
+        yield
+
+
+mcp = FastMCP("eidolon", lifespan=_protocol_only_stdout)
 
 
 def _authorization(authorized_by: str, reason: str) -> Authorization | None:

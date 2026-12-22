@@ -45,7 +45,8 @@ RAW_INPUT = "email:test@example.com\nname:John Doe\nstate:CA"
 def scan_state(tmp_path_factory):
     """One fixture-scan state shared by the whole module (the graph is slow)."""
     out = tmp_path_factory.mktemp("reports")
-    os.environ["RESULTS_OUTPUT_PATH"] = str(out)
+    env = pytest.MonkeyPatch()
+    env.setenv("RESULTS_OUTPUT_PATH", str(out))
     try:
         graph = build_graph()
         final = graph.invoke(PipelineState(raw_input=RAW_INPUT))
@@ -56,7 +57,7 @@ def scan_state(tmp_path_factory):
         )
         yield state
     finally:
-        os.environ.pop("RESULTS_OUTPUT_PATH", None)
+        env.undo()
         shutil.rmtree(out, ignore_errors=True)
 
 
