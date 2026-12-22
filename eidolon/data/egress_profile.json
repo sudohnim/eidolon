@@ -14,6 +14,7 @@
   "ghunt": {"logs_api_key": false, "logs_source_ip": true, "third_party": true},
   "broker_scan": {"logs_api_key": true, "logs_source_ip": true, "third_party": true},
   "shodan": {"logs_api_key": true, "logs_source_ip": true, "third_party": true},
+  "nmap": {"logs_api_key": false, "logs_source_ip": true, "third_party": true},
   "nvd": {"logs_api_key": true, "logs_source_ip": true, "third_party": true},
   "cve_org": {"logs_api_key": false, "logs_source_ip": true, "third_party": true},
   "phone_lookup": {"logs_api_key": true, "logs_source_ip": true, "third_party": true},

@@ -181,9 +181,9 @@ def run_scope_scan(
     from eidolon.pipeline.hosts import scan_hosts
 
     run_id = run_id or uuid.uuid4().hex[:8]
-    record_authorization(
-        authorization, scan_id=run_id, target=f"{scope.name}: {', '.join(scope.hosts)}"
-    )
+    active = f" (active: {', '.join(scope.active)})" if scope.active else ""
+    target = f"{scope.name}: {', '.join(scope.hosts)}{active}"
+    record_authorization(authorization, scan_id=run_id, target=target)
     return _to_result(scan_hosts(scope, authorization, run_id))
 
 

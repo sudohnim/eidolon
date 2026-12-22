@@ -2,6 +2,7 @@
 # bin/run.sh — run an eidolon scan
 # Usage: ./bin/run.sh --email target@example.com
 #        ./bin/run.sh --name "John Smith" --state CA
+#        ./bin/run.sh --scope scope.toml
 #        ./bin/run.sh --email addr@example.com --name "John Smith" --state CA --phone +14155550100
 set -euo pipefail
 
@@ -43,6 +44,15 @@ fi
 
 # Forward all flags to main.py — validation/sanitization happens there
 AGENT_ARGS=("$@")
+MOUNTS=()
+for ((i = 0; i < $# - 1; i++)); do
+  if [[ "${AGENT_ARGS[i]}" == "--scope" ]]; then
+    SCOPE=${AGENT_ARGS[i + 1]}
+    [[ -f "$SCOPE" ]] || { echo "Error: no scope file at $SCOPE"; exit 1; }
+    MOUNTS=(-v "$(cd "$(dirname "$SCOPE")" && pwd)/$(basename "$SCOPE"):/app/scope.toml:ro")
+    AGENT_ARGS[i + 1]=/app/scope.toml
+  fi
+done
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -139,7 +149,7 @@ echo ""
 
 mkdir -p "$PROJECT_DIR/output"
 
-docker compose -f "$PROJECT_DIR/docker-compose.yml" run --rm --no-deps eidolon "${AGENT_ARGS[@]}"
+docker compose -f "$PROJECT_DIR/docker-compose.yml" run --rm --no-deps ${MOUNTS[@]+"${MOUNTS[@]}"} eidolon "${AGENT_ARGS[@]}"
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

@@ -8,6 +8,7 @@ import socket
 import tomllib
 from datetime import date
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
@@ -47,6 +48,8 @@ class Scope(BaseModel):
     expires: date
     hosts: list[str] = Field(min_length=1)
     exclude: list[str] = []
+    #: the tools that may send traffic to the hosts; none by default
+    active: list[Literal["nmap"]] = []
 
     @field_validator("expires")
     @classmethod

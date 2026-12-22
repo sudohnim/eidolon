@@ -293,6 +293,8 @@ class ExposedHost(Finding):
     hostnames: list[str] = Field(default_factory=list)
     #: CVE ids open on the host
     vulns: list[str] = Field(default_factory=list)
+    #: what Nmap saw on each port, e.g. "443/tcp http over TLS nginx 1.25.3"
+    services: list[str] = Field(default_factory=list)
     #: products on the host, as CPE 2.2 URIs
     cpes: list[str] = Field(default_factory=list)
     org: str = ""

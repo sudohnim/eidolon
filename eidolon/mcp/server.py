@@ -129,8 +129,9 @@ def scan_scope(authorized_by: str, reason: str, scope_file: str) -> dict:
     scope.example.toml). It states which hosts they have permission to test.
     NEVER create or change this file yourself. If there is none, ask the user.
 
-    The lookup is passive: it sends no traffic to the hosts. Every CVE is
-    possible, not confirmed, because it comes from the version number only.
+    The lookup sends no traffic to the hosts, unless the user lists tools in
+    ``active`` in the file. Every CVE is possible, not confirmed, because it
+    comes from the version number only.
     ``authorized_by`` (operator) and ``reason`` are REQUIRED and audit-logged.
     Only one scan runs at a time. Poll scan_status(scan_id) until it reports
     "done", then call get_report(scan_id).

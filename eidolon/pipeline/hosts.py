@@ -1,7 +1,8 @@
-"""Scope scan: a passive lookup of the hosts in a scope file.
+"""Scope scan: the hosts in a scope file.
 
-It sends no traffic to a host. Shodan gives the open ports and the product
-versions, then NVD and CVE.org give the CVEs of those versions.
+Shodan gives the open ports and the product versions, then NVD and CVE.org give
+the CVEs of those versions. Only the tools that the scope file lists in
+``active`` send traffic to a host.
 """
 
 from __future__ import annotations
@@ -10,14 +11,17 @@ import ipaddress
 import logging
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from typing import Any
 
 from eidolon.core.authorization import Authorization
+from eidolon.core.egress import resolve_policy
 from eidolon.core.findings import Confidence, ExposedHost, Finding, Vulnerability
 from eidolon.core.scope import Scope
 from eidolon.core.state import InputClassification, ScanState, Selector, SourceResult
 from eidolon.pipeline.graph import monitoring_node, report_node
-from eidolon.sources.base import collect
+from eidolon.sources.base import Tool, collect
 from eidolon.sources.cve_org import CveOrg, CveOrgInput
+from eidolon.sources.nmap import Nmap, NmapInput
 from eidolon.sources.nvd import Nvd, NvdInput, cpe_parts, product_label
 from eidolon.sources.shodan import Shodan, ShodanInput
 
@@ -26,6 +30,32 @@ logger = logging.getLogger(__name__)
 
 def _skipped(name: str, detail: str) -> SourceResult:
     return SourceResult(name=name, status="skipped", detail=detail)
+
+
+def _probe(tool: Tool, inp: Any) -> SourceResult:
+    """Run a tool that sends traffic to the hosts."""
+    if resolve_policy(tool.name).proxy:
+        return _skipped(tool.name, "not checked - this tool cannot use the proxy")
+    logger.info("%s: started, this can take many minutes", tool.name)
+    return collect(tool, inp)
+
+
+def _join_hosts(findings: list[Finding]) -> list[Finding]:
+    """One finding per host, with what every source saw on it."""
+    hosts: dict[str, ExposedHost] = {}
+    rest: list[Finding] = []
+    for f in findings:
+        if not isinstance(f, ExposedHost):
+            rest.append(f)
+        elif f.ip not in hosts:
+            hosts[f.ip] = f
+        else:
+            first = hosts[f.ip]
+            first.ports = sorted({*first.ports, *f.ports})
+            first.cpes = list(dict.fromkeys(first.cpes + f.cpes))
+            first.sources = [*first.sources, *f.sources]
+            first.services += f.services
+    return [*hosts.values(), *rest]
 
 
 def _on_hosts(sr: SourceResult, ips_of: dict[str, list[str]]) -> list[Finding]:
@@ -54,7 +84,13 @@ def scan_hosts(scope: Scope, authorization: Authorization, run_id: str) -> ScanS
         lookups = pool.map(lambda ip: collect(Shodan(), ShodanInput(ip=ip)), public)
         results |= {f"Shodan {ip}": sr for ip, sr in zip(public, lookups)}
 
-    findings: list[Finding] = [f for sr in results.values() for f in sr.findings]
+    if "nmap" in scope.active:
+        for label, v6 in (("Nmap", False), ("Nmap IPv6", True)):
+            ips = [ip for ip in targets if (":" in ip) == v6]
+            if ips:
+                results[label] = _probe(Nmap(), NmapInput(ips=ips))
+
+    findings = _join_hosts([f for sr in results.values() for f in sr.findings])
     hosts = [f for f in findings if isinstance(f, ExposedHost)]
     cpes = {c: product_label(c) for h in hosts for c in h.cpes if cpe_parts(c)[2]}
     ips_of: dict[str, list[str]] = defaultdict(list)

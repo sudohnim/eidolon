@@ -41,6 +41,10 @@ COPY --from=build-removal /app /app
 ENTRYPOINT ["/app/.venv/bin/python", "bin/removal.py"]
 
 FROM runtime AS scan
+USER root
+# The copy drops the file capabilities, which a container without them refuses
+RUN apk add --no-cache nmap && cp /usr/bin/nmap /tmp/nmap && mv /tmp/nmap /usr/bin/nmap
+USER 65532:65532
 COPY --from=build /opt/blackbird /opt/blackbird
 COPY --from=build /app /app
 ENTRYPOINT ["/app/.venv/bin/python", "-m", "eidolon.main"]

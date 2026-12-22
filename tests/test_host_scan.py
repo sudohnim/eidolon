@@ -39,7 +39,8 @@ def test_the_report_shows_hosts_cves_and_what_was_not_checked(scan, tmp_path, ca
     assert "CVE-2021-40438 (9.0 critical, **attackers use it now**)" in md
     assert "CVE-2021-44228 (not scored)" in md
     assert f"CVE-2021-40438 apache http_server 2.4.7 on {IP}" in md
-    assert "No Shodan data for: 10.0.0.5" in md
+    assert "No data for: 10.0.0.5" in md
+    assert "Passive lookup: this scan sent no traffic" in md
     assert f"- `{IP}` (input" in md
     assert "Risk Score" not in md
     assert "10.0.0.5: a private address" in capsys.readouterr().out
@@ -51,6 +52,24 @@ def test_only_host_sources_run(scan, tmp_path):
     (dump,) = (tmp_path / "out").glob("*.json")
     results = json.loads(dump.read_text())["results"]
     assert {name.split()[0] for name in results} == {"Shodan", "NVD", "CVE.org"}
+
+
+NMAP = f'hosts = ["{IP}", "10.0.0.5"]\nactive = ["nmap"]'
+
+
+def test_nmap_adds_services_and_private_hosts(scan):
+    md = scan(body=NMAP)
+    assert "Active scan: Nmap sent traffic to the hosts." in md
+    assert "Open ports that Shodan and Nmap saw: 80, 443, 2222, 8080" in md
+    assert "Service: 443/tcp http over TLS Apache httpd 2.4.7" in md
+    assert "openbsd openssh 6.6.1p1: 2 possible CVEs" in md
+    assert "Open ports that Nmap saw: 80" in md
+    assert "No data for" not in md
+
+
+def test_an_active_tool_does_not_go_around_the_proxy(scan, monkeypatch):
+    monkeypatch.setenv("EIDOLON_PROXY", "http://127.0.0.1:9")
+    assert "**Nmap:** not checked - this tool cannot use the proxy" in scan(body=NMAP)
 
 
 def test_a_failed_lookup_never_reads_as_clean(scan, monkeypatch):

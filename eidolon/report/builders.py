@@ -331,7 +331,9 @@ def _host_groups(state: ScanState) -> list[KnownGroup]:
         if host is None:
             continue
         ports = ", ".join(str(p) for p in host.ports) or "none"
-        items = [f"Open ports that Shodan saw: {ports}"]
+        saw = " and ".join(s.capitalize() for s in host.sources)
+        items = [f"Open ports that {saw} saw: {ports}"]
+        items += [f"Service: {service}" for service in host.services]
         for cpe in host.cpes:
             label = product_label(cpe)
             nvd = state.results.get(f"NVD {label}")
@@ -345,7 +347,7 @@ def _host_groups(state: ScanState) -> list[KnownGroup]:
         groups.append(KnownGroup(title=f"Host {host.ip}{names}", items=items))
     unseen = [s.value for s in state.selectors if s.value not in hosts]
     if unseen:
-        items = [f"No Shodan data for: {', '.join(unseen)}"]
+        items = [f"No data for: {', '.join(unseen)}"]
         groups.append(KnownGroup(title="Hosts Not Checked", items=items))
 
     by_product: dict[str, list[Vulnerability]] = {}
@@ -365,7 +367,7 @@ def _host_groups(state: ScanState) -> list[KnownGroup]:
             items.append(f"{v.cve_id} ({score}{alert}): {text}")
         if len(cves) > 5:
             items.append(f"The JSON file lists the other {len(cves) - 5}.")
-        title = f"Possible CVEs: {product or 'other products that Shodan lists'}"
+        title = f"Possible CVEs: {product or 'other products on the hosts'}"
         groups.append(KnownGroup(title=title, items=items))
     return groups
 
@@ -629,6 +631,12 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
     if primary and primary.type == "scope":
         model.header.title = "Host Exposure Report"
         model.known_title = "Hosts and Possible Vulnerabilities"
-        model.summary_narrative = HOSTS_INTRO
+        active = [n for n in ("Nmap",) if any(r.startswith(n) for r in state.results)]
+        traffic = (
+            f"Active scan: {', '.join(active)} sent traffic to the hosts."
+            if active
+            else "Passive lookup: this scan sent no traffic to the hosts."
+        )
+        model.summary_narrative = f"{traffic} {HOSTS_INTRO}"
         model.known_groups = _host_groups(state)
     return model
