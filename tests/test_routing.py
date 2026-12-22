@@ -52,6 +52,15 @@ class TestInputNormalization:
         assert phone_re.search("555-123-4567")
         assert phone_re.search("+1 (555) 123-4567")
 
+    def test_location_reaches_the_broker_search(self):
+        from eidolon.core.registry import broker_scan_input
+        from eidolon.core.state import ScanState
+        from eidolon.pipeline.classify import intake_node
+
+        raw = "name:Jane Doe\ncity:San Diego\nstate:CA\nzip:92115"
+        inp = broker_scan_input(intake_node(ScanState(raw_input=raw)))
+        assert (inp.city, inp.state, inp.zip_code) == ("San Diego", "CA", "92115")
+
     def test_multiple_inputs_split(self):
         raw = "email@example.com\nJohn Doe\n555-123-4567"
         parts = raw.splitlines()

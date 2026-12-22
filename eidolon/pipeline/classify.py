@@ -65,6 +65,16 @@ def _classify_bare(raw: str) -> InputClassification | None:
     return InputClassification(type="org", value=raw, raw=raw)
 
 
+def _location(raw: str) -> dict[str, str]:
+    """The city, state and zip lines, as ScanState fields."""
+    out: dict[str, str] = {}
+    for line in raw.splitlines():
+        kind, _, value = line.strip().partition(":")
+        if kind in ("city", "state", "zip") and value.strip():
+            out[f"location_{kind}"] = value.strip()
+    return out
+
+
 def intake_node(state: ScanState) -> ScanState:
     """Parse raw_input, mint run_id, and seed the classifications."""
     classifications = _classify_input(state.raw_input)
@@ -86,5 +96,6 @@ def intake_node(state: ScanState) -> ScanState:
             "classifications": classifications,
             "selectors": selectors,
             "run_id": run_id,
+            **_location(state.raw_input),
         }
     )
