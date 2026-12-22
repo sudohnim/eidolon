@@ -21,11 +21,14 @@ from eidolon.core.state import InputClassification, ScanState, Selector, SourceR
 from eidolon.pipeline.graph import monitoring_node, report_node
 from eidolon.sources.base import Tool, collect
 from eidolon.sources.cve_org import CveOrg, CveOrgInput
+from eidolon.sources.nikto import Nikto, NiktoInput, site_url
 from eidolon.sources.nmap import Nmap, NmapInput
 from eidolon.sources.nvd import Nvd, NvdInput, cpe_parts, product_label
 from eidolon.sources.shodan import Shodan, ShodanInput
 
 logger = logging.getLogger(__name__)
+
+MAX_SITES = 20
 
 
 def _skipped(name: str, detail: str) -> SourceResult:
@@ -55,7 +58,32 @@ def _join_hosts(findings: list[Finding]) -> list[Finding]:
             first.cpes = list(dict.fromkeys(first.cpes + f.cpes))
             first.sources = [*first.sources, *f.sources]
             first.services += f.services
+            first.web_ports |= f.web_ports
     return [*hosts.values(), *rest]
+
+
+def _scan_sites(
+    scope: Scope, targets: dict[str, list[str]], hosts: list[ExposedHost]
+) -> dict[str, SourceResult]:
+    """Run Nikto on every web server that Nmap found."""
+    sites: dict[str, NiktoInput] = {}
+    for host in hosts:
+        for port, tls in host.web_ports.items():
+            for name in targets[host.ip] or [""]:
+                by_name = bool(name) and tls and scope.permits(name, targets)
+                url = site_url(name or host.ip, port, tls)
+                sites.setdefault(
+                    f"Nikto {url}",
+                    NiktoInput(
+                        ip=host.ip, port=port, tls=tls, name=name, by_name=by_name
+                    ),
+                )
+    labels = list(sites)
+    detail = f"not checked - the limit is {MAX_SITES} sites in one scan"
+    results = {label: _skipped(label, detail) for label in labels[MAX_SITES:]}
+    with ThreadPoolExecutor(4) as pool:
+        run = pool.map(lambda s: _probe(Nikto(), sites[s]), labels[:MAX_SITES])
+        return results | dict(zip(labels, run))
 
 
 def _on_hosts(sr: SourceResult, ips_of: dict[str, list[str]]) -> list[Finding]:
@@ -92,6 +120,10 @@ def scan_hosts(scope: Scope, authorization: Authorization, run_id: str) -> ScanS
 
     findings = _join_hosts([f for sr in results.values() for f in sr.findings])
     hosts = [f for f in findings if isinstance(f, ExposedHost)]
+    if "nikto" in scope.active:
+        sites = _scan_sites(scope, targets, hosts)
+        results |= sites or {"Nikto": _skipped("Nikto", "Nmap found no web server")}
+        findings += [f for sr in sites.values() for f in sr.findings]
     cpes = {c: product_label(c) for h in hosts for c in h.cpes if cpe_parts(c)[2]}
     ips_of: dict[str, list[str]] = defaultdict(list)
     for host in hosts:

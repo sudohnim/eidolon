@@ -49,13 +49,20 @@ class Scope(BaseModel):
     hosts: list[str] = Field(min_length=1)
     exclude: list[str] = []
     #: the tools that may send traffic to the hosts; none by default
-    active: list[Literal["nmap"]] = []
+    active: list[Literal["nmap", "nikto"]] = []
 
     @field_validator("expires")
     @classmethod
     def _not_expired(cls, v: date) -> date:
         if v < date.today():
             raise ValueError(f"the scope expired on {v}")
+        return v
+
+    @field_validator("active")
+    @classmethod
+    def _nikto_needs_nmap(cls, v: list[str]) -> list[str]:
+        if "nikto" in v and "nmap" not in v:
+            raise ValueError("nikto needs nmap, which finds the web servers")
         return v
 
     @field_validator("hosts", "exclude")
@@ -86,6 +93,11 @@ class Scope(BaseModel):
             raise ValueError(f"{path}: {'; '.join(problems)}") from exc
         except (OSError, ValueError) as exc:
             raise ValueError(f"{path}: {exc}") from exc
+
+    def permits(self, name: str, targets: dict[str, list[str]]) -> bool:
+        """Whether every address of ``name`` is a target, so a tool can use it."""
+        ips = _resolve(name)
+        return bool(ips) and set(ips) <= set(targets)
 
     def targets(self) -> tuple[dict[str, list[str]], list[str]]:
         """({IP: its host names}, [host names without an address])."""

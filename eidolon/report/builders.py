@@ -21,6 +21,7 @@ from eidolon.core.findings import (
     Credential,
     ExposedHost,
     Finding,
+    HostIssue,
     InfostealerLog,
     Paste,
     Severity,
@@ -322,6 +323,9 @@ def _build_locked(state: ScanState) -> LockedSources | None:
     return LockedSources(intro=LOCKED_INTRO, rows=rows) if rows else None
 
 
+MAX_ISSUES = 25
+
+
 def _host_groups(state: ScanState) -> list[KnownGroup]:
     """One group per host, then one group per product with its worst CVEs."""
     hosts = {h.ip: h for h in state.findings_of(ExposedHost)}
@@ -349,6 +353,20 @@ def _host_groups(state: ScanState) -> list[KnownGroup]:
     if unseen:
         items = [f"No data for: {', '.join(unseen)}"]
         groups.append(KnownGroup(title="Hosts Not Checked", items=items))
+
+    by_host: dict[str, list[HostIssue]] = {}
+    for issue in sorted(
+        state.findings_of(HostIssue),
+        key=lambda i: (list(Severity).index(i.severity), -(i.cvss or 0)),
+    ):
+        by_host.setdefault(issue.ip, []).append(issue)
+    for ip, issues in by_host.items():
+        items = [
+            f"{i.title} ({i.severity.value}, {i.location})" for i in issues[:MAX_ISSUES]
+        ]
+        if len(issues) > MAX_ISSUES:
+            items.append(f"The JSON file lists the other {len(issues) - MAX_ISSUES}.")
+        groups.append(KnownGroup(title=f"Possible Issues on {ip}", items=items))
 
     by_product: dict[str, list[Vulnerability]] = {}
     for v in sorted(
@@ -631,7 +649,9 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
     if primary and primary.type == "scope":
         model.header.title = "Host Exposure Report"
         model.known_title = "Hosts and Possible Vulnerabilities"
-        active = [n for n in ("Nmap",) if any(r.startswith(n) for r in state.results)]
+        active = [
+            n for n in ("Nmap", "Nikto") if any(r.startswith(n) for r in state.results)
+        ]
         traffic = (
             f"Active scan: {', '.join(active)} sent traffic to the hosts."
             if active

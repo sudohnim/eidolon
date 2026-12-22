@@ -112,6 +112,11 @@ class Nmap(Tool[NmapInput, NmapOutput]):
                 ip=h.ip,
                 ports=[s.port for s in h.services],
                 services=[s.label() for s in h.services],
+                web_ports={
+                    s.port: s.tls or s.name == "https"
+                    for s in h.services
+                    if s.name.startswith("http")
+                },
                 cpes=sorted({c for s in h.services for c in s.cpes}),
             )
             for h in out.hosts

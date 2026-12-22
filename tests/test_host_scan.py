@@ -67,6 +67,17 @@ def test_nmap_adds_services_and_private_hosts(scan):
     assert "No data for" not in md
 
 
+def test_nikto_checks_the_web_servers_that_nmap_found(scan, tmp_path):
+    md = scan(body=NMAP.replace('"nmap"', '"nmap", "nikto"'))
+    assert "Active scan: Nmap, Nikto sent traffic to the hosts." in md
+    assert f"### Possible Issues on {IP}" in md
+    assert f"backup file found. (low, https://{IP}:443/backup.zip)" in md
+    (dump,) = (tmp_path / "out").glob("*.json")
+    results = json.loads(dump.read_text())["results"]
+    sites = {n for n in results if n.startswith("Nikto")}
+    assert sites == {f"Nikto https://{IP}:443", "Nikto http://10.0.0.5:80"}
+
+
 def test_an_active_tool_does_not_go_around_the_proxy(scan, monkeypatch):
     monkeypatch.setenv("EIDOLON_PROXY", "http://127.0.0.1:9")
     assert "**Nmap:** not checked - this tool cannot use the proxy" in scan(body=NMAP)
@@ -91,6 +102,7 @@ def test_a_failed_lookup_never_reads_as_clean(scan, monkeypatch):
     [
         (["--email", "a@b.com"], 'hosts = ["8.8.8.8"]', "cannot be combined"),
         ([], 'hosts = ["10.0.0.0/8"]', "the limit is 256"),
+        ([], 'hosts = ["8.8.8.8"]\nactive = ["nikto"]', "nikto needs nmap"),
     ],
 )
 def test_a_bad_request_stops_before_any_lookup(scan, monkeypatch, extra, body, message):

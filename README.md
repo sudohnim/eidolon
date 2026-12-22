@@ -41,7 +41,7 @@ cp .env.example .env        # fill in your keys
 uv run eidolon --email you@example.com
 
 # look up the open ports and possible CVEs of the hosts in a scope file
-cp scope.example.toml scope.toml        # list your hosts, and Nmap if you want it
+cp scope.example.toml scope.toml        # list your hosts, and the active tools
 uv run eidolon --scope scope.toml --authorized-by "you" --reason "own hosts"
 
 # or run the MCP server (stdio)
