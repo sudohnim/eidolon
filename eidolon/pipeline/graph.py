@@ -30,7 +30,10 @@ def monitoring_node(state: ScanState) -> ScanState:
 
     identifier = next((c.value for c in state.classifications), "")
     prior = previous_findings(identifier, exclude_run_id=state.run_id)
-    diff = apply_temporal(prior, list(state.findings))
+    finished = {
+        r.name for r in state.results.values() if r.status == "ok" and not r.detail
+    }
+    diff = apply_temporal(prior, list(state.findings), finished=finished)
     if diff.compared:
         logger.info(
             "monitoring: %d new, %d resolved, %d unchanged",

@@ -94,3 +94,31 @@ class TestRendererParityWithChanges:
         out = tmp_path / "changes.pdf"
         render_pdf(model, out)
         assert out.exists() and out.stat().st_size > 0
+
+
+def test_a_source_that_did_not_finish_resolves_nothing():
+    gone = _breach("A").model_copy(update={"sources": ["hibp"]})
+    kept = _breach("B").model_copy(update={"sources": ["xposedornot"]})
+
+    d = apply_temporal([gone, kept], [], finished={"xposedornot"})
+    assert d.resolved_findings == ["B"]
+    assert [f.title for f in d.unchecked_findings] == ["A"]
+
+
+def test_an_unchecked_finding_is_not_new_in_the_next_scan(tmp_path, monkeypatch):
+    import json
+
+    from eidolon.core.state import InputClassification
+
+    monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
+    target = InputClassification(type="email", value="a@b.com", raw="a@b.com")
+    state = ScanState(
+        raw_input="a@b.com",
+        run_id="run00001",
+        classifications=[target],
+        diff=ScanDiff(compared=True, unchecked_findings=[_breach("A")]),
+    )
+    dump = json.dumps(state.model_dump(), default=str)
+    (tmp_path / "a_b.com_2026-01-01_run00001.json").write_text(dump)
+    prior = previous_findings("a@b.com", exclude_run_id="x")
+    assert apply_temporal(prior, [_breach("A")]).new_findings == []

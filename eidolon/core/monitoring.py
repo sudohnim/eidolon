@@ -42,7 +42,8 @@ def previous_findings(identifier: str, exclude_run_id: str) -> list[Finding]:
             return []
         # list_scans is newest-first, so the first match is the previous scan
         data = repository.load_scan_state(prior[0].scan_id)
-        raw = data.get("findings") or []
+        diff = data.get("diff") or {}
+        raw = [*data["findings"], *(diff.get("unchecked_findings") or [])]
         out: list[Finding] = []
         for item in raw:
             try:
@@ -59,13 +60,17 @@ def previous_findings(identifier: str, exclude_run_id: str) -> list[Finding]:
 
 
 def apply_temporal(
-    previous: list[Finding], current: list[Finding], now: datetime | None = None
+    previous: list[Finding],
+    current: list[Finding],
+    now: datetime | None = None,
+    finished: set[str] | None = None,
 ) -> ScanDiff:
     """Stamp ``first_seen``/``last_seen`` on ``current`` (in place) and diff.
 
     A fact seen before keeps its original ``first_seen`` — that is the age of
     the exposure, the number an analyst actually wants. A fact present last time
-    and absent now is reported as resolved, not silently dropped.
+    and absent now is resolved only if every source that found it is in
+    ``finished`` (None = all finished). Otherwise its state is unknown.
     """
     ts = now or datetime.now(timezone.utc)
     if not previous:
@@ -86,11 +91,11 @@ def apply_temporal(
             new_keys.append(f.dedup_key)
 
     current_keys = {f.dedup_key for f in current}
-    resolved = [
-        f.title or f.dedup_key
-        for f in previous
-        if f.dedup_key and f.dedup_key not in current_keys
+    absent = [f for f in prev_by_key.values() if f.dedup_key not in current_keys]
+    unchecked = [
+        f for f in absent if finished is not None and not finished.issuperset(f.sources)
     ]
+    resolved = [f.title or f.dedup_key for f in absent if f not in unchecked]
     new_titles = [
         f.title or f.dedup_key for f in current if f.dedup_key in set(new_keys)
     ]
@@ -98,5 +103,6 @@ def apply_temporal(
         compared=bool(previous),
         new_findings=new_titles,
         resolved_findings=resolved,
+        unchecked_findings=unchecked,
         unchanged_count=len(current) - len(new_titles),
     )

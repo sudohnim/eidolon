@@ -131,6 +131,8 @@ class ScanDiff(BaseModel):
     new_findings: list[str] = []
     resolved_findings: list[str] = []
     unchanged_count: int = 0
+    #: absent now, but a source that found them did not finish this time
+    unchecked_findings: list[FindingUnion] = []
 
 
 class ScanState(BaseModel):

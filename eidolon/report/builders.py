@@ -303,7 +303,14 @@ def _build_changes(state: ScanState) -> "Changes | None":
         intro=(
             f"_Compared against the previous scan of this target: "
             f"{len(d.new_findings)} new, {len(d.resolved_findings)} no longer "
-            f"present, {d.unchanged_count} unchanged._"
+            f"present, {d.unchanged_count} unchanged"
+            + (
+                f", {len(d.unchecked_findings)} unknown because a source did not "
+                "finish"
+                if d.unchecked_findings
+                else ""
+            )
+            + "._"
         ),
         new_findings=list(d.new_findings)[:15],
         resolved_findings=list(d.resolved_findings)[:15],
@@ -383,9 +390,10 @@ def _build_coverage(state: ScanState, findings: list[Finding]) -> Coverage | Non
             row = CoverageRow(label=label, summary="FAILED. The result is unknown.")
             skipped.append(row)
             continue
-        if not sr.summary:
+        if not (sr.summary or sr.detail):
             continue
-        row = CoverageRow(label=label, summary=sr.summary)
+        summary = " - ".join(x for x in (sr.summary, sr.detail) if x)
+        row = CoverageRow(label=label, summary=summary)
         row.subitems = _confidence_note(name, findings) + _coverage_subitems(
             name, findings
         )

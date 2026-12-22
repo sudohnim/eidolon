@@ -58,7 +58,7 @@ class Holehe(Tool[HoleheInput, HoleheOutput]):
         return f"{out.found_count} registrations found"
 
     def _run(self, inp: HoleheInput, log: structlog.stdlib.BoundLogger) -> HoleheOutput:
-        results = trio.run(_run_async, inp.email)
+        results, failed = trio.run(_run_async, inp.email)
         matches = [
             HoleheMatch(
                 platform=r["name"],
@@ -70,6 +70,9 @@ class Holehe(Tool[HoleheInput, HoleheOutput]):
             for r in results
         ]
         found = [m for m in matches if m.exists]
+        silent = failed + sum(m.rate_limited for m in matches)
+        if silent:
+            self.incomplete = f"{silent} platforms blocked or failed the check"
         log.info("ok", checked=len(matches), found=len(found))
         return HoleheOutput(
             email=inp.email,
@@ -79,7 +82,7 @@ class Holehe(Tool[HoleheInput, HoleheOutput]):
         )
 
 
-async def _run_async(email: str) -> list[dict]:
+async def _run_async(email: str) -> tuple[list[dict], int]:
     import holehe.modules
     from holehe.core import get_functions, import_submodules
 
@@ -97,7 +100,7 @@ async def _run_async(email: str) -> list[dict]:
             for func in functions:
                 nursery.start_soon(_check_one, func, email, client, out)
 
-    return out
+    return out, len(functions) - len(out)
 
 
 async def _check_one(

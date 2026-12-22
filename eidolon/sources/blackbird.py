@@ -85,7 +85,7 @@ class Blackbird(Tool[BlackbirdInput, BlackbirdOutput]):
         base_env.update({k: v for k, v in os.environ.items() if k not in base_env})
         env = subprocess_env("blackbird", base_env)
 
-        subprocess.run(
+        proc = subprocess.run(
             [sys.executable, "blackbird.py", "--json", "-e", inp.email, "--no-update"],
             cwd=str(BLACKBIRD_DIR),
             env=env,
@@ -93,6 +93,8 @@ class Blackbird(Tool[BlackbirdInput, BlackbirdOutput]):
             text=True,
             timeout=120,
         )
+        if proc.returncode:
+            raise RuntimeError(f"blackbird exited with code {proc.returncode}")
 
         # Find the output JSON file in results/
         pattern = str(BLACKBIRD_DIR / "results" / f"*{inp.email}*" / "*.json")

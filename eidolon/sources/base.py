@@ -20,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import time
 from abc import ABC, abstractmethod
+from contextvars import copy_context
 from datetime import datetime, timezone
 from typing import Any, ClassVar, Generic, TypeVar, cast
 
@@ -36,7 +37,7 @@ from eidolon.core.egress import (
 from eidolon.core.findings import Finding, Provenance
 from eidolon.core.logging import get_logger
 from eidolon.core.state import InputType, SourceResult, ToolResult
-from eidolon.utils import load_fixture
+from eidolon.utils import daemon_future, load_fixture
 
 TIn = TypeVar("TIn", bound=BaseModel)
 TOut = TypeVar("TOut", bound=BaseModel)
@@ -76,6 +77,8 @@ class Tool(ABC, Generic[TIn, TOut]):
     def __init__(self) -> None:
         #: keys that locked this run or one of its vendors
         self.locked_keys: dict[str, str] = {}
+        #: why an "ok" run is partial, e.g. "12 sites did not answer"
+        self.incomplete = ""
 
     def available(self) -> bool:
         """Whether the tool is configured to run. Default: every var in
@@ -109,9 +112,16 @@ class Tool(ABC, Generic[TIn, TOut]):
     def _run_vendors(self, calls: "list[tuple[Tool, BaseModel]]") -> list[Any]:
         """A composite's vendor outputs, None for each vendor that gave nothing.
         Raises when no vendor ran, so the composite never reads as clean."""
-        results = [run_to_result(vendor, inp) for vendor, inp in calls]
+        futures = [
+            daemon_future(copy_context().run, run_to_result, vendor, inp)
+            for vendor, inp in calls
+        ]
+        results = [f.result() for f in futures]
         for r in results:
             self.locked_keys.update(r.locked_keys)
+        failed = [r.tool for r in results if r.status == "error"]
+        if failed:
+            self.incomplete = f"{', '.join(failed)} failed"
         if all(r.status == "skipped" for r in results):
             raise SourceLocked(self.locked_keys)
         if not any(r.status == "ok" for r in results):
@@ -194,6 +204,7 @@ def run_to_result(tool: Tool[TIn, TOut], inp: TIn) -> ToolResult:
             input_value=ivalue,
             timestamp=ts,
             data=out.model_dump(),
+            error=f"INCOMPLETE: {tool.incomplete}" if tool.incomplete else None,
             locked_keys=tool.locked_keys,
         )
     except Exception as exc:
