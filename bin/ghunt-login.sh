@@ -4,6 +4,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
+EIDOLON_UID=$(id -u)  # the reports belong to you, not to the container
+export EIDOLON_UID
 
 BOLD='\033[1m'
 GREEN='\033[0;32m'

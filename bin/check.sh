@@ -98,7 +98,7 @@ echo ""
 # ── GHunt credentials ─────────────────────────────────────────────────────────
 echo "Optional setup"
 COMPOSE_PROJECT=$(basename "$PROJECT_DIR" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-')
-GHUNT_VOL="${COMPOSE_PROJECT}_ghunt_creds"
+GHUNT_VOL="${COMPOSE_PROJECT}_ghunt_login"
 GHUNT_CREDS=$(docker volume inspect "$GHUNT_VOL" &>/dev/null 2>&1 && \
   docker run --rm -v "${GHUNT_VOL}:/creds" alpine test -f /creds/creds.m 2>/dev/null && echo "yes" || echo "no") 2>/dev/null || GHUNT_CREDS="no"
 

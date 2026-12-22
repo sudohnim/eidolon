@@ -14,14 +14,17 @@ services:
       start_period: 60s
 
   eidolon:
-    build: .
+    build:
+      context: .
+      target: scan
     image: eidolon
+    user: "${EIDOLON_UID:-65532}"
     env_file: .env
     environment:
       - OLLAMA_HOST=http://ollama:11434
     volumes:
       - ./output:/app/output
-      - ghunt_creds:/root/.malfrats/ghunt
+      - ghunt_login:/home/nonroot/.malfrats/ghunt
     depends_on:
       ollama:
         condition: service_healthy
@@ -29,8 +32,11 @@ services:
       - run  # only starts explicitly via `docker compose run` or --profile run
 
   removal:
-    image: eidolon  # reuses the same image as the agent
-    entrypoint: ["uv", "run", "python", "bin/removal.py"]
+    build:
+      context: .
+      target: removal
+    image: eidolon-removal
+    user: "${EIDOLON_UID:-65532}"
     volumes:
       - ./output:/app/output
     profiles:
@@ -38,4 +44,4 @@ services:
 
 volumes:
   ollama_models:
-  ghunt_creds:
+  ghunt_login:

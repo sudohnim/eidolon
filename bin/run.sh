@@ -7,6 +7,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
+EIDOLON_UID=$(id -u)  # the reports belong to you, not to the container
+export EIDOLON_UID
 MODEL=$(sed -nE 's/^OLLAMA_MODEL=([^[:space:]#]+).*/\1/p' "$PROJECT_DIR/.env" 2>/dev/null || true)
 MODEL=${MODEL:-llama3.1:8b}
 
@@ -120,7 +122,7 @@ echo -e "${GREEN}✓ eidolon image ready${NC}"
 
 # ── GHunt nudge ───────────────────────────────────────────────────────────────
 COMPOSE_PROJECT=$(basename "$PROJECT_DIR" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-')
-GHUNT_VOL="${COMPOSE_PROJECT}_ghunt_creds"
+GHUNT_VOL="${COMPOSE_PROJECT}_ghunt_login"
 GHUNT_CREDS=$(docker volume inspect "$GHUNT_VOL" &>/dev/null 2>&1 && \
   docker run --rm -v "${GHUNT_VOL}:/creds" alpine test -f /creds/creds.m 2>/dev/null && echo "yes" || echo "no") 2>/dev/null || GHUNT_CREDS="no"
 LOCAL_GHUNT="$HOME/.malfrats/ghunt/creds.m"

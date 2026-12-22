@@ -118,10 +118,10 @@ if ! docker info &>/dev/null 2>&1; then
 fi
 
 # ── Check agent image exists ──────────────────────────────────────────────────
-REMOVAL_IMAGE="eidolon"
+REMOVAL_IMAGE="eidolon-removal"
 if ! docker image inspect "$REMOVAL_IMAGE" &>/dev/null 2>&1; then
-  echo -e "${RED}ERROR: eidolon image not found. Build it first:${NC}"
-  echo "  docker compose build eidolon"
+  echo -e "${RED}ERROR: $REMOVAL_IMAGE image not found. Build it first:${NC}"
+  echo "  docker compose --profile removal build removal"
   exit 1
 fi
 
@@ -138,10 +138,9 @@ mkdir -p "$PROJECT_DIR/output/removal_screenshots"
 
 docker run --rm \
   --name osint-removal-run \
-  --entrypoint "uv" \
+  --user "$(id -u)" \
   -v "$PROJECT_DIR/output:/app/output" \
   "$REMOVAL_IMAGE" \
-  run python bin/removal.py \
   "$CONTAINER_RESULTS" \
   "${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}"
 

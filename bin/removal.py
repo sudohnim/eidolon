@@ -10,6 +10,7 @@ Usage:
 import argparse
 import asyncio
 import json
+import os
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -521,6 +522,7 @@ async def run_removals(results_path: Path, headless: bool) -> None:
     async with async_playwright() as p:
         browser = await p.chromium.launch(
             headless=headless,
+            executable_path=os.getenv("CHROMIUM_PATH"),
             args=["--no-sandbox", "--disable-setuid-sandbox"],
         )
         context: BrowserContext = await browser.new_context(

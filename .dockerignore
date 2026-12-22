@@ -25,6 +25,10 @@ output/
 # Development
 .env
 *.env.local
+scope.toml
+.hypothesis/
+.mypy_cache/
+.pytest_cache/
 vendor/
 tests/
 *.md

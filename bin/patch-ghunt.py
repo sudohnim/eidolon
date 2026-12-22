@@ -7,15 +7,18 @@ their API response structure:
   2. gmaps.py   — data list shorter than expected (index 24 out of range)
 """
 
+import sys
 from pathlib import Path
 
-VENV = Path("/app/.venv/lib/python3.12/site-packages/ghunt")
+import ghunt
+
+VENV = Path(ghunt.__file__).parent
 
 PATCHES = [
     (
         VENV / "parsers/people.py",
-        'self.coverPhotos[cover_photo_data["metadata"]["container"]] = person_cover_photo',
-        'self.coverPhotos[cover_photo_data.get("metadata", {}).get("container", "unknown")] = person_cover_photo',
+        'cover_photo_data["metadata"]["container"]',
+        'cover_photo_data.get("metadata", {}).get("container", "unknown")',
         "cover photo container key guard",
     ),
     (
@@ -28,19 +31,13 @@ PATCHES = [
 
 
 def main():
-    applied = 0
     for path, old, new, description in PATCHES:
-        if not path.exists():
-            print(f"patch-ghunt: {path.name} not found — skipping ({description})")
-            continue
         src = path.read_text()
         if old in src:
             path.write_text(src.replace(old, new))
-            print(f"patch-ghunt: OK — {description}")
-            applied += 1
-        else:
-            print(f"patch-ghunt: not needed — {description}")
-    print(f"patch-ghunt: {applied}/{len(PATCHES)} patches applied")
+        elif new not in src:
+            sys.exit(f"patch-ghunt: FAILED, ghunt changed: {description}")
+        print(f"patch-ghunt: OK, {description}")
 
 
 if __name__ == "__main__":
