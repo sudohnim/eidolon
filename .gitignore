@@ -1,5 +1,6 @@
 # Project-specific
 .env
+scope.toml
 output/
 
 # Agent tooling scratch/state (RTK cache, Serena MCP project state)

@@ -19,7 +19,7 @@ from pydantic import BaseModel
 from eidolon import config
 
 # Identifier preference, mirrors report._build_identifier (email > phone > name > org).
-_IDENTIFIER_PRIORITY = ("email", "phone", "name", "org")
+_IDENTIFIER_PRIORITY = ("email", "phone", "name", "org", "scope")
 
 
 class ScanRef(BaseModel):

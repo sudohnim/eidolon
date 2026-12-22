@@ -1,0 +1,80 @@
+"""--scope: the scope file, the lookups and the report, end to end."""
+
+import json
+import sys
+
+import pytest
+
+from eidolon import main as cli
+from eidolon.core.state import SourceResult
+from eidolon.pipeline import hosts
+
+IP = "93.184.216.34"
+
+
+@pytest.fixture
+def scan(tmp_path, monkeypatch):
+    monkeypatch.setenv("TEST_MODE", "true")
+    monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path / "out"))
+    scope = tmp_path / "scope.toml"
+
+    def _scan(*extra: str, body: str = f'hosts = ["{IP}", "10.0.0.5"]') -> str:
+        scope.write_text(f'name = "Example LLC"\nexpires = 2999-01-01\n{body}')
+        auth = ["--authorized-by", "op", "--reason", "test"]
+        argv = ["eidolon", "--scope", str(scope), *auth, *extra]
+        monkeypatch.setattr(sys, "argv", argv)
+        cli.main()
+        (md,) = (tmp_path / "out").glob("Example_LLC_*.md")
+        return md.read_text()
+
+    return _scan
+
+
+def test_the_report_shows_hosts_cves_and_what_was_not_checked(scan, tmp_path, capsys):
+    md = scan()
+    assert md.startswith("# Host Exposure Report")
+    assert f"### Host {IP}" in md
+    assert "Open ports that Shodan saw: 80, 443, 8080" in md
+    assert "canonical ubuntu_linux: NOT CHECKED, the version is unknown" in md
+    assert "CVE-2021-40438 (9.0 critical, **attackers use it now**)" in md
+    assert "CVE-2021-44228 (not scored)" in md
+    assert f"CVE-2021-40438 apache http_server 2.4.7 on {IP}" in md
+    assert "No Shodan data for: 10.0.0.5" in md
+    assert f"- `{IP}` (input" in md
+    assert "Risk Score" not in md
+    assert "10.0.0.5: a private address" in capsys.readouterr().out
+    assert list((tmp_path / "out").glob("*.pdf"))
+
+
+def test_only_host_sources_run(scan, tmp_path):
+    scan()
+    (dump,) = (tmp_path / "out").glob("*.json")
+    results = json.loads(dump.read_text())["results"]
+    assert {name.split()[0] for name in results} == {"Shodan", "NVD", "CVE.org"}
+
+
+def test_a_failed_lookup_never_reads_as_clean(scan, monkeypatch):
+    real = hosts.collect
+
+    def collect(tool, inp):
+        if tool.name == "nvd":
+            return SourceResult(name="nvd", status="error", detail="down")
+        return real(tool, inp)
+
+    monkeypatch.setattr(hosts, "collect", collect)
+    md = scan()
+    assert "apache http_server 2.4.7: NOT CHECKED, the CVE lookup failed" in md
+    assert "**NVD apache http_server 2.4.7:** FAILED. The result is unknown." in md
+
+
+@pytest.mark.parametrize(
+    "extra, body, message",
+    [
+        (["--email", "a@b.com"], 'hosts = ["8.8.8.8"]', "cannot be combined"),
+        ([], 'hosts = ["10.0.0.0/8"]', "the limit is 256"),
+    ],
+)
+def test_a_bad_request_stops_before_any_lookup(scan, monkeypatch, extra, body, message):
+    monkeypatch.setattr(hosts, "collect", lambda *a: pytest.fail("a lookup ran"))
+    with pytest.raises(SystemExit, match=message):
+        scan(*extra, body=body)

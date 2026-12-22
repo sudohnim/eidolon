@@ -24,7 +24,7 @@ from typing import Any
 _CONTROL_RX = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u0080-\u009f]")
 # a line's leading structural marker: heading run, bullet/quote/checkbox char,
 # numbered-list marker, or a whitespace indent (defuses 4-space code fences)
-_LEADING_MARKER_RX = re.compile(r"^(?:#{1,6}\s*|[->*\s]\s*|\d+[.)]\s*)+")
+_LEADING_MARKER_RX = re.compile(r"^(?:#{1,6}\s*|[->*\s]\s*|\d+[.)](?:\s+|$))+")
 _INLINE_WS_RX = re.compile(r"[\n\t]+")
 _URL_SCHEME_RX = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*://")
 

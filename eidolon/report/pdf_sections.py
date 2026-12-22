@@ -70,7 +70,7 @@ def header_band(model: ReportModel, L: PdfLayout) -> list:
     h = model.header
     ts = h.generated + (f" · run {h.run_id}" if h.run_id else "")
     title_cell = [
-        Paragraph("Privacy OSINT Report", L.S["h1"]),
+        Paragraph(escape(h.title), L.S["h1"]),
         Paragraph(
             f"Target: <b>{escape(h.target)}</b> &nbsp;·&nbsp; Generated: {ts}",
             L.S["meta"],
@@ -109,7 +109,8 @@ def risk_banner(model: ReportModel, L: PdfLayout) -> list:
     from reportlab.platypus import Paragraph, Table, TableStyle
 
     h = model.header
-    risk_scr = h.risk_score if h.risk_score is not None else 0
+    if h.risk_score is None:
+        return []
     risk_lvl = h.risk_level or "LOW"
     risk_col = L.color.Color(*_risk_colour(risk_lvl))
 
@@ -128,7 +129,7 @@ def risk_banner(model: ReportModel, L: PdfLayout) -> list:
                     ),
                 ),
                 Paragraph(
-                    f"{risk_scr}/100",
+                    f"{h.risk_score}/100",
                     L.style(
                         "rs_score",
                         fontName=_FONT_BOLD,
@@ -201,7 +202,7 @@ def internet_knows(model: ReportModel, L: PdfLayout) -> list:
 
     if not (model.summary_narrative or model.known_groups):
         return []
-    story = [L.h2("What the Internet Knows About You")]
+    story = [L.h2(model.known_title)]
     if model.summary_narrative:
         story.append(L.body(model.summary_narrative))
     for group in model.known_groups:

@@ -1,4 +1,5 @@
 import logging
+import re
 
 import httpx
 import structlog
@@ -7,7 +8,7 @@ from pydantic import BaseModel
 from eidolon import config
 from eidolon.core.findings import ExposedHost, Finding, Severity
 from eidolon.sources._http import client
-from eidolon.sources.base import Tool
+from eidolon.sources.base import SourceLocked, Tool
 
 
 class ShodanInput(BaseModel):
@@ -22,6 +23,7 @@ class ShodanHostResult(BaseModel):
     isp: str = ""
     country: str = ""
     vulns: list[str] = []
+    cpes: list[str] = []
     tags: list[str] = []
     last_update: str = ""
 
@@ -42,22 +44,18 @@ INTERNETDB_URL = "https://internetdb.shodan.io/{ip}"
 def _query_internetdb(ip: str) -> dict | None:
     """Query the free Shodan InternetDB API (no key required).
 
-    Returns parsed JSON dict on success, None if IP not found or error.
+    Returns parsed JSON dict on success, None if IP not found. Raises on failure.
     """
     url = INTERNETDB_URL.format(ip=ip)
-    try:
-        with client(
-            timeout=httpx.Timeout(connect=5.0, read=30.0, write=30.0, pool=10.0)
-        ) as http:
-            resp = http.get(url)
-        if resp.status_code == 404:
-            logger.info("shodan: IP %s not found in InternetDB", ip)
-            return None
-        resp.raise_for_status()
-        return resp.json()
-    except httpx.RequestError as exc:
-        logger.warning("shodan: InternetDB request failed for %s: %s", ip, exc)
+    with client(
+        timeout=httpx.Timeout(connect=5.0, read=30.0, write=30.0, pool=10.0)
+    ) as http:
+        resp = http.get(url)
+    if resp.status_code == 404:
+        logger.info("shodan: IP %s not found in InternetDB", ip)
         return None
+    resp.raise_for_status()
+    return resp.json()
 
 
 def _query_shodan_api(ip: str, api_key: str) -> dict | None:
@@ -68,18 +66,15 @@ def _query_shodan_api(ip: str, api_key: str) -> dict | None:
         api = shodan.Shodan(api_key)  # type: ignore[call-arg]
         return api.host(ip)  # type: ignore[return-value,attr-defined]
     except Exception as exc:
+        if re.search("invalid api key|access denied", str(exc), re.I):
+            raise SourceLocked({"SHODAN_API_KEY": "rejected"})
         logger.warning("shodan: Shodan API request failed for %s: %s", ip, exc)
         return None
 
 
-def _build_host_result(ip: str) -> ShodanHostResult | None:
-    """Fetch data for a single IP, combining InternetDB and optionally Shodan API."""
+def _build_host_result(ip: str, shodan_data: dict | None) -> ShodanHostResult | None:
+    """Combine InternetDB with the Shodan API data for a single IP."""
     internetdb_data = _query_internetdb(ip)
-
-    api_key = config.get("SHODAN_API_KEY")
-    shodan_data: dict | None = None
-    if api_key:
-        shodan_data = _query_shodan_api(ip, api_key)
 
     if internetdb_data is None and shodan_data is None:
         return None
@@ -87,6 +82,7 @@ def _build_host_result(ip: str) -> ShodanHostResult | None:
     ports: list[int] = []
     hostnames: list[str] = []
     vulns: list[str] = []
+    cpes: list[str] = []
     tags: list[str] = []
     org = ""
     isp = ""
@@ -97,6 +93,7 @@ def _build_host_result(ip: str) -> ShodanHostResult | None:
         ports = internetdb_data.get("ports", [])
         hostnames = internetdb_data.get("hostnames", [])
         vulns = internetdb_data.get("vulns", [])
+        cpes = internetdb_data.get("cpes", [])
         tags = internetdb_data.get("tags", [])
 
     if shodan_data:
@@ -121,6 +118,7 @@ def _build_host_result(ip: str) -> ShodanHostResult | None:
         isp=isp,
         country=country,
         vulns=vulns,
+        cpes=cpes,
         tags=tags,
         last_update=last_update,
     )
@@ -128,7 +126,6 @@ def _build_host_result(ip: str) -> ShodanHostResult | None:
 
 class Shodan(Tool[ShodanInput, ShodanOutput]):
     name = "shodan"
-    requires = ["SHODAN_API_KEY"]
     input_type = "org"
     input_schema = ShodanInput
     output_schema = ShodanOutput
@@ -155,14 +152,28 @@ class Shodan(Tool[ShodanInput, ShodanOutput]):
                     ports=list(h.ports),
                     hostnames=list(h.hostnames),
                     vulns=list(h.vulns),
+                    cpes=list(h.cpes),
                     org=h.org,
                     country=h.country,
                 )
             )
         return findings
 
+    def run_summary(self, out: ShodanOutput) -> str:
+        if not out.hosts:
+            return "no record of this host"
+        return f"{out.total_open_ports} open ports"
+
     def _run(self, inp: ShodanInput, log: structlog.stdlib.BoundLogger) -> ShodanOutput:
-        host = _build_host_result(inp.ip)
+        api_data = None
+        try:
+            api_key = config.get("SHODAN_API_KEY")
+            if not api_key:
+                raise SourceLocked({"SHODAN_API_KEY": "missing"})
+            api_data = _query_shodan_api(inp.ip, api_key)
+        except SourceLocked as exc:
+            self.locked_keys.update(exc.keys)
+        host = _build_host_result(inp.ip, api_data)
         hosts = [host] if host is not None else []
         return ShodanOutput(
             ips_checked=1,

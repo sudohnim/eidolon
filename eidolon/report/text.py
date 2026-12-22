@@ -64,6 +64,12 @@ LOCKED_INTRO = (
     ".env, then scan again."
 )
 
+HOSTS_INTRO = (
+    "Passive lookup: this scan sent no traffic to the hosts. Each CVE comes from the "
+    "product version that Shodan saw. It is possible, not confirmed: a vendor can "
+    "patch a flaw and keep the version number. A host without CVEs is not proven safe."
+)
+
 THREAT_INTRO = (
     "{count} thing(s) a stranger could realistically try with what's already "
     "exposed. (These map to MITRE ATT&CK, a standard catalog of real-world "

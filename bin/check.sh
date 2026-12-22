@@ -55,7 +55,7 @@ else
   fail ".env file missing - run: cp .env.example .env (every key is optional)"
 fi
 
-for var in $(grep -oE '^[A-Z]+_(API_KEY|API_TOKEN|ACTOR_ID)' "$PROJECT_DIR/.env.example"); do
+for var in $(grep -oE '^[A-Z]+_(API_KEY|API_TOKEN|ACTOR_ID)' "$PROJECT_DIR/.env.example" | grep -v '^NVD'); do
   if grep -qE "^${var}=[[:space:]]*[^#[:space:]]" "$ENV_FILE" 2>/dev/null; then
     ok "$var is set"
   else

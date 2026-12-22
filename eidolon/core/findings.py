@@ -281,8 +281,23 @@ class ExposedHost(Finding):
     hostnames: list[str] = Field(default_factory=list)
     #: CVE ids open on the host
     vulns: list[str] = Field(default_factory=list)
+    #: products on the host, as CPE 2.2 URIs
+    cpes: list[str] = Field(default_factory=list)
     org: str = ""
     country: str = ""
+
+
+class Vulnerability(Finding):
+    """A CVE that the version of a product suggests (NVD, CVE.org)."""
+
+    kind: Literal["vulnerability"] = "vulnerability"
+    cve_id: str = ""
+    product: str = ""
+    hosts: list[str] = Field(default_factory=list)
+    cvss: float | None = None
+    #: in CISA's list of vulnerabilities that attackers use now
+    exploited: bool = False
+    summary: str = ""
 
 
 class AiTrainingHit(Finding):
@@ -325,6 +340,7 @@ FINDING_TYPES: tuple[type[Finding], ...] = (
     CorporateRecord,
     PhoneIntel,
     ExposedHost,
+    Vulnerability,
     AiTrainingHit,
     GoogleFootprint,
 )

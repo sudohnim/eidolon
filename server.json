@@ -22,6 +22,10 @@
       "description": "Start an async OSINT scan for an email or username. Returns scan_id immediately."
     },
     {
+      "name": "scan_scope",
+      "description": "Look up open ports and possible CVEs of the hosts in a scope file that the user wrote."
+    },
+    {
       "name": "scan_status",
       "description": "Poll the status of a running scan by scan_id."
     },

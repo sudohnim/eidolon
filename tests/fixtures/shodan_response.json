@@ -18,6 +18,10 @@
       "vulns": [
         "CVE-2021-44228"
       ],
+      "cpes": [
+        "cpe:/a:apache:http_server:2.4.7",
+        "cpe:/o:canonical:ubuntu_linux"
+      ],
       "tags": [
         "cdn"
       ],

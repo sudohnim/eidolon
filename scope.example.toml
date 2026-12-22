@@ -1,0 +1,5 @@
+# Copy to scope.toml. List only hosts that you have written permission to test.
+name = "Example LLC"
+expires = 2027-01-31
+hosts = ["www.example.com", "198.51.100.0/28"]
+exclude = ["198.51.100.5"]

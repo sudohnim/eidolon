@@ -23,19 +23,17 @@ def render_markdown(model: ReportModel) -> str:
     h = model.header
 
     # ── Header ────────────────────────────────────────────────────────────
-    risk = (
-        f"{h.risk_score}/100 — {_i(h.risk_level)}"
-        if h.risk_score is not None
-        else "N/A"
-    )
     lines += [
-        "# Privacy OSINT Report",
+        f"# {_i(h.title)}",
         "",
         f"**Generated:** {_i(h.generated)} (run {_i(h.run_id)})",
         f"**Target:** {_i(h.target)}",
-        f"**Risk Score:** {risk}"
-        + (f"  _({_i(h.confidence_summary)})_" if h.confidence_summary else ""),
     ]
+    if h.risk_score is not None:
+        lines.append(
+            f"**Risk Score:** {h.risk_score}/100 — {_i(h.risk_level)}"
+            + (f"  _({_i(h.confidence_summary)})_" if h.confidence_summary else "")
+        )
     if h.authorized_by:
         lines.append(
             f"**Authorized by:** {_i(h.authorized_by)} — {_i(h.authorization_reason)}"
@@ -52,7 +50,7 @@ def render_markdown(model: ReportModel) -> str:
 
     # ── What the internet knows ───────────────────────────────────────────
     if model.summary_narrative or model.known_groups:
-        lines += ["---", "", "## What the Internet Knows About You", ""]
+        lines += ["---", "", f"## {_i(model.known_title)}", ""]
         if model.summary_narrative:
             lines += [_t(model.summary_narrative), ""]
         for group in model.known_groups:

@@ -14,10 +14,12 @@ from __future__ import annotations
 
 import logging
 import re
+import uuid
 
 from pydantic import BaseModel
 
 from eidolon.core.authorization import Authorization
+from eidolon.core.scope import Scope
 from eidolon.core.state import ScanState
 
 logger = logging.getLogger(__name__)
@@ -169,6 +171,20 @@ def run_scan(
     )
 
     return _to_result(scan_state)
+
+
+def run_scope_scan(
+    scope: Scope, authorization: Authorization, run_id: str | None = None
+) -> ScanResult:
+    """Look up the hosts of a scope file. Raises ValueError on a bad scope."""
+    from eidolon.core.authorization import record_authorization
+    from eidolon.pipeline.hosts import scan_hosts
+
+    run_id = run_id or uuid.uuid4().hex[:8]
+    record_authorization(
+        authorization, scan_id=run_id, target=f"{scope.name}: {', '.join(scope.hosts)}"
+    )
+    return _to_result(scan_hosts(scope, authorization, run_id))
 
 
 def _to_result(scan_state: ScanState) -> ScanResult:

@@ -46,6 +46,11 @@ SOURCE_KEYS: dict[str, tuple[str, str, str]] = {
         "Free or paid plan",
         "https://shodan.io",
     ),
+    "NVD_API_KEY": (
+        "NVD (CVE lookup)",
+        "Free key",
+        "https://nvd.nist.gov/developers/request-an-api-key",
+    ),
     "NUMVERIFY_API_KEY": (
         "Numverify (live phone carrier)",
         "Free or paid plan",
@@ -75,6 +80,7 @@ OPTIONAL_VARS_WITH_DEFAULTS = {
     "APIFY_ACTOR_ID": "",  # the Apify actor used for broker lookups
     "SCRAPFLY_API_KEY": "",  # scrapfly.io — people-search scraping backend
     "SHODAN_API_KEY": "",  # shodan.io — exposed-host intel
+    "NVD_API_KEY": "",  # optional; makes the CVE lookup 10 times faster
     "NUMVERIFY_API_KEY": "",  # free tier: 100 req/month at numverify.com
     "COURTLISTENER_API_TOKEN": "",  # free; courtlistener.com -> profile -> API
     "OPENCORPORATES_API_KEY": "",  # free tier at opencorporates.com/api_access

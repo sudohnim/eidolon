@@ -36,6 +36,7 @@ from eidolon.core.findings import (  # noqa: E402
     PhoneIntel,
     Provenance,
     Severity,
+    Vulnerability,
 )
 from eidolon.utils import load_fixture  # noqa: E402
 
@@ -134,6 +135,7 @@ class TestDiscriminatedUnion:
             CorporateRecord(dedup_key="corp:acme", company_name="Acme"),
             PhoneIntel(dedup_key="phone:+15550100", phone="+15550100"),
             ExposedHost(dedup_key="host:1.2.3.4", ip="1.2.3.4"),
+            Vulnerability(dedup_key="cve:CVE-2021-41773:x", cve_id="CVE-2021-41773"),
             AiTrainingHit(dedup_key="ai:discord", platform="discord"),
             GoogleFootprint(dedup_key="google:acct", account_name="John"),
         ]
@@ -154,6 +156,7 @@ class TestDiscriminatedUnion:
             "corporate_record",
             "phone_intel",
             "exposed_host",
+            "vulnerability",
             "ai_training_hit",
             "google_footprint",
         }

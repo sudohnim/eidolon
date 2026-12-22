@@ -8,6 +8,7 @@ renderers only lay the model out; neither may invent or drop content.
 
 from __future__ import annotations
 
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 from typing import cast
@@ -18,9 +19,12 @@ from eidolon.core.findings import (
     CorporateRecord,
     CourtRecord,
     Credential,
+    ExposedHost,
     Finding,
     InfostealerLog,
     Paste,
+    Severity,
+    Vulnerability,
 )
 from eidolon.core.state import ScanState
 from eidolon.report.sections import (
@@ -55,6 +59,7 @@ from eidolon.report.text import (
     _REMEDIATION_GROUPS,
     _SOURCE_LABELS,
     _SOURCE_ORDER,
+    HOSTS_INTRO,
     LOCKED_INTRO,
     THREAT_INTRO,
     TRAINING_PILE_INTRO,
@@ -65,6 +70,7 @@ from eidolon.report.text import (
     _clean_cred_username,
     _rem_item,
 )
+from eidolon.sources.nvd import cpe_parts, product_label
 from eidolon.utils import load_data
 
 _BAZZELL_DB = Path(__file__).resolve().parent.parent / "data" / "bazzell_brokers.json"
@@ -309,6 +315,54 @@ def _build_locked(state: ScanState) -> LockedSources | None:
     return LockedSources(intro=LOCKED_INTRO, rows=rows) if rows else None
 
 
+def _host_groups(state: ScanState) -> list[KnownGroup]:
+    """One group per host, then one group per product with its worst CVEs."""
+    hosts = {h.ip: h for h in state.findings_of(ExposedHost)}
+    groups: list[KnownGroup] = []
+    for sel in state.selectors:
+        host = hosts.get(sel.value)
+        if host is None:
+            continue
+        ports = ", ".join(str(p) for p in host.ports) or "none"
+        items = [f"Open ports that Shodan saw: {ports}"]
+        for cpe in host.cpes:
+            label = product_label(cpe)
+            nvd = state.results.get(f"NVD {label}")
+            if not cpe_parts(cpe)[2]:
+                items.append(f"{label}: NOT CHECKED, the version is unknown")
+            elif nvd is None or nvd.status != "ok":
+                items.append(f"{label}: NOT CHECKED, the CVE lookup failed")
+            else:
+                items.append(f"{label}: {nvd.summary}")
+        names = f" ({sel.derivation})" if sel.derivation else ""
+        groups.append(KnownGroup(title=f"Host {host.ip}{names}", items=items))
+    unseen = [s.value for s in state.selectors if s.value not in hosts]
+    if unseen:
+        items = [f"No Shodan data for: {', '.join(unseen)}"]
+        groups.append(KnownGroup(title="Hosts Not Checked", items=items))
+
+    by_product: dict[str, list[Vulnerability]] = {}
+    for v in sorted(
+        state.findings_of(Vulnerability),
+        key=lambda v: (not v.exploited, -(v.cvss or 0), v.cve_id),
+    ):
+        by_product.setdefault(v.product, []).append(v)
+    for product, cves in by_product.items():
+        bands = Counter(v.severity.value if v.cvss else "not scored" for v in cves)
+        order = [*(s.value for s in Severity), "not scored"]
+        items = ["Count: " + ", ".join(f"{bands[b]} {b}" for b in order if bands[b])]
+        for v in cves[:5]:
+            score = f"{v.cvss} {v.severity.value}" if v.cvss else "not scored"
+            alert = ", **attackers use it now**" if v.exploited else ""
+            text = v.summary if len(v.summary) <= 160 else v.summary[:157] + "..."
+            items.append(f"{v.cve_id} ({score}{alert}): {text}")
+        if len(cves) > 5:
+            items.append(f"The JSON file lists the other {len(cves) - 5}.")
+        title = f"Possible CVEs: {product or 'other products that Shodan lists'}"
+        groups.append(KnownGroup(title=title, items=items))
+    return groups
+
+
 def _build_coverage(state: ScanState, findings: list[Finding]) -> Coverage | None:
     """Where we looked: one row per ran source, from the SourceResult envelopes
     plus finding-level detail lines. Skipped sources are listed explicitly so
@@ -542,4 +596,9 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
         coverage=_build_coverage(state, findings),
         appendix=_build_appendix(state),
     )
+    if primary and primary.type == "scope":
+        model.header.title = "Host Exposure Report"
+        model.known_title = "Hosts and Possible Vulnerabilities"
+        model.summary_narrative = HOSTS_INTRO
+        model.known_groups = _host_groups(state)
     return model

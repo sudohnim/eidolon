@@ -18,7 +18,7 @@ Eidolon is a privacy-first approach to finding and understanding your digital fo
 
 Eidolon runs as an [MCP](https://modelcontextprotocol.io) server, so you can drive it from any MCP client (Claude Desktop, Claude Code) — scan a target, list past scans, and read reports conversationally. It runs locally over stdio; your data never leaves the box.
 
-Tools: `scan_target`, `scan_status`, `list_scans`, `get_report`, `reveal_credentials`. A scan takes minutes, so `scan_target` returns a `scan_id` immediately and runs in the background — poll `scan_status(scan_id)` until it reports `done`, then `get_report(scan_id)`. The leaked-credential dossier (plaintext passwords from breach dumps) is **redacted by default** and only returned when you explicitly call `reveal_credentials`.
+Tools: `scan_target`, `scan_scope`, `scan_status`, `list_scans`, `get_report`, `reveal_credentials`. A scan takes minutes, so `scan_target` returns a `scan_id` immediately and runs in the background — poll `scan_status(scan_id)` until it reports `done`, then `get_report(scan_id)`. The leaked-credential dossier (plaintext passwords from breach dumps) is **redacted by default** and only returned when you explicitly call `reveal_credentials`.
 
 ## Requirements
 
@@ -40,6 +40,10 @@ cp .env.example .env        # fill in your keys
 
 # scan yourself from the CLI
 uv run eidolon --email you@example.com
+
+# look up the open ports and possible CVEs of the hosts in a scope file
+cp scope.example.toml scope.toml        # list your hosts
+uv run eidolon --scope scope.toml --authorized-by "you" --reason "own hosts"
 
 # or run the MCP server (stdio)
 uv run eidolon-mcp

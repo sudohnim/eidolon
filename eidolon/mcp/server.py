@@ -24,6 +24,7 @@ from mcp.server.fastmcp import FastMCP
 
 from eidolon.core import jobs, repository
 from eidolon.core.authorization import Authorization
+from eidolon.core.scope import Scope
 
 
 @asynccontextmanager
@@ -50,7 +51,7 @@ def _authorization_error() -> dict:
         "status": "error",
         "error": (
             "authorization required: pass a non-empty authorized_by (operator) "
-            "and reason. A scan targets a real person and is written to the audit log."
+            "and reason. Every scan is written to the audit log."
         ),
     }
 
@@ -115,6 +116,31 @@ def scan_batch(
     if auth is None:
         return _authorization_error()
     return jobs.start_batch(targets, max_concurrency, authorization=auth)
+
+
+@mcp.tool()
+def scan_scope(authorized_by: str, reason: str, scope_file: str) -> dict:
+    """Look up the hosts in a scope file: open ports, product versions and
+    possible CVEs. Returns immediately with a scan_id.
+
+    ``scope_file`` is the absolute path of a TOML file that the USER wrote (see
+    scope.example.toml). It states which hosts they have permission to test.
+    NEVER create or change this file yourself. If there is none, ask the user.
+
+    The lookup is passive: it sends no traffic to the hosts. Every CVE is
+    possible, not confirmed, because it comes from the version number only.
+    ``authorized_by`` (operator) and ``reason`` are REQUIRED and audit-logged.
+    Only one scan runs at a time. Poll scan_status(scan_id) until it reports
+    "done", then call get_report(scan_id).
+    """
+    auth = _authorization(authorized_by, reason)
+    if auth is None:
+        return _authorization_error()
+    try:
+        scope = Scope.load(scope_file)
+    except ValueError as exc:
+        return {"status": "error", "error": str(exc)}
+    return jobs.start_scope_scan(scope, auth)
 
 
 @mcp.tool()

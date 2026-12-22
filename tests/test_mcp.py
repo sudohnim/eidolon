@@ -36,6 +36,7 @@ def test_all_tools_registered():
     assert set(_tools()) == {
         "scan_target",
         "scan_batch",
+        "scan_scope",
         "scan_status",
         "list_scans",
         "get_report",
@@ -92,6 +93,12 @@ def test_tool_schemas_pinned():
         "max_concurrency": "integer",
     }
     assert required("scan_batch") == ["authorized_by", "reason", "targets"]
+
+    # scope scan: all three arguments are required
+    assert props("scan_scope") == dict.fromkeys(
+        ("authorized_by", "reason", "scope_file"), "string"
+    )
+    assert required("scan_scope") == ["authorized_by", "reason", "scope_file"]
 
     # poll/read surfaces: scan_id is required wherever it appears
     for name in ("scan_status", "get_report", "reveal_credentials", "get_evidence"):
@@ -234,3 +241,70 @@ def test_get_evidence_returns_provenance_and_filters_by_source():
     # per-source filter
     hibp = server.get_evidence(res.scan_id, source="hibp")
     assert {row["source"] for row in hibp["sources"]} == {"hibp"}
+
+
+def _scope_file(tmp_path, hosts: str) -> str:
+    path = tmp_path / "scope.toml"
+    path.write_text(f'name = "Example LLC"\nexpires = 2999-01-01\nhosts = {hosts}')
+    return str(path)
+
+
+def test_scan_scope_refuses_a_bad_request_before_it_starts(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        server.jobs, "start_scope_scan", lambda *a: pytest.fail("a scan started")
+    )
+    good = _scope_file(tmp_path, '["8.8.8.8"]')
+    assert "authorization required" in server.scan_scope("", "test", good)["error"]
+    missing = server.scan_scope("op", "test", str(tmp_path / "none.toml"))
+    assert missing["status"] == "error" and "No such file" in missing["error"]
+    large = server.scan_scope("op", "test", _scope_file(tmp_path, '["10.0.0.0/8"]'))
+    assert large["status"] == "error" and "the limit is 256" in large["error"]
+
+
+def test_scan_scope_over_stdio_keeps_the_protocol_clean(tmp_path):
+    """The real server process: stdout must carry MCP messages and nothing else."""
+    import asyncio
+    import json
+    import sys
+
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    broken: list[Exception] = []
+
+    async def on_message(message) -> None:
+        if isinstance(message, Exception):
+            broken.append(message)
+
+    async def drive() -> tuple[dict, str]:
+        params = StdioServerParameters(
+            command=sys.executable, args=["-m", "eidolon.mcp"], env=dict(os.environ)
+        )
+        async with (
+            stdio_client(params) as streams,
+            ClientSession(*streams, message_handler=on_message) as session,
+        ):
+            await session.initialize()
+
+            async def call(tool: str, **args: str) -> str:
+                return (await session.call_tool(tool, args)).content[0].text
+
+            scope = _scope_file(tmp_path, '["93.184.216.34", "10.0.0.5"]')
+            started = json.loads(
+                await call(
+                    "scan_scope", authorized_by="op", reason="test", scope_file=scope
+                )
+            )
+            scan_id = started["scan_id"]
+            for _ in range(200):
+                status = json.loads(await call("scan_status", scan_id=scan_id))
+                if status["status"] != "running":
+                    break
+                await asyncio.sleep(0.05)
+            return status, await call("get_report", scan_id=scan_id)
+
+    status, report = asyncio.run(drive())
+    assert status["status"] == "done", status
+    assert any("10.0.0.5" in line for line in status["skipped_sources"])
+    assert report.startswith("# Host Exposure Report")
+    assert not broken

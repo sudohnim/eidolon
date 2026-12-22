@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, SecretStr
 
 
 class ReportHeader(BaseModel):
+    title: str = "Privacy OSINT Report"
     generated: str = ""
     run_id: str = ""
     target: str = ""
@@ -234,6 +235,7 @@ class ReportAppendix(BaseModel):
 class ReportModel(BaseModel):
     header: ReportHeader = Field(default_factory=ReportHeader)
     locked: LockedSources | None = None
+    known_title: str = "What the Internet Knows About You"
     summary_narrative: str = ""
     known_groups: list[KnownGroup] = Field(default_factory=list)
     dossier: Dossier | None = None
@@ -256,7 +258,7 @@ class ReportModel(BaseModel):
         if self.locked:
             titles.append(self.locked.title)
         if self.summary_narrative or self.known_groups:
-            titles.append("What the Internet Knows About You")
+            titles.append(self.known_title)
         if self.dossier and self.dossier.groups:
             titles.append("Your Actual Leaked Data")
         if self.top_risks:

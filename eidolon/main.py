@@ -6,6 +6,7 @@ from eidolon import config
 from eidolon.core import batch, repository, runner
 from eidolon.core.authorization import Authorization
 from eidolon.core.logging import configure_logging, get_logger
+from eidolon.core.scope import Scope
 from eidolon.report.text import LOCKED_INTRO
 
 configure_logging()
@@ -61,6 +62,7 @@ Examples:
   python main.py --email target@example.com --name "John Smith" \
                  --state NY --phone +14155550100
   python main.py --targets-file targets.txt --max-concurrency 3
+  python main.py --scope scope.toml
 
 targets.txt format: one target per line, "key:value" tokens separated by ';'
 (values may contain spaces). Unknown keys are dropped with a warning.
@@ -100,6 +102,11 @@ targets.txt format: one target per line, "key:value" tokens separated by ';'
         "--targets-file",
         metavar="FILE",
         help="Path to a targets file (one target per line, see epilog) for batch scans",
+    )
+    p.add_argument(
+        "--scope",
+        metavar="FILE",
+        help="Scope file (see scope.example.toml): look up its hosts and their CVEs",
     )
     p.add_argument(
         "--max-concurrency",
@@ -212,6 +219,20 @@ def main():
         args.state,
         args.zip,
     ]
+    if args.scope:
+        if args.targets_file or any(input_flags):
+            sys.exit("Error: --scope cannot be combined with other targets.")
+        try:
+            result = runner.run_scope_scan(
+                Scope.load(args.scope),
+                Authorization(operator=args.authorized_by, reason=args.reason),
+            )
+        except ValueError as e:
+            sys.exit(f"Error: {e}")
+        _print_report(result.scan_id)
+        _print_skipped(result.skipped_sources)
+        return
+
     if args.targets_file:
         if any(input_flags):
             parser.print_help()

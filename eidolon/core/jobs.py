@@ -17,10 +17,12 @@ from __future__ import annotations
 
 import threading
 import uuid
+from functools import partial
 from typing import Callable, Literal, TypedDict, cast
 
 from eidolon.core.authorization import Authorization
-from eidolon.core.runner import run_scan
+from eidolon.core.runner import ScanResult, run_scan, run_scope_scan
+from eidolon.core.scope import Scope
 
 JobStatus = Literal["running", "done", "error"]
 
@@ -72,6 +74,25 @@ def start_scan(
     zip_code: str | None = None,
     authorization: Authorization | None = None,
 ) -> dict:
+    return _start(
+        partial(
+            run_scan,
+            email=email,
+            phone=phone,
+            name=name,
+            city=city,
+            state=state,
+            zip_code=zip_code,
+            authorization=authorization,
+        )
+    )
+
+
+def start_scope_scan(scope: Scope, authorization: Authorization) -> dict:
+    return _start(partial(run_scope_scan, scope, authorization))
+
+
+def _start(scan: Callable[..., ScanResult]) -> dict:
     """Kick off a scan on a background thread. Returns immediately with the
     scan_id, or an error dict if a scan/batch is already running."""
     with _LOCK:
@@ -89,16 +110,7 @@ def start_scan(
 
     def _work() -> None:
         try:
-            result = run_scan(
-                email=email,
-                phone=phone,
-                name=name,
-                city=city,
-                state=state,
-                zip_code=zip_code,
-                run_id=scan_id,
-                authorization=authorization,
-            )
+            result = scan(run_id=scan_id)
             with _LOCK:
                 _JOBS[scan_id]["status"] = "done"
                 _JOBS[scan_id]["result"] = result.model_dump()
@@ -124,8 +136,6 @@ def start_batch(
     ``scan_status`` for aggregate progress. ``_runner`` is a test seam defaulting
     to ``core.batch.run_batch``. ``authorization`` covers the whole batch.
     """
-    from functools import partial
-
     from eidolon.core.batch import run_batch as _default_runner
 
     run_each = _runner or partial(_default_runner, authorization=authorization)

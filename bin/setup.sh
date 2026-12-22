@@ -66,7 +66,7 @@ if [ ! -f ".env" ]; then
     ERRORS=$((ERRORS + 1))
 else
     ok ".env present"
-    for var in $(grep -oE '^[A-Z]+_(API_KEY|API_TOKEN|ACTOR_ID)' .env.example); do
+    for var in $(grep -oE '^[A-Z]+_(API_KEY|API_TOKEN|ACTOR_ID)' .env.example | grep -v '^NVD'); do
         grep -qE "^${var}=[[:space:]]*[^#[:space:]]" .env ||
             warn "SKIPPED: $var is not set. Activate its plan and add the key (links: .env.example)"
     done

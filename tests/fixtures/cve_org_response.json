@@ -1,0 +1,12 @@
+{
+  "cves": [
+    {
+      "cve_id": "CVE-2021-44228",
+      "cvss": null,
+      "severity": "info",
+      "exploited": false,
+      "summary": "Apache Log4j2 JNDI features do not protect against attacker controlled endpoints."
+    }
+  ],
+  "failed": []
+}
