@@ -9,19 +9,59 @@ load_dotenv()
 # runs with whatever the user has configured.
 REQUIRED_VARS: list[str] = []
 
-# The API keys that unlock a data source. Used by validate() to warn when none
-# are set (a scan would be empty). Each tool also lists its own in `requires`.
-SOURCE_KEYS = [
-    "HIBP_API_KEY",
-    "APIFY_API_TOKEN",
-    "SCRAPFLY_API_KEY",
-    "DEHASHED_API_KEY",
-    "SHODAN_API_KEY",
-    "NUMVERIFY_API_KEY",
-    "COURTLISTENER_API_TOKEN",
-    "OPENCORPORATES_API_KEY",
-    "WHOXY_API_KEY",
-]
+# env var -> (what it unlocks, plan it needs, where to get it); paid plans first
+SOURCE_KEYS: dict[str, tuple[str, str, str]] = {
+    "HIBP_API_KEY": (
+        "Have I Been Pwned (breaches and pastes)",
+        "Paid subscription",
+        "https://haveibeenpwned.com/API/Key",
+    ),
+    "DEHASHED_API_KEY": (
+        "DeHashed (leaked passwords)",
+        "Paid subscription",
+        "https://dehashed.com",
+    ),
+    "WHOXY_API_KEY": (
+        "Whoxy (registered domains)",
+        "Paid credits",
+        "https://www.whoxy.com",
+    ),
+    "SCRAPFLY_API_KEY": (
+        "Scrapfly (people-search broker sites)",
+        "Free or paid plan",
+        "https://scrapfly.io",
+    ),
+    "APIFY_API_TOKEN": (
+        "Apify (data-broker lookup)",
+        "Free or paid plan",
+        "https://apify.com",
+    ),
+    "APIFY_ACTOR_ID": (
+        "Apify (data-broker actor)",
+        "Free or paid plan",
+        "https://apify.com",
+    ),
+    "SHODAN_API_KEY": (
+        "Shodan API (owner of each host)",
+        "Free or paid plan",
+        "https://shodan.io",
+    ),
+    "NUMVERIFY_API_KEY": (
+        "Numverify (live phone carrier)",
+        "Free or paid plan",
+        "https://numverify.com",
+    ),
+    "OPENCORPORATES_API_KEY": (
+        "OpenCorporates (company records)",
+        "Free or paid plan",
+        "https://opencorporates.com/api_access",
+    ),
+    "COURTLISTENER_API_TOKEN": (
+        "CourtListener (court records)",
+        "Free account",
+        "https://www.courtlistener.com",
+    ),
+}
 
 OPTIONAL_VARS_WITH_DEFAULTS = {
     "TEST_MODE": "false",
@@ -47,7 +87,7 @@ OPTIONAL_VARS_WITH_DEFAULTS = {
 def validate():
     """Non-fatal: tools skip cleanly when unconfigured. Warn only if NO data
     source is configured at all (a scan would have nothing to report)."""
-    if not any(os.getenv(k) for k in SOURCE_KEYS):
+    if not any(get(k) for k in SOURCE_KEYS):
         print(
             "WARNING: no data-source API keys configured — the scan will be "
             "sparse. See .env.example for what each key unlocks."
@@ -58,7 +98,8 @@ def get(key: str) -> str:
     val = os.getenv(key, OPTIONAL_VARS_WITH_DEFAULTS.get(key))
     if val is None:
         raise RuntimeError(f"Env var {key} not set and has no default")
-    return val
+    # python-dotenv loads "KEY=   # note" as "# note"
+    return "" if val.startswith("#") else val
 
 
 def is_test_mode() -> bool:

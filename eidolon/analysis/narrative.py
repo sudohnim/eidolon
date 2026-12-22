@@ -54,6 +54,29 @@ def _parse_json_tolerant(text: str) -> dict | list:
     return value if isinstance(value, (dict, list)) else {}
 
 
+def _ask_llm(prompt: str) -> dict:
+    """Parsed JSON from the local LLM; {} when it is down, slow or off-format."""
+    try:
+        llm = ChatOllama(
+            model="llama3.1:8b", temperature=0, client_kwargs={"timeout": 300}
+        )
+        content = llm.invoke(prompt).content
+        parsed = _parse_json_tolerant(
+            content if isinstance(content, str) else str(content)
+        )
+    except Exception as exc:
+        logger.error("Ollama gave no answer (%s); continuing without it", exc)
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
+
+
+def _severity(value: object) -> str:
+    level = str(value).lower()
+    if level == "critical":
+        return "high"
+    return level if level in ("high", "medium", "low") else "none"
+
+
 def _save_raw_response(state: ScanState, raw: str, exc: Exception) -> None:
     """Save raw LLM response for debugging."""
     output_path = config.get("RESULTS_OUTPUT_PATH")
@@ -117,9 +140,11 @@ def _postprocess_analysis(state: ScanState, analysis: dict) -> dict:
         "what_is_known": known,
         "remediation": remediation,
         "findings_context": analysis.get("findings_context", []),
-        "breach_severity": analysis.get("breach_severity", "none"),
-        "broker_exposure_severity": analysis.get("broker_exposure_severity", "none"),
-        "account_exposure_severity": analysis.get("account_exposure_severity", "none"),
+        "breach_severity": _severity(analysis.get("breach_severity")),
+        "broker_exposure_severity": _severity(analysis.get("broker_exposure_severity")),
+        "account_exposure_severity": _severity(
+            analysis.get("account_exposure_severity")
+        ),
     }
 
 
@@ -139,39 +164,18 @@ def analysis_node(state: ScanState) -> ScanState:
         digest = _build_analysis_digest(state)
         prompt = ANALYSIS_PROMPT + "\n\nSCAN RESULTS:\n" + digest
 
-        llm = ChatOllama(model="llama3.1:8b", temperature=0)
-        raw = llm.invoke(prompt)
-        content = raw.content if isinstance(raw.content, str) else str(raw.content)
-        parsed = _parse_json_tolerant(content)
-        analysis = parsed if isinstance(parsed, dict) else {}
-
-        if not analysis:
-            logger.error("LLM returned empty analysis; using deterministic fallback")
-            from eidolon.analysis.risk import (
-                _build_deterministic_remediation,
-            )
-
-            analysis = {
-                "overall_risk_score": _state_risk_floor(state),
-                "overall_risk_level": "medium",
-                "identity_summary": _state_identity_summary(state),
-                "top_risks": [],
-                "what_is_known": _state_what_is_known(state),
-                "remediation": _build_deterministic_remediation(state),
-                "findings_context": [],
-                "breach_severity": "none",
-                "broker_exposure_severity": "none",
-                "account_exposure_severity": "none",
-            }
+        analysis = _ask_llm(prompt)
 
     # Post-process and validate
-    processed = _postprocess_analysis(state, analysis)
     try:
+        processed = _postprocess_analysis(state, analysis)
         _validate_analysis(processed)
-    except ValueError as e:
-        logger.error("Analysis validation failed: %s", e)
+    except Exception as e:
+        logger.error(
+            "LLM analysis is unusable (%s); using findings only", type(e).__name__
+        )
         _save_raw_response(state, str(analysis), e)
-        raise
+        processed = _postprocess_analysis(state, {})
 
     result = AnalysisResult(**processed)
     logger.info(

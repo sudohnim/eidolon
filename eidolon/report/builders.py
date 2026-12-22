@@ -36,6 +36,7 @@ from eidolon.report.sections import (
     EgressRow,
     EvidenceRow,
     KnownGroup,
+    LockedSources,
     OptOutItem,
     RemediationGroup,
     ReportAppendix,
@@ -54,6 +55,7 @@ from eidolon.report.text import (
     _REMEDIATION_GROUPS,
     _SOURCE_LABELS,
     _SOURCE_ORDER,
+    LOCKED_INTRO,
     THREAT_INTRO,
     TRAINING_PILE_INTRO,
     TRAINING_PILE_OPT_OUT_NOTE,
@@ -302,6 +304,11 @@ def _build_changes(state: ScanState) -> "Changes | None":
     )
 
 
+def _build_locked(state: ScanState) -> LockedSources | None:
+    rows = [CoverageRow(label=s, summary=how) for s, how in state.locked_sources()]
+    return LockedSources(intro=LOCKED_INTRO, rows=rows) if rows else None
+
+
 def _build_coverage(state: ScanState, findings: list[Finding]) -> Coverage | None:
     """Where we looked: one row per ran source, from the SourceResult envelopes
     plus finding-level detail lines. Skipped sources are listed explicitly so
@@ -318,7 +325,11 @@ def _build_coverage(state: ScanState, findings: list[Finding]) -> Coverage | Non
                 CoverageRow(label=label, summary=str(sr.detail or "not checked"))
             )
             continue
-        if sr.status != "ok" or not sr.summary:
+        if sr.status == "error":
+            row = CoverageRow(label=label, summary="FAILED. The result is unknown.")
+            skipped.append(row)
+            continue
+        if not sr.summary:
             continue
         row = CoverageRow(label=label, summary=sr.summary)
         row.subitems = _confidence_note(name, findings) + _coverage_subitems(
@@ -441,7 +452,7 @@ def _build_appendix(state: ScanState) -> ReportAppendix | None:
                 egress_proxied=ev.egress_proxied,
             )
         )
-        p = profile.get(name, {})
+        p = profile.get(sr.name, {})
         egress_rows.append(
             EgressRow(
                 source=name,
@@ -504,6 +515,7 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
             risk_level=str(analysis.get("overall_risk_level", "")).upper(),
             results_json_path=results_json_path,
         ),
+        locked=_build_locked(state),
         summary_narrative=str(analysis.get("identity_summary", "")),
         known_groups=[
             KnownGroup(title=title, items=[str(i) for i in (known.get(key) or [])])

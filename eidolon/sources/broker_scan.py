@@ -233,16 +233,11 @@ class BrokerScan(Tool[BrokerScanInput, BrokerScanOutput]):
         from eidolon.sources.truepeoplesearch import TruePeopleSearch
 
         all_profiles: list[BrokerProfile] = []
-        for vendor in (Apify(), FastPeopleSearch(), TruePeopleSearch()):
-            try:
-                out = vendor.run(inp)  # typed output — no envelope re-parsing
+        for out in self._run_vendors(
+            [(Apify(), inp), (FastPeopleSearch(), inp), (TruePeopleSearch(), inp)]
+        ):
+            if out:
                 all_profiles.extend(out.profiles)
-            except Exception as exc:
-                log.warning(
-                    "broker vendor failed — degrading independently",
-                    vendor=vendor.name,
-                    error=str(exc),
-                )
 
         # De-duplicate by broker domain
         seen: set[str] = set()

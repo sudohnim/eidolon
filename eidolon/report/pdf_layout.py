@@ -80,6 +80,14 @@ def _register_fonts() -> bool:
         for name, path in faces.items():
             if name not in pdfmetrics.getRegisteredFontNames():
                 pdfmetrics.registerFont(TTFont(name, str(path)))
+        # without a family, reportlab draws <b> in the regular weight
+        pdfmetrics.registerFontFamily(
+            "Nunito",
+            normal="Nunito",
+            bold="Nunito-Bold",
+            italic="Nunito",
+            boldItalic="Nunito-Bold",
+        )
         _FONTS_READY = True
         return True
     except Exception as exc:  # pragma: no cover - defensive fallback
@@ -103,7 +111,7 @@ def _risk_colour(level: str) -> tuple:
 
 
 _BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
-_ITALIC_RE = re.compile(r"_([^_\n]+)_")
+_ITALIC_RE = re.compile(r"(?<!\w)_([^_\n]+)_(?!\w)")
 _URL_RE = re.compile(r"&lt;(https?://[^&\s]+)&gt;")
 
 

@@ -111,9 +111,11 @@ def scan_status(scan_id: str) -> dict:
     running | done | error.
 
     For a single target scan: when done, includes the headline result (risk,
-    summary, top risks, report paths) and which sources were skipped because no
-    API token was configured. For a batch id, aggregates child scans: total /
-    done / error counts plus each child's scan_id and report path when done.
+    summary, top risks, report paths) and ``skipped_sources``: what did not run
+    and which subscription or key turns it on. ALWAYS show that list to the user,
+    because a skipped source is unknown, not clean. For a batch id, aggregates
+    child scans: total / done / error counts plus each child's scan_id and
+    report path when done.
     Then call get_report(scan_id).
     """
     batch = jobs.get_batch(scan_id)
@@ -177,12 +179,7 @@ def _skipped_sources(scan_id: str) -> list[str]:
     except Exception:
         return []
     if data.get("results"):
-        state = ScanState.model_validate(data)
-        return [
-            f"{c.name}: {c.detail or 'not checked'}"
-            for c in state.coverage()
-            if c.status == "skipped"
-        ]
+        return ScanState.model_validate(data).skipped_sources()
     return [
         f"{val.get('tool', key)}: {val.get('error', 'not checked')}"
         for key, val in data.items()

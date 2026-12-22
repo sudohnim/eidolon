@@ -161,9 +161,17 @@ class CoverageRow(BaseModel):
     subitems: list[str] = Field(default_factory=list)
 
 
+class LockedSources(BaseModel):
+    """Sources that need a subscription or a key the scan did not have."""
+
+    title: str = "SKIPPED: Subscription or API Key Needed"
+    intro: str = ""
+    rows: list[CoverageRow] = Field(default_factory=list)
+
+
 class Coverage(BaseModel):
     rows: list[CoverageRow] = Field(default_factory=list)
-    skipped_intro: str = "Not checked — no API token configured:"
+    skipped_intro: str = "Not checked:"
     skipped: list[CoverageRow] = Field(default_factory=list)
     follow_ups_title: str = "Follow-Up Checks"
     follow_ups: list[str] = Field(default_factory=list)
@@ -225,6 +233,7 @@ class ReportAppendix(BaseModel):
 
 class ReportModel(BaseModel):
     header: ReportHeader = Field(default_factory=ReportHeader)
+    locked: LockedSources | None = None
     summary_narrative: str = ""
     known_groups: list[KnownGroup] = Field(default_factory=list)
     dossier: Dossier | None = None
@@ -244,6 +253,8 @@ class ReportModel(BaseModel):
         renderer (and the parity test) must agree on. A section missing from
         here must be missing from every renderer."""
         titles: list[str] = []
+        if self.locked:
+            titles.append(self.locked.title)
         if self.summary_narrative or self.known_groups:
             titles.append("What the Internet Knows About You")
         if self.dossier and self.dossier.groups:

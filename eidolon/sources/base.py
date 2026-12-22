@@ -21,7 +21,7 @@ import hashlib
 import time
 from abc import ABC, abstractmethod
 from datetime import datetime, timezone
-from typing import ClassVar, Generic, TypeVar, cast
+from typing import Any, ClassVar, Generic, TypeVar, cast
 
 import structlog
 from pydantic import BaseModel
@@ -45,6 +45,16 @@ TOut = TypeVar("TOut", bound=BaseModel)
 _VALUE_FIELDS = ("value", "email", "phone", "ip", "username", "target", "name", "query")
 
 
+class SourceLocked(Exception):
+    """No usable key. ``keys`` maps an env var to "missing" or "rejected"."""
+
+    def __init__(self, keys: dict[str, str]) -> None:
+        self.keys = keys
+        super().__init__(
+            "not checked - " + ", ".join(f"{k} is {why}" for k, why in keys.items())
+        )
+
+
 class Tool(ABC, Generic[TIn, TOut]):
     #: tool name — also the fixture stem (tests/fixtures/<name>_response.json)
     name: ClassVar[str]
@@ -63,17 +73,22 @@ class Tool(ABC, Generic[TIn, TOut]):
     #: value ever leaks into evidence.
     vendor: ClassVar[str] = ""
 
+    def __init__(self) -> None:
+        #: keys that locked this run or one of its vendors
+        self.locked_keys: dict[str, str] = {}
+
     def available(self) -> bool:
         """Whether the tool is configured to run. Default: every var in
         ``requires`` is set. Override for custom logic (e.g. multiple keys)."""
         return all(config.get(k) for k in self.requires)
 
+    def missing_keys(self) -> dict[str, str]:
+        return {k: "missing" for k in self.requires if not config.get(k)}
+
     def skip_reason(self) -> str:
         """Human-readable reason the tool was skipped (which keys are missing)."""
-        missing = [k for k in self.requires if not config.get(k)]
-        if missing:
-            return "not checked — set " + ", ".join(missing)
-        return "not checked — not configured"
+        missing = self.missing_keys()
+        return str(SourceLocked(missing)) if missing else "not checked - not configured"
 
     @abstractmethod
     def _run(self, inp: TIn, log: structlog.stdlib.BoundLogger) -> TOut:
@@ -90,6 +105,21 @@ class Tool(ABC, Generic[TIn, TOut]):
             log.info("skipped — not configured")
             return self.output_schema()  # type: ignore[return-value]
         return self._run(inp, log)
+
+    def _run_vendors(self, calls: "list[tuple[Tool, BaseModel]]") -> list[Any]:
+        """A composite's vendor outputs, None for each vendor that gave nothing.
+        Raises when no vendor ran, so the composite never reads as clean."""
+        results = [run_to_result(vendor, inp) for vendor, inp in calls]
+        for r in results:
+            self.locked_keys.update(r.locked_keys)
+        if all(r.status == "skipped" for r in results):
+            raise SourceLocked(self.locked_keys)
+        if not any(r.status == "ok" for r in results):
+            raise RuntimeError("no vendor answered")
+        return [
+            vendor.output_schema.model_validate(r.data) if r.status == "ok" else None
+            for (vendor, _), r in zip(calls, results)
+        ]
 
     # ── overridable hooks (used by run_to_result for the envelope) ────────────
 
@@ -124,6 +154,16 @@ class Tool(ABC, Generic[TIn, TOut]):
         return ""
 
 
+def _rejected_keys(tool: Tool, exc: Exception) -> dict[str, str]:
+    """The keys the vendor refused (401, 402, 403), if ``exc`` says so."""
+    if isinstance(exc, SourceLocked):
+        return exc.keys
+    status = getattr(
+        getattr(exc, "response", None), "status_code", getattr(exc, "status_code", None)
+    )
+    return dict.fromkeys(tool.requires, "rejected") if status in (401, 402, 403) else {}
+
+
 def run_to_result(tool: Tool[TIn, TOut], inp: TIn) -> ToolResult:
     """Run a tool and wrap its typed output in the pipeline's ToolResult envelope.
     Never raises — failures come back as ToolResult(success=False, ...)."""
@@ -142,6 +182,7 @@ def run_to_result(tool: Tool[TIn, TOut], inp: TIn) -> ToolResult:
             timestamp=ts,
             data={},
             error=tool.skip_reason(),
+            locked_keys=tool.missing_keys(),
         )
     try:
         out = tool.run(inp)
@@ -153,8 +194,22 @@ def run_to_result(tool: Tool[TIn, TOut], inp: TIn) -> ToolResult:
             input_value=ivalue,
             timestamp=ts,
             data=out.model_dump(),
+            locked_keys=tool.locked_keys,
         )
     except Exception as exc:
+        locked = _rejected_keys(tool, exc)
+        if locked:
+            return ToolResult(
+                success=True,
+                status="skipped",
+                tool=tool.name,
+                input_type=itype,
+                input_value=ivalue,
+                timestamp=ts,
+                data={},
+                error=str(SourceLocked(locked)),
+                locked_keys=locked,
+            )
         get_logger(f"eidolon.sources.{tool.name}").error("tool failed", error=str(exc))
         return ToolResult(
             success=False,
@@ -262,5 +317,6 @@ def collect(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
         findings=findings,
         detail=result.error,
         summary=summary,
+        locked_keys=result.locked_keys,
         evidence=provenance,
     )

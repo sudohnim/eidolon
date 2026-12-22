@@ -5,13 +5,14 @@ set -euo pipefail
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
+BOLD='\033[1m'
 NC='\033[0m'
 
 PASS=0
 FAIL=0
 
-ok()   { echo -e "  ${GREEN}✓${NC}  $1"; ((PASS++)); }
-fail() { echo -e "  ${RED}✗${NC}  $1"; ((FAIL++)); }
+ok()   { echo -e "  ${GREEN}✓${NC}  $1"; PASS=$((PASS + 1)); }
+fail() { echo -e "  ${RED}✗${NC}  $1"; FAIL=$((FAIL + 1)); }
 warn() { echo -e "  ${YELLOW}!${NC}  $1"; }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -51,26 +52,14 @@ ENV_FILE="$PROJECT_DIR/.env"
 if [[ -f "$ENV_FILE" ]]; then
   ok ".env file exists"
 else
-  fail ".env file missing — copy .env.example and fill in values"
+  fail ".env file missing - run: cp .env.example .env (every key is optional)"
 fi
 
-REQUIRED_VARS=(HIBP_API_KEY APIFY_API_TOKEN APIFY_ACTOR_ID SCRAPFLY_API_KEY)
-for var in "${REQUIRED_VARS[@]}"; do
-  val=$(grep -E "^${var}=" "$ENV_FILE" 2>/dev/null | cut -d= -f2- | tr -d '"')
-  if [[ -n "$val" && "$val" != "your_"* ]]; then
+for var in $(grep -oE '^[A-Z]+_(API_KEY|API_TOKEN|ACTOR_ID)' "$PROJECT_DIR/.env.example"); do
+  if grep -qE "^${var}=[[:space:]]*[^#[:space:]]" "$ENV_FILE" 2>/dev/null; then
     ok "$var is set"
   else
-    fail "$var missing or placeholder in .env"
-  fi
-done
-
-OPTIONAL_VARS=(LEAKRADAR_API_KEY)
-for var in "${OPTIONAL_VARS[@]}"; do
-  val=$(grep -E "^${var}=" "$ENV_FILE" 2>/dev/null | cut -d= -f2- | tr -d '"')
-  if [[ -n "$val" ]]; then
-    ok "$var is set (optional)"
-  else
-    warn "$var not set — tool will be skipped"
+    warn "${RED}SKIPPED${NC}: $var is not set. Activate its plan and add the key (links: .env.example)"
   fi
 done
 

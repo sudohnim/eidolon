@@ -1,28 +1,80 @@
 """Scan must finish even if the local LLM (Ollama) is unreachable."""
 
+import json
 
-def test_analysis_completes_without_ollama(monkeypatch):
-    import langchain_ollama
+import pytest
 
-    class _Boom:
+from eidolon.analysis import narrative
+from eidolon.core.findings import Credential
+from eidolon.core.state import InputClassification, ScanState
+from eidolon.pipeline.correlate import correlation_planner_node
+
+
+@pytest.fixture
+def llm(monkeypatch, tmp_path):
+    """Real mode with a fake ChatOllama; set ``llm["answer"]`` to a str or error."""
+    box = {"answer": ConnectionError("ollama is down")}
+
+    class _Fake:
         def __init__(self, *a, **k):
             pass
 
         def invoke(self, *a, **k):
-            raise ConnectionError("ollama is down")
+            if isinstance(box["answer"], Exception):
+                raise box["answer"]
+            return type("Message", (), {"content": box["answer"]})()
 
-    monkeypatch.setattr(langchain_ollama, "ChatOllama", _Boom)
+    monkeypatch.setenv("TEST_MODE", "false")
+    monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
+    monkeypatch.setattr(narrative, "ChatOllama", _Fake)
+    return box
 
-    from eidolon.analysis.narrative import analysis_node
-    from eidolon.core.state import InputClassification, PipelineState
 
-    state = PipelineState(
-        raw_input="a@b.com",
+def _state(*credential_emails: str) -> ScanState:
+    return ScanState(
+        raw_input="jane.doe@b.com",
         classifications=[
-            InputClassification(type="email", value="a@b.com", raw="a@b.com")
+            InputClassification(
+                type="email", value="jane.doe@b.com", raw="jane.doe@b.com"
+            )
+        ],
+        findings=[
+            Credential(dedup_key=e, title="leak", email=e) for e in credential_emails
         ],
     )
-    out = analysis_node(state)
 
-    assert out.analysis_result is not None  # not blank despite no LLM
-    assert "overall_risk_score" in out.analysis_result  # deterministic content built
+
+def test_analysis_completes_without_ollama(llm):
+    out = narrative.analysis_node(_state()).analysis_result
+    assert out["overall_risk_level"] == "low"
+    assert out["identity_summary"]
+
+
+def test_analysis_survives_a_bad_severity(llm):
+    llm["answer"] = json.dumps(
+        {"identity_summary": "Hello.", "breach_severity": "critical"}
+    )
+    out = narrative.analysis_node(_state()).analysis_result
+    assert out["breach_severity"] == "high"
+    assert out["identity_summary"] == "Hello."
+
+
+def test_analysis_falls_back_when_the_answer_has_the_wrong_shape(llm):
+    llm["answer"] = json.dumps({"identity_summary": {"not": "a string"}})
+    out = narrative.analysis_node(_state()).analysis_result
+    assert isinstance(out["identity_summary"], str)
+
+
+def test_planner_keeps_deterministic_pivots_without_ollama(llm):
+    plan = correlation_planner_node(_state("jane.doe+x@b.com")).correlation_plan
+    assert [p["value"] for p in plan] == ["jane.doe+x@b.com"]
+
+
+def test_planner_ignores_the_scan_target_and_ungrounded_pivots(llm):
+    assert correlation_planner_node(_state("Jane.Doe@b.com")).correlation_plan == []
+
+    llm["answer"] = json.dumps(
+        {"pivots": [{"type": "email", "value": "stranger@c.com"}, "junk"]}
+    )
+    plan = correlation_planner_node(_state("jane.doe+x@b.com")).correlation_plan
+    assert [p["value"] for p in plan] == ["jane.doe+x@b.com"]

@@ -38,6 +38,9 @@ class Ghunt(Tool[GHuntInput, GHuntOutput]):
     def available(self) -> bool:
         return CREDS_PATH.exists()
 
+    def skip_reason(self) -> str:
+        return "not checked - no Google login (run: ghunt login)"
+
     def _input_value(self, inp: GHuntInput) -> str:
         return inp.email
 

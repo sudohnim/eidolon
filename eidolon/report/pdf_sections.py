@@ -45,6 +45,7 @@ __all__ = [
     "_register_fonts",
     "header_band",
     "risk_banner",
+    "locked_sources",
     "internet_knows",
     "leaked_dossier",
     "top_risks",
@@ -95,7 +96,7 @@ def header_band(model: ReportModel, L: PdfLayout) -> list:
                 ("RIGHTPADDING", (0, 0), (-1, -1), 10),
                 ("TOPPADDING", (0, 0), (-1, -1), 12),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 12),
-                ("ROUNDEDCORNERS", [6]),
+                ("ROUNDEDCORNERS", [6, 6, 6, 6]),
             ]
         )
     )
@@ -108,8 +109,8 @@ def risk_banner(model: ReportModel, L: PdfLayout) -> list:
     from reportlab.platypus import Paragraph, Table, TableStyle
 
     h = model.header
-    risk_lvl = h.risk_level or "LOW"
     risk_scr = h.risk_score if h.risk_score is not None else 0
+    risk_lvl = h.risk_level or "LOW"
     risk_col = L.color.Color(*_risk_colour(risk_lvl))
 
     banner = Table(
@@ -160,11 +161,38 @@ def risk_banner(model: ReportModel, L: PdfLayout) -> list:
                 ("ALIGN", (0, 0), (-1, -1), "CENTER"),
                 ("TOPPADDING", (0, 0), (-1, -1), 12),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 12),
-                ("ROUNDEDCORNERS", [8]),
+                ("ROUNDEDCORNERS", [8, 8, 8, 8]),
             ]
         )
     )
     return [banner, L.space(5)]
+
+
+def locked_sources(model: ReportModel, L: PdfLayout) -> list:
+    """The red box of sources that need a subscription or a key."""
+    from reportlab.platypus import Paragraph, Table, TableStyle
+
+    if not model.locked:
+        return []
+    white = L.style("locked", leading=15, spaceAfter=4, textColor=L.color.white)
+    cell = [Paragraph(f"<b>{_rich(model.locked.intro)}</b>", white)] + [
+        Paragraph(f"<b>{_rich(row.label)}:</b> {_rich(row.summary)}", white)
+        for row in model.locked.rows
+    ]
+    box = Table([[cell]], colWidths=[L.W])
+    box.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), L.color.Color(*_RED)),
+                ("LEFTPADDING", (0, 0), (-1, -1), 12),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+                ("TOPPADDING", (0, 0), (-1, -1), 10),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
+                ("ROUNDEDCORNERS", [8, 8, 8, 8]),
+            ]
+        )
+    )
+    return [L.h2(model.locked.title), box, L.space(5)]
 
 
 def internet_knows(model: ReportModel, L: PdfLayout) -> list:

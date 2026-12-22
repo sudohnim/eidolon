@@ -22,7 +22,7 @@ from eidolon.sources.libphonenumber import (
     PhoneLookupOutput,
     normalize_phone,
 )
-from eidolon.sources.numverify import Numverify, NumverifyInput
+from eidolon.sources.numverify import Numverify, NumverifyInput, NumverifyOutput
 
 __all__ = ["PhoneInput", "PhoneLookupOutput", "PhoneLookup", "lookup"]
 
@@ -81,23 +81,15 @@ class PhoneLookup(Tool[PhoneInput, PhoneLookupOutput]):
         baseline = Libphonenumber().run(PhoneInput(phone=normalized))
 
         numverify = Numverify()
-        if numverify.available() and baseline.valid:
-            try:
-                nv = numverify.run(NumverifyInput(phone=baseline.phone))  # typed
-                if nv.valid:
-                    baseline = _merge_numverify(
-                        baseline,
-                        {
-                            "carrier": nv.carrier,
-                            "line_type": nv.line_type,
-                            "country_name": nv.country_name,
-                            "location": nv.location,
-                        },
-                    )
-            except Exception:
-                pass  # optional layer — degrade to the offline baseline
-
-        return baseline
+        if not baseline.valid:
+            return baseline
+        if not numverify.available():
+            self.locked_keys = numverify.missing_keys()
+            return baseline
+        result = run_to_result(numverify, NumverifyInput(phone=baseline.phone))
+        self.locked_keys = result.locked_keys
+        nv = NumverifyOutput.model_validate(result.data)
+        return _merge_numverify(baseline, nv.model_dump()) if nv.valid else baseline
 
     def _run(
         self, inp: PhoneInput, log: structlog.stdlib.BoundLogger

@@ -61,36 +61,15 @@ fi
 echo ""
 echo "Checking .env..."
 if [ ! -f ".env" ]; then
-    fail ".env not found — copy the template and fill in your keys:"
+    fail ".env not found - copy the template (every key is optional):"
     info "cp .env.example .env"
     ERRORS=$((ERRORS + 1))
 else
-    REQUIRED_VARS=(
-        HIBP_API_KEY
-        APIFY_API_TOKEN
-        APIFY_ACTOR_ID
-        SCRAPFLY_API_KEY
-        GOOGLE_CSE_API_KEY
-        GOOGLE_CSE_ID
-        OLLAMA_HOST
-        SPIDERFOOT_HOST
-    )
-    MISSING=()
-    for var in "${REQUIRED_VARS[@]}"; do
-        val=$(grep "^${var}=" .env | cut -d= -f2-)
-        if [ -z "$val" ]; then
-            MISSING+=("$var")
-        fi
+    ok ".env present"
+    for var in $(grep -oE '^[A-Z]+_(API_KEY|API_TOKEN|ACTOR_ID)' .env.example); do
+        grep -qE "^${var}=[[:space:]]*[^#[:space:]]" .env ||
+            warn "SKIPPED: $var is not set. Activate its plan and add the key (links: .env.example)"
     done
-    if [ ${#MISSING[@]} -eq 0 ]; then
-        ok ".env present and all required vars populated"
-    else
-        fail ".env is missing values for:"
-        for var in "${MISSING[@]}"; do
-            info "  - $var"
-        done
-        ERRORS=$((ERRORS + 1))
-    fi
 fi
 
 # ── 4. Ollama ────────────────────────────────────────

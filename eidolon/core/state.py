@@ -3,6 +3,7 @@ from typing import Literal, TypeVar
 
 from pydantic import BaseModel
 
+from eidolon.config import SOURCE_KEYS
 from eidolon.core.authorization import Authorization
 from eidolon.core.findings import Confidence, Finding, FindingUnion, Provenance
 
@@ -23,6 +24,8 @@ class ToolResult(BaseModel):
     # "skipped" — not configured (no API key); NOT the same as "found nothing"
     # "error"   — ran and failed (error holds the message)
     status: Literal["ok", "skipped", "error"] = "ok"
+    #: env var -> "missing" or "rejected"
+    locked_keys: dict[str, str] = {}
 
 
 class InputClassification(BaseModel):
@@ -46,6 +49,8 @@ class SourceResult(BaseModel):
     findings: list[FindingUnion] = []
     detail: str | None = None
     summary: str = ""
+    #: env var -> "missing" or "rejected"; set on "ok" when one vendor is locked
+    locked_keys: dict[str, str] = {}
     #: the run's stamped Provenance (EVIDENCE.1) — sha256/source_host/latency,
     #: present on every ran source; None only when a source never ran.
     evidence: Provenance | None = None
@@ -172,6 +177,31 @@ class ScanState(BaseModel):
         return [
             SourceCoverage(name=r.name, status=r.status, detail=r.detail)
             for r in self.results.values()
+        ]
+
+    def locked_sources(self) -> list[tuple[str, str]]:
+        """(source, how to turn it on) per missing or rejected key."""
+        locked = {k: v for r in self.results.values() for k, v in r.locked_keys.items()}
+        return [
+            (
+                source,
+                (
+                    f"SKIPPED. {key} is not set. "
+                    if locked[key] == "missing"
+                    else f"SKIPPED. The vendor rejected {key}: renew or replace it. "
+                )
+                + f"{plan}: {url}",
+            )
+            for key, (source, plan, url) in SOURCE_KEYS.items()
+            if key in locked
+        ]
+
+    def skipped_sources(self) -> list[str]:
+        """One line per source that did not run, locked keys first."""
+        return [f"{source}: {how}" for source, how in self.locked_sources()] + [
+            f"{r.name}: SKIPPED. {r.detail or 'not checked'}"
+            for r in self.results.values()
+            if r.status == "skipped" and not r.locked_keys
         ]
 
 

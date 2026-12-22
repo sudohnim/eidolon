@@ -46,6 +46,9 @@ class Blackbird(Tool[BlackbirdInput, BlackbirdOutput]):
     def available(self) -> bool:
         return BLACKBIRD_DIR.exists()
 
+    def skip_reason(self) -> str:
+        return "not checked - Blackbird is not installed (the Docker image has it)"
+
     def _input_value(self, inp: BlackbirdInput) -> str:
         return inp.email
 

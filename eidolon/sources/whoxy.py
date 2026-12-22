@@ -26,7 +26,9 @@ from pydantic import BaseModel
 from eidolon import config
 from eidolon.core.findings import Finding, Severity
 from eidolon.sources._http import client
-from eidolon.sources.base import Tool
+from eidolon.sources.base import SourceLocked, Tool
+
+_KEY_ERRORS = ("API Key", "Not Active", "Access Blocked", "Zero Account Balance")
 
 
 class WhoxyInput(BaseModel):
@@ -129,12 +131,14 @@ class Whoxy(Tool[WhoxyInput, WhoxyOutput]):
                 resp.raise_for_status()
                 data = resp.json()
 
+                # Whoxy reports every error as HTTP 200 with status 0
                 if data.get("status") != 1:
-                    log.warning(
-                        "whoxy api error",
-                        status=data.get("status"),
-                        reason=data.get("status_reason", "unknown error"),
-                    )
+                    reason = str(data.get("status_reason", "unknown error"))
+                    log.warning("whoxy api error", reason=reason)
+                    if any(s in reason for s in _KEY_ERRORS):
+                        raise SourceLocked({"WHOXY_API_KEY": "rejected"})
+                    if not all_domains:
+                        raise RuntimeError(reason)
                     break
 
                 records = data.get("search_result") or []

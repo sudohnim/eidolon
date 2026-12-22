@@ -58,7 +58,7 @@ fi
 
 # .env
 if [[ ! -f "$PROJECT_DIR/.env" ]]; then
-  echo -e "${RED}✗ .env file missing. Copy .env.example and fill in values.${NC}"
+  echo -e "${RED}✗ .env file missing. Run: cp .env.example .env (every key is optional)${NC}"
   exit 1
 fi
 
@@ -85,9 +85,8 @@ wait_healthy() {
     fi
   done
 
-  echo -e "${RED}✗ $label did not become healthy after ${max_wait}s${NC}"
   echo "  Check logs: docker compose logs $service"
-  exit 1
+  return 1
 }
 
 # ── SpiderFoot ────────────────────────────────────────────────────────────────
@@ -96,10 +95,13 @@ SF_UP=$(docker compose -f "$PROJECT_DIR/docker-compose.yml" ps --format json spi
 
 if [[ "$SF_UP" != "healthy" ]]; then
   echo -e "${YELLOW}! SpiderFoot not healthy. Starting...${NC}"
-  docker compose -f "$PROJECT_DIR/docker-compose.yml" up -d spiderfoot
-  wait_healthy spiderfoot SpiderFoot
+  docker compose -f "$PROJECT_DIR/docker-compose.yml" up -d spiderfoot && wait_healthy spiderfoot SpiderFoot && SF_UP=healthy
 fi
-echo -e "${GREEN}✓ SpiderFoot healthy${NC}"
+if [[ "$SF_UP" == "healthy" ]]; then
+  echo -e "${GREEN}✓ SpiderFoot healthy${NC}"
+else
+  echo -e "${RED}! SKIPPED: SpiderFoot is down. The scan continues without it.${NC}"
+fi
 
 # ── Ollama ────────────────────────────────────────────────────────────────────
 OL_UP=$(docker compose -f "$PROJECT_DIR/docker-compose.yml" ps --format json ollama 2>/dev/null \
@@ -107,17 +109,19 @@ OL_UP=$(docker compose -f "$PROJECT_DIR/docker-compose.yml" ps --format json oll
 
 if [[ "$OL_UP" != "healthy" ]]; then
   echo -e "${YELLOW}! Ollama not healthy. Starting...${NC}"
-  docker compose -f "$PROJECT_DIR/docker-compose.yml" up -d ollama
-  wait_healthy ollama Ollama
+  docker compose -f "$PROJECT_DIR/docker-compose.yml" up -d ollama && wait_healthy ollama Ollama && OL_UP=healthy
 fi
-echo -e "${GREEN}✓ Ollama healthy${NC}"
 
 # ── Check llama3.1 model ──────────────────────────────────────────────────────
-if ! curl -sf http://localhost:11434/api/tags | grep -q "llama3.1"; then
+if [[ "$OL_UP" == "healthy" ]] && ! curl -sf http://localhost:11434/api/tags | grep -q "llama3.1"; then
   echo -e "${YELLOW}! llama3.1:8b not found. Pulling (this may take a while)...${NC}"
-  docker compose -f "$PROJECT_DIR/docker-compose.yml" exec ollama ollama pull llama3.1:8b
+  docker compose -f "$PROJECT_DIR/docker-compose.yml" exec ollama ollama pull llama3.1:8b || OL_UP="no model"
 fi
-echo -e "${GREEN}✓ llama3.1:8b model ready${NC}"
+if [[ "$OL_UP" == "healthy" ]]; then
+  echo -e "${GREEN}✓ Ollama and llama3.1:8b ready${NC}"
+else
+  echo -e "${RED}! SKIPPED: Ollama is not ready. The report has no written narrative.${NC}"
+fi
 
 # ── Build agent image if needed ───────────────────────────────────────────────
 if ! docker image inspect eidolon &>/dev/null 2>&1; then
@@ -134,19 +138,9 @@ GHUNT_CREDS=$(docker volume inspect "$GHUNT_VOL" &>/dev/null 2>&1 && \
 LOCAL_GHUNT="$HOME/.malfrats/ghunt/creds.m"
 
 if [[ ! -f "$LOCAL_GHUNT" && "$GHUNT_CREDS" != "yes" ]]; then
-  echo -e "${RED}✗ GHunt not authenticated — scan blocked.${NC}"
-  echo ""
-  echo "  GHunt finds Google account intel (Maps reviews, YouTube, linked"
-  echo "  services) and requires a one-time setup using your browser."
-  echo ""
-  echo "  Run this now, then re-run your scan:"
-  echo ""
-  echo -e "    ${BOLD}./bin/ghunt-login.sh${NC}"
-  echo ""
-  exit 1
+  echo -e "${RED}! SKIPPED: GHunt has no Google login. To turn it on: ./bin/ghunt-login.sh${NC}"
 fi
 
-echo -e "${GREEN}✓ All services ready${NC}"
 echo ""
 
 # ── Run scan ──────────────────────────────────────────────────────────────────

@@ -1,10 +1,12 @@
 import argparse
 import sys
+import textwrap
 
 from eidolon import config
 from eidolon.core import batch, runner
 from eidolon.core.authorization import Authorization
 from eidolon.core.logging import configure_logging, get_logger
+from eidolon.report.text import LOCKED_INTRO
 
 configure_logging()
 logger = get_logger(__name__)
@@ -121,6 +123,18 @@ targets.txt format: one target per line, "key:value" tokens separated by ';'
     return p
 
 
+def _print_skipped(sources: list[str]) -> None:
+    if not sources:
+        return
+    red, reset = ("\033[1;31m", "\033[0m") if sys.stdout.isatty() else ("", "")
+    bar = "=" * 78
+    print(f"\n{red}{bar}\n{len(sources)} SOURCES SKIPPED\n{bar}{reset}")
+    print(textwrap.fill(LOCKED_INTRO, 78) + "\n")
+    for source in sources:
+        print(f"{red}[SKIPPED]{reset} {source.replace(' SKIPPED.', '', 1)}")
+    print(f"{red}{bar}{reset}")
+
+
 def _run_batch(args: argparse.Namespace) -> None:
     """--targets-file path: parse + scan every target concurrently."""
     try:
@@ -174,6 +188,7 @@ def _run_batch(args: argparse.Namespace) -> None:
             state.raw_input,
             len(state.findings),
         )
+    _print_skipped(list(dict.fromkeys(x for s in states for x in s.skipped_sources())))
 
 
 def main():
@@ -182,15 +197,15 @@ def main():
     parser = _build_parser()
     args = parser.parse_args()
 
+    input_flags = [
+        args.email,
+        args.phone,
+        args.name,
+        args.city,
+        args.state,
+        args.zip,
+    ]
     if args.targets_file:
-        input_flags = [
-            args.email,
-            args.phone,
-            args.name,
-            args.city,
-            args.state,
-            args.zip,
-        ]
         if any(input_flags):
             parser.print_help()
             print(
@@ -244,6 +259,7 @@ def main():
         authorization=Authorization(operator=args.authorized_by, reason=args.reason),
     )
     logger.info("Pipeline complete (scan_id=%s)", result.scan_id)
+    _print_skipped(result.skipped_sources)
 
 
 if __name__ == "__main__":

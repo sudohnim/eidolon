@@ -69,24 +69,14 @@ class PublicRecords(Tool[PublicRecordsInput, PublicRecordsOutput]):
         # Sanitise name — strip anything that looks like SQL/URL injection
         clean = re.sub(r"[^\w\s\-.]", "", inp.name).strip()
 
-        cases: list[CourtCase] = []
-        records: list[CorporateRecord] = []
-        # Each vendor degrades independently — a failure in one still yields
-        # the other's results.
-        try:
-            court = CourtListener().run(CourtListenerInput(name=clean, state=inp.state))
-            cases = list(court.cases)
-        except Exception as exc:
-            log.warning(
-                "courtlistener failed — degrading independently", error=str(exc)
-            )
-        try:
-            corp = OpenCorporates().run(OpenCorporatesInput(name=clean))
-            records = list(corp.records)
-        except Exception as exc:
-            log.warning(
-                "opencorporates failed — degrading independently", error=str(exc)
-            )
+        court, corp = self._run_vendors(
+            [
+                (CourtListener(), CourtListenerInput(name=clean, state=inp.state)),
+                (OpenCorporates(), OpenCorporatesInput(name=clean)),
+            ]
+        )
+        cases: list[CourtCase] = court.cases if court else []
+        records: list[CorporateRecord] = corp.records if corp else []
 
         return PublicRecordsOutput(
             query=clean,

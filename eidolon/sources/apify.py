@@ -18,13 +18,10 @@ from eidolon.sources.broker_scan import (
 
 class Apify(Tool[BrokerScanInput, BrokerProfilesOutput]):
     name = "apify"
-    requires = ["APIFY_API_TOKEN"]
+    requires = ["APIFY_API_TOKEN", "APIFY_ACTOR_ID"]
     input_type = "name"
     input_schema = BrokerScanInput
     output_schema = BrokerProfilesOutput
-
-    def available(self) -> bool:
-        return bool(config.get("APIFY_API_TOKEN"))
 
     def _run(
         self, inp: BrokerScanInput, log: structlog.stdlib.BoundLogger

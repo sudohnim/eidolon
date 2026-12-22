@@ -42,6 +42,14 @@ def render_markdown(model: ReportModel) -> str:
         )
     lines.append("")
 
+    # ── Skipped sources that need a key ───────────────────────────────────
+    if model.locked:
+        lines += ["---", "", f"## {_i(model.locked.title)}", ""]
+        lines += [f"> **{_i(model.locked.intro)}**", ""]
+        for row in model.locked.rows:
+            lines.append(f"- **{_i(row.label)}:** {_i(row.summary)}")
+        lines.append("")
+
     # ── What the internet knows ───────────────────────────────────────────
     if model.summary_narrative or model.known_groups:
         lines += ["---", "", "## What the Internet Knows About You", ""]

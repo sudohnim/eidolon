@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 from eidolon import config
 from eidolon.sources._http import client
-from eidolon.sources.base import Tool
+from eidolon.sources.base import SourceLocked, Tool
 
 NUMVERIFY_URL = "http://apilayer.net/api/validate"
 
@@ -60,6 +60,9 @@ class Numverify(Tool[NumverifyInput, NumverifyOutput]):
         resp.raise_for_status()
         data = resp.json()
 
+        # bad key, inactive user, usage limit, plan without this function
+        if (data.get("error") or {}).get("code") in (101, 102, 104, 105):
+            raise SourceLocked({"NUMVERIFY_API_KEY": "rejected"})
         if not data.get("valid") and "error" in data:
             log.warning("numverify error", info=data["error"].get("info", "unknown"))
             return NumverifyOutput(valid=False)

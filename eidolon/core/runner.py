@@ -78,6 +78,7 @@ class ScanResult(BaseModel):
     risk_level: str | None = None
     summary: str = ""
     top_risks: list[str] = []
+    skipped_sources: list[str] = []
     report_json: str | None = None
     report_md: str | None = None
     report_pdf: str | None = None
@@ -138,7 +139,6 @@ def run_scan(
     repository locates them by ``scan_id``.
     """
     from eidolon.core.authorization import record_authorization
-    from eidolon.core.repository import report_paths
     from eidolon.pipeline.graph import build_graph
 
     raw_input = build_raw_input(
@@ -168,6 +168,12 @@ def run_scan(
         auth, scan_id=scan_state.run_id, target=_identifier(scan_state)
     )
 
+    return _to_result(scan_state)
+
+
+def _to_result(scan_state: ScanState) -> ScanResult:
+    from eidolon.core.repository import report_paths
+
     analysis = scan_state.analysis_result or {}
     paths = report_paths(scan_state.run_id)
     return ScanResult(
@@ -177,6 +183,7 @@ def run_scan(
         risk_level=analysis.get("overall_risk_level"),
         summary=analysis.get("identity_summary", ""),
         top_risks=analysis.get("top_risks") or [],
+        skipped_sources=scan_state.skipped_sources(),
         report_json=paths.get("json"),
         report_md=paths.get("md"),
         report_pdf=paths.get("pdf"),

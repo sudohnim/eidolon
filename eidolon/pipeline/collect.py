@@ -101,6 +101,8 @@ def _default_source_node(spec: SourceSpec) -> Callable[[ScanState], ScanState]:
         sr = collect(spec.factory(), inp)
         if sr.status == "ok":
             logger.info("%s: OK — %s", spec.name, sr.summary)
+        elif sr.status == "skipped":
+            logger.warning("%s: SKIPPED - %s", spec.name, sr.detail)
         else:
             logger.error("%s: FAILED — %s", spec.name, sr.detail)
         return state.model_copy(update=_apply_source(state, sr))

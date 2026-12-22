@@ -16,6 +16,7 @@ from eidolon.report.sections import ReportModel
 
 #: Section builders, in report order. Each returns a plain list of flowables.
 _SECTIONS = (
+    _sections.locked_sources,
     _sections.internet_knows,
     _sections.leaked_dossier,
     _sections.top_risks,

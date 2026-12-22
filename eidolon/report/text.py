@@ -58,6 +58,12 @@ TRAINING_PILE_OPT_OUT_NOTE = (
     "already in existing archives or datasets._"
 )
 
+LOCKED_INTRO = (
+    "THIS REPORT IS INCOMPLETE. The sources below did not run. Their result is "
+    "unknown, not clean. To turn on a source: activate its plan, add its key to "
+    ".env, then scan again."
+)
+
 THREAT_INTRO = (
     "{count} thing(s) a stranger could realistically try with what's already "
     "exposed. (These map to MITRE ATT&CK, a standard catalog of real-world "

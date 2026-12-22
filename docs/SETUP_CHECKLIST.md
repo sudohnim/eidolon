@@ -56,7 +56,7 @@ Each adds a data source. Every one **skips gracefully if unset**, so add only wh
 
 ## 4. Minimal vs. full setup
 
-- **Minimal (cheapest useful scan):** the 4 required keys → breaches, accounts, broker exposure, and a full written report.
+- **Minimal (free):** no keys → XposedOrNot breaches, accounts, and a report that lists every skipped source with the key it needs.
 - **Worth buying first:** `DEHASHED_API_KEY` (~$5/mo) — it's the difference between *"you were in these breaches"* and *the actual leaked passwords*. Single biggest upgrade.
 - **Free add-ons (just sign up):** NumVerify, Shodan, CourtListener, OpenCorporates.
 

@@ -5,7 +5,7 @@ import logging
 import re
 
 from eidolon.analysis.digest import _build_analysis_digest
-from eidolon.analysis.narrative import _parse_json_tolerant
+from eidolon.analysis.narrative import _ask_llm
 from eidolon.analysis.prompts import CORRELATION_PROMPT
 from eidolon.config import is_test_mode
 from eidolon.core.findings import Credential, Finding, merge_findings
@@ -14,6 +14,19 @@ from eidolon.core.state import CorrelationRun, ScanState
 from eidolon.sources.base import collect
 
 logger = logging.getLogger(__name__)
+
+
+def _covered(state: ScanState) -> set[tuple[str, str]]:
+    """The (type, value) pairs the scan already searched on."""
+    return {(c.type, c.value.lower()) for c in state.classifications}
+
+
+def _is_grounded(pivot: object, digest: str) -> bool:
+    """Whether an LLM pivot is well formed and its value is in the digest."""
+    if not isinstance(pivot, dict):
+        return False
+    ptype, pvalue = pivot.get("type"), pivot.get("value")
+    return isinstance(ptype, str) and isinstance(pvalue, str) and pvalue in digest
 
 
 def _extract_deterministic_pivots(state: ScanState) -> list[dict]:
@@ -92,11 +105,11 @@ def _extract_deterministic_pivots(state: ScanState) -> list[dict]:
             )
             alias_count += 1
 
-    # Deduplicate by (type, value)
-    seen = set()
+    # Deduplicate by (type, value); the scan already covered its own inputs
+    seen = _covered(state)
     unique = []
     for p in pivots:
-        key = (p["type"], p["value"])
+        key = (p["type"], p["value"].lower())
         if key not in seen:
             seen.add(key)
             unique.append(p)
@@ -125,16 +138,10 @@ def correlation_planner_node(state: ScanState) -> ScanState:
             }
         ]
     else:
-        from eidolon.sources.ollama import OllamaProvider
-
-        provider = OllamaProvider()
-        raw = provider.complete(
-            system="",
-            user=prompt,
-            response_model=dict,
-        )
-        parsed = _parse_json_tolerant(raw)
-        plan = parsed.get("pivots", []) if isinstance(parsed, dict) else []
+        proposed = _ask_llm(prompt).get("pivots")
+        if not isinstance(proposed, list):
+            proposed = []
+        plan = (det + [p for p in proposed if _is_grounded(p, digest)])[:5]
 
     logger.info("correlation: planned %d pivots", len(plan))
     return state.model_copy(update={"correlation_plan": plan})
@@ -191,12 +198,16 @@ def correlation_execute_node(state: ScanState) -> ScanState:
 
     runs: list[CorrelationRun] = []
     new_findings: list[Finding] = []
+    covered = _covered(state)
 
     for pivot in plan:
         ptype = pivot.get("type")
         pvalue = pivot.get("value")
         if not _valid_pivot_value(ptype, pvalue):
             continue
+        if (ptype, pvalue.lower()) in covered:
+            continue
+        covered.add((ptype, pvalue.lower()))
 
         specs = tools_by_input.get(ptype, [])
         for spec in specs:
@@ -205,9 +216,13 @@ def correlation_execute_node(state: ScanState) -> ScanState:
             inp = spec.input_for(state)
             if inp is None:
                 continue
-            # Override the input value with the pivot value
-            if hasattr(inp, "value"):
+            # A source that cannot take the pivot would search the target again
+            if hasattr(inp, ptype):
+                setattr(inp, ptype, pvalue)
+            elif getattr(inp, "input_type", None) == ptype:
                 inp.value = pvalue  # type: ignore[attr-defined]
+            else:
+                continue
             sr = collect(spec.factory(), inp)
             runs.append(
                 CorrelationRun(
