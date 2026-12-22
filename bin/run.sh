@@ -91,20 +91,6 @@ wait_healthy() {
   return 1
 }
 
-# ── SpiderFoot ────────────────────────────────────────────────────────────────
-SF_UP=$(docker compose -f "$PROJECT_DIR/docker-compose.yml" ps --format json spiderfoot 2>/dev/null \
-  | python3 -c "import sys,json; data=json.load(sys.stdin); print(data[0].get('Health','') if data else '')" 2>/dev/null || echo "")
-
-if [[ "$SF_UP" != "healthy" ]]; then
-  echo -e "${YELLOW}! SpiderFoot not healthy. Starting...${NC}"
-  docker compose -f "$PROJECT_DIR/docker-compose.yml" up -d spiderfoot && wait_healthy spiderfoot SpiderFoot && SF_UP=healthy
-fi
-if [[ "$SF_UP" == "healthy" ]]; then
-  echo -e "${GREEN}✓ SpiderFoot healthy${NC}"
-else
-  echo -e "${RED}! SKIPPED: SpiderFoot is down. The scan continues without it.${NC}"
-fi
-
 # ── Ollama ────────────────────────────────────────────────────────────────────
 OL_UP=$(docker compose -f "$PROJECT_DIR/docker-compose.yml" ps --format json ollama 2>/dev/null \
   | python3 -c "import sys,json; data=json.load(sys.stdin); print(data[0].get('Health','') if data else '')" 2>/dev/null || echo "")

@@ -1,17 +1,5 @@
 services:
 
-  spiderfoot:
-    image: spiderfoot
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:5001:5001"
-    healthcheck:
-      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5001/')"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 15s
-
   ollama:
     image: ollama/ollama
     restart: unless-stopped
@@ -30,14 +18,11 @@ services:
     image: eidolon
     env_file: .env
     environment:
-      - SPIDERFOOT_HOST=http://spiderfoot:5001
       - OLLAMA_HOST=http://ollama:11434
     volumes:
       - ./output:/app/output
       - ghunt_creds:/root/.malfrats/ghunt
     depends_on:
-      spiderfoot:
-        condition: service_healthy
       ollama:
         condition: service_healthy
     profiles:

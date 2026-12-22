@@ -9,7 +9,6 @@ os.environ.setdefault("APIFY_ACTOR_ID", "test")
 os.environ.setdefault("GOOGLE_CSE_API_KEY", "test")
 os.environ.setdefault("GOOGLE_CSE_ID", "test")
 os.environ.setdefault("OLLAMA_HOST", "http://localhost:11434")
-os.environ.setdefault("SPIDERFOOT_HOST", "http://localhost:5001")
 
 from eidolon.core.state import InputClassification
 

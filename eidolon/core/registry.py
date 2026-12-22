@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Callable, Literal, cast
+from typing import Callable
 
 from pydantic import BaseModel
 
@@ -32,14 +32,15 @@ from eidolon.sources.broker_scan import BrokerScan, BrokerScanInput
 from eidolon.sources.commoncrawl import CommonCrawl, CommonCrawlInput
 from eidolon.sources.dehashed import Dehashed, DehashedInput
 from eidolon.sources.ghunt import Ghunt, GHuntInput
+from eidolon.sources.gravatar import Gravatar, GravatarInput
 from eidolon.sources.hibp import Hibp, HibpInput
 from eidolon.sources.holehe import Holehe, HoleheInput
 from eidolon.sources.maigret import Maigret, MaigretInput
 from eidolon.sources.paste import Paste, PasteInput
+from eidolon.sources.pgp import Pgp, PgpInput
 from eidolon.sources.phone import PhoneInput, PhoneLookup
 from eidolon.sources.public_records import PublicRecords, PublicRecordsInput
 from eidolon.sources.shodan import Shodan
-from eidolon.sources.spiderfoot import Spiderfoot, SpiderfootInput
 from eidolon.sources.stealer import Stealer, StealerInput
 from eidolon.sources.whoxy import Whoxy, WhoxyInput
 from eidolon.sources.xposedornot import XposedOrNot, XposedOrNotInput
@@ -60,6 +61,8 @@ class SourceSpec:
     input_kinds: tuple[str, ...]
     #: derives the tool input from the scan state; None = not applicable
     input_for: InputBuilder | None = None
+    #: run in wave 1 when the user gave this input kind
+    early_kind: str = ""
 
 
 # ── Input builders (pure functions of the scan state) ─────────────────────────
@@ -129,23 +132,14 @@ def phone_lookup_input(state: "ScanState") -> PhoneInput | None:
     return PhoneInput(phone=c.value) if c else None
 
 
-SPIDERFOOT_TARGET_TYPE = {
-    "email": "emailaddr",
-    "phone": "phone",
-    "name": "human_name",
-    "org": "company_name",
-}
+def gravatar_input(state: "ScanState") -> GravatarInput | None:
+    email = _email(state)
+    return GravatarInput(email=email) if email else None
 
 
-def spiderfoot_input(state: "ScanState") -> SpiderfootInput | None:
-    primary = state.classifications[0] if state.classifications else None
-    if not primary:
-        return None
-    target_type = cast(
-        "Literal['emailaddr', 'phone', 'human_name', 'company_name']",
-        SPIDERFOOT_TARGET_TYPE.get(primary.type, "human_name"),
-    )
-    return SpiderfootInput(target=primary.value, target_type=target_type)
+def pgp_input(state: "ScanState") -> PgpInput | None:
+    email = _email(state)
+    return PgpInput(email=email) if email else None
 
 
 def maigret_input(state: "ScanState") -> MaigretInput | None:
@@ -169,25 +163,26 @@ def resolve_name(state: "ScanState") -> str | None:
     Priority:
     1. Explicit --name input from the user
     2. GHunt display name (most reliable — pulled from Google account)
-    3. SpiderFoot human_name elements
+    3. The name on a Gravatar profile, then on a PGP key
     """
     name_classification = _classification(state, "name")
     if name_classification:
         return name_classification.value
 
-    from eidolon.core.findings import GoogleFootprint
+    from eidolon.core.findings import GoogleFootprint, confidence_rank
 
     for g in state.findings_of(GoogleFootprint):
         if g.account_name:
             logger.info("resolve_name: using GHunt name: %s", g.account_name)
             return g.account_name
 
-    for f in state.generic_findings("footprint_element"):
-        if f.payload.get("element_type") == "HUMAN_NAME":
-            name = str(f.payload.get("value") or "").strip()
-            if name:
-                logger.info("resolve_name: using SpiderFoot name: %s", name)
-                return name
+    names = [
+        f
+        for f in state.generic_findings("footprint_element")
+        if f.payload.get("element_type") == "HUMAN_NAME" and " " in f.title
+    ]
+    if names:
+        return max(names, key=lambda f: confidence_rank(f.confidence)).title
 
     return None
 
@@ -213,21 +208,13 @@ def public_records_input(state: "ScanState") -> PublicRecordsInput | None:
 
 
 def ai_audit_input(state: "ScanState") -> AiAuditInput | None:
-    """Platforms the target uses, from account findings + SOCIAL_MEDIA
-    footprint elements."""
+    """Platforms the target uses, from account findings."""
     from eidolon.core.findings import Account
 
     platforms: set[str] = set()
     for a in state.findings_of(Account):
         if a.platform:
             platforms.add(a.platform.lower().replace(" ", "_"))
-    for f in state.generic_findings("footprint_element"):
-        if f.payload.get("element_type") == "SOCIAL_MEDIA":
-            # value is typically "Platform: username" or a URL
-            raw = str(f.payload.get("value") or "")
-            platform = raw.split(":")[0].strip().lower().replace(" ", "_")
-            if platform:
-                platforms.add(platform)
     if not platforms:
         return None
     return AiAuditInput(platforms=sorted(platforms))
@@ -239,7 +226,6 @@ def commoncrawl_input(state: "ScanState") -> CommonCrawlInput | None:
     Priority (most clearly "their content" first):
       1. Personal domains the person registered (reverse-WHOIS findings).
       2. Profile/account URLs from account findings (probe URLs filtered out).
-      3. Profile/site URLs from SpiderFoot footprint elements.
 
     Deduped (case-insensitive) and capped at 5 — the CDX index is rate-limited
     and we only need a representative sample of the person's footprint.
@@ -261,11 +247,6 @@ def commoncrawl_input(state: "ScanState") -> CommonCrawlInput | None:
             add(str(f.payload["domain"]))
     for a in state.findings_of(Account):
         add(clean_url(a.url))
-    for f in state.generic_findings("footprint_element"):
-        data = str(f.payload.get("value") or "").strip()
-        if data.startswith("http"):
-            add(clean_url(data))
-
     if not targets:
         return None
     return CommonCrawlInput(targets=targets[:5])
@@ -281,9 +262,8 @@ REGISTRY: tuple[SourceSpec, ...] = (
     SourceSpec("paste", Paste, 1, ("email",), paste_input),
     SourceSpec("stealer", Stealer, 1, ("email",), stealer_input),
     SourceSpec("phone_lookup", PhoneLookup, 1, ("phone",), phone_lookup_input),
-    SourceSpec(
-        "spiderfoot", Spiderfoot, 1, ("email", "phone", "name", "org"), spiderfoot_input
-    ),
+    SourceSpec("gravatar", Gravatar, 1, ("email",), gravatar_input),
+    SourceSpec("pgp", Pgp, 1, ("email",), pgp_input),
     SourceSpec("holehe", Holehe, 1, ("email",), holehe_input),
     SourceSpec("blackbird", Blackbird, 1, ("email",), blackbird_input),
     SourceSpec("maigret", Maigret, 1, ("email", "name", "username"), maigret_input),
@@ -295,6 +275,7 @@ REGISTRY: tuple[SourceSpec, ...] = (
         2,
         ("email", "phone", "name", "org"),
         broker_scan_input,
+        early_kind="name",
     ),
     SourceSpec("shodan", Shodan, 2, ("email", "phone", "name", "org"), None),
     SourceSpec(
@@ -303,6 +284,7 @@ REGISTRY: tuple[SourceSpec, ...] = (
         2,
         ("email", "phone", "name", "org"),
         public_records_input,
+        early_kind="name",
     ),
     SourceSpec(
         "ai_audit", AiAudit, 2, ("email", "phone", "name", "org"), ai_audit_input

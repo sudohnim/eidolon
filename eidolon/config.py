@@ -76,8 +76,6 @@ OPTIONAL_VARS_WITH_DEFAULTS = {
     "OLLAMA_MODEL": "llama3.1:8b",
     "OLLAMA_TIMEOUT": "180",  # seconds for each of the two LLM calls
     "MAIGRET_TOP_SITES": "500",  # most popular sites; all 3000+ take minutes
-    "SPIDERFOOT_HOST": "http://localhost:5001",  # footprinting; skipped if down
-    "SPIDERFOOT_TIMEOUT": "600",  # seconds to wait for SpiderFoot scan
     "PER_TOOL_TIMEOUT_S": "120",  # soft per-tool cap in the wave runner (RESILIENCE.1)
     "HIBP_API_KEY": "",  # haveibeenpwned.com/API/Key (paid)
     "APIFY_API_TOKEN": "",  # apify.com — broker scanning

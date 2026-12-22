@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from eidolon import config
 from eidolon.analysis.digest import _build_analysis_digest
+from eidolon.analysis.facts import confirmed_usernames
 from eidolon.analysis.narrative import _ask_llm
 from eidolon.analysis.normalize import _clean_handles
 from eidolon.analysis.prompts import CORRELATION_PROMPT
@@ -54,8 +55,8 @@ def _is_grounded(pivot: object, digest: str) -> bool:
 
 
 def _extract_deterministic_pivots(state: ScanState) -> list[dict]:
-    """Aliases, usernames and phones in the leaked records of the target's
-    own mailbox. At most three of each type and five in total."""
+    """Aliases, usernames and phones in the leaked records and the confirmed
+    profiles of the target. At most three of each type and five in total."""
     mailboxes = {_mailbox(c.value) for c in state.classifications if c.type == "email"}
     found: dict[str, list[str]] = {"email": [], "username": [], "phone": []}
     for c in state.findings_of(Credential):
@@ -63,9 +64,10 @@ def _extract_deterministic_pivots(state: ScanState) -> list[dict]:
             found["email"].append(c.email)
             found["username"] += _clean_handles([c.username])
             found["phone"].append(c.phone)
+    found["username"] += _clean_handles(confirmed_usernames(state))
     reasons = {
         "email": "Email alias of the same mailbox in a breach record",
-        "username": "Username in a breach record of this mailbox",
+        "username": "Username on a leaked record or a confirmed profile",
         "phone": "Phone number in a breach record of this mailbox",
     }
     seen = _covered(state)
@@ -81,7 +83,7 @@ def _extract_deterministic_pivots(state: ScanState) -> list[dict]:
             {
                 "type": ptype,
                 "value": value,
-                "source": "credential",
+                "source": "findings",
                 "reason": reasons[ptype],
             }
             for value in fresh[:3]
@@ -173,7 +175,7 @@ def correlation_execute_node(state: ScanState) -> ScanState:
                 kind=ptype,
                 value=value,
                 origin="derived",
-                derivation="breach record" if known else "LLM suggestion",
+                derivation="leaked record or profile" if known else "LLM suggestion",
                 confidence=Confidence.PROBABLE if known else Confidence.UNVERIFIED,
             )
         )

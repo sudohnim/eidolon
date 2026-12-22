@@ -7,7 +7,6 @@ os.environ.setdefault("HIBP_API_KEY", "test")
 os.environ.setdefault("APIFY_API_TOKEN", "test")
 os.environ.setdefault("APIFY_ACTOR_ID", "test")
 os.environ.setdefault("OLLAMA_HOST", "http://localhost:11434")
-os.environ.setdefault("SPIDERFOOT_HOST", "http://localhost:5001")
 
 import eidolon.sources.ai_audit as ai_audit_tool
 import eidolon.sources.blackbird as blackbird_tool
@@ -20,7 +19,6 @@ import eidolon.sources.maigret as maigret_tool
 import eidolon.sources.paste as paste_tool
 import eidolon.sources.phone as phone_tool
 import eidolon.sources.public_records as public_records_tool
-import eidolon.sources.spiderfoot as spiderfoot_tool
 import eidolon.sources.stealer as stealer_tool
 import eidolon.sources.whoxy as whoxy_tool
 from eidolon.core.state import ToolResult
@@ -36,7 +34,6 @@ from eidolon.sources.maigret import Maigret, MaigretInput, MaigretOutput
 from eidolon.sources.paste import Paste, PasteInput, PasteOutput
 from eidolon.sources.phone import PhoneInput, PhoneLookupOutput
 from eidolon.sources.public_records import PublicRecordsOutput
-from eidolon.sources.spiderfoot import Spiderfoot, SpiderfootInput, SpiderfootOutput
 from eidolon.sources.stealer import Stealer, StealerInput, StealerOutput
 from eidolon.sources.whoxy import Whoxy, WhoxyInput, WhoxyOutput
 
@@ -77,41 +74,6 @@ class TestHibpTool:
         inp = HibpInput(input_type="email", value="test@example.com")
         result = run_to_result(Hibp(), inp)
         assert result.error is None
-
-
-class TestSpiderfootTool:
-    def test_returns_tool_result(self):
-        inp = SpiderfootInput(target="test@example.com", target_type="emailaddr")
-        result = run_to_result(Spiderfoot(), inp)
-        assert isinstance(result, ToolResult)
-
-    def test_success_true_in_test_mode(self):
-        inp = SpiderfootInput(target="test@example.com", target_type="emailaddr")
-        result = run_to_result(Spiderfoot(), inp)
-        assert result.success is True
-
-    def test_data_validates_as_spiderfoot_output(self):
-        inp = SpiderfootInput(target="test@example.com", target_type="emailaddr")
-        result = run_to_result(Spiderfoot(), inp)
-        output = SpiderfootOutput(**result.data)
-        assert output.status == "FINISHED"
-        assert output.element_count == 5
-        assert len(output.elements) == 5
-
-    def test_elements_have_expected_fields(self):
-        inp = SpiderfootInput(target="test@example.com", target_type="emailaddr")
-        result = run_to_result(Spiderfoot(), inp)
-        output = SpiderfootOutput(**result.data)
-        el = output.elements[0]
-        assert el.module == "sfp_gravatar"
-        assert isinstance(el.confidence, int)
-
-    def test_default_modules_list(self):
-        inp = SpiderfootInput(target="test@example.com", target_type="emailaddr")
-        assert "sfp_hibp" in inp.modules
-        assert "sfp_emailrep" in inp.modules
-        # sfp_social removed — causes consistent timeouts; coverage via Holehe/Blackbird
-        assert len(inp.modules) == 5
 
 
 class TestBrokerScanTool:

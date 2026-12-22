@@ -70,13 +70,6 @@ echo ""
 # ── Services ──────────────────────────────────────────────────────────────────
 echo "Services"
 
-# SpiderFoot
-if curl -sf http://localhost:5001/ping &>/dev/null || curl -sf http://localhost:5001/ &>/dev/null; then
-  ok "SpiderFoot reachable at localhost:5001"
-else
-  fail "SpiderFoot not reachable — run: docker compose up -d spiderfoot"
-fi
-
 # Ollama
 if MODELS=$(docker compose -f "$PROJECT_DIR/docker-compose.yml" exec -T ollama ollama list 2>/dev/null); then
   ok "Ollama is up"

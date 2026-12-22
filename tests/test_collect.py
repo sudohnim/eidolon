@@ -17,7 +17,6 @@ os.environ.setdefault("HIBP_API_KEY", "test")
 os.environ.setdefault("APIFY_API_TOKEN", "test")
 os.environ.setdefault("APIFY_ACTOR_ID", "test")
 os.environ.setdefault("OLLAMA_HOST", "http://localhost:11434")
-os.environ.setdefault("SPIDERFOOT_HOST", "http://localhost:5001")
 os.environ["AI_PLATFORMS"] = "claude,chatgpt,gemini,grok"
 
 from eidolon.core.findings import (  # noqa: E402
@@ -32,20 +31,18 @@ from eidolon.sources.broker_scan import BrokerScan, BrokerScanInput  # noqa: E40
 from eidolon.sources.commoncrawl import CommonCrawl, CommonCrawlInput  # noqa: E402
 from eidolon.sources.dehashed import Dehashed, DehashedInput  # noqa: E402
 from eidolon.sources.ghunt import Ghunt, GHuntInput  # noqa: E402
+from eidolon.sources.gravatar import Gravatar, GravatarInput  # noqa: E402
 from eidolon.sources.hibp import Hibp, HibpInput  # noqa: E402
 from eidolon.sources.holehe import Holehe, HoleheInput  # noqa: E402
 from eidolon.sources.maigret import Maigret, MaigretInput  # noqa: E402
 from eidolon.sources.paste import Paste, PasteInput  # noqa: E402
+from eidolon.sources.pgp import Pgp, PgpInput  # noqa: E402
 from eidolon.sources.phone import PhoneInput, PhoneLookup  # noqa: E402
 from eidolon.sources.public_records import (  # noqa: E402
     PublicRecords,
     PublicRecordsInput,
 )
 from eidolon.sources.shodan import Shodan, ShodanInput  # noqa: E402
-from eidolon.sources.spiderfoot import (  # noqa: E402
-    Spiderfoot,
-    SpiderfootInput,
-)
 from eidolon.sources.stealer import Stealer, StealerInput  # noqa: E402
 from eidolon.sources.whoxy import Whoxy, WhoxyInput  # noqa: E402
 
@@ -115,16 +112,18 @@ class TestPerSourceMapping:
         assert all(f.kind == "infostealer_log" for f in sr.findings)
         assert all(f.severity == Severity.CRITICAL for f in sr.findings)
 
-    def test_spiderfoot_elements(self):
-        sr = collect(
-            Spiderfoot(),
-            SpiderfootInput(target=EMAIL, target_type="emailaddr"),
-        )
+    def test_gravatar_profile_and_linked_accounts(self):
+        sr = collect(Gravatar(), GravatarInput(email=EMAIL))
         self._check_provenance(sr)
-        assert len(sr.findings) == 5
-        assert all(f.kind == "footprint_element" for f in sr.findings)
-        types = {f.payload["element_type"] for f in sr.findings}
-        assert "SOCIAL_MEDIA" in types
+        assert [f.title for f in sr.findings] == ["Gravatar", "GitHub", "Test User"]
+
+    def test_pgp_names_and_emails(self):
+        sr = collect(Pgp(), PgpInput(email=EMAIL))
+        self._check_provenance(sr)
+        assert [f.payload["element_type"] for f in sr.findings] == [
+            "HUMAN_NAME",
+            "EMAILADDR",
+        ]
 
     def test_holehe_accounts_active(self):
         sr = collect(Holehe(), HoleheInput(email=EMAIL))
@@ -334,7 +333,8 @@ class TestPipelinePopulation:
             "whoxy",
             "paste",
             "stealer",
-            "spiderfoot",
+            "gravatar",
+            "pgp",
             "holehe",
             "blackbird",
             "maigret",
@@ -356,7 +356,8 @@ class TestPipelinePopulation:
             "whoxy",
             "paste",
             "stealer",
-            "spiderfoot",
+            "gravatar",
+            "pgp",
             "holehe",
             "blackbird",
             "maigret",
@@ -378,7 +379,7 @@ class TestPipelinePopulation:
             kinds[f.kind] = kinds.get(f.kind, 0) + 1
         assert kinds["breach"] == 3
         assert kinds["credential"] == 4
-        assert kinds["account"] == 6  # union across holehe/blackbird/maigret
+        assert kinds["account"] == 7  # union across the account sources
         assert kinds["broker_exposure"] == 4
         assert kinds["infostealer_log"] == 2
         assert kinds["google_footprint"] == 1
@@ -387,7 +388,7 @@ class TestPipelinePopulation:
         assert kinds["corporate_record"] == 1
         assert kinds["web_presence"] == 2
         assert kinds["registered_domain"] == 3
-        assert kinds["footprint_element"] == 5
+        assert kinds["footprint_element"] == 3
 
     def test_account_dedup_prefers_confirmation(self):
         state = self._run()

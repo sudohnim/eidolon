@@ -26,7 +26,6 @@ Everything below is **optional** — Eidolon runs with whatever you give it and 
 
 - Python 3.11+ and [uv](https://docs.astral.sh/uv/) (required)
 - [Ollama](https://ollama.com) for the local LLM narrative: `ollama pull llama3.1:8b` — if it's down, the report is still produced deterministically (just no written narrative).
-- A running [SpiderFoot](https://github.com/smicallef/spiderfoot) instance — skipped if unreachable.
 - API keys - see [`.env.example`](.env.example). Each unlocks one data source and **skips cleanly** if absent or rejected (the report opens with a list of every skipped source and the plan or key it needs). A scan with no keys is sparse but still runs.
 
 **New here? Start with the [Setup & Configuration guide](docs/SETUP_CHECKLIST.md)** — which keys to get, what each one costs, and what it unlocks.

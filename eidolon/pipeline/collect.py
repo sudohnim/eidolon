@@ -17,7 +17,7 @@ from typing import Any, Callable, cast
 from eidolon import config
 from eidolon.core.egress import resolve_policy
 from eidolon.core.findings import Confidence, Finding, confidence_rank, merge_findings
-from eidolon.core.registry import REGISTRY, SourceSpec
+from eidolon.core.registry import REGISTRY, SourceSpec, waves
 from eidolon.core.state import ScanState, Selector, SourceResult
 from eidolon.sources.base import collect
 from eidolon.sources.shodan import Shodan, ShodanInput
@@ -198,11 +198,9 @@ def _apply_selector_confidence(
             )
             known[f.selector] = sel
             derived.append(sel)
+        capped = min(f.confidence, sel.confidence, key=confidence_rank)
         proof = _identity_proof(f, inputs)
-        if proof:
-            f.confidence = proof
-        elif confidence_rank(f.confidence) > confidence_rank(sel.confidence):
-            f.confidence = sel.confidence
+        f.confidence = max(capped, proof or capped, key=confidence_rank)
     return findings, derived
 
 
@@ -286,7 +284,11 @@ def _run_concurrent(
 
 def wave_scan_node(state: ScanState, wave: int) -> ScanState:
     """Run all sources for a given wave number, concurrently."""
-    specs = [s for s in REGISTRY if s.wave == wave]
+    kinds = {c.type for c in state.classifications}
+    first = waves()[0]
+    specs = [
+        s for s in REGISTRY if wave == (first if s.early_kind in kinds else s.wave)
+    ]
     logger.info("wave %d: %d sources", wave, len(specs))
     node_slots: list[tuple[Callable[[ScanState], ScanState], list[str]]] = []
     for spec in specs:

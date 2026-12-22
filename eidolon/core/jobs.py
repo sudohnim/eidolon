@@ -9,7 +9,7 @@ MCP server stops, in-flight scans die — acceptable for a local stdio server.
 Durable jobs (survive restart) need the Postgres/state layer + a worker; that's
 the documented upgrade path.
 
-Single-flight: a scan hammers Ollama + SpiderFoot, so only one scan or batch
+Single-flight: a scan hammers Ollama, so only one scan or batch
 runs at a time (TASKING.2 — a batch owns the same runway a single scan does).
 """
 

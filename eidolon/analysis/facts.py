@@ -176,8 +176,19 @@ def _addresses(state: ScanState) -> list[str]:
     )
 
 
+def confirmed_usernames(state: ScanState) -> list[str]:
+    """Usernames on profiles that are proven to belong to the target."""
+    return [
+        a.payload["profile"]["username"]
+        for a in state.findings_of(Account)
+        if a.confidence == Confidence.CONFIRMED
+        and (a.payload.get("profile") or {}).get("username")
+    ]
+
+
 def _handles(state: ScanState) -> list[str]:
-    return _clean_handles([c.username for c in state.findings_of(Credential)])
+    leaked = [c.username for c in state.findings_of(Credential)]
+    return _clean_handles(leaked + confirmed_usernames(state))
 
 
 def _has_address(state: ScanState) -> bool:

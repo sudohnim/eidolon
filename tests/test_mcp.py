@@ -11,7 +11,6 @@ os.environ.setdefault("HIBP_API_KEY", "test")
 os.environ.setdefault("APIFY_API_TOKEN", "test")
 os.environ.setdefault("APIFY_ACTOR_ID", "test")
 os.environ.setdefault("OLLAMA_HOST", "http://localhost:11434")
-os.environ.setdefault("SPIDERFOOT_HOST", "http://localhost:5001")
 os.environ["RESULTS_OUTPUT_PATH"] = "/tmp/eidolon_mcp_test/"
 
 from eidolon.core import runner  # noqa: E402

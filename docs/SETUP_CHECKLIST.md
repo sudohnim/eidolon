@@ -13,13 +13,6 @@ ollama pull llama3.1:8b
 curl localhost:11434          # -> "Ollama is running"
 ```
 
-### SpiderFoot — broad footprinting (recommended, but optional)
-```bash
-docker run -d -p 5001:5001 --name spiderfoot spiderfoot/spiderfoot
-# verify: open http://localhost:5001
-```
-If SpiderFoot is unreachable, Eidolon still runs — that one source is just skipped.
-
 ---
 
 ## 2. API keys (all optional)
@@ -72,7 +65,6 @@ uv sync
 Minimum `.env`:
 ```
 OLLAMA_HOST=http://localhost:11434
-SPIDERFOOT_HOST=http://localhost:5001
 HIBP_API_KEY=...
 APIFY_API_TOKEN=...
 APIFY_ACTOR_ID=...
@@ -105,6 +97,5 @@ Reports land in `output/` as `.md`, `.pdf`, and `.json`.
 
 ```bash
 curl localhost:11434          # Ollama up
-curl localhost:5001           # SpiderFoot up (optional)
 uv run eidolon --help         # CLI resolves
 ```

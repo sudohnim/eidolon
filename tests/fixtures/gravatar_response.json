@@ -1,0 +1,7 @@
+{
+  "url": "https://gravatar.com/testuser",
+  "profile": {"username": "testuser", "fullname": "Test User", "location": "Reno, NV"},
+  "accounts": [
+    {"name": "GitHub", "username": "testuser", "url": "https://github.com/testuser"}
+  ]
+}

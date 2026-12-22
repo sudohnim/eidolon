@@ -136,8 +136,8 @@ def run_scan(
     off the books. Either way the attestation is written to the append-only audit
     log before results are produced.
 
-    Blocks until the pipeline finishes (a real scan can take several minutes —
-    SpiderFoot alone runs up to ~10). Artifacts are written by report_node; the
+    Blocks until the pipeline finishes (a real scan can take several
+    minutes). Artifacts are written by report_node; the
     repository locates them by ``scan_id``.
     """
     from eidolon.core.authorization import record_authorization

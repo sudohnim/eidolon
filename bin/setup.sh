@@ -121,40 +121,9 @@ if ! command -v docker &>/dev/null; then
     ERRORS=$((ERRORS + 1))
 else
     ok "Docker $(docker --version | awk '{print $3}' | tr -d ',')"
-
-    # ── 6. SpiderFoot ─────────────────────────────────
-    echo ""
-    echo "Checking SpiderFoot..."
-    if docker ps --format '{{.Names}}' | grep -q "^spiderfoot$"; then
-        ok "SpiderFoot container is running"
-    elif docker ps -a --format '{{.Names}}' | grep -q "^spiderfoot$"; then
-        warn "SpiderFoot container exists but is stopped — starting..."
-        docker start spiderfoot
-        sleep 2
-        ok "SpiderFoot started"
-    else
-        warn "SpiderFoot container not found — building from source..."
-        SPIDERFOOT_DIR="$HOME/spiderfoot"
-        if [ ! -d "$SPIDERFOOT_DIR" ]; then
-            git clone https://github.com/smicallef/spiderfoot.git "$SPIDERFOOT_DIR"
-        fi
-        docker build -t spiderfoot "$SPIDERFOOT_DIR"
-        docker run -d -p 127.0.0.1:5001:5001 --name spiderfoot spiderfoot
-        sleep 3
-        ok "SpiderFoot built and started"
-    fi
-
-    echo ""
-    echo "Verifying SpiderFoot at localhost:5001..."
-    if curl -sf http://localhost:5001 &>/dev/null; then
-        ok "SpiderFoot UI is reachable"
-    else
-        fail "SpiderFoot not reachable at localhost:5001"
-        ERRORS=$((ERRORS + 1))
-    fi
 fi
 
-# ── 7. Run tests in TEST_MODE ────────────────────────
+# ── 6. Run tests in TEST_MODE ────────────────────────
 echo ""
 echo "Running test suite in TEST_MODE..."
 if TEST_MODE=true uv run pytest tests/ -q 2>&1; then
