@@ -2,11 +2,13 @@
 
 from collections import defaultdict
 
-from eidolon.analysis.risk import _clean_addresses, _clean_handles
+from eidolon.analysis.facts import _addresses, _handles
 from eidolon.core.findings import (
     Account,
     Breach,
     BrokerExposure,
+    CorporateRecord,
+    CourtRecord,
     Credential,
     ExposedHost,
     GoogleFootprint,
@@ -29,53 +31,42 @@ def _build_analysis_digest(state: ScanState) -> str:
 
     for f in findings:
         if isinstance(f, Breach):
-            p = f.payload
-            name = p.get("breach_name", "unknown")
-            date = p.get("breach_date", "unknown")
-            count = p.get("pwn_count", "?")
-            data = ", ".join(p.get("data_classes", []))
-            add("breach", f"{name} ({date}) — {count} accounts — {data}")
+            date = f.breach_date or "date unknown"
+            add("breach", f"{f.title} ({date}): {', '.join(f.data_classes)}")
         elif isinstance(f, Credential):
-            p = f.payload
-            breach = p.get("source_breach", "unknown")
-            user = p.get("username") or p.get("email", "?")
-            add("credential", f"{breach} — {user}")
+            leaked = [
+                what
+                for what, value in (
+                    ("plaintext password", f.password),
+                    ("password hash", f.password_hash),
+                    ("address", f.address),
+                    ("phone", f.phone),
+                )
+                if value
+            ]
+            user = f.username or f.email
+            add("credential", f"{f.source_breach}: {user} ({', '.join(leaked)})")
         elif isinstance(f, Account):
-            p = f.payload
-            platform = p.get("platform", "unknown")
-            user = p.get("username", "?")
-            status = "active" if p.get("confirmed") else "unconfirmed"
-            add("account", f"{platform} — {user} [{status}]")
+            status = "active" if f.active else "unconfirmed"
+            add("account", f"{f.platform} [{status}]")
         elif isinstance(f, BrokerExposure):
-            p = f.payload
-            broker = p.get("broker", "unknown")
-            fields = ", ".join(p.get("exposed_fields", []))
-            add("broker", f"{broker} — {fields}")
+            add("broker", f"{f.broker}: {', '.join(f.data_points)}")
         elif isinstance(f, InfostealerLog):
-            p = f.payload
-            family = p.get("family", "unknown")
-            host = p.get("host", "?")
-            add("infostealer", f"{family} on {host}")
+            add("infostealer", f"{f.malware_family} on {f.computer_name}")
         elif isinstance(f, PhoneIntel):
-            p = f.payload
-            number = p.get("number", "?")
-            carrier = p.get("carrier", "?")
-            add("phone", f"{number} — {carrier}")
+            add("phone", f"{f.phone}: {f.line_type}, {f.carrier}, {f.location}")
         elif isinstance(f, GoogleFootprint):
-            p = f.payload
-            query = p.get("query", "?")
-            add("google", f"query: {query}")
+            add("google", f"{f.account_name}: {', '.join(f.services)}")
         elif isinstance(f, ExposedHost):
-            p = f.payload
-            ip = p.get("ip", "?")
-            ports = ", ".join(str(x) for x in p.get("ports", []))
-            add("host", f"{ip} — ports: {ports}")
-        elif f.kind == "footprint":
-            add("footprint", f.payload.get("name", "?"))
+            add("host", f"{f.ip}: ports {', '.join(str(p) for p in f.ports)}")
+        elif isinstance(f, CourtRecord):
+            add("court", f"{f.case_name} ({f.court}, {f.date_filed})")
+        elif isinstance(f, CorporateRecord):
+            add("company", f"{f.role} at {f.company_name}")
         elif f.kind == "registered_domain":
-            add("domain", f.payload.get("domain", "?"))
+            add("domain", f.title)
         elif f.kind == "web_presence":
-            add("web", f.payload.get("url", "?"))
+            add("web", str(f.payload.get("target", f.title)))
 
     # Build the digest string
     lines = ["SCAN FINDINGS DIGEST", "=" * 20, ""]
@@ -88,7 +79,8 @@ def _build_analysis_digest(state: ScanState) -> str:
         "phone",
         "google",
         "host",
-        "footprint",
+        "court",
+        "company",
         "domain",
         "web",
     ]:
@@ -100,46 +92,11 @@ def _build_analysis_digest(state: ScanState) -> str:
                 lines.append(f"  ... and {len(buckets[kind]) - 20} more")
             lines.append("")
 
-    # Add cleaned handles/addresses for the LLM's context
-    # Handles from Account findings (confirmed usernames)
-    account_handles = []
-    for f in findings:
-        if isinstance(f, Account) and f.active:
-            user = f.payload.get("username") or f.payload.get("handle")
-            if user:
-                account_handles.append(user)
-    # Handles from Credential findings (leaked usernames)
-    cred_handles = []
-    for f in findings:
-        if isinstance(f, Credential):
-            user = f.username or f.payload.get("username")
-            if user:
-                cred_handles.append(user)
-    all_handles = _clean_handles(account_handles + cred_handles)
-    if all_handles:
-        lines.append(f"HANDLES ({len(all_handles)}):")
-        lines.append("  " + ", ".join(all_handles[:20]))
-        lines.append("")
-
-    # Addresses from BrokerExposure findings
-    broker_addresses = []
-    for f in findings:
-        if isinstance(f, BrokerExposure):
-            fields = f.payload.get("exposed_fields", [])
-            for field in fields:
-                if isinstance(field, str):
-                    broker_addresses.append(field)
-    # Also from Credential findings
-    cred_addresses = []
-    for f in findings:
-        if isinstance(f, Credential):
-            addr = f.address or f.payload.get("address")
-            if addr:
-                cred_addresses.append(addr)
-    all_addresses = _clean_addresses(broker_addresses + cred_addresses)
-    if all_addresses:
-        lines.append(f"ADDRESSES ({len(all_addresses)}):")
-        lines.append("  " + "; ".join(all_addresses[:10]))
-        lines.append("")
+    handles = _handles(state)
+    if handles:
+        lines += [f"HANDLES ({len(handles)}):", "  " + ", ".join(handles[:20]), ""]
+    addresses = _addresses(state)
+    if addresses:
+        lines += [f"ADDRESSES ({len(addresses)}):", "  " + "; ".join(addresses[:10])]
 
     return "\n".join(lines)

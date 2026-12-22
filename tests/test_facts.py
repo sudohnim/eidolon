@@ -1,0 +1,41 @@
+"""The facts and the LLM digest must read the fields that the sources fill."""
+
+from datetime import date
+
+from eidolon.analysis.digest import _build_analysis_digest
+from eidolon.analysis.facts import _has_address, _state_what_is_known
+from eidolon.core.findings import Account, Breach, BrokerExposure, Credential
+from eidolon.core.state import ScanState, WhatIsKnown
+
+STATE = ScanState(
+    raw_input="email:jane@b.com",
+    findings=[
+        Breach(dedup_key="b", title="Adobe", breach_date=date(2013, 10, 4)),
+        Account(dedup_key="a", platform="Spotify", active=True),
+        Account(dedup_key="u", platform="Guess", active=False),
+        BrokerExposure(dedup_key="s", broker="Spokeo", data_points=["age"]),
+        Credential(
+            dedup_key="c",
+            username="janed92",
+            password="s3cret",
+            source_breach="Canva",
+            address="12 Oak St, Reno, NV",
+        ),
+    ],
+)
+
+
+def test_digest_has_the_facts_and_no_password():
+    digest = _build_analysis_digest(STATE)
+    for fact in ("Adobe (2013-10-04)", "Spotify", "Spokeo: age", "janed92", "12 Oak"):
+        assert fact in digest
+    assert "unknown" not in digest and "s3cret" not in digest
+
+
+def test_what_is_known_fills_the_report_sections():
+    known = _state_what_is_known(STATE)
+    assert set(known) == set(WhatIsKnown.model_fields)
+    assert known["breach_history"] == ["Adobe (2013)"]
+    assert known["platforms_with_accounts"] == ["Spotify"]
+    assert known["credentials_exposed"] == ["Canva: 1 password record(s)"]
+    assert _has_address(STATE)

@@ -8,14 +8,13 @@ consume. The LLM writes narrative only; this module writes the floor.
 
 from __future__ import annotations
 
-from eidolon.analysis.normalize import _clean_addresses, _stringify
+from eidolon.analysis.normalize import _clean_addresses, _clean_handles, _stringify
 from eidolon.core.findings import (
     Account,
     Breach,
     BrokerExposure,
     Confidence,
     Credential,
-    ExposedHost,
     GoogleFootprint,
     InfostealerLog,
     PhoneIntel,
@@ -141,14 +140,8 @@ def _filter_top_risks(risks: list, state: ScanState) -> list[str]:
 
 
 def _active_accounts(state: ScanState) -> list[str]:
-    """Active accounts from Holehe/Blackbird/Maigret confirmations."""
-    out = []
-    for f in state.findings or []:
-        if isinstance(f, Account) and f.active:
-            platform = f.platform or f.payload.get("platform", "?")
-            user = f.payload.get("username", "?")
-            out.append(f"{platform}:{user}" if user != "?" else platform)
-    return out
+    """Platforms with an account that a source confirmed."""
+    return [f.platform for f in state.findings_of(Account) if f.active and f.platform]
 
 
 def _password_breaches(state: ScanState) -> list[str]:
@@ -162,122 +155,53 @@ def _password_breaches(state: ScanState) -> list[str]:
     return out
 
 
-def _has_address(state: ScanState) -> bool:
-    """Whether any broker exposure contains a street address."""
-    return bool(
-        _clean_addresses(
-            [f for f in state.findings or [] if isinstance(f, BrokerExposure)]
-        )
+def _addresses(state: ScanState) -> list[str]:
+    """Street addresses in leaked records and domain registrations."""
+    return _clean_addresses(
+        [c.address for c in state.findings_of(Credential)]
+        + [
+            d.payload.get("address")
+            for d in state.generic_findings("registered_domain")
+        ]
     )
 
 
+def _handles(state: ScanState) -> list[str]:
+    return _clean_handles([c.username for c in state.findings_of(Credential)])
+
+
+def _has_address(state: ScanState) -> bool:
+    return bool(_addresses(state))
+
+
 def _state_what_is_known(state: ScanState) -> dict[str, list[str]]:
-    """Build the 'what is known' dict from findings."""
-    known: dict[str, list[str]] = {}
+    """The WhatIsKnown lists, from the findings."""
 
-    # Breaches
-    breaches = []
-    for f in state.findings or []:
-        if isinstance(f, Breach):
-            name = f.title or f.payload.get("breach_name", "?")
-            date = (
-                str(f.breach_date.year)
-                if f.breach_date
-                else f.payload.get("breach_date", "?")
-            )
-            breaches.append(f"{name} ({date})")
-    if breaches:
-        known["breach_history"] = breaches[:15]
+    def dated(b: Breach) -> str:
+        return f"{b.title} ({b.breach_date.year})" if b.breach_date else b.title
 
-    # Accounts
-    accounts = []
-    for f in state.findings or []:
-        if isinstance(f, Account) and f.payload.get("confirmed"):
-            p = f.payload
-            accounts.append(f"{p.get('platform', '?')}: {p.get('username', '?')}")
-    if accounts:
-        known["accounts"] = accounts
-
-    # Credentials
-    creds = []
-    for f in state.findings or []:
-        if isinstance(f, Credential):
-            breach = f.source_breach or f.payload.get("source_breach", "?")
-            user = (
-                f.username
-                or f.email
-                or f.payload.get("username")
-                or f.payload.get("email", "?")
-            )
-            creds.append(f"{breach}: {user}")
-    if creds:
-        known["credentials_exposed"] = creds[:10]
-
-    # Brokers
-    brokers = []
-    for f in state.findings or []:
-        if isinstance(f, BrokerExposure):
-            p = f.payload
-            brokers.append(
-                f"{p.get('broker', '?')}: {', '.join(p.get('exposed_fields', []))}"
-            )
-    if brokers:
-        known["brokers"] = brokers[:10]
-
-    # Infostealers
-    stealers = []
-    for f in state.findings or []:
-        if isinstance(f, InfostealerLog):
-            p = f.payload
-            stealers.append(f"{p.get('family', '?')} on {p.get('host', '?')}")
-    if stealers:
-        known["infostealers"] = stealers
-
-    # Phone
-    phones = []
-    for f in state.findings or []:
-        if isinstance(f, PhoneIntel):
-            p = f.payload
-            phones.append(f"{p.get('number', '?')} — {p.get('carrier', '?')}")
-    if phones:
-        known["phone"] = phones
-
-    # Google
-    googles = []
-    for f in state.findings or []:
-        if isinstance(f, GoogleFootprint):
-            p = f.payload
-            googles.append(p.get("query", "?"))
-    if googles:
-        known["google_footprints"] = googles
-
-    # Hosts
-    hosts = []
-    for f in state.findings or []:
-        if isinstance(f, ExposedHost):
-            p = f.payload
-            hosts.append(
-                f"{p.get('ip', '?')}: {', '.join(str(x) for x in p.get('ports', []))}"
-            )
-    if hosts:
-        known["exposed_hosts"] = hosts
-
-    # Footprints (base Finding with kind="footprint")
-    footprints = state.generic_findings("footprint")
-    if footprints:
-        known["footprints"] = [f.payload.get("name", "?") for f in footprints[:10]]
-
-    # Domains (base Finding with kind="registered_domain")
-    domains = state.generic_findings("registered_domain")
-    if domains:
-        known["domains"] = [f.payload.get("domain", "?") for f in domains[:10]]
-
-    # Web presence (base Finding with kind="web_presence")
-    web = state.generic_findings("web_presence")
-    if web:
-        known["web_presence"] = [f.payload.get("url", "?") for f in web[:10]]
-
-    return known
+    leaks: dict[str, int] = {}
+    for c in state.findings_of(Credential):
+        if c.password or c.password_hash:
+            leaks[c.source_breach] = leaks.get(c.source_breach, 0) + 1
+    google: list[str] = []
+    for g in state.findings_of(GoogleFootprint):
+        google += [f"Name: {g.account_name}"] if g.account_name else []
+        google += g.services
+        if g.maps_reviews_count:
+            google.append(f"{g.maps_reviews_count} Maps reviews")
+        google += [g.youtube_channel] if g.youtube_channel else []
+    return {
+        "handles_and_usernames": _handles(state),
+        "platforms_with_accounts": _active_accounts(state),
+        "physical_data": _addresses(state),
+        "credentials_exposed": [
+            f"{breach or 'Unknown source'}: {n} password record(s)"
+            for breach, n in leaks.items()
+        ],
+        "google_footprint": google,
+        "breach_history": [dated(b) for b in state.findings_of(Breach)],
+    }
 
 
 def _state_risk_floor(state: ScanState) -> int:
