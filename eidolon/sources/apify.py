@@ -8,6 +8,7 @@ from typing import Any
 
 import structlog
 from apify_client import ApifyClient
+from apify_client.errors import ApifyApiError
 
 from eidolon import config
 from eidolon.core.egress import get_active_policy
@@ -50,7 +51,15 @@ class Apify(Tool[BrokerScanInput, BrokerProfilesOutput]):
             run_input["scrapFlyApiKey"] = config.get("SCRAPFLY_API_KEY")
         client = ApifyClient(config.get("APIFY_API_TOKEN"))
         # ApifyClient.call() returns a pydantic Run object (or None), NOT a dict.
-        run = client.actor(config.get("APIFY_ACTOR_ID")).call(run_input=run_input)
+        try:
+            run = client.actor(config.get("APIFY_ACTOR_ID")).call(run_input=run_input)
+        except ApifyApiError as exc:
+            if "scrapFlyApiKey is required" not in str(exc):
+                raise
+            raise RuntimeError(
+                "the actor needs your Scrapfly key. APIFY_SEND_SCRAPFLY_KEY=true in "
+                ".env gives the key to the author of the actor"
+            ) from exc
         if run is None or not run.default_dataset_id:
             log.warning("apify returned no dataset")
             return BrokerProfilesOutput()

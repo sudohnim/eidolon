@@ -39,3 +39,11 @@ def test_what_is_known_fills_the_report_sections():
     assert known["platforms_with_accounts"] == ["Spotify"]
     assert known["credentials_exposed"] == ["Canva: 1 password record(s)"]
     assert _has_address(STATE)
+
+
+def test_the_llm_does_not_get_unverified_findings():
+    guess = Account(
+        dedup_key="a", title="A", platform="Stranger", confidence="unverified"
+    )
+    digest = _build_analysis_digest(ScanState(raw_input="x", findings=[guess]))
+    assert digest == "No findings."

@@ -1,6 +1,7 @@
 """Build the compact LLM input digest from scan findings."""
 
 from collections import defaultdict
+from typing import Any
 
 from eidolon.analysis.facts import _addresses, _handles
 from eidolon.core.findings import (
@@ -21,7 +22,9 @@ from eidolon.core.state import ScanState
 
 def _build_analysis_digest(state: ScanState) -> str:
     """Construct a compact text digest of all findings for the LLM."""
-    findings = state.findings or []
+    # a guessed username or a name match can be a stranger's
+    known: list[Any] = state.findings
+    findings = [f for f in known if f.confidence != "unverified"]
     if not findings:
         return "No findings."
 
