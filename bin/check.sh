@@ -17,6 +17,8 @@ warn() { echo -e "  ${YELLOW}!${NC}  $1"; }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
+MODEL=$(sed -nE 's/^OLLAMA_MODEL=([^[:space:]#]+).*/\1/p' "$PROJECT_DIR/.env" 2>/dev/null || true)
+MODEL=${MODEL:-llama3.1:8b}
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -76,16 +78,15 @@ else
 fi
 
 # Ollama
-if curl -sf http://localhost:11434/api/tags &>/dev/null; then
-  ok "Ollama reachable at localhost:11434"
-  # Check model
-  if curl -sf http://localhost:11434/api/tags | grep -q "llama3.1"; then
-    ok "llama3.1:8b model available"
+if MODELS=$(docker compose -f "$PROJECT_DIR/docker-compose.yml" exec -T ollama ollama list 2>/dev/null); then
+  ok "Ollama is up"
+  if grep -q "$MODEL" <<<"$MODELS"; then
+    ok "$MODEL model available"
   else
-    fail "llama3.1:8b not pulled — run: docker exec ollama ollama pull llama3.1:8b"
+    fail "$MODEL not pulled - run: docker compose exec ollama ollama pull $MODEL"
   fi
 else
-  fail "Ollama not reachable — run: docker compose up -d ollama"
+  fail "Ollama is down - run: docker compose up -d ollama"
 fi
 
 echo ""

@@ -97,16 +97,18 @@ else
     fi
 fi
 
+MODEL=$(sed -nE 's/^OLLAMA_MODEL=([^[:space:]#]+).*/\1/p' ".env" 2>/dev/null || true)
+MODEL=${MODEL:-llama3.1:8b}
 echo ""
-echo "Checking llama3.1:8b model..."
-if ollama list 2>/dev/null | grep -q "llama3.1:8b"; then
-    ok "llama3.1:8b model present"
+echo "Checking $MODEL model..."
+if ollama list 2>/dev/null | grep -q "$MODEL"; then
+    ok "$MODEL model present"
 else
-    warn "llama3.1:8b not found — pulling (this may take a few minutes)..."
-    if ollama pull llama3.1:8b; then
-        ok "llama3.1:8b pulled"
+    warn "$MODEL not found — pulling (this may take a few minutes)..."
+    if ollama pull $MODEL; then
+        ok "$MODEL pulled"
     else
-        fail "Failed to pull llama3.1:8b"
+        fail "Failed to pull $MODEL"
         ERRORS=$((ERRORS + 1))
     fi
 fi

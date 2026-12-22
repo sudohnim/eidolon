@@ -1,4 +1,4 @@
-"""LLM narrative analysis: identity summary, top risks, findings context."""
+"""LLM narrative analysis: identity summary, top risks, severities."""
 
 import json
 import logging
@@ -58,7 +58,13 @@ def _ask_llm(prompt: str) -> dict:
     """Parsed JSON from the local LLM; {} when it is down, slow or off-format."""
     try:
         llm = ChatOllama(
-            model="llama3.1:8b", temperature=0, client_kwargs={"timeout": 300}
+            model=config.get("OLLAMA_MODEL"),
+            base_url=config.get("OLLAMA_HOST"),
+            temperature=0,
+            format="json",
+            num_ctx=8192,  # the default cuts the scan data off the prompt
+            num_predict=1024,
+            client_kwargs={"timeout": float(config.get("OLLAMA_TIMEOUT"))},
         )
         content = llm.invoke(prompt).content
         parsed = _parse_json_tolerant(
@@ -139,7 +145,6 @@ def _postprocess_analysis(state: ScanState, analysis: dict) -> dict:
         "top_risks": risks,
         "what_is_known": known,
         "remediation": remediation,
-        "findings_context": analysis.get("findings_context", []),
         "breach_severity": _severity(analysis.get("breach_severity")),
         "broker_exposure_severity": _severity(analysis.get("broker_exposure_severity")),
         "account_exposure_severity": _severity(

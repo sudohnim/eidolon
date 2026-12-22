@@ -73,6 +73,8 @@ OPTIONAL_VARS_WITH_DEFAULTS = {
     "TEST_MODE": "false",
     "RESULTS_OUTPUT_PATH": "output/",
     "OLLAMA_HOST": "http://localhost:11434",  # local LLM; narrative skipped if down
+    "OLLAMA_MODEL": "llama3.1:8b",
+    "OLLAMA_TIMEOUT": "180",  # seconds for each of the two LLM calls
     "MAIGRET_TOP_SITES": "500",  # most popular sites; all 3000+ take minutes
     "SPIDERFOOT_HOST": "http://localhost:5001",  # footprinting; skipped if down
     "SPIDERFOOT_TIMEOUT": "600",  # seconds to wait for SpiderFoot scan

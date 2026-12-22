@@ -7,6 +7,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
+MODEL=$(sed -nE 's/^OLLAMA_MODEL=([^[:space:]#]+).*/\1/p' "$PROJECT_DIR/.env" 2>/dev/null || true)
+MODEL=${MODEL:-llama3.1:8b}
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -112,13 +114,13 @@ if [[ "$OL_UP" != "healthy" ]]; then
   docker compose -f "$PROJECT_DIR/docker-compose.yml" up -d ollama && wait_healthy ollama Ollama && OL_UP=healthy
 fi
 
-# ── Check llama3.1 model ──────────────────────────────────────────────────────
-if [[ "$OL_UP" == "healthy" ]] && ! curl -sf http://localhost:11434/api/tags | grep -q "llama3.1"; then
-  echo -e "${YELLOW}! llama3.1:8b not found. Pulling (this may take a while)...${NC}"
-  docker compose -f "$PROJECT_DIR/docker-compose.yml" exec ollama ollama pull llama3.1:8b || OL_UP="no model"
+# ── Check the model ──────────────────────────────────────────────────────
+if [[ "$OL_UP" == "healthy" ]] && ! docker compose -f "$PROJECT_DIR/docker-compose.yml" exec -T ollama ollama list | grep -q "$MODEL"; then
+  echo -e "${YELLOW}! $MODEL not found. Pulling (this may take a while)...${NC}"
+  docker compose -f "$PROJECT_DIR/docker-compose.yml" exec -T ollama ollama pull $MODEL || OL_UP="no model"
 fi
 if [[ "$OL_UP" == "healthy" ]]; then
-  echo -e "${GREEN}✓ Ollama and llama3.1:8b ready${NC}"
+  echo -e "${GREEN}✓ Ollama and $MODEL ready${NC}"
 else
   echo -e "${RED}! SKIPPED: Ollama is not ready. The report has no written narrative.${NC}"
 fi
