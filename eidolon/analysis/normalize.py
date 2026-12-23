@@ -101,7 +101,8 @@ def _looks_like_street_address(s: str) -> bool:
     s = (s or "").strip()
     if not s:
         return False
-    if re.search(r"\b\d{1,6}\s+[A-Za-z]", s):  # street number followed by a word
+    # a street number, then a word or a numbered street such as 33RD
+    if re.search(r"\b\d{1,6}\s+(\d+(st|nd|rd|th)\b|[a-z])", s.lower()):
         return True
     return "po box" in s.lower()
 

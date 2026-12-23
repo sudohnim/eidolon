@@ -13,6 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import cast
 
+from eidolon.analysis.facts import area_records
 from eidolon.core.findings import (
     BrokerExposure,
     Confidence,
@@ -393,6 +394,19 @@ def _host_groups(state: ScanState) -> list[KnownGroup]:
     return groups
 
 
+def _record_groups(state: ScanState) -> list[KnownGroup]:
+    records = area_records(state)
+    if not records:
+        return []
+    items = [
+        f"{r.address}. {'; '.join(r.jobs)} ({r.register_name}, {r.years})"
+        for r in records[:MAX_ISSUES]
+    ]
+    items.append("The name and the area match, but a namesake is possible.")
+    title = "Public Records With Your Name, in Your Area"
+    return [KnownGroup(title=title, items=items)]
+
+
 def _org_groups(state: ScanState) -> list[KnownGroup]:
     """The companies and websites of the person, then the unconfirmed ones."""
     groups = [
@@ -654,6 +668,7 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
             for key, title in _KNOWN_GROUPS
             if known.get(key)
         ]
+        + _record_groups(state)
         + _org_groups(state),
         dossier=_build_dossier(findings),
         top_risks=[str(r) for r in (analysis.get("top_risks") or [])],

@@ -99,7 +99,7 @@ def test_brokers_start_in_wave_1_only_when_the_user_gave_a_name(monkeypatch):
         return state
 
     monkeypatch.setattr(mod, "_run_concurrent", fake_run)
-    late = {"broker_scan", "public_records"}
+    late = {"broker_scan", "public_records", "fec"}
     for raw, where in (("email:a@b.com", 2), ("name:Jane Doe\nstate:NV", 1)):
         state = intake_node(ScanState(raw_input=raw))
         for wave in (1, 2):

@@ -30,6 +30,7 @@ from eidolon.sources.blackbird import Blackbird, BlackbirdInput
 from eidolon.sources.broker_scan import BrokerScan, BrokerScanInput
 from eidolon.sources.commoncrawl import CommonCrawl, CommonCrawlInput
 from eidolon.sources.dehashed import Dehashed, DehashedInput
+from eidolon.sources.fec import Fec, FecInput
 from eidolon.sources.ghunt import Ghunt, GHuntInput
 from eidolon.sources.gravatar import Gravatar, GravatarInput
 from eidolon.sources.hibp import Hibp, HibpInput
@@ -207,6 +208,18 @@ def public_records_input(state: "ScanState") -> PublicRecordsInput | None:
     )
 
 
+def fec_input(state: "ScanState") -> FecInput | None:
+    name = resolve_name(state)
+    if not name:
+        return None
+    return FecInput(
+        name=name,
+        city=state.location_city or "",
+        state=state.location_state or "",
+        zip_code=state.location_zip or "",
+    )
+
+
 def ai_audit_input(state: "ScanState") -> AiAuditInput | None:
     """Platforms the target uses, from account findings."""
     from eidolon.core.findings import Account
@@ -230,7 +243,7 @@ def commoncrawl_input(state: "ScanState") -> CommonCrawlInput | None:
     Deduped (case-insensitive) and capped at 5 — the CDX index is rate-limited
     and we only need a representative sample of the person's footprint.
     """
-    from eidolon.core.findings import Account, confidence_rank
+    from eidolon.core.findings import Account
 
     targets: list[str] = []
     seen: set[str] = set()
@@ -246,7 +259,7 @@ def commoncrawl_input(state: "ScanState") -> CommonCrawlInput | None:
         if f.payload.get("domain"):
             add(str(f.payload["domain"]))
     for a in state.findings_of(Account):
-        if confidence_rank(a.confidence) >= confidence_rank("probable"):
+        if a.confidence == "confirmed" or a.active:
             add(clean_url(a.url))
     if not targets:
         return None
@@ -285,6 +298,9 @@ REGISTRY: tuple[SourceSpec, ...] = (
         ("email", "phone", "name", "org"),
         public_records_input,
         early_kind="name",
+    ),
+    SourceSpec(
+        "fec", Fec, 2, ("email", "phone", "name", "org"), fec_input, early_kind="name"
     ),
     SourceSpec(
         "ai_audit", AiAudit, 2, ("email", "phone", "name", "org"), ai_audit_input

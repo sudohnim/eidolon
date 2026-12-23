@@ -120,6 +120,7 @@ _SOURCE_LABELS: dict[str, str] = {
     "ai_audit": "AI Audit",
     "phone_lookup": "Phone",
     "public_records": "Public Records",
+    "fec": "US election donations",
     "commoncrawl": "Common Crawl",
 }
 
@@ -142,6 +143,7 @@ _SOURCE_ORDER: list[str] = [
     "ai_audit",
     "phone_lookup",
     "public_records",
+    "fec",
     "commoncrawl",
 ]
 

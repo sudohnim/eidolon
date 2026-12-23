@@ -29,7 +29,9 @@ def _build_analysis_digest(state: ScanState) -> str:
     findings = [
         f
         for f in known
-        if f.confidence != "unverified" and getattr(f, "active", None) is not False
+        if f.confidence != "unverified"
+        and f.kind != "person_record"
+        and getattr(f, "active", None) is not False
     ]
     if not findings:
         return NO_FINDINGS

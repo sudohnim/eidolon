@@ -12,7 +12,7 @@ import pytest
 
 os.environ.setdefault("TEST_MODE", "true")
 
-from eidolon.core.findings import Breach, Confidence, Severity  # noqa: E402
+from eidolon.core.findings import Breach, Confidence, Finding, Severity  # noqa: E402
 from eidolon.core.monitoring import apply_temporal, previous_findings  # noqa: E402
 from eidolon.core.state import ScanDiff, ScanState  # noqa: E402
 
@@ -122,3 +122,11 @@ def test_an_unchecked_finding_is_not_new_in_the_next_scan(tmp_path, monkeypatch)
     (tmp_path / "a_b.com_2026-01-01_run00001.json").write_text(dump)
     prior = previous_findings("a@b.com", exclude_run_id="x")
     assert apply_temporal(prior, [_breach("A")]).new_findings == []
+
+
+def test_a_new_unverified_profile_is_no_news():
+    old = Finding(dedup_key="a", title="a")
+    new = [
+        Finding(dedup_key=c, title=c, confidence=c) for c in ("unverified", "possible")
+    ]
+    assert apply_temporal([old], [old, *new]).new_findings == ["possible"]

@@ -7,7 +7,12 @@ merges any LLM-provided items into the gaps the rules don't cover.
 
 from __future__ import annotations
 
-from eidolon.analysis.facts import _active_accounts, _has_address
+from eidolon.analysis.facts import (
+    _active_accounts,
+    _addresses,
+    _has_address,
+    area_records,
+)
 from eidolon.analysis.normalize import _stringify
 from eidolon.core.findings import (
     Account,
@@ -84,7 +89,7 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
     # Identity fraud prevention
     if _has_address(state):
         rem["identity_fraud_prevention"].append(
-            "Monitor for identity fraud; address found in broker data"
+            "Monitor for identity fraud; an address is public with your name"
         )
 
     # SIM swap hardening
@@ -105,13 +110,19 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
         rem["account_reviews"].append("Review active accounts for unauthorized changes")
 
     # GDPR removals
-    if _has_address(state):
+    if _addresses(state):
         rem["gdpr_removals"].append(
             "Submit GDPR deletion requests for broker-held addresses"
         )
 
+    if area_records(state):
+        rem["no_action_available"].append(
+            "Election donation records stay public by law. For later donations, "
+            "give a PO box as the mailing address"
+        )
+
     # CCPA removals
-    if _has_address(state):
+    if _addresses(state):
         rem["ccpa_removals"].append(
             "Submit CCPA deletion requests for broker-held addresses"
         )

@@ -17,6 +17,7 @@ from eidolon.core.findings import (
     Credential,
     GoogleFootprint,
     InfostealerLog,
+    PersonRecord,
     PhoneIntel,
     confidence_rank,
 )
@@ -191,8 +192,14 @@ def _handles(state: ScanState) -> list[str]:
     return _clean_handles(leaked + confirmed_usernames(state))
 
 
+def area_records(state: ScanState) -> list[PersonRecord]:
+    """Register entries with the target's name in the target's area."""
+    records = state.findings_of(PersonRecord)
+    return [r for r in records if r.confidence != Confidence.UNVERIFIED]
+
+
 def _has_address(state: ScanState) -> bool:
-    return bool(_addresses(state))
+    return bool(_addresses(state) or any(r.address for r in area_records(state)))
 
 
 def _state_what_is_known(state: ScanState) -> dict[str, list[str]]:
@@ -319,6 +326,13 @@ def _state_identity_summary(state: ScanState) -> str:
         parts.append(
             f"profiles on {', '.join(sorted(maybe))} use the same username, "
             "but they can belong to someone else"
+        )
+
+    records = area_records(state)
+    if records:
+        parts.append(
+            f"public registers show {len(records)} address(es) for a person with "
+            "your name in your area"
         )
 
     if not parts:

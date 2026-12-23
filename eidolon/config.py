@@ -52,6 +52,11 @@ SOURCE_KEYS: dict[str, tuple[str, str, str]] = {
         "Free key",
         "https://nvd.nist.gov/developers/request-an-api-key",
     ),
+    "FEC_API_KEY": (
+        "FEC (US election donations)",
+        "Free key",
+        "https://api.data.gov/signup/",
+    ),
     "GVM_PASSWORD": (
         "OpenVAS (scan of the hosts in a scope file)",
         "Free software",
@@ -88,6 +93,7 @@ OPTIONAL_VARS_WITH_DEFAULTS = {
     "APIFY_ACTOR_ID": "",  # the Apify actor used for broker lookups
     "SCRAPFLY_API_KEY": "",  # scrapfly.io — people-search scraping backend
     "SHODAN_API_KEY": "",  # shodan.io — exposed-host intel
+    "FEC_API_KEY": "",  # optional; without it, a shared key with a low limit
     "NVD_API_KEY": "",  # optional; makes the CVE lookup 10 times faster
     "GVM_SOCKET": "/run/gvmd/gvmd.sock",  # the OpenVAS manager
     "GVM_USERNAME": "admin",
