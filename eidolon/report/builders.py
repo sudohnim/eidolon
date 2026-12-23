@@ -565,7 +565,10 @@ def _build_coverage(state: ScanState, findings: list[Finding]) -> Coverage | Non
             )
             continue
         if sr.status == "error":
-            row = CoverageRow(label=label, summary="FAILED. The result is unknown.")
+            now = "FAILED. The result is unknown."
+            if date := state.carried.get(name):
+                now = f"FAILED. This report uses its results from {date}."
+            row = CoverageRow(label=label, summary=now)
             skipped.append(row)
             continue
         if not (sr.summary or sr.detail):

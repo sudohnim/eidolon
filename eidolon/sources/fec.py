@@ -102,6 +102,8 @@ class Fec(Tool[FecInput, FecOutput]):
             params["contributor_state"] = state_to_abbrev(inp.state).upper()
         with client() as http:
             resp = http.get(FEC_URL, params=params)
+        if resp.status_code == 429:
+            raise RuntimeError("no requests left this hour, set a free FEC_API_KEY")
         resp.raise_for_status()
         body = resp.json()
 

@@ -18,6 +18,7 @@ from eidolon.core.findings import (
     Severity,
 )
 from eidolon.core.state import ScanState
+from eidolon.pipeline.earlier import earlier_scan
 
 logger = logging.getLogger(__name__)
 
@@ -48,24 +49,8 @@ def _handle(url: str) -> str:
 
 
 def earlier_decisions(state: ScanState) -> tuple[list[str], list[str]]:
-    """The decisions in the newest earlier scan of the same person and place."""
-    from eidolon.core import repository
-
-    def place(value: object) -> str:
-        return str(value or "").lower()
-
-    target = state.classifications[0].value if state.classifications else ""
-    for ref in repository.list_scans():
-        if ref.identifier != target or ref.scan_id == state.run_id:
-            continue
-        old = repository.load_scan_state(ref.scan_id)
-        # a namesake in another city is another person
-        if all(
-            place(old.get(f)) == place(getattr(state, f))
-            for f in ("location_city", "location_state", "location_zip")
-        ):
-            return old.get("mine") or [], old.get("not_mine") or []
-    return [], []
+    old = earlier_scan(state)
+    return old.get("mine") or [], old.get("not_mine") or []
 
 
 def merge_decisions(

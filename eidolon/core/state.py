@@ -174,6 +174,8 @@ class ScanState(BaseModel):
     #: run-to-run monitoring result (what appeared/disappeared since last scan)
     diff: ScanDiff | None = None
     results: dict[str, SourceResult] = {}
+    #: failed source -> date of the earlier results that this scan uses
+    carried: dict[str, str] = {}
     mitre_techniques: list[MitreTechnique] = []
     analysis_result: dict | None = None
     report_path: str | None = None
