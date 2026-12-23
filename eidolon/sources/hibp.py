@@ -1,5 +1,6 @@
 import time
 from datetime import date
+from urllib.parse import quote
 
 import httpx
 import structlog
@@ -95,7 +96,7 @@ class Hibp(Tool[HibpInput, HibpOutput]):
 
     def _run(self, inp: HibpInput, log: structlog.stdlib.BoundLogger) -> HibpOutput:
         api_key = config.get("HIBP_API_KEY")
-        url = f"https://haveibeenpwned.com/api/v3/breachedaccount/{inp.value}"
+        url = f"https://haveibeenpwned.com/api/v3/breachedaccount/{quote(inp.value)}"
         headers = {"hibp-api-key": api_key}
         params = {"truncateResponse": "false"}
 

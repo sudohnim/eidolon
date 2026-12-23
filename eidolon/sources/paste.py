@@ -17,6 +17,7 @@ appeared in, when, and approximately how many addresses were in each paste.
 
 import time
 from datetime import datetime, timezone
+from urllib.parse import quote
 
 import httpx
 import structlog
@@ -133,7 +134,9 @@ class Paste(Tool[PasteInput, PasteOutput]):
             with client(
                 timeout=httpx.Timeout(connect=5.0, read=30.0, write=30.0, pool=10.0)
             ) as http:
-                resp = http.get(HIBP_PASTE_URL.format(email=email), headers=headers)
+                resp = http.get(
+                    HIBP_PASTE_URL.format(email=quote(email)), headers=headers
+                )
             if resp.status_code == 429:
                 retry_after = int(resp.headers.get("retry-after", 2))
                 log.info("rate-limited", wait=retry_after, attempt=attempt)

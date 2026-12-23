@@ -13,10 +13,10 @@ from eidolon.analysis.facts import (
     _addresses,
     _has_address,
     area_records,
+    newest_breaches,
 )
 from eidolon.core.findings import (
     Account,
-    Breach,
     BrokerExposure,
     Credential,
     InfostealerLog,
@@ -106,16 +106,20 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
     leaked = {name.lower() for name in clear | hashed}
 
     # Change passwords - only for breaches with password class
-    for f in state.findings or []:
-        if isinstance(f, Breach):
-            data = f.data_classes
-            if f.title.lower() not in leaked and any(
-                "password" in d.lower() for d in data
-            ):
-                year = f.breach_date.year if f.breach_date else ""
-                name = f.title or f.payload.get("breach_name", "?")
-                suffix = f" ({year})" if year else ""
-                rem["change_passwords"].append(f"Change password for {name}{suffix}")
+    sites = []
+    for f in newest_breaches(state):
+        if f.title.lower() not in leaked and any(
+            "password" in d.lower() for d in f.data_classes
+        ):
+            year = f.breach_date.year if f.breach_date else ""
+            name = f.title or f.payload.get("breach_name", "?")
+            sites.append(f"{name} ({year})" if year else name)
+    rem["change_passwords"] += [f"Change password for {s}" for s in sites[:10]]
+    if older := sites[10:]:
+        rem["change_passwords"].append(
+            f"Change the password on {len(older)} more sites, if you still use them: "
+            + ", ".join(older)
+        )
 
     # Enable 2FA
     probable = _active_accounts(state)
@@ -204,9 +208,9 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
 
     # Broker opt-outs
     brokers = set()
-    for f in state.findings or []:
-        if isinstance(f, BrokerExposure):
-            brokers.add(f.broker or f.payload.get("broker", "?"))
+    for finding in state.findings or []:
+        if isinstance(finding, BrokerExposure):
+            brokers.add(finding.broker or finding.payload.get("broker", "?"))
     if brokers:
         rem["broker_optouts"].append(
             "Opt out from data brokers: "
