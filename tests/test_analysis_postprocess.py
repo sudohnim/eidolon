@@ -408,3 +408,33 @@ def test_postprocess_keeps_llm_narrative_when_present():
         {"identity_summary": "Bespoke narrative from the model.", "top_risks": []},
     )
     assert out["identity_summary"] == "Bespoke narrative from the model."
+
+
+def _advice(raw):
+    from eidolon.pipeline.classify import intake_node
+
+    return nodes._build_deterministic_remediation(
+        intake_node(PipelineState(raw_input=raw))
+    )
+
+
+def test_a_us_scan_without_broker_results_gives_the_removal_pages():
+    items = _advice("name:Jane Doe\ncity:Queens\nstate:NY")["broker_optouts"]
+    assert "Spokeo: https://www.spokeo.com/optout" in items
+    [family] = [i for i in items if "peopleconnect" in i]
+    assert family.startswith("TruthFinder, Intelius, Instant Checkmate, US Search:")
+
+
+def test_only_california_gets_the_state_deletion_platform():
+    ca = _advice("name:Jane Doe\ncity:Fresno\nstate:CA")["ccpa_removals"]
+    assert "https://privacy.ca.gov/drop/" in ca[0]
+    assert "ccpa_removals" not in _advice("name:Jane Doe\ncity:Queens\nstate:NY")
+
+
+def test_a_scan_without_an_email_says_what_it_cannot_find():
+    def asks(raw):
+        return any("--email" in i for i in _advice(raw)["monitoring"])
+
+    assert asks("name:Jane Doe\ncity:Queens\nstate:NY")
+    assert not asks("jane@example.com")
+    assert "broker_optouts" not in _advice("jane@example.com")

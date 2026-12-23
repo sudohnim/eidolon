@@ -7,6 +7,8 @@ merges any LLM-provided items into the gaps the rules don't cover.
 
 from __future__ import annotations
 
+from typing import cast
+
 from eidolon.analysis.facts import (
     _active_accounts,
     _addresses,
@@ -22,6 +24,22 @@ from eidolon.core.findings import (
     PhoneIntel,
 )
 from eidolon.core.state import ScanState
+from eidolon.sources.broker_scan import _STATE_ABBREVS, state_to_abbrev
+from eidolon.utils import load_data
+
+#: the sites that show most people in the US; one link can serve several sites
+_COMMON_BROKERS = (
+    "Spokeo",
+    "Whitepages",
+    "BeenVerified",
+    "TruthFinder",
+    "Intelius",
+    "Instant Checkmate",
+    "US Search",
+    "Radaris",
+    "FastPeopleSearch",
+    "TruePeopleSearch",
+)
 
 _REMEDIATION_KEYS = [
     "change_passwords",
@@ -39,9 +57,21 @@ _REMEDIATION_KEYS = [
 ]
 
 
+def _common_optouts() -> list[str]:
+    """One item per removal page of the common brokers."""
+    names: dict[str, list[str]] = {}
+    for broker in cast(list, load_data("bazzell_brokers.json")):
+        if broker["name"] in _COMMON_BROKERS:
+            names.setdefault(broker["optout_url"], []).append(broker["name"])
+    return [f"{', '.join(sites)}: {url}" for url, sites in names.items()]
+
+
 def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
     """Build the deterministic remediation dict from findings."""
     rem: dict[str, list[str]] = {k: [] for k in _REMEDIATION_KEYS}
+
+    state_code = state_to_abbrev(state.location_state or "")
+    in_us = state_code in _STATE_ABBREVS.values()
 
     # Change passwords - only for breaches with password class
     for f in state.findings or []:
@@ -89,15 +119,27 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
     if _has_address(state) or any(
         isinstance(f, BrokerExposure) for f in state.findings or []
     ):
-        rem["credit_freeze"].append(
-            "Freeze credit with Equifax, Experian, and TransUnion"
-        )
+        rem["credit_freeze"] += [
+            "Freeze credit with Equifax, free: https://www.equifax.com/personal/"
+            "credit-report-services/credit-freeze/",
+            "Freeze credit with Experian, free: "
+            "https://www.experian.com/freeze/center.html",
+            "Freeze credit with TransUnion, free: "
+            "https://www.transunion.com/credit-freeze",
+        ]
 
     # Identity fraud prevention
     if _has_address(state):
         rem["identity_fraud_prevention"].append(
-            "Monitor for identity fraud; an address is public with your name"
+            "An address is public with your name. Read your free credit reports for "
+            "accounts that you did not open: https://www.annualcreditreport.com"
         )
+        if in_us:
+            rem["identity_fraud_prevention"].append(
+                "Get a free IRS PIN, so nobody can file a tax return in your name: "
+                "https://www.irs.gov/identity-theft-fraud-scams/"
+                "get-an-identity-protection-pin"
+            )
 
     # SIM swap hardening
     phones = [f for f in state.findings or [] if isinstance(f, PhoneIntel)]
@@ -145,8 +187,33 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
             f"{', '.join(sorted(brokers)[:5])} (use EasyOptOuts for bulk)"
         )
 
+    elif in_us:
+        rem["broker_optouts"] += [
+            "This scan has no data broker results, but these sites list many people "
+            "in the US. Search for your name on each one and remove your page",
+            *_common_optouts(),
+        ]
+    if in_us:
+        rem["broker_optouts"].append(
+            "Ask Google to hide results with your address or phone number: "
+            "https://myactivity.google.com/results-about-you"
+        )
+    if state_code == "ca":
+        rem["ccpa_removals"].append(
+            "California residents: send one deletion request to all registered data "
+            "brokers: https://privacy.ca.gov/drop/"
+        )
+
     # Monitoring - always present
-    rem["monitoring"].append("Set up breach monitoring alerts for email and phone")
+    rem["monitoring"].append(
+        "Set up breach monitoring alerts for your email, free: "
+        "https://haveibeenpwned.com/NotifyMe"
+    )
+    if not any(c.type == "email" for c in state.classifications):
+        rem["monitoring"].append(
+            "Scan again with --email. Without an email this scan cannot find leaked "
+            "passwords"
+        )
 
     # No action available
     if not any(rem.values()):
