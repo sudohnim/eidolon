@@ -63,9 +63,10 @@ class DossierRecord(BaseModel):
             else:
                 parts.append("password: ********")
         elif self.password_hash:
+            # a plain hash of a common password is as good as the password
+            shown = self.password_hash if reveal else "********"
             parts.append(
-                f"hash: {self.password_hash}"
-                + (f" ({self.hash_algo})" if self.hash_algo else "")
+                f"hash: {shown}" + (f" ({self.hash_algo})" if self.hash_algo else "")
             )
         if self.address:
             parts.append(f"address: {self.address}")

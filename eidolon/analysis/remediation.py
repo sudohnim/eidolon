@@ -20,6 +20,7 @@ from eidolon.core.findings import (
     Account,
     Breach,
     BrokerExposure,
+    Credential,
     InfostealerLog,
     PhoneIntel,
 )
@@ -42,6 +43,7 @@ _COMMON_BROKERS = (
 )
 
 _REMEDIATION_KEYS = [
+    "malware_cleanup",
     "change_passwords",
     "enable_2fa",
     "account_hygiene",
@@ -73,11 +75,45 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
     state_code = state_to_abbrev(state.location_state or "")
     in_us = state_code in _STATE_ABBREVS.values()
 
+    # A new password on an infected computer leaks again, so clean it first
+    logs = state.findings_of(InfostealerLog)
+    if logs:
+        machines = "; ".join(
+            f"{log.computer_name or 'unknown name'}, {log.date_compromised[:10]}"
+            for log in logs
+        )
+        rem["malware_cleanup"] = [
+            "Malware copied the saved passwords and logins of these computers: "
+            f"{machines}. Do not type a new password on them",
+            "If you still use one of them, save your files and reinstall the system",
+            "From a clean device, change every password that the browser had saved. "
+            "Start with your email and your bank",
+            "Sign out of all devices in each account. A stolen login works without "
+            "a password or 2FA code",
+        ]
+
+    # A leaked password is stronger proof than the name of a breach
+    clear = {c.source_breach for c in state.findings_of(Credential) if c.password}
+    hashed = {c.source_breach for c in state.findings_of(Credential) if c.password_hash}
+    if clear:
+        rem["change_passwords"].append(
+            f"Your password from {', '.join(sorted(clear))} is public in plain text. "
+            "Change it on every site where you use it"
+        )
+    if hashed - clear:
+        rem["change_passwords"].append(
+            f"Your password from {', '.join(sorted(hashed - clear))} is public as a "
+            "hash, which can be cracked. Change it on every site where you use it"
+        )
+    leaked = {name.lower() for name in clear | hashed}
+
     # Change passwords - only for breaches with password class
     for f in state.findings or []:
         if isinstance(f, Breach):
             data = f.data_classes
-            if any("password" in d.lower() for d in data):
+            if f.title.lower() not in leaked and any(
+                "password" in d.lower() for d in data
+            ):
                 year = f.breach_date.year if f.breach_date else ""
                 name = f.title or f.payload.get("breach_name", "?")
                 suffix = f" ({year})" if year else ""
@@ -143,16 +179,8 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
 
     # SIM swap hardening
     phones = [f for f in state.findings or [] if isinstance(f, PhoneIntel)]
-    stealer = any(isinstance(f, InfostealerLog) for f in state.findings or [])
-    if phones or stealer:
+    if phones or logs:
         rem["sim_swap_hardening"].append("Add SIM PIN / port freeze with carrier")
-
-    # Account hygiene - infostealer triggers priority hygiene
-    if stealer:
-        rem["account_hygiene"].append(
-            "Infostealer detected: treat all saved passwords as "
-            "compromised, rotate immediately"
-        )
 
     # Account reviews
     if active:

@@ -240,6 +240,8 @@ class WhatIsKnown(BaseModel):
 
 
 class Remediation(BaseModel):
+    # Infostealer: before any new password
+    malware_cleanup: list[str] = []
     # Credentials & access
     change_passwords: list[str] = []
     enable_2fa: list[str] = []
