@@ -76,7 +76,10 @@ class Maigret(Tool[MaigretInput, MaigretOutput]):
     ) -> MaigretOutput:
         profiles, checked, silent = asyncio.run(_run_async(inp))
         if silent:
-            self.incomplete = f"{silent} of {checked} sites gave no usable answer"
+            self.incomplete = (
+                f"{len(silent)} of {checked} sites refused the check, such as "
+                f"{', '.join(silent[:8])}"
+            )
         log.info("ok", checked=checked, found=len(profiles))
         return MaigretOutput(
             username=inp.username,
@@ -86,7 +89,7 @@ class Maigret(Tool[MaigretInput, MaigretOutput]):
         )
 
 
-async def _run_async(inp: MaigretInput) -> tuple[list[MaigretProfile], int, int]:
+async def _run_async(inp: MaigretInput) -> tuple[list[MaigretProfile], int, list[str]]:
     import inspect
 
     from maigret.checking import maigret as maigret_check
@@ -160,8 +163,9 @@ async def _run_async(inp: MaigretInput) -> tuple[list[MaigretProfile], int, int]
                 )
             )
 
-    silent = sum(
-        getattr(r.get("status"), "status", None) == MaigretCheckStatus.UNKNOWN
-        for r in results.values()
-    )
+    silent = [
+        site
+        for site, r in results.items()
+        if getattr(r.get("status"), "status", None) == MaigretCheckStatus.UNKNOWN
+    ]
     return profiles, len(site_dict), silent
