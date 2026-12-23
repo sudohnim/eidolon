@@ -19,6 +19,8 @@ class ReportHeader(BaseModel):
     #: confidence-qualified basis for the score, e.g.
     #: "24 confirmed, 1 possible; 55 unverified excluded"
     confidence_summary: str = ""
+    #: the reasons for the score and their points
+    score_basis: str = ""
     authorized_by: str = ""
     authorization_reason: str = ""
     risk_score: int | None = None

@@ -164,7 +164,11 @@ def risk_banner(model: ReportModel, L: PdfLayout) -> list:
             ]
         )
     )
-    return [banner, L.space(5)]
+    story = [banner]
+    if h.score_basis:
+        text = _rich(f"Score made of: {h.score_basis}")
+        story += [L.space(2), Paragraph(text, L.S["meta"])]
+    return [*story, L.space(5)]
 
 
 def locked_sources(model: ReportModel, L: PdfLayout) -> list:
