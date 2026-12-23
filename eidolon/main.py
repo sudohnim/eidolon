@@ -281,6 +281,8 @@ def main():
     if not any([args.email, args.phone, args.name, args.username]):
         parser.print_help()
         print("\nError: --email, --phone, --name or --username is required.")
+        if args.org:
+            print("--org adds a company to a person. For a company only, use --scope.")
         sys.exit(1)
 
     # --name requires at least one location flag for broker searches to be useful
