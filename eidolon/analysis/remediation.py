@@ -9,7 +9,13 @@ from __future__ import annotations
 
 from eidolon.analysis.facts import _active_accounts, _has_address
 from eidolon.analysis.normalize import _stringify
-from eidolon.core.findings import Breach, BrokerExposure, InfostealerLog, PhoneIntel
+from eidolon.core.findings import (
+    Account,
+    Breach,
+    BrokerExposure,
+    InfostealerLog,
+    PhoneIntel,
+)
 from eidolon.core.state import ScanState
 
 _REMEDIATION_KEYS = [
@@ -43,7 +49,19 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
                 rem["change_passwords"].append(f"Change password for {name}{suffix}")
 
     # Enable 2FA
-    active = _active_accounts(state)
+    probable = _active_accounts(state)
+    proven = {
+        f.platform
+        for f in state.findings_of(Account)
+        if f.active or f.confidence == "confirmed"
+    }
+    active = [p for p in probable if p in proven]
+    maybe = [p for p in dict.fromkeys(probable) if p not in proven]
+    if maybe:
+        rem["account_hygiene"].append(
+            f"If these profiles are yours, enable 2FA or delete them: "
+            f"{', '.join(maybe)}"
+        )
     if active:
         platforms = ", ".join(a.split(":")[0] for a in active)
         rem["enable_2fa"].append(
