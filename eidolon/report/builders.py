@@ -454,14 +454,18 @@ def _candidate_groups(state: ScanState) -> list[KnownGroup]:
 def _link_groups(state: ScanState) -> list[KnownGroup]:
     """The other names and emails that a source ties to the target."""
     searched = {c.value.lower() for c in state.classifications}
-    items = [
-        f"{f.title} ({_SOURCE_LABELS.get(f.provenance.source, f.provenance.source)}, "
-        f"{f.confidence.value})"
+    facts = [
+        f
         for f in state.generic_findings("footprint_element")
         if f.payload.get("element_type") in ("EMAILADDR", "HUMAN_NAME")
         and f.confidence != Confidence.UNVERIFIED
         and f.title.lower() not in searched
     ]
+    grouped: dict[str, list[str]] = {}
+    for f in sorted(facts, key=lambda f: -confidence_rank(f.confidence)):
+        source = _SOURCE_LABELS.get(f.provenance.source, f.provenance.source)
+        grouped.setdefault(f.title, []).append(f"{source}, {f.confidence.value}")
+    items = [f"{title} ({'; '.join(why)})" for title, why in grouped.items()]
     if not items:
         return []
     return [KnownGroup(title="Other Names and Emails", items=items[:MAX_ISSUES])]
@@ -491,7 +495,7 @@ def _search_group(state: ScanState) -> list[KnownGroup]:
         for label, q in queries
     ]
     slug = "-".join(re.findall(r"[a-z0-9]+", name.lower()))
-    near = urlencode({"name": name, "citystatezip": place})
+    near = urlencode({"name": name} | ({"citystatezip": place} if place else {}))
     items += [
         f"TruePeopleSearch: https://www.truepeoplesearch.com/results?{near}",
         f"FastPeopleSearch: https://www.fastpeoplesearch.com/name/{slug}",

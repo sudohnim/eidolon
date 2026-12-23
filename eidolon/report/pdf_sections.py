@@ -21,7 +21,6 @@ from eidolon.report.pdf_layout import (
     _LOGO_PATH,
     _RED,
     PdfLayout,
-    _hex,
     _register_fonts,
     _rich,
     _risk_colour,
@@ -34,7 +33,6 @@ from eidolon.report.pdf_sections_actions import (
     footer,
     remediation,
 )
-from eidolon.report.sanitize import sanitize_text
 from eidolon.report.sections import ReportModel
 
 logger = logging.getLogger(__name__)
@@ -177,7 +175,7 @@ def locked_sources(model: ReportModel, L: PdfLayout) -> list:
         return []
     white = L.style("locked", leading=15, spaceAfter=4, textColor=L.color.white)
     cell = [Paragraph(f"<b>{_rich(model.locked.intro)}</b>", white)] + [
-        Paragraph(f"<b>{_rich(row.label)}:</b> {_rich(row.summary)}", white)
+        Paragraph(f"<b>{_rich(row.label)}:</b> {_rich(row.summary, (1, 1, 1))}", white)
         for row in model.locked.rows
     ]
     box = Table([[cell]], colWidths=[L.W])
@@ -198,19 +196,15 @@ def locked_sources(model: ReportModel, L: PdfLayout) -> list:
 
 def internet_knows(model: ReportModel, L: PdfLayout) -> list:
     """What the internet knows — narrative + known groups."""
-    from reportlab.platypus import KeepTogether
-
     if not (model.summary_narrative or model.known_groups):
         return []
     story = [L.h2(model.known_title)]
     if model.summary_narrative:
         story.append(L.body(model.summary_narrative))
     for group in model.known_groups:
-        block = [L.h3(group.title)]
-        for item in group.items:
-            block.append(L.bullet(item))
-        block.append(L.space(2))
-        story.append(KeepTogether(block))
+        story.append(L.h3(group.title))
+        story += [L.bullet(item) for item in group.items]
+        story.append(L.space(2))
     return story
 
 
@@ -236,14 +230,11 @@ def leaked_dossier(model: ReportModel, L: PdfLayout) -> list:
 
 
 def top_risks(model: ReportModel, L: PdfLayout) -> list:
-    from reportlab.platypus import Paragraph
-
     if not model.top_risks:
         return []
     story = [L.hr(), L.h2("Top Risks")]
     for risk_item in model.top_risks:
-        dot = f'<font color="{_hex(_RED)}">•</font>'
-        story.append(Paragraph(f"{dot} &nbsp;{_rich(risk_item)}", L.S["bullet"]))
+        story.append(L.bullet(risk_item, _RED))
     story.append(L.space(2))
     return story
 
@@ -261,7 +252,7 @@ def threat(model: ReportModel, L: PdfLayout) -> list:
         L.space(2),
     ]
     for tech in model.threat.techniques:
-        head = _rich(
+        head = (
             f"{tech.headline}  ·  {tech.severity}" if tech.severity else tech.headline
         )
         block = [L.h3(head)]
@@ -275,8 +266,7 @@ def threat(model: ReportModel, L: PdfLayout) -> list:
         if tech.url:
             block.append(
                 Paragraph(
-                    f"{_rich(ref)} · "
-                    f'<a href="{escape(sanitize_text(tech.url))}"><u>details</u></a>',
+                    f"{_rich(ref)} · " f"{_rich(tech.url)}",
                     L.S["body"],
                 )
             )

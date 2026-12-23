@@ -293,3 +293,46 @@ class TestEvidenceAppendix:
         assert model.appendix is None  # nothing ran: no evidence appendix
         md = render_markdown(model)
         assert "## Evidence, Egress & Run Health" not in md
+
+
+class TestPdfText:
+    """The small markdown of the model becomes safe reportlab markup."""
+
+    @pytest.mark.parametrize(
+        "text, expected",
+        [
+            ("**Bold** first", "<b>Bold</b> first"),
+            ("password: ********", "password: ********"),
+            ("_use reveal_it now._", "<i>use reveal_it now.</i>"),
+            ("a_b and c_d", "a_b and c_d"),
+            ("a <b>tag</b>", "a &lt;b&gt;tag&lt;/b&gt;"),
+        ],
+    )
+    def test_emphasis_and_tags(self, text, expected):
+        from eidolon.report.pdf_layout import _rich
+
+        assert _rich(text) == expected
+
+    @pytest.mark.parametrize(
+        "text, href, shown",
+        [
+            ("see https://www.a.com/x_y_z.", "https://www.a.com/x_y_z", "a.com/x_y_z"),
+            ("<https://a.com>", "https://a.com", "a.com"),
+            (
+                "https://a.com/?q=%22J+D%22&b=_c_",
+                "https://a.com/?q=%22J+D%22&amp;b=_c_",
+                None,
+            ),
+            ("https://a.com/%3Cb%3E%00", "https://a.com/%3Cb%3E%00", "a.com/&lt;b&gt;"),
+        ],
+    )
+    def test_links_are_clickable_and_cannot_add_markup(self, text, href, shown):
+        from reportlab.lib.styles import ParagraphStyle
+        from reportlab.platypus import Paragraph
+
+        from eidolon.report.pdf_layout import _rich
+
+        markup = _rich(text)
+        assert f'href="{href}"' in markup
+        assert shown is None or f">{shown}</a>" in markup
+        Paragraph(markup, ParagraphStyle("x"))

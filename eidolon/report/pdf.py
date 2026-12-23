@@ -17,9 +17,9 @@ from eidolon.report.sections import ReportModel
 #: Section builders, in report order. Each returns a plain list of flowables.
 _SECTIONS = (
     _sections.locked_sources,
+    _sections.top_risks,
     _sections.internet_knows,
     _sections.leaked_dossier,
-    _sections.top_risks,
     _sections.threat,
     _sections.training_pile,
     _sections.actions,
@@ -35,8 +35,8 @@ def render_pdf(model: ReportModel, pdf_path: Path) -> None:
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.units import mm
     from reportlab.platypus import (
+        CondPageBreak,
         HRFlowable,
-        PageBreak,
         Paragraph,
         SimpleDocTemplate,
         Spacer,
@@ -63,8 +63,8 @@ def render_pdf(model: ReportModel, pdf_path: Path) -> None:
         story += section(model, layout)
     story += _sections.footer(layout)
 
-    # Every top-level section on its own page: PageBreak before each h2
-    # except the first, dropping dividers/spacers that would dangle.
+    # A section starts on a new page only when little room is left, and then
+    # without the divider and spacers that would dangle.
     paged: list = []
     seen_section = False
     for flowable in story:
@@ -72,7 +72,7 @@ def render_pdf(model: ReportModel, pdf_path: Path) -> None:
             if seen_section:
                 while paged and isinstance(paged[-1], (HRFlowable, Spacer)):
                     paged.pop()
-                paged.append(PageBreak())
+                paged += [Spacer(1, 6 * mm), CondPageBreak(60 * mm)]
             seen_section = True
         paged.append(flowable)
     story = paged
