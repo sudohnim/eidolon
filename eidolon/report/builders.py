@@ -595,9 +595,8 @@ def _build_coverage(state: ScanState, findings: list[Finding]) -> Coverage | Non
             row = CoverageRow(label=label, summary=now)
             skipped.append(row)
             continue
-        if not (sr.summary or sr.detail):
-            continue
-        summary = " - ".join(x for x in (sr.summary, sr.detail) if x)
+        found = sr.summary or "nothing found"
+        summary = " - ".join(x for x in (found, sr.detail) if x)
         row = CoverageRow(label=label, summary=summary)
         row.subitems = _confidence_note(name, findings) + _coverage_subitems(
             name, findings

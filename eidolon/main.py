@@ -58,15 +58,13 @@ def _build_parser() -> argparse.ArgumentParser:
         description="Local privacy OSINT scanner. At least one input flag is required.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
-Examples:
-  python main.py --email target@example.com
-  python main.py --email target@example.com --phone +14155550100
-  python main.py --name "John Smith" --state CA
-  python main.py --name "John Smith" --city "San Francisco" --state CA
-  python main.py --email target@example.com --name "John Smith" \
-                 --state NY --phone +14155550100
-  python main.py --targets-file targets.txt --max-concurrency 3
-  python main.py --scope scope.toml
+Examples (add --authorized-by and --reason to each one):
+  eidolon --email target@example.com --phone +14155550100
+  eidolon --name "John Smith" --city "San Francisco" --state CA
+  eidolon --name "John Smith" --state CA --username jsmith
+  eidolon --name "John Smith" --state CA --mine https://github.com/jsmith
+  eidolon --targets-file targets.txt --max-concurrency 3
+  eidolon --scope scope.toml
 
 targets.txt format: one target per line, "key:value" tokens separated by ';'
 (values may contain spaces). Unknown keys are dropped with a warning.
