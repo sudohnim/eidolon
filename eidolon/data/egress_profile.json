@@ -24,6 +24,7 @@
   "fec": {"logs_api_key": true, "logs_source_ip": true, "third_party": true},
   "github": {"logs_api_key": false, "logs_source_ip": true, "third_party": true},
   "state_registers": {"logs_api_key": false, "logs_source_ip": true, "third_party": true},
+  "username_apis": {"logs_api_key": false, "logs_source_ip": true, "third_party": true},
   "name_search": {"logs_api_key": false, "logs_source_ip": true, "third_party": true},
   "crtsh": {"logs_api_key": false, "logs_source_ip": true, "third_party": true},
   "ny_corporations": {"logs_api_key": false, "logs_source_ip": true, "third_party": true},

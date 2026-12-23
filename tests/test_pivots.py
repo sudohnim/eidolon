@@ -35,7 +35,11 @@ def test_username_pivot_searches_the_leaked_username(monkeypatch):
         state.model_copy(update={"correlation_plan": plan})
     )
 
-    assert sorted(searched) == [("github", "janed92"), ("maigret", "janed92")]
+    assert sorted(searched) == [
+        ("github", "janed92"),
+        ("maigret", "janed92"),
+        ("username_apis", "janed92"),
+    ]
     assert out.correlation_runs[0].value == "janed92"
     # a hit is never more certain than the pivot that found it
     assert out.findings_of(Account)[0].confidence == Confidence.PROBABLE

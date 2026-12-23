@@ -1,0 +1,9 @@
+{
+  "accounts": [
+    {
+      "platform": "Chess",
+      "url": "https://www.chess.com/member/testuser",
+      "profile": {"fullname": "Test User", "country": "US"}
+    }
+  ]
+}
