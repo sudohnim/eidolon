@@ -31,6 +31,7 @@ from eidolon.core.findings import (
     Breach,
     BrokerExposure,
     Credential,
+    Finding,
     InfostealerLog,
     PhoneIntel,
 )
@@ -114,7 +115,7 @@ def test_clean_addresses_keeps_real_drops_geo_fragments():
     assert out == ["519 Idaho Ave Apt 4, Santa Monica, 90403"]
 
 
-# ── top_risks grounding ───────────────────────────────────────────────────────
+# ── top risks ───────────────────────────────────────────────────────
 
 
 def _breach(name: str, year: int | None = None, password_class: bool = False) -> Breach:
@@ -128,24 +129,25 @@ def _breach(name: str, year: int | None = None, password_class: bool = False) ->
     )
 
 
-def test_filter_top_risks_drops_hallucinated_example():
+def test_top_risks_come_from_the_findings_only():
     state = PipelineState(raw_input="x@example.com")
-    state.findings = [_breach("LinkedIn")]
-    risks = [
-        "ParkMobile breach exposed your license plate + phone number.",
-        "LinkedIn 2012 exposed your password hash.",
+    state.findings = [
+        _breach("Trello"),
+        Credential(dedup_key="c", password="hunter2", source_breach="EatStreet"),
+        InfostealerLog(dedup_key="s"),
+        Finding(
+            kind="registered_domain",
+            dedup_key="d",
+            payload={"domain": "old.example", "expiry_date": "2020-01-01"},
+        ),
     ]
-    out = nodes._filter_top_risks(risks, state)
-    assert "LinkedIn 2012 exposed your password hash." in out
-    assert not any("parkmobile" in r.lower() for r in out)
-
-
-def test_filter_top_risks_keeps_grounded_brand():
-    state = PipelineState(raw_input="x@example.com")
-    state.findings = [_breach("ParkMobile")]
-    risks = ["ParkMobile breach exposed your license plate."]
-    out = nodes._filter_top_risks(risks, state)
-    assert out == risks  # grounded in real scan findings, so kept
+    model = {"top_risks": ["ParkMobile exposed your license plate on 47 platforms."]}
+    risks = _postprocess_analysis(state, model)["top_risks"]
+    for risk, word in zip(
+        risks, ["malware", "EatStreet", "old.example", "Trello"], strict=True
+    ):
+        assert word in risk
+    assert "hunter2" not in str(risks)
 
 
 # ── deterministic remediation ─────────────────────────────────────────────────

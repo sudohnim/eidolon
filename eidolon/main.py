@@ -177,6 +177,11 @@ def _print_skipped(sources: list[str]) -> None:
     print(f"{red}{bar}{reset}")
 
 
+def _print_failed(sources: list[str]) -> None:
+    for source in sources:
+        print(f"[FAILED] {source.replace(' FAILED.', '', 1)}")
+
+
 def _run_batch(args: argparse.Namespace) -> None:
     """--targets-file path: parse + scan every target concurrently."""
     try:
@@ -231,6 +236,7 @@ def _run_batch(args: argparse.Namespace) -> None:
             len(state.findings),
         )
         _print_report(state.run_id)
+    _print_failed(list(dict.fromkeys(x for s in states for x in s.failed_sources())))
     _print_skipped(list(dict.fromkeys(x for s in states for x in s.skipped_sources())))
 
 
@@ -264,6 +270,7 @@ def main():
         except ValueError as e:
             sys.exit(f"Error: {e}")
         _print_report(result.scan_id)
+        _print_failed(result.failed_sources)
         _print_skipped(result.skipped_sources)
         return
 
@@ -328,6 +335,7 @@ def main():
     )
     logger.info("Pipeline complete (scan_id=%s)", result.scan_id)
     _print_report(result.scan_id)
+    _print_failed(result.failed_sources)
     _print_skipped(result.skipped_sources)
 
 

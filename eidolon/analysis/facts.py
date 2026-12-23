@@ -1,5 +1,5 @@
 """Deterministic facts derived from scan findings: what-is-known, risk floor,
-identity summary, top-risk filtering, account/breach/address markers.
+identity summary, top risks, account/breach/address markers.
 
 No LLM involvement — these functions translate ``state.findings`` into the
 human-readable facts the narrative step and the deterministic fallback both
@@ -8,6 +8,7 @@ consume. The LLM writes narrative only; this module writes the floor.
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 
 from eidolon.analysis.normalize import _clean_addresses, _clean_handles, _stringify
@@ -25,24 +26,6 @@ from eidolon.core.findings import (
     confidence_rank,
 )
 from eidolon.core.state import ScanState
-
-#: Breach names that appear verbatim in prompts' few-shot examples; treated as
-#: hallucinations unless grounded in real findings.
-_EXAMPLE_LEAK_TOKENS = ("parkmobile", "luminpdf", "lumin pdf", "pdl breach")
-
-
-def _real_breach_names(state: ScanState) -> set[str]:
-    """Return the set of real breach names from Breach findings."""
-    names = set()
-    for f in state.findings or []:
-        if isinstance(f, Breach):
-            if f.title:
-                names.add(f.title.lower())
-    for f in state.findings or []:
-        if isinstance(f, Credential):
-            if f.source_breach:
-                names.add(f.source_breach.lower())
-    return names
 
 
 def _has_category(state: ScanState, category: str) -> bool:
@@ -112,41 +95,63 @@ def _claim_is_ungrounded(text: str, state: ScanState) -> bool:
     return False
 
 
-def _filter_top_risks(risks: list, state: ScanState) -> list[str]:
-    """Filter and order the top risks, preferring real breaches + infostealers.
-    Drops hallucinated example tokens (parkmobile, luminpdf, pdl breach) unless
-    grounded in actual findings.
-    """
-    real_breaches = _real_breach_names(state)
-    scored: list[tuple[int, str]] = []
-    for r in risks or []:
-        s = _stringify(r).strip()
-        if not s:
-            continue
-        low = s.lower()
-        leaked = any(tok in low for tok in _EXAMPLE_LEAK_TOKENS)
-        grounded = any(name in low for name in real_breaches)
-        if leaked and not grounded:
-            continue  # drop hallucinated example breach name
-        if not grounded and _claim_is_ungrounded(s, state):
-            # drop a risk asserting a category the scan never found — unless it's
-            # grounded in a real breach (whose data classes may name an address,
-            # license plate, etc. that has no separate finding of its own)
-            continue
-        score = 0
-        if any(b.lower() in low for b in real_breaches):
-            score += 10
-        if "infostealer" in low or "malware" in low:
-            score += 15
-        if "password" in low and "leak" in low:
-            score += 8
-        if "address" in low and ("home" in low or "street" in low):
-            score += 7
-        if "phone" in low and ("sim" in low or "swap" in low):
-            score += 6
-        scored.append((score, s))
-    scored.sort(key=lambda x: x[0], reverse=True)
-    return [r for _, r in scored[:5]]
+def _state_top_risks(state: ScanState) -> list[str]:
+    """Up to five risks, worst first, each one from findings of this scan."""
+
+    def listed(names: set[str]) -> str:
+        shown = sorted(filter(None, names))
+        more = f" and {len(shown) - 3} more" if len(shown) > 3 else ""
+        return ", ".join(shown[:3]) + more
+
+    risks = []
+    if logs := state.findings_of(InfostealerLog):
+        risks.append(
+            f"Someone could sign in to your accounts: malware on {len(logs)} "
+            "computer(s) copied the saved passwords and logins."
+        )
+    creds = state.findings_of(Credential)
+    clear = {c.source_breach for c in creds if c.password}
+    hashed = {c.source_breach for c in creds if c.password_hash} - clear
+    if clear:
+        risks.append(
+            f"Someone could try your password from {listed(clear)} on your other "
+            "accounts. It is public in plain text."
+        )
+    if records := area_records(state):
+        sure = records[0].confidence == Confidence.CONFIRMED
+        doubt = "" if sure else ", if this record is yours"
+        risks.append(
+            f"Someone could look up your name in {records[0].register_name} and get "
+            f"{records[0].address}{doubt}."
+        )
+    if hashed:
+        risks.append(
+            f"Someone could crack your password from {listed(hashed)}. It is public "
+            "as a hash."
+        )
+    if brokers := state.findings_of(BrokerExposure):
+        points = {p.replace("_", " ") for b in brokers for p in b.data_points}
+        what = f", with details such as {listed(points)}" if points else ""
+        sites = listed({b.broker for b in brokers})
+        risks.append(f"Someone could find you on {sites}{what}.")
+    today = datetime.now(timezone.utc).date().isoformat()
+    expired = {
+        d.payload["domain"]
+        for d in state.generic_findings("registered_domain")
+        if "" < d.payload.get("expiry_date", "") < today
+    }
+    if expired:
+        risks.append(
+            f"Someone could register your old domain {listed(expired)} and receive "
+            "email that people still send to it."
+        )
+    leaks = [b for b in state.findings_of(Breach) if not b.is_spam_list]
+    if names := {b.title for b in leaks} - clear - hashed:
+        risks.append(
+            f"Someone could write a convincing fake email with your data from the "
+            f"{listed(names)} breach(es)."
+        )
+    return risks[:5]
 
 
 def _active_accounts(state: ScanState) -> list[str]:

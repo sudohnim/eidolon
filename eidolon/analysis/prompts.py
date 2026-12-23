@@ -16,14 +16,12 @@ Answer with one JSON object and nothing else:
 {
   "identity_summary": "3-5 sentences: how exposed you are overall, the one thing
     that matters most, then what the findings make possible together",
-  "top_risks": ["up to 5 strings, each starting with 'Someone could', naming the
-    exact breach or site and the data types that make it possible"],
   "breach_severity": "high|medium|low|none",
   "broker_exposure_severity": "high|medium|low|none",
   "account_exposure_severity": "high|medium|low|none"
 }
 
-If INFOSTEALER LOGS are present, they are risk 1: malware on a device of theirs
+If INFOSTEALER LOGS are present, they matter most: malware on a device of theirs
 copied every saved password, so each one must be changed. If PASTE SITES show a
 leak in the last 90 days, say that it needs action today.
 """
