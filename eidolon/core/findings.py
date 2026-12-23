@@ -442,7 +442,17 @@ def _corroborate(a: Finding, b: Finding, winner: Finding) -> Finding:
     )
     if len(srcs) > 1 and confidence_rank(best) == confidence_rank(Confidence.POSSIBLE):
         best = Confidence.PROBABLE
-    return winner.model_copy(update={"sources": srcs, "confidence": best})
+    # one source can show details of an account that the other one lacks
+    other = b if winner is a else a
+    payload = {**other.payload, **winner.payload}
+    if profile := {
+        **(other.payload.get("profile") or {}),
+        **(winner.payload.get("profile") or {}),
+    }:
+        payload["profile"] = profile
+    return winner.model_copy(
+        update={"sources": srcs, "confidence": best, "payload": payload}
+    )
 
 
 def _prefer(a: Finding, b: Finding) -> Finding:

@@ -47,6 +47,7 @@ from eidolon.sources.state_registers import (
     StateRegistersInput,
 )
 from eidolon.sources.stealer import Stealer, StealerInput
+from eidolon.sources.username_apis import UsernameApis
 from eidolon.sources.whoxy import Whoxy, WhoxyInput
 from eidolon.sources.xposedornot import XposedOrNot, XposedOrNotInput
 from eidolon.utils import clean_url
@@ -307,6 +308,9 @@ REGISTRY: tuple[SourceSpec, ...] = (
     SourceSpec("holehe", Holehe, 1, ("email",), holehe_input),
     SourceSpec("blackbird", Blackbird, 1, ("email",), blackbird_input),
     SourceSpec("maigret", Maigret, 1, ("email", "name", "username"), maigret_input),
+    SourceSpec(
+        "username_apis", UsernameApis, 1, ("email", "name", "username"), maigret_input
+    ),
     SourceSpec("ghunt", Ghunt, 1, ("email",), ghunt_input),
     # wave 2: derive their input from wave-1 findings
     SourceSpec(
