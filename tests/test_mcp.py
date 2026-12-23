@@ -311,3 +311,21 @@ def test_scan_scope_over_stdio_keeps_the_protocol_clean(tmp_path):
     assert any("10.0.0.5" in line for line in status["skipped_sources"])
     assert report.startswith("# Host Exposure Report")
     assert not broken
+
+
+def test_a_failed_source_is_not_a_clean_result():
+    from eidolon.core.state import ScanState, SourceResult
+
+    state = ScanState(
+        raw_input="a@b.com",
+        results={
+            "fec": SourceResult(name="fec", status="error"),
+            "paste": SourceResult(name="paste", status="error"),
+            "hibp": SourceResult(name="hibp", status="ok"),
+        },
+        carried={"fec": "2026-12-23"},
+    )
+    assert state.failed_sources() == [
+        "fec: FAILED. The report uses its results from 2026-12-23.",
+        "paste: FAILED. The result is unknown.",
+    ]

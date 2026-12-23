@@ -107,6 +107,7 @@ class ScanResult(BaseModel):
     summary: str = ""
     top_risks: list[str] = []
     skipped_sources: list[str] = []
+    failed_sources: list[str] = []
     report_json: str | None = None
     report_md: str | None = None
     report_pdf: str | None = None
@@ -243,6 +244,7 @@ def _to_result(scan_state: ScanState) -> ScanResult:
         summary=analysis.get("identity_summary", ""),
         top_risks=analysis.get("top_risks") or [],
         skipped_sources=scan_state.skipped_sources(),
+        failed_sources=scan_state.failed_sources(),
         report_json=paths.get("json"),
         report_md=paths.get("md"),
         report_pdf=paths.get("pdf"),

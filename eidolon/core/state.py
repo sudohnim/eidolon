@@ -224,6 +224,19 @@ class ScanState(BaseModel):
             if r.status == "skipped" and not r.locked_keys
         ]
 
+    def failed_sources(self) -> list[str]:
+        """One line per source that failed, so its result is unknown."""
+        return [
+            f"{r.name}: FAILED. "
+            + (
+                f"The report uses its results from {self.carried[r.name]}."
+                if r.name in self.carried
+                else "The result is unknown."
+            )
+            for r in self.results.values()
+            if r.status == "error"
+        ]
+
 
 #: Backward-compatible alias — the state was renamed to ScanState in
 #: REFACTOR.5 when the flat per-tool result fields were removed.

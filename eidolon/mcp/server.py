@@ -166,7 +166,8 @@ def scan_status(scan_id: str) -> dict:
     For a single target scan: when done, includes the headline result (risk,
     summary, top risks, report paths) and ``skipped_sources``: what did not run
     and which subscription or key turns it on. ALWAYS show that list to the user,
-    because a skipped source is unknown, not clean. For a batch id, aggregates
+    because a skipped source is unknown, not clean. Do the same with
+    ``failed_sources`` in the result. For a batch id, aggregates
     child scans: total / done / error counts plus each child's scan_id and
     report path when done.
     Then call get_report(scan_id).

@@ -13,14 +13,12 @@ consumers (``narrative``, ``digest``, tests) keep working unchanged.
 from __future__ import annotations
 
 from eidolon.analysis.facts import (  # noqa: F401
-    _EXAMPLE_LEAK_TOKENS,
     _active_accounts,
-    _filter_top_risks,
     _has_address,
     _password_breaches,
-    _real_breach_names,
     _state_identity_summary,
     _state_risk_floor,
+    _state_top_risks,
     _state_what_is_known,
 )
 from eidolon.analysis.normalize import (  # noqa: F401

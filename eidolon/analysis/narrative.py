@@ -9,17 +9,16 @@ from langchain_ollama import ChatOllama
 
 from eidolon import config
 from eidolon.analysis.digest import NO_FINDINGS, _build_analysis_digest
-from eidolon.analysis.facts import _claim_is_ungrounded, area_records
+from eidolon.analysis.facts import _claim_is_ungrounded
 from eidolon.analysis.prompts import ANALYSIS_PROMPT
 from eidolon.analysis.risk import (
-    _filter_top_risks,
     _normalize_what_is_known,
     _state_identity_summary,
     _state_risk_floor,
+    _state_top_risks,
     _state_what_is_known,
 )
 from eidolon.config import is_test_mode
-from eidolon.core.findings import Confidence
 from eidolon.core.state import AnalysisResult, ScanState
 
 logger = logging.getLogger(__name__)
@@ -98,22 +97,6 @@ def _postprocess_analysis(state: ScanState, analysis: dict) -> dict:
     """Keep the narrative of the model; facts and advice come from the findings."""
     from eidolon.analysis.risk import _build_deterministic_remediation
 
-    # Filter top risks
-    risks = analysis.get("top_risks", [])
-    if not isinstance(risks, list):
-        risks = []
-    risks = [str(r) for r in risks]
-    risks = _filter_top_risks(risks, state)
-    if records := area_records(state):
-        newest = records[0]
-        sure = newest.confidence == Confidence.CONFIRMED
-        doubt = "" if sure else ", if this record is yours"
-        risks = [
-            f"Someone could look up your name in {newest.register_name} and get "
-            f"{newest.address}{doubt}.",
-            *risks,
-        ][:5]
-
     known = _normalize_what_is_known(_state_what_is_known(state))
 
     remediation = _build_deterministic_remediation(state)
@@ -143,7 +126,7 @@ def _postprocess_analysis(state: ScanState, analysis: dict) -> dict:
         "overall_risk_score": risk_score,
         "overall_risk_level": level,
         "identity_summary": identity,
-        "top_risks": risks,
+        "top_risks": _state_top_risks(state),
         "what_is_known": known,
         "remediation": remediation,
         "breach_severity": _severity(analysis.get("breach_severity")),
