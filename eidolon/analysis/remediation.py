@@ -117,8 +117,8 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
 
     if area_records(state):
         rem["no_action_available"].append(
-            "Election donation records stay public by law. For later donations, "
-            "give a PO box as the mailing address"
+            "Public register records stay public by law. For later donations and "
+            "licenses, give a PO box as the mailing address"
         )
 
     # CCPA removals
