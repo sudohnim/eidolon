@@ -18,7 +18,7 @@ from eidolon.sources.base import Tool
 from eidolon.sources.broker_scan import state_to_abbrev
 from eidolon.sources.ny_corporations import _words
 from eidolon.sources.places import in_area
-from eidolon.utils import daemon_future
+from eidolon.utils import daemon_future, fold
 
 PAGE = 200
 
@@ -175,7 +175,7 @@ def _is_person(reg: Register, listed: str, first: str, last: str) -> bool:
 
 def _read(reg: Register, inp: StateRegistersInput) -> tuple[list[RegisterEntry], bool]:
     """The entries, and whether the register has more than one page of them."""
-    first, *_, last = inp.name.split()
+    first, *_, last = fold(inp.name).split()
     params: dict[str, str | int] = {
         "$where": _where(reg, first, last),
         "$order": f"{reg.date} DESC",
