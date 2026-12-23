@@ -269,6 +269,17 @@ class CorporateRecord(Finding):
     address: str = ""
 
 
+class PersonRecord(Finding):
+    """A public register entry of a person with the target's name."""
+
+    kind: Literal["person_record"] = "person_record"
+    register_name: str = ""
+    person: str = ""
+    address: str = ""
+    jobs: list[str] = Field(default_factory=list)
+    years: str = ""
+
+
 class PhoneIntel(Finding):
     """What the phone number itself reveals (libphonenumber / Numverify)."""
 
@@ -369,6 +380,7 @@ FINDING_TYPES: tuple[type[Finding], ...] = (
     InfostealerLog,
     CourtRecord,
     CorporateRecord,
+    PersonRecord,
     PhoneIntel,
     ExposedHost,
     Vulnerability,

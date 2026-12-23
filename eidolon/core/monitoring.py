@@ -95,14 +95,18 @@ def apply_temporal(
     unchecked = [
         f for f in absent if finished is not None and not finished.issuperset(f.sources)
     ]
-    resolved = [f.title or f.dedup_key for f in absent if f not in unchecked]
-    new_titles = [
-        f.title or f.dedup_key for f in current if f.dedup_key in set(new_keys)
-    ]
+
+    def titles(findings: list[Finding]) -> list[str]:
+        # an unverified profile is probably a stranger's, so it is no news
+        return [
+            f.title or f.dedup_key for f in findings if f.confidence != "unverified"
+        ]
+
+    new = [f for f in current if f.dedup_key in set(new_keys)]
     return ScanDiff(
         compared=bool(previous),
-        new_findings=new_titles,
-        resolved_findings=resolved,
+        new_findings=titles(new),
+        resolved_findings=titles([f for f in absent if f not in unchecked]),
         unchecked_findings=unchecked,
-        unchanged_count=len(current) - len(new_titles),
+        unchanged_count=len(current) - len(new),
     )

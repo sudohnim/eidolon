@@ -1,0 +1,22 @@
+{
+  "donors": [
+    {
+      "name": "DOE, JOHN P",
+      "address": "12-34 31ST AVE APT 2, ASTORIA, NY 11101",
+      "jobs": ["Engineer at Example Health"],
+      "first_year": "2023",
+      "last_year": "2025",
+      "donations": 14,
+      "same_area": true
+    },
+    {
+      "name": "DOE, JOHN",
+      "address": "9 ELM ST, BUFFALO, NY 14201",
+      "jobs": ["Retired"],
+      "first_year": "2019",
+      "last_year": "2019",
+      "donations": 1,
+      "same_area": false
+    }
+  ]
+}

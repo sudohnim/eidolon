@@ -9,7 +9,7 @@ from langchain_ollama import ChatOllama
 
 from eidolon import config
 from eidolon.analysis.digest import NO_FINDINGS, _build_analysis_digest
-from eidolon.analysis.facts import _claim_is_ungrounded
+from eidolon.analysis.facts import _claim_is_ungrounded, area_records
 from eidolon.analysis.prompts import ANALYSIS_PROMPT
 from eidolon.analysis.risk import (
     _filter_top_risks,
@@ -103,6 +103,13 @@ def _postprocess_analysis(state: ScanState, analysis: dict) -> dict:
         risks = []
     risks = [str(r) for r in risks]
     risks = _filter_top_risks(risks, state)
+    if records := area_records(state):
+        newest = records[0]
+        risks = [
+            f"Someone could look up your name in {newest.register_name} and get "
+            f"{newest.address}, if this record is yours.",
+            *risks,
+        ][:5]
 
     # Normalize what_is_known - fall back to deterministic if LLM provides nothing
     known = analysis.get("what_is_known", {})

@@ -1,0 +1,89 @@
+"""US election donations: which donors count, and what the report says."""
+
+import httpx
+import pytest
+
+from eidolon.analysis.narrative import _postprocess_analysis
+from eidolon.core.state import ScanState
+from eidolon.report.builders import build_report_model
+from eidolon.sources import fec
+from eidolon.sources.base import collect
+from eidolon.sources.places import in_area
+
+
+def row(name, street, city, zip_code, date, job="ENGINEER", employer="ACME"):
+    return {
+        "contributor_name": name,
+        "contributor_street_1": street,
+        "contributor_street_2": None,
+        "contributor_city": city,
+        "contributor_state": "NY",
+        "contributor_zip": zip_code,
+        "contributor_occupation": job,
+        "contributor_employer": employer,
+        "contribution_receipt_date": f"{date}T00:00:00",
+    }
+
+
+ROWS = [
+    row("DOE, JANE", "12-34 99TH ST 7", "LONG ISLAND CITY", "111022345", "2026-02-04"),
+    row("DOE, JANE", "12-34 99TH ST 7", "LONG ISLAND CITY", "11102", "2024-02-04"),
+    row("DOE, JANE A", "9 ELM ST", "BUFFALO", "14201", "2020-01-01", employer=None),
+    row("DOE, MARY JANE", "1 A ST", "QUEENS", "11101", "2020-01-01"),
+    row("JANE, DOE", "1 A ST", "QUEENS", "11101", "2020-01-01"),
+]
+
+
+@pytest.fixture
+def scan(monkeypatch):
+    monkeypatch.setenv("TEST_MODE", "false")
+
+    def run(count=5):
+        def answer(request):
+            assert request.url.params["contributor_name"] == "doe, jane"
+            assert request.url.params["contributor_state"] == "NY"
+            body = {"results": ROWS, "pagination": {"count": count}}
+            return httpx.Response(200, json=body)
+
+        transport = httpx.MockTransport(answer)
+        monkeypatch.setattr(fec, "client", lambda: httpx.Client(transport=transport))
+        inp = fec.FecInput(name="Jane B Doe", city="Queens", state="New York")
+        return collect(fec.Fec(), inp)
+
+    return run
+
+
+def test_donations_group_by_address_and_namesakes_stay_unverified(scan):
+    near, far = scan().findings
+    assert near.address == "12-34 99TH ST 7, LONG ISLAND CITY, NY 11102"
+    assert (near.years, near.jobs) == ("2024-2026", ["Engineer at Acme"])
+    assert (near.confidence.value, far.confidence.value) == ("possible", "unverified")
+    assert far.jobs == ["Engineer"]
+
+
+def test_a_cut_list_is_incomplete(scan):
+    assert scan(count=250).detail == "INCOMPLETE: read the newest 100 of 250 donations"
+
+
+def test_the_report_leads_with_the_address(scan):
+    state = ScanState(raw_input="x", findings=scan().findings)
+    analysis = _postprocess_analysis(state, {})
+    assert "12-34 99TH ST 7" in analysis["top_risks"][0]
+    assert analysis["remediation"]["credit_freeze"]
+    model = build_report_model(state.model_copy(update={"analysis_result": analysis}))
+    (group,) = model.known_groups
+    assert "Engineer at Acme" in group.items[0] and "BUFFALO" not in str(group.items)
+
+
+@pytest.mark.parametrize(
+    "city, zip_code, near, near_zip, same",
+    [
+        ("Astoria", "11102", "Queens", "", True),
+        ("New York", "10001", "Queens", "", False),
+        ("Reno", "89501", "reno", "", True),
+        ("Sparks", "89431-01", "Reno", "89431", True),
+        ("Reno", "89501", "", "", False),
+    ],
+)
+def test_area(city, zip_code, near, near_zip, same):
+    assert in_area(city, zip_code, near, near_zip) is same
