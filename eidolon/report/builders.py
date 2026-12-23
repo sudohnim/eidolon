@@ -12,7 +12,7 @@ import re
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
-from typing import cast
+from typing import Iterable, cast
 from urllib.parse import quote, urlencode
 
 from eidolon.analysis.facts import area_records, score_parts
@@ -127,6 +127,14 @@ def _build_dossier(findings: list[Finding]) -> Dossier | None:
     )
 
 
+def _first(items: Iterable[object], count: int, rest: str) -> list[str]:
+    """The first items, then one line with the number of the others."""
+    shown = [str(i) for i in items]
+    more = len(shown) - count
+    # one hidden item needs as much space as the line that counts it
+    return shown if more < 2 else [*shown[:count], rest.format(more)]
+
+
 def _build_threat(state: ScanState) -> ThreatSection | None:
     techniques = state.mitre_techniques
     if not techniques:
@@ -139,7 +147,7 @@ def _build_threat(state: ScanState) -> ThreatSection | None:
                 severity=(t.severity or "").upper(),
                 what_it_is=t.what_it_is,
                 why_this_finding=t.why_this_finding,
-                evidence=list(t.evidence),
+                evidence=_first(t.evidence, 10, "and {} more"),
                 reference=f"{t.technique_id} {t.name} ({t.tactic})",
                 url=t.url,
             )
@@ -813,7 +821,10 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
         locked=_build_locked(state),
         summary_narrative=str(analysis.get("identity_summary", "")),
         known_groups=[
-            KnownGroup(title=title, items=[str(i) for i in (known.get(key) or [])])
+            KnownGroup(
+                title=title,
+                items=_first(known[key], 25, "{} more. The results file has all"),
+            )
             for key, title in _KNOWN_GROUPS
             if known.get(key)
         ]

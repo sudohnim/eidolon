@@ -8,7 +8,7 @@ consume. The LLM writes narrative only; this module writes the floor.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 from eidolon.analysis.normalize import _clean_addresses, _clean_handles, _stringify
@@ -164,6 +164,12 @@ def _active_accounts(state: ScanState) -> list[str]:
     ]
 
 
+def newest_breaches(state: ScanState) -> list[Breach]:
+    return sorted(
+        state.findings_of(Breach), key=lambda b: b.breach_date or date.min, reverse=True
+    )
+
+
 def _password_breaches(state: ScanState) -> list[str]:
     """Breaches that exposed passwords (hashed or plaintext)."""
     out = []
@@ -243,7 +249,7 @@ def _state_what_is_known(state: ScanState) -> dict[str, list[str]]:
             for breach, n in leaks.items()
         ],
         "google_footprint": google,
-        "breach_history": [dated(b) for b in state.findings_of(Breach)],
+        "breach_history": [dated(b) for b in newest_breaches(state)],
     }
 
 

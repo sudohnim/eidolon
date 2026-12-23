@@ -1,7 +1,7 @@
 """Hudson Rock Cavalier — infostealer log lookup.
 
 Free, no API key required.
-GET https://cavalier.hudsonrock.com/api/json/v2/osint-tools/search-by-login?login=EMAIL
+GET https://cavalier.hudsonrock.com/api/json/v2/osint-tools/search-by-email?email=EMAIL
 
 Infostealer logs differ fundamentally from breach databases:
 - Breaches: one service's user table was stolen
@@ -45,7 +45,7 @@ class StealerOutput(BaseModel):
     latest_compromise: str = ""
 
 
-CAVALIER_URL = "https://cavalier.hudsonrock.com/api/json/v2/osint-tools/search-by-login"
+CAVALIER_URL = "https://cavalier.hudsonrock.com/api/json/v2/osint-tools/search-by-email"
 
 
 class Stealer(Tool[StealerInput, StealerOutput]):
@@ -98,7 +98,8 @@ class Stealer(Tool[StealerInput, StealerOutput]):
             timeout=httpx.Timeout(connect=5.0, read=30.0, write=30.0, pool=10.0)
         ) as http:
             resp = http.get(
-                f"{CAVALIER_URL}?email={email}",
+                CAVALIER_URL,
+                params={"email": email},
                 headers={"User-Agent": "eidolon/1.0"},
             )
         resp.raise_for_status()
