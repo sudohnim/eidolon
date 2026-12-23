@@ -51,6 +51,13 @@ def normalize_name(value: str) -> str:
     return v
 
 
+def normalize_username(value: str) -> str:
+    v = (value or "").strip().lstrip("@")
+    if not re.fullmatch(r"[\w.\-]{2,64}", v):
+        raise ValueError(f"invalid username: {value!r}")
+    return v
+
+
 def normalize_org(value: str) -> str:
     """A domain (also from a URL), or a company name."""
     from eidolon.pipeline.orgs import domain_of
@@ -106,6 +113,7 @@ def build_raw_input(
     state: str | None = None,
     zip_code: str | None = None,
     orgs: list[str] | None = None,
+    username: str | None = None,
 ) -> str:
     """Normalize inputs into the ``type:value`` line format intake_node parses."""
     parts: list[str] = []
@@ -115,6 +123,8 @@ def build_raw_input(
         parts.append(f"phone:{normalize_phone(phone)}")
     if name:
         parts.append(f"name:{normalize_name(name)}")
+    if username:
+        parts.append(f"username:{normalize_username(username)}")
     if city:
         parts.append(f"city:{normalize_city(city)}")
     if state:
@@ -122,8 +132,8 @@ def build_raw_input(
     if zip_code:
         parts.append(f"zip:{normalize_zip(zip_code)}")
     parts += [f"org:{normalize_org(org)}" for org in orgs or []]
-    if not any([email, phone, name]):
-        raise ValueError("at least one of email, phone, or name is required")
+    if not any([email, phone, name, username]):
+        raise ValueError("at least one of email, phone, name or username is required")
     return "\n".join(parts)
 
 
@@ -136,6 +146,7 @@ def run_scan(
     state: str | None = None,
     zip_code: str | None = None,
     orgs: list[str] | None = None,
+    username: str | None = None,
     run_id: str | None = None,
     authorization: Authorization | None = None,
 ) -> ScanResult:
@@ -165,6 +176,7 @@ def run_scan(
         state=state,
         zip_code=zip_code,
         orgs=orgs,
+        username=username,
     )
 
     auth = authorization or Authorization.unattested()
@@ -176,7 +188,7 @@ def run_scan(
 
     run_id = run_id or uuid.uuid4().hex[:8]
     record_authorization(
-        auth, scan_id=run_id, target=email or phone or name or "unknown"
+        auth, scan_id=run_id, target=email or phone or name or username or "unknown"
     )
     graph = build_graph()
     final = graph.invoke(

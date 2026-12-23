@@ -69,6 +69,7 @@ def scan_target(
     state: str | None = None,
     zip_code: str | None = None,
     orgs: list[str] | None = None,
+    username: str | None = None,
 ) -> dict:
     """Start a privacy-OSINT scan. Returns immediately with a scan_id.
 
@@ -78,8 +79,8 @@ def scan_target(
 
     The scan runs in the background and takes several minutes. Poll
     scan_status(scan_id) until it reports "done", then call get_report(scan_id).
-    Only one scan runs at a time. Provide at least one of email / phone / name
-    (name works best with a city/state). ``orgs`` lists companies and websites
+    Only one scan runs at a time. Provide at least one of email / phone / name /
+    username (name works best with a city/state). ``orgs`` lists companies and websites
     that the USER confirmed as the target's own; a report names the candidates.
     Never add one yourself. Leaked credentials are never in the
     headline result — use reveal_credentials(scan_id) for those.
@@ -95,6 +96,7 @@ def scan_target(
         state=state,
         zip_code=zip_code,
         orgs=orgs,
+        username=username,
         authorization=auth,
     )
 

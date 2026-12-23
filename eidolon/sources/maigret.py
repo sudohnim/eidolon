@@ -1,6 +1,8 @@
 import asyncio
 import logging
+import secrets
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import structlog
 from pydantic import BaseModel
@@ -103,31 +105,48 @@ async def _run_async(inp: MaigretInput) -> tuple[list[MaigretProfile], int, int]
     maigret_logger = logging.getLogger("maigret")
     maigret_logger.setLevel(logging.CRITICAL)
 
-    results: dict = await maigret_check(
-        username=inp.username,
-        site_dict=site_dict,
-        logger=maigret_logger,
-        timeout=inp.timeout,
-        max_connections=inp.max_connections,
-        no_progressbar=True,
-        is_parsing_enabled=True,
-        proxy=policy.proxy if policy else None,
-    )
+    async def check(username: str, sites: dict) -> dict:
+        found: dict = await maigret_check(
+            username=username,
+            site_dict=sites,
+            logger=maigret_logger,
+            timeout=inp.timeout,
+            max_connections=inp.max_connections,
+            no_progressbar=True,
+            is_parsing_enabled=True,
+            proxy=policy.proxy if policy else None,
+        )
+        return found
+
+    def claimed(found: dict) -> set[str]:
+        return {
+            site
+            for site, r in found.items()
+            if getattr(r.get("status"), "status", None) == MaigretCheckStatus.CLAIMED
+        }
+
+    results = await check(inp.username, site_dict)
+    # a site that also "finds" a random username says yes to everything
+    nobody = "".join(secrets.choice("bcdfghjklmnpqrstvwxz") for _ in range(10))
+    suspects = {site: site_dict[site] for site in claimed(results)}
+    liars = claimed(await check(nobody, suspects)) if suspects else set()
 
     profiles: list[MaigretProfile] = []
+    hosts: set[str] = set()
     for site_name, result in results.items():
-        status = result.get("status")
-        if (
-            status
-            and hasattr(status, "status")
-            and status.status == MaigretCheckStatus.CLAIMED
-        ):
+        if site_name in suspects and site_name not in liars:
+            status = result["status"]
             site_obj = result.get("site", {})
             url = result.get("url_user", "") or (
                 site_obj.url.replace("{username}", inp.username)
                 if hasattr(site_obj, "url")
                 else ""
             )
+            # one game site has a page for each of its 17 regions
+            host = urlsplit(url).netloc.removeprefix("www.")
+            if host and host in hosts:
+                continue
+            hosts.add(host)
             links = result.get("ids_links") or []
             profiles.append(
                 MaigretProfile(

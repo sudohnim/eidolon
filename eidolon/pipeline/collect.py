@@ -83,7 +83,9 @@ def _identity_proof(finding: Finding, inputs: list[Selector]) -> Confidence | No
         if sel.kind == "phone" and re.sub(r"\D", "", value)[-10:] in digits:
             return Confidence.CONFIRMED
         if sel.kind == "name" and re.search(rf"\b{re.escape(value)}\b", text):
-            best = Confidence.PROBABLE
+            # the scan made this username from the name, so the match is weak
+            guessed = finding.selector == re.sub(r"\s", "", value)
+            best = Confidence.POSSIBLE if guessed else Confidence.PROBABLE
     return best
 
 
@@ -121,6 +123,8 @@ def _apply_selector_confidence(
             )
             known[f.selector] = sel
             derived.append(sel)
+        if sel.origin == "input" and sel.kind == "username":
+            f.confidence = max(f.confidence, Confidence.POSSIBLE, key=confidence_rank)
         capped = min(f.confidence, sel.confidence, key=confidence_rank)
         proof = _identity_proof(f, inputs)
         f.confidence = max(capped, proof or capped, key=confidence_rank)
