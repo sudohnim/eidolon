@@ -96,15 +96,14 @@ def remediation(model: ReportModel, L: PdfLayout) -> list:
             for oitem in model.bazzell.manual:
                 block.append(L.checkbox(L.optout_line(oitem)))
                 if oitem.notes:
-                    block.append(Paragraph(f"_{_rich(oitem.notes)}_", L.S["small"]))
+                    block.append(Paragraph(_rich(f"_{oitem.notes}_"), L.S["small"]))
             block.append(L.space(2))
             story.append(KeepTogether(block))
 
     if model.no_action_items:
         block = [L.h3("No Action Available")]
         for na_item in model.no_action_items:
-            dot = f'<font color="{_hex(_MID)}">•</font>'
-            block.append(Paragraph(f"{dot} &nbsp;{_rich(na_item)}", L.S["check"]))
+            block.append(L.bullet(na_item, _MID))
         block.append(L.space(2))
         story.append(KeepTogether(block))
     return story
@@ -173,6 +172,7 @@ def coverage(model: ReportModel, L: PdfLayout) -> list:
                         [L.color.Color(*_LIGHT), L.color.white],
                     ),
                     ("TEXTCOLOR", (0, 0), (-1, -1), L.color.Color(*_DARK)),
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
                     ("FONTNAME", (0, 0), (0, -1), _FONT_MEDIUM),
                     ("FONTSIZE", (0, 0), (-1, -1), 9),
                     ("TOPPADDING", (0, 0), (-1, -1), 6),

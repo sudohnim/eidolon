@@ -257,12 +257,12 @@ class ReportModel(BaseModel):
         titles: list[str] = []
         if self.locked:
             titles.append(self.locked.title)
+        if self.top_risks:
+            titles.append("Top Risks")
         if self.summary_narrative or self.known_groups:
             titles.append(self.known_title)
         if self.dossier and self.dossier.groups:
             titles.append("Your Actual Leaked Data")
-        if self.top_risks:
-            titles.append("Top Risks")
         if self.threat and self.threat.techniques:
             titles.append("What Someone Could Do With This")
         if self.training_pile and self.training_pile.properties:

@@ -48,6 +48,13 @@ def render_markdown(model: ReportModel) -> str:
             lines.append(f"- **{_i(row.label)}:** {_i(row.summary)}")
         lines.append("")
 
+    # ── Top risks ─────────────────────────────────────────────────────────
+    if model.top_risks:
+        lines += ["---", "", "## Top Risks", ""]
+        for risk_item in model.top_risks:
+            lines.append(f"- {_i(risk_item)}")
+        lines.append("")
+
     # ── What the internet knows ───────────────────────────────────────────
     if model.summary_narrative or model.known_groups:
         lines += ["---", "", f"## {_i(model.known_title)}", ""]
@@ -75,13 +82,6 @@ def render_markdown(model: ReportModel) -> str:
                 + [f"- {_i(rec.display())}" for rec in dgroup.records]
                 + [""]
             )
-
-    # ── Top risks ─────────────────────────────────────────────────────────
-    if model.top_risks:
-        lines += ["---", "", "## Top Risks", ""]
-        for risk_item in model.top_risks:
-            lines.append(f"- {_i(risk_item)}")
-        lines.append("")
 
     # ── Threat model (MITRE ATT&CK) ───────────────────────────────────────
     if model.threat and model.threat.techniques:

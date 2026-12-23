@@ -18,9 +18,10 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
+from urllib.parse import unquote_plus
 from xml.sax.saxutils import escape
 
-from eidolon.report.sanitize import sanitize_text
+from eidolon.report.sanitize import _strip_control
 from eidolon.report.sections import ActionItem, OptOutItem
 
 logger = logging.getLogger(__name__)
@@ -110,22 +111,39 @@ def _risk_colour(level: str) -> tuple:
     return _GREEN
 
 
-_BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
-_ITALIC_RE = re.compile(r"(?<!\w)_([^_\n]+)_(?!\w)")
-_URL_RE = re.compile(r"&lt;(https?://[^&\s]+)&gt;")
+_BOLD_RE = re.compile(r"\*\*([^*]+)\*\*")
+_ITALIC_RE = re.compile(r"(?<!\w)_(?=\S)((?:[^_\n]|(?<=\w)_(?=\w))+)_(?!\w)")
+_URL_RE = re.compile(r"<?(https?://[^\s<>\"\x00]*[^\s<>\"\x00.,;:)\]*])>?")
 
 
-def _rich(text: str) -> str:
+def _rich(text: str, tint: tuple = _ACCENT) -> str:
     """Escape model text, then translate its light markdown emphasis into
     reportlab's mini-HTML. Nothing else is interpreted. (HARDEN.3: control
     bytes are dropped before escaping — a hostile string can't smuggle one
     through the tag pass.)"""
-    t = sanitize_text(text)
-    t = escape(t)
-    t = _URL_RE.sub(r"\1", t)
+    # a PDF has no structure marks to defuse, and "**" can open the text
+    t = _strip_control(text)
+    links: list[str] = []
+
+    def keep(match: re.Match) -> str:
+        links.append(match[1])
+        return f"\x00{len(links) - 1}\x00"
+
+    # the emphasis marks below must not change a link
+    t = escape(_URL_RE.sub(keep, t))
     t = _BOLD_RE.sub(r"<b>\1</b>", t)
     t = _ITALIC_RE.sub(r"<i>\1</i>", t)
-    return t
+    return re.sub(r"\x00(\d+)\x00", lambda m: _link(links[int(m[1])], tint), t)
+
+
+def _link(url: str, tint: tuple) -> str:
+    """A clickable link that shows a readable, shorter form of the address."""
+    shown = unquote_plus(re.sub(r"^https?://(www\.)?", "", url).rstrip("/"))
+    shown = _strip_control(shown)
+    if len(shown) > 80:
+        shown = shown[:79] + "…"
+    href = escape(url, {'"': "&quot;"})
+    return f'<a href="{href}" color="{_hex(tint)}">{escape(shown)}</a>'
 
 
 @dataclass
@@ -192,6 +210,7 @@ def build_layout(W: float, mm: float, color: Any) -> PdfLayout:
             textColor=color.Color(*_DARK),
             spaceBefore=7,
             spaceAfter=3,
+            keepWithNext=1,
         ),
         "body": style("body", leading=16),
         "bullet": style("bullet", leftIndent=12, bulletIndent=0, leading=16),
@@ -200,7 +219,9 @@ def build_layout(W: float, mm: float, color: Any) -> PdfLayout:
             fontName=_FONT_BODY,
             fontSize=9.5,
             leading=16,
-            leftIndent=12,
+            leftIndent=18,
+            bulletFontName=_FONT_MEDIUM,
+            bulletFontSize=9.5,
             textColor=color.Color(*_DARK),
         ),
         "small": style("small", fontSize=8, leading=12, textColor=color.Color(*_MID)),
@@ -224,12 +245,12 @@ def build_layout(W: float, mm: float, color: Any) -> PdfLayout:
     def body(text):
         return Paragraph(_rich(text), S["body"])
 
-    def bullet(text):
-        return Paragraph(f"• &nbsp;{_rich(text)}", S["bullet"])
+    def bullet(text, tint=_DARK):
+        dot = f'<bullet><font color="{_hex(tint)}">•</font></bullet>'
+        return Paragraph(f"{dot}{_rich(text)}", S["bullet"])
 
     def checkbox(text):
-        mark = f'<font name="{_FONT_MEDIUM}">[ ]</font>'
-        return Paragraph(f"{mark} &nbsp;{_rich(text)}", S["check"])
+        return Paragraph(_rich(text), S["check"], bulletText="[ ]")
 
     def space(h=4):
         return Spacer(1, h * mm)
