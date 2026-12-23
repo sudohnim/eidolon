@@ -65,8 +65,14 @@ def _extract_deterministic_pivots(state: ScanState) -> list[dict]:
             found["username"] += _clean_handles([c.username])
             found["phone"].append(c.phone)
     found["username"] += _clean_handles(confirmed_usernames(state))
+    found["email"] += [
+        f.title
+        for f in state.generic_findings("footprint_element")
+        if f.payload.get("element_type") == "EMAILADDR"
+        and f.confidence == Confidence.CONFIRMED
+    ]
     reasons = {
-        "email": "Email alias of the same mailbox in a breach record",
+        "email": "Email alias in a breach record, or email of a confirmed account",
         "username": "Username on a leaked record or a confirmed profile",
         "phone": "Phone number in a breach record of this mailbox",
     }

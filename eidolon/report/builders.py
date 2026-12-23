@@ -448,6 +448,22 @@ def _candidate_groups(state: ScanState) -> list[KnownGroup]:
     return [KnownGroup(title="Profiles to Check", items=items)]
 
 
+def _link_groups(state: ScanState) -> list[KnownGroup]:
+    """The other names and emails that a source ties to the target."""
+    searched = {c.value.lower() for c in state.classifications}
+    items = [
+        f"{f.title} ({_SOURCE_LABELS.get(f.provenance.source, f.provenance.source)}, "
+        f"{f.confidence.value})"
+        for f in state.generic_findings("footprint_element")
+        if f.payload.get("element_type") in ("EMAILADDR", "HUMAN_NAME")
+        and f.confidence != Confidence.UNVERIFIED
+        and f.title.lower() not in searched
+    ]
+    if not items:
+        return []
+    return [KnownGroup(title="Other Names and Emails", items=items[:MAX_ISSUES])]
+
+
 def _search_group(state: ScanState) -> list[KnownGroup]:
     """Searches for the user to open: these sites do not allow a tool."""
     name = resolve_name(state)
@@ -756,6 +772,7 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
             for key, title in _KNOWN_GROUPS
             if known.get(key)
         ]
+        + _link_groups(state)
         + _record_groups(state)
         + _candidate_groups(state)
         + _org_groups(state)
