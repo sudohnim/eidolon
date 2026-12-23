@@ -20,7 +20,7 @@ from eidolon.core.state import ScanState, Selector, SourceResult
 from eidolon.sources.base import collect
 from eidolon.sources.broker_scan import _STATE_ABBREVS, state_to_abbrev
 from eidolon.sources.ny_corporations import _words
-from eidolon.utils import daemon_future
+from eidolon.utils import daemon_future, given_names
 
 logger = logging.getLogger(__name__)
 
@@ -100,7 +100,13 @@ def _identity_proof(finding: Finding, inputs: list[Selector]) -> Confidence | No
             return Confidence.CONFIRMED
         if sel.kind == "phone" and re.sub(r"\D", "", value)[-10:] in digits:
             return Confidence.CONFIRMED
-        if sel.kind == "name" and re.search(rf"\b{re.escape(value)}\b", text):
+        first, _, rest = value.partition(" ")
+        forms = "|".join(map(re.escape, given_names(first)))
+        if (
+            sel.kind == "name"
+            and rest
+            and re.search(rf"\b({re.escape(first)}|{forms}) {re.escape(rest)}\b", text)
+        ):
             # the scan searched this name, so the same name proves little
             guessed = re.sub(r"\s", "", finding.selector.lower()) == re.sub(
                 r"\s", "", value

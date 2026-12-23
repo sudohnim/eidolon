@@ -24,7 +24,7 @@ ROWS = [
         "dos_process_city": "BROOKLYN",
         "chairman_name": "ANN ROE",
     },
-    {"current_entity_name": "OTHER INC.", "dos_process_name": "JOHNNY DOERR"},
+    {"current_entity_name": "OTHER INC.", "dos_process_name": "JOHNSON DOERR"},
 ]
 
 
@@ -70,7 +70,7 @@ def test_a_quote_in_the_name_does_not_reach_the_query(ask):
 
 @pytest.mark.parametrize(
     "listed, expected",
-    [("JOHN Q DOE, ESQ", True), ("DOE JOHN", False), ("JOHNNY DOE", False)],
+    [("JOHN Q DOE, ESQ", True), ("DOE JOHN", False), ("JOHNSON DOE", False)],
 )
 def test_same_person(listed, expected):
     assert same_person("John Doe", listed) is expected

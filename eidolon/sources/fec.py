@@ -16,6 +16,7 @@ from eidolon.sources.base import Tool
 from eidolon.sources.broker_scan import state_to_abbrev
 from eidolon.sources.ny_corporations import _words
 from eidolon.sources.places import in_area
+from eidolon.utils import given_names
 
 FEC_URL = "https://api.open.fec.gov/v1/schedules/schedule_a/"
 PAGE = 100
@@ -47,7 +48,9 @@ class FecOutput(BaseModel):
 def _same_person(wanted: list[str], listed: str) -> bool:
     """The register writes "LAST, FIRST MIDDLE"."""
     last, _, first = listed.partition(",")
-    return _words(last) == wanted[-1:] and _words(first)[:1] == wanted[:1]
+    return _words(last) == wanted[-1:] and bool(
+        set(_words(first)[:1]) & set(given_names(wanted[0]))
+    )
 
 
 def _job(row: dict) -> str:
@@ -91,9 +94,11 @@ class Fec(Tool[FecInput, FecOutput]):
         if len(wanted) < 2:
             return FecOutput()
         wanted = [wanted[0], wanted[-1]]
-        params: dict[str, str | int] = {
+        params: dict[str, str | int | list[str]] = {
             "api_key": config.get("FEC_API_KEY") or "DEMO_KEY",
-            "contributor_name": f"{wanted[1]}, {wanted[0]}",
+            "contributor_name": [
+                f"{wanted[1]}, {first}" for first in given_names(wanted[0])
+            ],
             "is_individual": "true",
             "sort": "-contribution_receipt_date",
             "per_page": PAGE,

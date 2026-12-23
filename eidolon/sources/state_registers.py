@@ -21,7 +21,7 @@ from eidolon.sources.base import Tool
 from eidolon.sources.broker_scan import state_to_abbrev
 from eidolon.sources.ny_corporations import _words
 from eidolon.sources.places import in_area
-from eidolon.utils import daemon_future, fold
+from eidolon.utils import daemon_future, fold, given_names
 
 PAGE = 200
 PROVIDERS = "https://npiregistry.cms.hhs.gov/api/"
@@ -340,25 +340,38 @@ class StateRegistersOutput(BaseModel):
 
 
 def _where(reg: Register, first: str, last: str) -> str:
-    first, last = (x.upper().replace("'", "''") for x in (first, last))
+    last = last.upper().replace("'", "''")
+    column = f"upper({reg.names[0]})"
+    tests = []
+    for n, name in enumerate(given_names(first)):
+        form = name.upper().replace("'", "''")
+        if not reg.last_first:
+            tests.append(f"{column} like '{form} %{last}'")
+            continue
+        two = len(reg.names) == 2
+        for sep in ("",) if two else (" ", "  ", ",", ", "):
+            start = form if two else f"{last}{sep}{form}"
+            # "ED%" would fill the page with EDNA and EDUARDO
+            tests += (
+                [f"{column} like '{start}%'"]
+                if n == 0
+                else [f"{column} = '{start}'", f"{column} like '{start} %'"]
+            )
+    where = " OR ".join(tests)
     if len(reg.names) == 2:
-        return (
-            f"upper({reg.names[0]}) like '{first}%' "
-            f"AND upper({reg.names[1]}) = '{last}'"
-        )
-    if not reg.last_first:
-        return f"upper({reg.names[0]}) like '{first}%{last}'"
-    return " OR ".join(
-        f"upper({reg.names[0]}) like '{last}{sep}{first}%'"
-        for sep in (" ", "  ", ",", ", ")
-    )
+        return f"({where}) AND upper({reg.names[1]}) = '{last}'"
+    return where
 
 
 def _is_person(reg: Register, listed: str, first: str, last: str) -> bool:
-    words, given, family = _words(listed), _words(first), _words(last)
-    if len(reg.names) == 2 or not reg.last_first:
-        return words[: len(given)] == given and words[-len(family) :] == family
-    return words[: len(family) + len(given)] == family + given
+    words, family = _words(listed), _words(last)
+    for given in map(_words, given_names(first)):
+        if len(reg.names) == 2 or not reg.last_first:
+            if words[: len(given)] == given and words[-len(family) :] == family:
+                return True
+        elif words[: len(family) + len(given)] == family + given:
+            return True
+    return False
 
 
 def _job(text: str) -> str:

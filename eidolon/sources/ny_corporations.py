@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from eidolon.core.findings import Confidence, CorporateRecord, Finding
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-from eidolon.utils import fold
+from eidolon.utils import fold, given_names
 
 NY_URL = "https://data.ny.gov/resource/n9v6-gdp6.json"
 MAX_RECORDS = 20
@@ -60,11 +60,15 @@ def _words(text: str) -> list[str]:
 
 
 def same_person(name: str, listed: str) -> bool:
-    """First name before last name, as whole words; middle names can differ."""
+    """First name before last name, as whole words; middle names can differ and
+    the first name can be a short form."""
     wanted, words = _words(name), _words(listed)
-    if len(wanted) < 2 or wanted[0] not in words:
+    if len(wanted) < 2:
         return False
-    return wanted[-1] in words[words.index(wanted[0]) + 1 :]
+    return any(
+        first in words and wanted[-1] in words[words.index(first) + 1 :]
+        for first in given_names(wanted[0])
+    )
 
 
 def _company(row: dict, prefix: str) -> NyCompany:
@@ -121,9 +125,15 @@ class NyCorporations(Tool[NyCorporationsInput, NyCorporationsOutput]):
         # O'Neil is "neil" here, because the register can have it with the mark
         used = re.findall(r"[a-z0-9]+", inp.name.lower())
         used = used if inp.company else [used[0], used[-1]]
-        pattern = "%".join(["", *(w.upper() for w in used), ""])
+        firsts = [used[0]] if inp.company else given_names(used[0])
+        patterns = [
+            "%".join(["", *(w.upper() for w in (first, *used[1:])), ""])
+            for first in firsts
+        ]
         fields = ["current_entity"] if inp.company else list(_ROLES)
-        where = " OR ".join(f"upper({f}_name) like '{pattern}'" for f in fields)
+        where = " OR ".join(
+            f"upper({f}_name) like '{pattern}'" for f in fields for pattern in patterns
+        )
         with client() as http:
             resp = http.get(NY_URL, params={"$where": where, "$limit": "1000"})
         resp.raise_for_status()
