@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from eidolon.core.findings import Confidence, CorporateRecord, Finding
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
+from eidolon.utils import fold
 
 NY_URL = "https://data.ny.gov/resource/n9v6-gdp6.json"
 MAX_RECORDS = 20
@@ -55,7 +56,7 @@ class NyCorporationsOutput(BaseModel):
 
 
 def _words(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9]+", text.lower().replace("'", ""))
+    return re.findall(r"[a-z0-9]+", fold(text).lower().replace("'", ""))
 
 
 def same_person(name: str, listed: str) -> bool:

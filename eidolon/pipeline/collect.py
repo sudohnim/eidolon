@@ -87,8 +87,10 @@ def _identity_proof(finding: Finding, inputs: list[Selector]) -> Confidence | No
         if sel.kind == "phone" and re.sub(r"\D", "", value)[-10:] in digits:
             return Confidence.CONFIRMED
         if sel.kind == "name" and re.search(rf"\b{re.escape(value)}\b", text):
-            # the scan made this username from the name, so the match is weak
-            guessed = finding.selector == re.sub(r"\s", "", value)
+            # the scan searched this name, so the same name proves little
+            guessed = re.sub(r"\s", "", finding.selector.lower()) == re.sub(
+                r"\s", "", value
+            )
             best = Confidence.POSSIBLE if guessed else Confidence.PROBABLE
     return best
 

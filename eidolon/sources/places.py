@@ -13,6 +13,8 @@ _BOROUGH_ZIPS = {
     "staten island": ("103",),
 }
 
+BOROUGHS = frozenset(_BOROUGH_ZIPS)
+
 
 def in_area(city: str, zip_code: str, near_city: str, near_zip: str = "") -> bool:
     """Whether a record's city and zip code are in the area the user gave."""

@@ -37,6 +37,7 @@ from eidolon.sources.gravatar import Gravatar, GravatarInput
 from eidolon.sources.hibp import Hibp, HibpInput
 from eidolon.sources.holehe import Holehe, HoleheInput
 from eidolon.sources.maigret import Maigret, MaigretInput
+from eidolon.sources.name_search import NameSearch, NameSearchInput
 from eidolon.sources.paste import Paste, PasteInput
 from eidolon.sources.pgp import Pgp, PgpInput
 from eidolon.sources.phone import PhoneInput, PhoneLookup
@@ -241,6 +242,15 @@ def state_registers_input(state: "ScanState") -> StateRegistersInput | None:
     )
 
 
+def name_search_input(state: "ScanState") -> NameSearchInput | None:
+    name = resolve_name(state)
+    if not name or not (state.location_city or state.location_state):
+        return None
+    return NameSearchInput(
+        name=name, city=state.location_city or "", state=state.location_state or ""
+    )
+
+
 def ai_audit_input(state: "ScanState") -> AiAuditInput | None:
     """Platforms the target uses, from account findings."""
     from eidolon.core.findings import Account
@@ -330,6 +340,14 @@ REGISTRY: tuple[SourceSpec, ...] = (
         2,
         ("email", "phone", "name", "org"),
         state_registers_input,
+        early_kind="name",
+    ),
+    SourceSpec(
+        "name_search",
+        NameSearch,
+        2,
+        ("email", "phone", "name", "org"),
+        name_search_input,
         early_kind="name",
     ),
     SourceSpec(

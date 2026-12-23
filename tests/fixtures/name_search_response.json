@@ -1,0 +1,9 @@
+{
+  "accounts": [
+    {
+      "platform": "Stack Overflow",
+      "url": "https://stackoverflow.com/users/1/test-user",
+      "profile": {"fullname": "Test User", "location": "Reno, NV"}
+    }
+  ]
+}
