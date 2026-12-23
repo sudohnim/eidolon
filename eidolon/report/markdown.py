@@ -34,6 +34,8 @@ def render_markdown(model: ReportModel) -> str:
             f"**Risk Score:** {h.risk_score}/100 — {_i(h.risk_level)}"
             + (f"  _({_i(h.confidence_summary)})_" if h.confidence_summary else "")
         )
+    if h.score_basis:
+        lines.append(f"**Score made of:** {_i(h.score_basis)}")
     if h.authorized_by:
         lines.append(
             f"**Authorized by:** {_i(h.authorized_by)} — {_i(h.authorization_reason)}"

@@ -8,6 +8,8 @@ consume. The LLM writes narrative only; this module writes the floor.
 
 from __future__ import annotations
 
+from typing import Any
+
 from eidolon.analysis.normalize import _clean_addresses, _clean_handles, _stringify
 from eidolon.core.findings import (
     Account,
@@ -15,6 +17,7 @@ from eidolon.core.findings import (
     BrokerExposure,
     Confidence,
     Credential,
+    Finding,
     GoogleFootprint,
     InfostealerLog,
     PersonRecord,
@@ -233,59 +236,53 @@ def _state_what_is_known(state: ScanState) -> dict[str, list[str]]:
     }
 
 
-def _state_risk_floor(state: ScanState) -> int:
-    """A minimum risk score derived from scan findings, so a failed LLM
-    analysis never reports 0/low for a heavily-exposed target."""
-    score = 0
-    # Identity gate: a finding rated UNVERIFIED is not tied to this target (a
-    # bare username claim, a name-only court record - same name is not the same
-    # person), so it never moves the number. It still appears in the report as
-    # informational footprint. Everything POSSIBLE and above scores.
-    findings = [
-        f
-        for f in (state.findings or [])
-        if confidence_rank(getattr(f, "confidence", Confidence.POSSIBLE))
-        > confidence_rank(Confidence.UNVERIFIED)
+def score_parts(state: ScanState) -> list[tuple[str, int]]:
+    """What the risk score is made of: (reason, points).
+
+    A finding rated UNVERIFIED is not tied to this target, so it never moves
+    the number. A profile that is only possible counts half.
+    """
+    every: list[Any] = state.findings
+    findings = [f for f in every if f.confidence != Confidence.UNVERIFIED]
+
+    def of(kind: type[Finding]) -> list[Any]:
+        return [f for f in findings if isinstance(f, kind)]
+
+    creds = of(Credential)
+    plain = sum(c.password is not None for c in creds)
+    hashed = sum(bool(c.password_hash) and c.password is None for c in creds)
+    accounts = of(Account)
+    maybe = sum(a.confidence == Confidence.POSSIBLE for a in accounts)
+    sure = len(accounts) - maybe
+    # a footprint alone can never reach HIGH
+    sure_points = min(sure * 2, 20)
+    home = any(r.confidence == Confidence.CONFIRMED for r in area_records(state))
+
+    parts = [
+        (f"data breaches ({len(of(Breach))})", min(len(of(Breach)) * 2, 30)),
+        (f"leaked passwords in plain text ({plain})", min(plain * 5, 30)),
+        (f"leaked password hashes ({hashed})", min(hashed, 10)),
+        ("malware on your computer sent your data", 40 * bool(of(InfostealerLog))),
+        (
+            f"data brokers ({len(of(BrokerExposure))})",
+            min(len(of(BrokerExposure)) * 3, 15),
+        ),
+        ("your confirmed home address is public", 20 * home),
+        (
+            "an address with your name is public",
+            10 * (_has_address(state) and not home),
+        ),
+        ("phone number details", 5 * bool(of(PhoneIntel))),
+        (f"accounts tied to you ({sure})", sure_points),
+        (f"profiles that can be yours ({maybe})", min(maybe, 20 - sure_points)),
+        ("Google account details", 2 * bool(of(GoogleFootprint))),
     ]
+    return [(reason, points) for reason, points in parts if points]
 
-    # Breaches: +2 each, max 30
-    breaches = [f for f in findings if isinstance(f, Breach)]
-    score += min(len(breaches) * 2, 30)
 
-    # Credentials: plaintext +5 each (max 30), hashed +1 each (max 10)
-    creds = [f for f in findings if isinstance(f, Credential)]
-    plain = [c for c in creds if c.password is not None]
-    hashed = [c for c in creds if c.password_hash and c.password is None]
-    score += min(len(plain) * 5, 30)
-    score += min(len(hashed), 10)
-
-    # Infostealer: +40
-    if any(isinstance(f, InfostealerLog) for f in findings):
-        score += 40
-
-    # Broker exposures: +3 each, max 15
-    brokers = [f for f in findings if isinstance(f, BrokerExposure)]
-    score += min(len(brokers) * 3, 15)
-
-    # Address: +10
-    if _has_address(state):
-        score += 10
-
-    # Phone: +5
-    if any(isinstance(f, PhoneIntel) for f in findings):
-        score += 5
-
-    # Accounts tied to this target (UNVERIFIED username claims already filtered
-    # out above): real identity-correlation exposure. +2 each, capped so a
-    # footprint alone can never reach HIGH - breach/credential/infostealer are
-    # the severe categories.
-    accounts = [f for f in findings if isinstance(f, Account)]
-    score += min(len(accounts) * 2, 20)
-
-    if any(isinstance(f, GoogleFootprint) for f in findings):
-        score += 2
-
-    return min(score, 100)
+def _state_risk_floor(state: ScanState) -> int:
+    """The risk score, from the scan findings only."""
+    return min(sum(points for _, points in score_parts(state)), 100)
 
 
 def _state_identity_summary(state: ScanState) -> str:

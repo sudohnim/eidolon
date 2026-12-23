@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import cast
 from urllib.parse import quote, urlencode
 
-from eidolon.analysis.facts import area_records
+from eidolon.analysis.facts import area_records, score_parts
 from eidolon.core.findings import (
     Account,
     BrokerExposure,
@@ -257,6 +257,13 @@ def _build_bazzell(findings: list[Finding]) -> BazzellOptOuts | None:
     return BazzellOptOuts(
         easyoptouts_covers=easyoptouts_count, tier1=tier1, manual=manual
     )
+
+
+def _score_basis(state: ScanState, score: object) -> str:
+    parts = score_parts(state)
+    if not parts or min(sum(points for _, points in parts), 100) != score:
+        return ""
+    return ", ".join(f"{reason} +{points}" for reason, points in parts)
 
 
 def _confidence_summary(findings: list[Finding]) -> str:
@@ -773,6 +780,7 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
             run_id=state.run_id,
             target=primary.value if primary else "unknown",
             confidence_summary=_confidence_summary(findings),
+            score_basis=_score_basis(state, analysis.get("overall_risk_score")),
             authorized_by=state.authorization.operator if state.authorization else "",
             authorization_reason=(
                 state.authorization.reason if state.authorization else ""
