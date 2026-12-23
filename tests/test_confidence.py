@@ -228,3 +228,39 @@ class TestScoreReasons:
                 update={"analysis_result": {"overall_risk_score": score}}
             )
             assert build_report_model(scored).header.score_basis == basis
+
+
+class TestOtherPerson:
+    """A guessed username also finds the profiles of other people."""
+
+    def _groups(self, raw="name:Jane Doe\ncity:Queens\nstate:NY", **profile):
+        from eidolon.pipeline.classify import intake_node
+        from eidolon.pipeline.collect import _apply_selector_confidence
+        from eidolon.report.builders import _candidate_groups
+
+        state = intake_node(ScanState(raw_input=raw))
+        account = _account("site", Confidence.UNVERIFIED, "maigret")
+        account.selector, account.payload = "janedoe", {"profile": profile}
+        found, _ = _apply_selector_confidence(state, [account])
+        groups = _candidate_groups(state.model_copy(update={"findings": found}))
+        return [g.title for g in groups], found[0].confidence.value
+
+    def test_another_country_or_last_name_is_a_sign(self):
+        other = (["Profiles That Look Like Another Person"], "unverified")
+        assert self._groups(fullname="Jane Doe", country="Peru") == other
+        assert self._groups(fullname="JaneDoe Smith") == other
+
+    def test_a_name_or_place_that_can_be_the_target_is_not_a_sign(self):
+        check = ["Profiles to Check"]
+        for name in ("Janie Doe", "Doe Jane", "Jane D", "Cool Gamer"):
+            assert self._groups(fullname=name, country="United States")[0] == check
+        raw = "name:Jane Doe"
+        assert self._groups(raw, fullname="Jane Doe", country="Peru")[0] == check
+
+    def test_a_proven_profile_stays_with_the_target(self):
+        raw = "jane@example.com\nname:Jane Doe\nstate:NY"
+        profile = {"country": "Peru", "email": "jane@example.com"}
+        assert self._groups(raw, **profile) == ([], "confirmed")
+
+    def test_a_name_that_repeats_the_username_is_no_clue(self):
+        assert self._groups(fullname="JaneDoe") == ([], "unverified")

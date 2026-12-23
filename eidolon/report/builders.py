@@ -424,6 +424,8 @@ def _clues(a: Account) -> str:
         f"{label} {str(profile[key])[:80]}"
         for key, label in _CLUES
         if profile.get(key) and "is on Facebook" not in str(profile[key])
+        # a name that only repeats the username says nothing
+        and str(profile[key]).lower() != a.selector.lower()
     ]
     year = re.search(r"\b(19|20)\d\d\b", str(profile.get("created_at")))
     if twins := a.payload.get("same_picture"):
@@ -441,9 +443,24 @@ def _candidate_groups(state: ScanState) -> list[KnownGroup]:
         if not a.active and a.confidence != Confidence.CONFIRMED
     ]
     accounts.sort(key=lambda a: -confidence_rank(a.confidence))
+    others = [a for a in accounts if a.payload.get("other_person")]
+    accounts = [a for a in accounts if a not in others]
+    groups = []
+    if others:
+        items = [
+            f"{a.platform}: {a.payload['other_person']}. {a.url}"
+            for a in others[:MAX_ISSUES]
+        ]
+        items.append(
+            "These have your username but show another name or country. If one is "
+            "yours, scan again with --mine and the link."
+        )
+        groups.append(
+            KnownGroup(title="Profiles That Look Like Another Person", items=items)
+        )
     shown = [a for a in accounts if _clues(a)][:MAX_ISSUES]
     if not shown:
-        return []
+        return groups
     items = [_clues(a) for a in shown]
     if rest := [a.platform for a in accounts if a not in shown]:
         items.append(
@@ -455,7 +472,7 @@ def _candidate_groups(state: ScanState) -> list[KnownGroup]:
         "--not-mine and the link to decide, or with --username if you use this "
         "username."
     )
-    return [KnownGroup(title="Profiles to Check", items=items)]
+    return [KnownGroup(title="Profiles to Check", items=items), *groups]
 
 
 def _link_groups(state: ScanState) -> list[KnownGroup]:

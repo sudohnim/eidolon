@@ -18,6 +18,8 @@ from eidolon.core.findings import Confidence, Finding, confidence_rank, merge_fi
 from eidolon.core.registry import REGISTRY, SourceSpec, waves
 from eidolon.core.state import ScanState, Selector, SourceResult
 from eidolon.sources.base import collect
+from eidolon.sources.broker_scan import _STATE_ABBREVS, state_to_abbrev
+from eidolon.sources.ny_corporations import _words
 from eidolon.utils import daemon_future
 
 logger = logging.getLogger(__name__)
@@ -68,6 +70,18 @@ def _node_slots(node: Callable[[ScanState], ScanState], state: ScanState) -> lis
     return []
 
 
+#: values of a country field that do not place a person outside the US
+_NOT_ABROAD = {
+    "us",
+    "usa",
+    "united states",
+    "united states of america",
+    "none",
+    "null",
+    "unknown",
+}
+
+
 def _identity_proof(finding: Finding, inputs: list[Selector]) -> Confidence | None:
     """Confidence from a profile that shows the target's own email, phone or
     name. This replaces the cap of a guessed username."""
@@ -95,6 +109,22 @@ def _identity_proof(finding: Finding, inputs: list[Selector]) -> Confidence | No
     return best
 
 
+def _other_person_sign(profile: dict, name: str, in_us: bool) -> str:
+    """What on the profile speaks against the target, or ""."""
+    country = str(profile.get("country") or "").strip()
+    if in_us and len(country) > 1 and country.lower() not in _NOT_ABROAD:
+        return f"country {country}"
+    shown, wanted = str(profile.get("fullname") or ""), _words(name)
+    words = _words(shown)
+    if len(words) < 2 or len(wanted) < 2:
+        return ""
+    # a nickname with the same last name can be the target
+    first, last = wanted[0], wanted[-1]
+    if any(w.startswith(first) for w in words) and not {last, last[0]} & set(words):
+        return f"name {shown}"
+    return ""
+
+
 def _apply_selector_confidence(
     state: ScanState, findings: list
 ) -> tuple[list, list[Selector]]:
@@ -110,6 +140,9 @@ def _apply_selector_confidence(
     known = {sel.value: sel for sel in state.selectors}
     derived: list[Selector] = []
     inputs = [sel for sel in state.selectors if sel.origin == "input"]
+    name = next((sel.value for sel in inputs if sel.kind == "name"), "")
+    code = state_to_abbrev(state.location_state or "")
+    in_us = code in _STATE_ABBREVS.values()
     for f in findings:
         if not f.selector:
             continue
@@ -137,6 +170,14 @@ def _apply_selector_confidence(
         capped = min(f.confidence, sel.confidence, key=confidence_rank)
         proof = _identity_proof(f, inputs)
         f.confidence = max(capped, proof or capped, key=confidence_rank)
+        profile = f.payload.get("profile") or {}
+        sign = _other_person_sign(profile, name, in_us)
+        # only a guessed username leads to other people
+        if sign and confidence_rank(f.confidence) <= confidence_rank(
+            Confidence.POSSIBLE
+        ):
+            f.confidence = Confidence.UNVERIFIED
+            f.payload["other_person"] = sign
     return findings, derived
 
 
