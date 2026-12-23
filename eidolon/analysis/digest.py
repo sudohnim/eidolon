@@ -19,14 +19,20 @@ from eidolon.core.findings import (
 )
 from eidolon.core.state import ScanState
 
+NO_FINDINGS = "No findings."
+
 
 def _build_analysis_digest(state: ScanState) -> str:
     """Construct a compact text digest of all findings for the LLM."""
     # a guessed username or a name match can be a stranger's
     known: list[Any] = state.findings
-    findings = [f for f in known if f.confidence != "unverified"]
+    findings = [
+        f
+        for f in known
+        if f.confidence != "unverified" and getattr(f, "active", None) is not False
+    ]
     if not findings:
-        return "No findings."
+        return NO_FINDINGS
 
     buckets: dict[str, list[str]] = defaultdict(list)
 
@@ -51,8 +57,7 @@ def _build_analysis_digest(state: ScanState) -> str:
             user = f.username or f.email
             add("credential", f"{f.source_breach}: {user} ({', '.join(leaked)})")
         elif isinstance(f, Account):
-            status = "active" if f.active else "unconfirmed"
-            add("account", f"{f.platform} [{status}]")
+            add("account", f.platform)
         elif isinstance(f, BrokerExposure):
             add("broker", f"{f.broker}: {', '.join(f.data_points)}")
         elif isinstance(f, InfostealerLog):

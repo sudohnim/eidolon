@@ -3,7 +3,11 @@
 from datetime import date
 
 from eidolon.analysis.digest import _build_analysis_digest
-from eidolon.analysis.facts import _has_address, _state_what_is_known
+from eidolon.analysis.facts import (
+    _has_address,
+    _state_identity_summary,
+    _state_what_is_known,
+)
 from eidolon.core.findings import Account, Breach, BrokerExposure, Credential
 from eidolon.core.state import ScanState, WhatIsKnown
 
@@ -39,6 +43,14 @@ def test_what_is_known_fills_the_report_sections():
     assert known["platforms_with_accounts"] == ["Spotify"]
     assert known["credentials_exposed"] == ["Canva: 1 password record(s)"]
     assert _has_address(STATE)
+
+
+def test_an_unproven_account_is_never_stated_as_yours():
+    probable = Account(dedup_key="a", platform="Trello", confidence="probable")
+    state = ScanState(raw_input="x", findings=[probable])
+    assert _build_analysis_digest(state) == "No findings."
+    assert "Trello" in (text := _state_identity_summary(state))
+    assert "can belong to someone else" in text
 
 
 def test_the_llm_does_not_get_unverified_findings():

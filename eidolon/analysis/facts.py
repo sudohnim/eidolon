@@ -308,15 +308,20 @@ def _state_identity_summary(state: ScanState) -> str:
         parts.append("infostealer malware logs hold your full saved-credential store")
 
     # Active accounts
-    active = _active_accounts(state)
+    accounts = [
+        f for f in findings if isinstance(f, Account) and f.confidence != "unverified"
+    ]
+    active = {f.platform for f in accounts if f.active}
+    maybe = {f.platform for f in accounts} - active
     if active:
         parts.append(f"active accounts were found on {len(active)} platform(s)")
+    if maybe:
+        parts.append(
+            f"profiles on {', '.join(sorted(maybe))} use the same username, "
+            "but they can belong to someone else"
+        )
 
     if not parts:
         return "No significant exposure detected."
 
-    return (
-        "Automated summary (the AI narrative step was unavailable): "
-        + "; ".join(parts)
-        + "."
-    )
+    return "Automated summary, without AI text: " + "; ".join(parts) + "."

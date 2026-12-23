@@ -8,7 +8,7 @@ from pathlib import Path
 from langchain_ollama import ChatOllama
 
 from eidolon import config
-from eidolon.analysis.digest import _build_analysis_digest
+from eidolon.analysis.digest import NO_FINDINGS, _build_analysis_digest
 from eidolon.analysis.facts import _claim_is_ungrounded
 from eidolon.analysis.prompts import ANALYSIS_PROMPT
 from eidolon.analysis.risk import (
@@ -169,7 +169,7 @@ def analysis_node(state: ScanState) -> ScanState:
         digest = _build_analysis_digest(state)
         prompt = ANALYSIS_PROMPT + "\n\nSCAN RESULTS:\n" + digest
 
-        analysis = _ask_llm(prompt)
+        analysis = {} if digest == NO_FINDINGS else _ask_llm(prompt)
 
     # Post-process and validate
     try:
