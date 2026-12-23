@@ -7,6 +7,7 @@ gets a visible error result. A node that raises (RESILIENCE.2) writes an error
 result into its slots instead of leaving them absent.
 """
 
+import hashlib
 import logging
 import re
 from concurrent.futures import Future, TimeoutError, as_completed
@@ -79,6 +80,9 @@ def _identity_proof(finding: Finding, inputs: list[Selector]) -> Confidence | No
     for sel in inputs:
         value = sel.value.lower()
         if sel.kind == "email" and re.search(rf"(?<![\w.+-]){re.escape(value)}", text):
+            return Confidence.CONFIRMED
+        # some sites show the Gravatar hash of the account's email
+        if sel.kind == "email" and hashlib.md5(value.encode()).hexdigest() in text:
             return Confidence.CONFIRMED
         if sel.kind == "phone" and re.sub(r"\D", "", value)[-10:] in digits:
             return Confidence.CONFIRMED

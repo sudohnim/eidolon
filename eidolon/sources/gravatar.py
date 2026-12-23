@@ -92,6 +92,7 @@ class Gravatar(Tool[GravatarInput, GravatarOutput]):
             "job": entry.get("job_title"),
             "company": entry.get("company"),
             "bio": entry.get("aboutMe"),
+            "image": entry.get("thumbnailUrl"),
             "website": " ".join(u.get("value", "") for u in entry.get("urls") or []),
         }
         log.info("ok")

@@ -132,6 +132,7 @@ class Github(Tool[GithubInput, GithubOutput]):
             "website": user.get("blog"),
             "twitter": user.get("twitter_username"),
             "created_at": user.get("created_at"),
+            "image": user.get("avatar_url"),
         }
         log.info("ok", found=True)
         return GithubOutput(

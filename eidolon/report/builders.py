@@ -419,6 +419,8 @@ def _clues(a: Account) -> str:
         if profile.get(key) and "is on Facebook" not in str(profile[key])
     ]
     year = re.search(r"\b(19|20)\d\d\b", str(profile.get("created_at")))
+    if twins := a.payload.get("same_picture"):
+        clues.append(f"same picture as {', '.join(twins)}")
     if clues and year:
         clues.append(f"since {year[0]}")
     return f"{a.platform}: {', '.join(clues)}. {a.url}" if clues else ""
@@ -612,6 +614,7 @@ def _coverage_subitems(name: str, findings: list[Finding]) -> list[str]:
             for f in findings
             if f.dedup_key == "account:gravatar"
             for k, v in (f.payload.get("profile") or {}).items()
+            if k != "image"
         ]
     if name == "public_records":
         courts = [c for c in findings if isinstance(c, CourtRecord)]
