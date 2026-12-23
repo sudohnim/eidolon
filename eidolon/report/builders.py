@@ -13,6 +13,7 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 from typing import cast
+from urllib.parse import quote, urlencode
 
 from eidolon.analysis.facts import area_records
 from eidolon.core.findings import (
@@ -31,6 +32,7 @@ from eidolon.core.findings import (
     Vulnerability,
     confidence_rank,
 )
+from eidolon.core.registry import resolve_name
 from eidolon.core.state import ScanState
 from eidolon.report.sections import (
     ActionItem,
@@ -446,6 +448,40 @@ def _candidate_groups(state: ScanState) -> list[KnownGroup]:
     return [KnownGroup(title="Profiles to Check", items=items)]
 
 
+def _search_group(state: ScanState) -> list[KnownGroup]:
+    """Searches for the user to open: these sites do not allow a tool."""
+    name = resolve_name(state)
+    if not name:
+        return []
+    city, region = state.location_city or "", state.location_state or ""
+    place = ", ".join(x for x in (city, region) if x)
+    exact = f'"{name}"'
+    employers = dict.fromkeys(
+        job.rpartition(" at ")[2] for r in area_records(state) for job in r.jobs
+    )
+    streets = [r.address.split(",")[0] for r in area_records(state) if r.address]
+    queries = [
+        ("Web", f"{exact} {city or region}"),
+        *((f"Web, {e}", f'{exact} "{e}"') for e in list(employers)[:3]),
+        *((f"Web, {s}", f'"{s}"') for s in streets[:2]),
+        ("LinkedIn", f"site:linkedin.com/in {exact} {city or region}"),
+        ("Documents", f"{exact} {city or region} filetype:pdf"),
+    ]
+    items = [
+        f"{label}: https://www.google.com/search?{urlencode({'q': q.strip()})}"
+        for label, q in queries
+    ]
+    slug = "-".join(re.findall(r"[a-z0-9]+", name.lower()))
+    near = urlencode({"name": name, "citystatezip": place})
+    items += [
+        f"TruePeopleSearch: https://www.truepeoplesearch.com/results?{near}",
+        f"FastPeopleSearch: https://www.fastpeoplesearch.com/name/{slug}",
+        f"Whitepages: https://www.whitepages.com/name/{quote(name.replace(' ', '-'))}",
+        f"Spokeo: https://www.spokeo.com/{quote(name.replace(' ', '-'))}",
+    ]
+    return [KnownGroup(title="Searches to Open Yourself", items=items)]
+
+
 def _record_groups(state: ScanState) -> list[KnownGroup]:
     records = area_records(state)
     if not records:
@@ -722,7 +758,8 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
         ]
         + _record_groups(state)
         + _candidate_groups(state)
-        + _org_groups(state),
+        + _org_groups(state)
+        + _search_group(state),
         dossier=_build_dossier(findings),
         top_risks=[str(r) for r in (analysis.get("top_risks") or [])],
         threat=_build_threat(state),

@@ -71,8 +71,7 @@ class TruePeopleSearch(Tool[BrokerScanInput, BrokerProfilesOutput]):
         sc = result_obj.get("status_code")
         page = result_obj.get("content", "")
         if sc and sc != 200:
-            log.warning("non-200 from target site", status=sc)
-            return BrokerProfilesOutput()
+            raise RuntimeError(f"the site answered HTTP {sc}")
 
         profiles: list[BrokerProfile] = []
         cards = re.findall(
@@ -138,5 +137,8 @@ class TruePeopleSearch(Tool[BrokerScanInput, BrokerProfilesOutput]):
                     ),
                 )
             )
+        if not cards:
+            # no result and a page in a new layout look the same from here
+            self.incomplete = "no profile on the page, check it by hand"
         log.info("ok", profiles=len(profiles))
         return BrokerProfilesOutput(profiles=profiles, count=len(profiles))
