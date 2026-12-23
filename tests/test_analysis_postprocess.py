@@ -219,38 +219,17 @@ def test_malware_comes_before_the_passwords():
     assert rem["sim_swap_hardening"]  # also triggered by stealer
 
 
-# ── finalize: deterministic wins, leftovers coerced, no empties ───────────────
+# ── the advice of the model is never used ─────────────────────────────────────
 
 
-def test_finalize_deterministic_overrides_and_coerces():
-    state = PipelineState(raw_input="x@example.com")
-    state.findings = [BrokerExposure(dedup_key="broker:x.com", broker="X")]
-    llm_rem = {
-        "broker_optouts": ["model-supplied (should be overridden)"],
-        # account_hygiene as the {action, platforms} object shape + an empty item
-        "account_hygiene": [
-            {"action": "Revoke OAuth", "platforms": ["Google", "GitHub"]},
-            "",
-        ],
-        "gdpr_removals": ["GDPR erasure request to SomeEUco"],
+def test_facts_and_advice_from_the_model_are_not_in_the_report():
+    state = PipelineState(raw_input="+14155550100")
+    analysis = {
+        "remediation": {"enable_2fa": ["Enable 2FA on Reddit"]},
+        "what_is_known": {"platforms_with_accounts": ["Reddit"]},
+        "top_risks": ["Username 'x' links your Reddit", "Google Maps shows Reddit"],
     }
-    final = nodes._finalize_remediation(state, llm_rem)
-    # deterministic broker_optouts wins
-    assert "easyoptouts" in final["broker_optouts"][0].lower()
-    # account_hygiene comes from deterministic (always generated), all strings
-    assert all(isinstance(i, str) for i in final["account_hygiene"])
-    # llm-only section retained and stringified, no empty items
-    assert final["gdpr_removals"] == ["GDPR erasure request to SomeEUco"]
-    for items in final.values():
-        assert all(isinstance(i, str) and i.strip() for i in items)
-
-
-def test_finalize_coerces_llm_object_items_when_no_deterministic():
-    state = PipelineState(raw_input="x@example.com")
-    # no accounts → enable_2fa not generated deterministically → falls back to LLM
-    llm_rem = {"enable_2fa": [{"action": "Enable 2FA", "platforms": ["Reddit"]}]}
-    final = nodes._finalize_remediation(state, llm_rem)
-    assert final["enable_2fa"] == ["Enable 2FA: Reddit"]
+    assert "Reddit" not in str(_postprocess_analysis(state, analysis))
 
 
 # ── B: hard schema contract ───────────────────────────────────────────────────

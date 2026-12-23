@@ -1,8 +1,7 @@
 """Deterministic remediation: what-to-do items derived from findings.
 
 The LLM writes narrative only; the remediation checklist is built entirely
-from scan state here (deterministic sections win). ``_finalize_remediation``
-merges any LLM-provided items into the gaps the rules don't cover.
+from scan state here. Advice from the model is not used.
 """
 
 from __future__ import annotations
@@ -15,7 +14,6 @@ from eidolon.analysis.facts import (
     _has_address,
     area_records,
 )
-from eidolon.analysis.normalize import _stringify
 from eidolon.core.findings import (
     Account,
     Breach,
@@ -251,34 +249,3 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
 
     # Remove empty keys
     return {k: v for k, v in rem.items() if v}
-
-
-def _stringify_rem_item(item: object) -> str:
-    """Coerce a remediation item the model returned as an object into a string."""
-    if isinstance(item, dict):
-        if item.get("action"):
-            plats = _stringify(item.get("platforms"))
-            return f"{item['action']}: {plats}" if plats else str(item["action"])
-        service = item.get("service") or item.get("name") or ""
-        how = item.get("how_to_remove") or item.get("url") or ""
-        if service and how:
-            return f"{service}: {how}"
-        return service or _stringify(item)
-    return _stringify(item)
-
-
-def _finalize_remediation(
-    state: ScanState, llm_rem: dict[str, list[str]]
-) -> dict[str, list[str]]:
-    """Merge LLM remediation with deterministic remediation (deterministic wins)."""
-    det = _build_deterministic_remediation(state)
-    # Deterministic takes precedence; LLM fills gaps
-    for k in set(list(det.keys()) + list(llm_rem.keys())):
-        if k not in det:
-            # Coerce LLM items to strings
-            det[k] = [
-                s
-                for s in (_stringify_rem_item(i) for i in (llm_rem.get(k) or []))
-                if s.strip()
-            ]
-    return det

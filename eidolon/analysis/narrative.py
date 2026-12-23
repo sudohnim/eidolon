@@ -95,8 +95,8 @@ def _save_raw_response(state: ScanState, raw: str, exc: Exception) -> None:
 
 
 def _postprocess_analysis(state: ScanState, analysis: dict) -> dict:
-    """Post-process LLM analysis: filter risks, normalize known, merge remediation."""
-    from eidolon.analysis.risk import _finalize_remediation
+    """Keep the narrative of the model; facts and advice come from the findings."""
+    from eidolon.analysis.risk import _build_deterministic_remediation
 
     # Filter top risks
     risks = analysis.get("top_risks", [])
@@ -114,18 +114,9 @@ def _postprocess_analysis(state: ScanState, analysis: dict) -> dict:
             *risks,
         ][:5]
 
-    # Normalize what_is_known - fall back to deterministic if LLM provides nothing
-    known = analysis.get("what_is_known", {})
-    if isinstance(known, dict) and known:
-        known = _normalize_what_is_known(known)
-    else:
-        known = _normalize_what_is_known(_state_what_is_known(state))
+    known = _normalize_what_is_known(_state_what_is_known(state))
 
-    # Merge remediation (deterministic wins)
-    llm_rem = analysis.get("remediation", {})
-    if not isinstance(llm_rem, dict):
-        llm_rem = {}
-    remediation = _finalize_remediation(state, llm_rem)
+    remediation = _build_deterministic_remediation(state)
 
     # Identity summary: prefer the LLM's, but if it asserts a category the scan
     # never found (fabricated breach/leak/address — an 8B model parrots prompt

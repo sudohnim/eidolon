@@ -40,6 +40,4 @@ from eidolon.analysis.normalize import (  # noqa: F401
 from eidolon.analysis.remediation import (  # noqa: F401
     _REMEDIATION_KEYS,
     _build_deterministic_remediation,
-    _finalize_remediation,
-    _stringify_rem_item,
 )

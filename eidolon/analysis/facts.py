@@ -57,6 +57,10 @@ def _has_category(state: ScanState, category: str) -> bool:
         return any(isinstance(x, InfostealerLog) for x in f)
     if category == "address":
         return _has_address(state)
+    if category == "google":
+        return any(isinstance(x, GoogleFootprint) for x in f)
+    if category == "account":
+        return any(isinstance(x, Account) for x in f)
     if category == "broker":
         return any(isinstance(x, BrokerExposure) for x in f)
     return True  # unknown category: don't second-guess
@@ -64,6 +68,8 @@ def _has_category(state: ScanState, category: str) -> bool:
 
 #: claim tokens → the finding-category that must exist for the claim to be grounded
 _CLAIM_CATEGORIES: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("google maps", "google account"), "google"),
+    (("username", "platforms"), "account"),
     (
         (
             "breach",
@@ -294,7 +300,9 @@ def _state_identity_summary(state: ScanState) -> str:
     # Breaches - count all
     breaches = [f for f in findings if isinstance(f, Breach)]
     if breaches:
-        parts.append(f"your email appears in {len(breaches)} known data breach(es)")
+        by_email = any(c.type == "email" for c in state.classifications)
+        what = "email" if by_email else "phone number"
+        parts.append(f"your {what} appears in {len(breaches)} known data breach(es)")
 
     # Credentials - plaintext vs hashed
     creds = [f for f in findings if isinstance(f, Credential)]

@@ -159,14 +159,14 @@ class TestFixtureContentPinning:
         }
         assert names == {"LinkedIn", "Adobe", "Dropbox"}
 
-        # accounts: the fixture's confirmed accounts (holehe/blackbird)
+        # accounts: the confirmed accounts, from the findings only
         block = md.split("### Accounts Found", 1)[-1].split("###", 1)[0]
         accounts = {
             ln.strip("- ").split(":")[0]
             for ln in block.splitlines()
             if ln.startswith("- ")
         }
-        assert accounts == {"GitHub", "Twitter", "Reddit"}
+        assert accounts == {"Adobe", "Duolingo", "GitHub", "Gravatar", "Twitter"}
 
         # actions: the deterministic remediation checkboxes
         block = md.split("## What To Do", 1)[-1]

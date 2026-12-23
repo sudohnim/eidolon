@@ -297,20 +297,17 @@ Response handling:
 `identity_summary`, `what_is_known`, `top_risks`, `findings_context`, and severities —
 **not** `remediation`. `_postprocess_analysis(state, analysis)` then repairs and completes
 the model's output before it reaches the report:
-- `_normalize_what_is_known()` — coerces any object-shaped items the model emits
-  (`{"PlatformName":..}`, `{"BreachName":..}`) into clean strings, drops junk usernames
-  (all-digits/too-short/placeholder), filters `physical_data` to real street addresses
-  (rejects raw GEOINFO fragments with no street number), and strips internal probe URLs
-  (Holehe/Blackbird `api.*`/`email_available` endpoints are not user-facing profiles).
+- `_state_what_is_known()` — builds the known facts from the findings, and
+  `_normalize_what_is_known()` cleans them (junk usernames, raw GEOINFO fragments,
+  internal probe URLs). Facts from the model are not used.
 - `_filter_top_risks()` — drops risks that parrot the prompt's few-shot example breach
   names (ParkMobile/PDL/etc.) unless that breach is actually present in scan state.
-- `_finalize_remediation()` — **builds the entire remediation section deterministically
-  from scan state** (`_build_deterministic_remediation()`): change-passwords from real
+- `_build_deterministic_remediation()` — **builds the entire remediation section
+  from scan state**: change-passwords from real
   breach password classes, 2FA/privacy-review from confirmed active accounts, credit
   freeze / IRS-PIN / SIM-swap / broker opt-outs gated on the relevant findings, and
   always-on monitoring. This is why the report is never sparse — the model dropping
-  sections no longer matters. Deterministic sections win; the (normalized) LLM output is
-  only a fallback for sections the rules don't generate. Unit-tested in
+  sections no longer matters. Advice from the model is not used. Unit-tested in
   `tests/test_analysis_postprocess.py` (the TEST_MODE pipeline path returns the fixture
   and bypasses post-processing, so the helpers are covered directly).
 
@@ -503,7 +500,7 @@ Each tool colocates its input/output pydantic schemas with the `Tool` subclass
 - **Hallucinated pivots** — `_is_real_value()` rejects fake phones (sequential digits, all-same digit), private IPs (10.x, 192.168.x), and placeholder names (`unknown`, `<name>`, etc.).
 - **Maigret result field** — stored in `state.sherlock_result` for historical reasons. Do not rename — tests and digest both reference this field.
 - **8B model drops remediation sections** — asked for a 13-section nested JSON in one shot, llama3.1:8b silently omits most of `remediation` (monitoring, broker opt-outs, SIM-swap all went missing), producing a sparse report. Fix: don't ask the model for remediation at all — `_build_deterministic_remediation()` generates it from scan state. The model only writes narrative.
-- **Model returns objects where strings are required** — `what_is_known` / remediation items came back as `{"PlatformName":..}` / `{"action":..,"platforms":[]}` and the report rendered raw dict reprs (and empty `■` bullets for the object shapes `_rem_item` didn't recognise). Fix: `_normalize_what_is_known()` + `_stringify_rem_item()` coerce everything to strings before rendering.
+- **Model returns objects where strings are required** — `what_is_known` / remediation items came back as `{"PlatformName":..}` / `{"action":..,"platforms":[]}` and the report rendered raw dict reprs (and empty `■` bullets for the object shapes `_rem_item` didn't recognise). Fix: both sections come from the findings only; the output of the model for them is not used.
 - **Model parrots prompt examples as findings** — verbatim example breach names (ParkMobile, PDL) in the prompt got emitted as if they were real findings for the target. Fix: example brand names in `prompts.py` are now `[bracketed placeholders]`, and `_filter_top_risks()` drops any risk naming a known example breach that isn't actually in scan state.
 
 ---
