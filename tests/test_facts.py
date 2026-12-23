@@ -9,7 +9,13 @@ from eidolon.analysis.facts import (
     _state_what_is_known,
 )
 from eidolon.analysis.remediation import _build_deterministic_remediation
-from eidolon.core.findings import Account, Breach, BrokerExposure, Credential
+from eidolon.core.findings import (
+    Account,
+    Breach,
+    BrokerExposure,
+    Confidence,
+    Credential,
+)
 from eidolon.core.state import ScanState, WhatIsKnown
 
 STATE = ScanState(
@@ -65,3 +71,16 @@ def test_the_llm_does_not_get_unverified_findings():
     )
     digest = _build_analysis_digest(ScanState(raw_input="x", findings=[guess]))
     assert digest == "No findings."
+
+
+def test_a_long_list_of_sites_is_a_number_in_the_summary():
+    many: list = [
+        Account(dedup_key=f"a{n}", platform=f"Site{n}", confidence=Confidence.POSSIBLE)
+        for n in range(6)
+    ]
+    assert "profiles on 6 sites" in _state_identity_summary(
+        ScanState(raw_input="", findings=many)
+    )
+    assert "Site1, Site2" in _state_identity_summary(
+        ScanState(raw_input="", findings=many[:3])
+    )

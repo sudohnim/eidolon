@@ -32,7 +32,8 @@ class Site(NamedTuple):
 
 
 def _keybase(body: Any) -> dict[str, str] | None:
-    user = body["them"][0]
+    # a name that Keybase does not allow gives no list
+    user = (body.get("them") or [None])[0]
     p = (user or {}).get("profile") or {}
     return user and _fields(
         fullname=p.get("full_name"), location=p.get("location"), bio=p.get("bio")

@@ -327,8 +327,9 @@ def _state_identity_summary(state: ScanState) -> str:
     if active:
         parts.append(f"active accounts were found on {len(active)} platform(s)")
     if maybe:
+        sites = f"{len(maybe)} sites" if len(maybe) > 5 else ", ".join(sorted(maybe))
         parts.append(
-            f"profiles on {', '.join(sorted(maybe))} use the same username, "
+            f"profiles on {sites} use the same username, "
             "but they can belong to someone else"
         )
 
