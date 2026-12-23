@@ -7,7 +7,7 @@ import pytest
 from eidolon.analysis.narrative import _postprocess_analysis
 from eidolon.core.findings import Account, Confidence, PersonRecord
 from eidolon.core.runner import build_raw_input
-from eidolon.core.state import ScanState
+from eidolon.core.state import ScanState, Selector
 from eidolon.pipeline.classify import intake_node
 from eidolon.pipeline.correlate import _extract_deterministic_pivots
 from eidolon.pipeline.decisions import decision_node
@@ -82,3 +82,39 @@ def test_later_scans_of_the_same_person_remember(output):
 def test_a_decision_cannot_add_other_input(bad):
     with pytest.raises(ValueError):
         build_raw_input(name="Jane Doe", mine=[bad])
+
+
+def test_a_confirmed_profile_raises_the_same_username_on_other_sites():
+    sel = Selector(kind="other", value="janed", origin="derived")
+    assert sel.confidence == Confidence.UNVERIFIED
+
+    def account(site, **profile):
+        return Account(
+            dedup_key=site,
+            platform=site,
+            url=f"https://{site}/janed",
+            selector="janed",
+            payload={"profile": profile} if profile else {},
+        )
+
+    state = scan(mine=["https://a.com/janed"]).model_copy(
+        update={
+            "selectors": [
+                *scan().selectors,
+                sel,
+            ],
+            "findings": [
+                account("a.com", github="janed92", email="jane@b.com"),
+                account("b.com"),
+                account("c.com", country="Vietnam"),
+            ],
+        }
+    )
+    out = decision_node(state)
+    assert {f.platform: f.confidence.value for f in out.findings} == {
+        "a.com": "confirmed",
+        "b.com": "possible",
+        "c.com": "unverified",
+    }
+    pivots = {(p["type"], p["value"]) for p in _extract_deterministic_pivots(out)}
+    assert pivots == {("email", "jane@b.com"), ("username", "janed92")}

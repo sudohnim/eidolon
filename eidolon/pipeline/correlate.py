@@ -14,7 +14,13 @@ from eidolon.analysis.narrative import _ask_llm
 from eidolon.analysis.normalize import _clean_handles
 from eidolon.analysis.prompts import CORRELATION_PROMPT
 from eidolon.config import is_test_mode
-from eidolon.core.findings import Confidence, Credential, Finding, merge_findings
+from eidolon.core.findings import (
+    Account,
+    Confidence,
+    Credential,
+    Finding,
+    merge_findings,
+)
 from eidolon.core.registry import REGISTRY, SourceSpec
 from eidolon.core.state import (
     CorrelationRun,
@@ -71,6 +77,15 @@ def _extract_deterministic_pivots(state: ScanState) -> list[dict]:
         if f.payload.get("element_type") == "EMAILADDR"
         and f.confidence == Confidence.CONFIRMED
     ]
+    for account in state.findings_of(Account):
+        if account.confidence == Confidence.CONFIRMED:
+            for key, value in (account.payload.get("profile") or {}).items():
+                if re.fullmatch(r"[^@\s]+@[^@\s]+\.\w+", str(value)):
+                    if "noreply" not in value:
+                        found["email"].append(value)
+                elif re.search(r"github|twitter|instagram", key):
+                    handle = str(value).rstrip("/").rpartition("/")[2].lstrip("@")
+                    found["username"] += _clean_handles([handle])
     reasons = {
         "email": "Email alias in a breach record, or email of a confirmed account",
         "username": "Username on a leaked record or a confirmed profile",
