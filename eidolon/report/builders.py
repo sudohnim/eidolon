@@ -715,23 +715,26 @@ def _build_appendix(state: ScanState) -> ReportAppendix | None:
             continue
         if ev.retrieved_at is not None:
             times.append(ev.retrieved_at)
+        p = profile.get(sr.name, {})
+        third_party = bool(p.get("third_party", True))
+        # a tool with its own network code does not report its hosts
+        unknown = third_party and sr.status != "skipped"
         evidence.append(
             EvidenceRow(
                 source=name,
                 tool_version=ev.tool_version,
-                source_host=ev.source_host,
+                source_host=ev.source_host or ("hosts not recorded" if unknown else ""),
                 latency_ms=ev.latency_ms,
                 response_sha256=ev.response_sha256,
                 egress_proxied=ev.egress_proxied,
             )
         )
-        p = profile.get(sr.name, {})
         egress_rows.append(
             EgressRow(
                 source=name,
                 logs_api_key=bool(p.get("logs_api_key", True)),
                 logs_source_ip=bool(p.get("logs_source_ip", True)),
-                third_party=bool(p.get("third_party", True)),
+                third_party=third_party,
                 proxied=ev.egress_proxied,
             )
         )

@@ -37,6 +37,7 @@ from eidolon.core.egress import (
 from eidolon.core.findings import Finding, Provenance
 from eidolon.core.logging import get_logger
 from eidolon.core.state import InputType, SourceResult, ToolResult
+from eidolon.sources._http import contacted
 from eidolon.utils import daemon_future, load_fixture
 
 TIn = TypeVar("TIn", bound=BaseModel)
@@ -272,9 +273,12 @@ def collect(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
     # OPSEC.2: enforce per-vendor pacing before the run
     enforce_pacing_for_run(tool.name)
 
+    hosts: set[str] = set()
+    hosts_token = contacted.set(hosts)
     t0 = time.monotonic()
     result = run_to_result(tool, inp)
     latency_ms = int((time.monotonic() - t0) * 1000)
+    contacted.reset(hosts_token)
 
     # Restore previous policy context
     unbind_policy(policy_token)
@@ -311,7 +315,7 @@ def collect(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
         status=result.status,
         detail=result.error,
         tool_version=__version__,
-        source_host=tool.vendor,
+        source_host=", ".join(sorted(hosts)) or tool.vendor,
         latency_ms=latency_ms,
         response_sha256=response_sha256,
         egress_proxied=egress_proxied,

@@ -17,6 +17,7 @@ from __future__ import annotations
 import email.utils
 import random
 import time
+from contextvars import ContextVar
 
 import httpx
 
@@ -29,6 +30,16 @@ _MAX_RETRIES = 3
 _BACKOFF_BASE = 0.5  # seconds
 _BACKOFF_CAP = 8.0
 _JITTER = 0.3
+_LONG_WAIT = 60.0
+
+#: the hosts that the current source sent a request to, for the evidence
+contacted: ContextVar[set[str] | None] = ContextVar("contacted", default=None)
+
+
+def _note_host(request: httpx.Request) -> None:
+    hosts = contacted.get()
+    if hosts is not None:
+        hosts.add(request.url.host)
 
 
 def _default_timeout() -> httpx.Timeout:
@@ -51,6 +62,11 @@ def _retry_after_seconds(response: httpx.Response) -> float | None:
 
     delta = (dt - _dt.datetime.now(_dt.timezone.utc)).total_seconds()
     return max(0.0, delta)
+
+
+def _asks_for_a_long_wait(response: httpx.Response) -> bool:
+    """An hourly limit does not end in the seconds that a retry waits."""
+    return (_retry_after_seconds(response) or 0) > _LONG_WAIT
 
 
 def _backoff_delay(attempt: int, response: httpx.Response | None) -> float:
@@ -85,6 +101,7 @@ class _RetryTransport(httpx.BaseTransport):
         self.proxy = proxy
 
     def handle_request(self, request: httpx.Request) -> httpx.Response:
+        _note_host(request)
         for attempt in range(self._max_retries + 1):
             try:
                 response = self._inner.handle_request(request)
@@ -96,6 +113,7 @@ class _RetryTransport(httpx.BaseTransport):
             if (
                 response.status_code not in _RETRY_STATUS
                 or attempt == self._max_retries
+                or _asks_for_a_long_wait(response)
             ):
                 break
             # Drain the discarded response before retrying (httpx contract).
@@ -121,6 +139,7 @@ class _AsyncRetryTransport(httpx.AsyncBaseTransport):
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         import asyncio
 
+        _note_host(request)
         for attempt in range(self._max_retries + 1):
             try:
                 response = await self._inner.handle_async_request(request)
@@ -132,6 +151,7 @@ class _AsyncRetryTransport(httpx.AsyncBaseTransport):
             if (
                 response.status_code not in _RETRY_STATUS
                 or attempt == self._max_retries
+                or _asks_for_a_long_wait(response)
             ):
                 break
             await response.aread()

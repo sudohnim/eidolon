@@ -453,3 +453,69 @@ class TestSubprocessEgress:
 
 def _boom(*args, **kwargs):  # pragma: no cover - sentinel that must never fire
     raise AssertionError("subprocess ran despite require_proxy without a proxy")
+
+
+class TestContactedHosts:
+    def test_the_evidence_names_each_host_that_got_a_request(self, monkeypatch):
+        import httpx
+        from pydantic import BaseModel
+
+        from eidolon.sources import _http
+        from eidolon.sources.base import Tool, collect
+
+        monkeypatch.setenv("TEST_MODE", "false")
+        monkeypatch.setattr(
+            _http.httpx,
+            "HTTPTransport",
+            lambda **_: httpx.MockTransport(lambda _: httpx.Response(200)),
+        )
+
+        class Empty(BaseModel):
+            pass
+
+        class Vendor(Tool[Empty, Empty]):
+            name = "vendor"
+            input_schema = output_schema = Empty
+
+            def _run(self, inp, log):
+                with _http.client() as http:
+                    http.get("https://b.example/?q=secret")
+                return Empty()
+
+        class Both(Vendor):
+            name = "both"
+
+            def _run(self, inp, log):
+                with _http.client() as http:
+                    http.get("https://a.example/")
+                # a vendor runs in its own thread
+                self._run_vendors([(Vendor(), inp)])
+                return Empty()
+
+        evidence = collect(Both(), Empty()).evidence
+        assert evidence and evidence.source_host == "a.example, b.example"
+
+    def test_each_source_has_an_exposure_profile(self):
+        from eidolon.core.registry import REGISTRY
+        from eidolon.utils import load_data
+
+        profile = load_data("egress_profile.json")
+        assert [s.name for s in REGISTRY if s.name not in profile] == []
+
+
+@pytest.mark.parametrize("wait, calls", [("3757", 1), ("0", 4)])
+def test_an_hourly_limit_is_not_tried_again(wait, calls):
+    import httpx
+
+    from eidolon.sources._http import _RetryTransport
+
+    seen = []
+
+    def busy(request):
+        seen.append(request)
+        return httpx.Response(429, headers={"Retry-After": wait})
+
+    transport = _RetryTransport(httpx.MockTransport(busy))
+    with httpx.Client(transport=transport) as http:
+        assert http.get("https://a.example/").status_code == 429
+    assert len(seen) == calls
