@@ -1,0 +1,7 @@
+{
+  "username": "testuser",
+  "url": "https://github.com/testuser",
+  "profile": {"fullname": "Test User", "location": "Reno, NV"},
+  "emails": ["test@old.example"],
+  "by_email": true
+}

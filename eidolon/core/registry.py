@@ -32,6 +32,7 @@ from eidolon.sources.commoncrawl import CommonCrawl, CommonCrawlInput
 from eidolon.sources.dehashed import Dehashed, DehashedInput
 from eidolon.sources.fec import Fec, FecInput
 from eidolon.sources.ghunt import Ghunt, GHuntInput
+from eidolon.sources.github import Github, GithubInput
 from eidolon.sources.gravatar import Gravatar, GravatarInput
 from eidolon.sources.hibp import Hibp, HibpInput
 from eidolon.sources.holehe import Holehe, HoleheInput
@@ -139,6 +140,13 @@ def phone_lookup_input(state: "ScanState") -> PhoneInput | None:
 def gravatar_input(state: "ScanState") -> GravatarInput | None:
     email = _email(state)
     return GravatarInput(email=email) if email else None
+
+
+def github_input(state: "ScanState") -> GithubInput | None:
+    email, username = _email(state), _classification(state, "username")
+    if not email and not username:
+        return None
+    return GithubInput(email=email or "", username=username.value if username else "")
 
 
 def pgp_input(state: "ScanState") -> PgpInput | None:
@@ -290,6 +298,7 @@ REGISTRY: tuple[SourceSpec, ...] = (
     SourceSpec("stealer", Stealer, 1, ("email",), stealer_input),
     SourceSpec("phone_lookup", PhoneLookup, 1, ("phone",), phone_lookup_input),
     SourceSpec("gravatar", Gravatar, 1, ("email",), gravatar_input),
+    SourceSpec("github", Github, 1, ("email", "username"), github_input),
     SourceSpec("pgp", Pgp, 1, ("email",), pgp_input),
     SourceSpec("holehe", Holehe, 1, ("email",), holehe_input),
     SourceSpec("blackbird", Blackbird, 1, ("email",), blackbird_input),

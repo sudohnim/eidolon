@@ -62,6 +62,13 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
     }
     active = [p for p in probable if p in proven]
     maybe = [p for p in dict.fromkeys(probable) if p not in proven]
+    for a in state.findings_of(Account):
+        emails = (a.payload.get("profile") or {}).get("emails")
+        if a.platform == "GitHub" and emails and a.confidence != "unverified":
+            rem["account_hygiene"].append(
+                f"Your GitHub commits show {emails}. Turn on 'Keep my email "
+                "addresses private' in the GitHub email settings"
+            )
     if maybe:
         rem["account_hygiene"].append(
             f"If these profiles are yours, enable 2FA or delete them: "

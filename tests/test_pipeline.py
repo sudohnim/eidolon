@@ -57,6 +57,7 @@ class TestFullPipeline:
             "paste",
             "stealer",
             "gravatar",
+            "github",
             "pgp",
             "holehe",
             "blackbird",
