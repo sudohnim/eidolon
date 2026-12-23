@@ -444,8 +444,9 @@ def _candidate_groups(state: ScanState) -> list[KnownGroup]:
             + ", ".join(rest)
         )
     items.append(
-        "Nothing proves that these are yours. If you use this username, scan "
-        "again with --username."
+        "Nothing proves that these are yours. Scan again with --mine or "
+        "--not-mine and the link to decide, or with --username if you use this "
+        "username."
     )
     return [KnownGroup(title="Profiles to Check", items=items)]
 
@@ -506,9 +507,14 @@ def _record_groups(state: ScanState) -> list[KnownGroup]:
         return []
     items = [
         f"{r.address}. {'; '.join(r.jobs)} ({r.register_name}, {r.years})"
+        + (" Confirmed by you." if r.confidence == Confidence.CONFIRMED else "")
         for r in records[:MAX_ISSUES]
     ]
-    items.append("The name and the area match, but a namesake is possible.")
+    if any(r.confidence != Confidence.CONFIRMED for r in records):
+        items.append(
+            "The name and the area match, but a namesake is possible. Scan again "
+            "with --mine or --not-mine and the address to decide."
+        )
     title = "Public Records With Your Name, in Your Area"
     return [KnownGroup(title=title, items=items)]
 

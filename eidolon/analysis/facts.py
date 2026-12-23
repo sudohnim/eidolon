@@ -195,7 +195,8 @@ def _handles(state: ScanState) -> list[str]:
 def area_records(state: ScanState) -> list[PersonRecord]:
     """Register entries with the target's name in the target's area."""
     records = state.findings_of(PersonRecord)
-    return [r for r in records if r.confidence != Confidence.UNVERIFIED]
+    known = [r for r in records if r.confidence != Confidence.UNVERIFIED]
+    return sorted(known, key=lambda r: -confidence_rank(r.confidence))
 
 
 def _has_address(state: ScanState) -> bool:

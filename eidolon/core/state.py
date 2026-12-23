@@ -161,6 +161,9 @@ class ScanState(BaseModel):
     classifications: list[InputClassification] = []
     #: every identifier searched on, input vs derived (entity resolution)
     selectors: list[Selector] = []
+    #: profile links and addresses that the user marked as theirs, or not
+    mine: list[str] = []
+    not_mine: list[str] = []
     location_city: str | None = None
     location_state: str | None = None
     location_zip: str | None = None

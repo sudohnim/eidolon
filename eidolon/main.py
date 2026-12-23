@@ -36,6 +36,7 @@ _validate_city = _argtype(runner.normalize_city)
 _validate_zip = _argtype(runner.normalize_zip)
 _validate_org = _argtype(runner.normalize_org)
 _validate_username = _argtype(runner.normalize_username)
+_validate_decision = _argtype(runner.normalize_decision)
 
 
 def _validate_concurrency(value: str) -> int:
@@ -113,6 +114,20 @@ targets.txt format: one target per line, "key:value" tokens separated by ';'
         type=_validate_org,
         action="append",
         help="A company or website of the target, to look up too (repeatable)",
+    )
+    p.add_argument(
+        "--mine",
+        metavar="LINK_OR_ADDRESS",
+        type=_validate_decision,
+        action="append",
+        help="A profile link or address that is the target's (repeatable, remembered)",
+    )
+    p.add_argument(
+        "--not-mine",
+        metavar="LINK_OR_ADDRESS",
+        type=_validate_decision,
+        action="append",
+        help="A result that is not the target's: remove it (repeatable, remembered)",
     )
     p.add_argument(
         "--targets-file",
@@ -237,6 +252,8 @@ def main():
         args.zip,
         args.org,
         args.username,
+        args.mine,
+        args.not_mine,
     ]
     if args.scope:
         if args.targets_file or any(input_flags):
@@ -305,6 +322,8 @@ def main():
         zip_code=args.zip,
         orgs=args.org,
         username=args.username,
+        mine=args.mine,
+        not_mine=args.not_mine,
         authorization=Authorization(operator=args.authorized_by, reason=args.reason),
     )
     logger.info("Pipeline complete (scan_id=%s)", result.scan_id)

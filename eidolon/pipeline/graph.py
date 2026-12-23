@@ -15,6 +15,7 @@ from eidolon.pipeline.correlate import (
     correlation_execute_node,
     correlation_planner_node,
 )
+from eidolon.pipeline.decisions import decision_node, rejected
 from eidolon.pipeline.orgs import org_node
 from eidolon.pipeline.pictures import picture_node
 from eidolon.report import write_report
@@ -32,6 +33,7 @@ def monitoring_node(state: ScanState) -> ScanState:
 
     identifier = next((c.value for c in state.classifications), "")
     prior = previous_findings(identifier, exclude_run_id=state.run_id)
+    prior = [f for f in prior if not rejected(state, f)]
     finished = {
         r.name for r in state.results.values() if r.status == "ok" and not r.detail
     }
@@ -73,7 +75,9 @@ def build_graph() -> CompiledStateGraph:
 
     # Post-wave: MITRE
     builder.add_node("mitre", mitre_node)
-    builder.add_edge(f"wave_{wave_list[-1]}", "mitre")
+    builder.add_node("decisions", decision_node)
+    builder.add_edge(f"wave_{wave_list[-1]}", "decisions")
+    builder.add_edge("decisions", "mitre")
 
     # Correlation
     builder.add_node("correlation_plan", correlation_planner_node)
@@ -85,7 +89,10 @@ def build_graph() -> CompiledStateGraph:
     builder.add_node("analysis", analysis_node)
     builder.add_node("orgs", org_node)
     builder.add_node("pictures", picture_node)
-    builder.add_edge("correlation_execute", "pictures")
+    # the correlation can find a rejected result again
+    builder.add_node("decisions_again", decision_node)
+    builder.add_edge("correlation_execute", "decisions_again")
+    builder.add_edge("decisions_again", "pictures")
     builder.add_edge("pictures", "orgs")
     builder.add_edge("orgs", "analysis")
 
