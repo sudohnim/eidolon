@@ -189,7 +189,7 @@ class TestHttpToolTimeout:
         from eidolon.sources.base import collect
         from eidolon.sources.hibp import Hibp, HibpInput
 
-        sr = collect(Hibp(), HibpInput(input_type="email", value="a@b.com"))
+        sr = collect(Hibp(), HibpInput(value="a@b.com"))
         assert sr.status == "error"
         assert sr.findings == []
         assert "timeout" in (sr.detail or "").lower()

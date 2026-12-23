@@ -374,8 +374,8 @@ class TestCollectBoundaryPacing:
 
         self._clear()
         t0 = time.monotonic()
-        collect(Hibp(), HibpInput(input_type="email", value="a@b.com"))
-        collect(Hibp(), HibpInput(input_type="email", value="a@b.com"))
+        collect(Hibp(), HibpInput(value="a@b.com"))
+        collect(Hibp(), HibpInput(value="a@b.com"))
         elapsed = time.monotonic() - t0
         self._clear()
         # the second collect paces itself: at least the 0.2s minimum interval
@@ -392,8 +392,8 @@ class TestCollectBoundaryPacing:
 
         self._clear()
         t0 = time.monotonic()
-        collect(Hibp(), HibpInput(input_type="email", value="a@b.com"))
-        collect(Hibp(), HibpInput(input_type="email", value="a@b.com"))
+        collect(Hibp(), HibpInput(value="a@b.com"))
+        collect(Hibp(), HibpInput(value="a@b.com"))
         elapsed = time.monotonic() - t0
         self._clear()
         assert elapsed < 0.5, f"zero pacing still added latency: {elapsed:.3f}s"
@@ -447,7 +447,7 @@ class TestSubprocessEgress:
         from eidolon.sources.base import collect
         from eidolon.sources.hibp import Hibp, HibpInput
 
-        sr = collect(Hibp(), HibpInput(input_type="email", value="a@b.com"))
+        sr = collect(Hibp(), HibpInput(value="a@b.com"))
         assert sr.status == "ok"
 
 

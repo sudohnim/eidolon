@@ -40,29 +40,29 @@ from eidolon.sources.whoxy import Whoxy, WhoxyInput, WhoxyOutput
 
 class TestHibpTool:
     def test_returns_tool_result(self):
-        inp = HibpInput(input_type="email", value="test@example.com")
+        inp = HibpInput(value="test@example.com")
         result = run_to_result(Hibp(), inp)
         assert isinstance(result, ToolResult)
 
     def test_success_true_in_test_mode(self):
-        inp = HibpInput(input_type="email", value="test@example.com")
+        inp = HibpInput(value="test@example.com")
         result = run_to_result(Hibp(), inp)
         assert result.success is True
 
     def test_tool_name(self):
-        inp = HibpInput(input_type="email", value="test@example.com")
+        inp = HibpInput(value="test@example.com")
         result = run_to_result(Hibp(), inp)
         assert result.tool == "hibp"
 
     def test_data_validates_as_hibp_output(self):
-        inp = HibpInput(input_type="email", value="test@example.com")
+        inp = HibpInput(value="test@example.com")
         result = run_to_result(Hibp(), inp)
         output = HibpOutput(**result.data)
         assert output.breach_count == 3
         assert len(output.breaches) == 3
 
     def test_breach_records_have_expected_fields(self):
-        inp = HibpInput(input_type="email", value="test@example.com")
+        inp = HibpInput(value="test@example.com")
         result = run_to_result(Hibp(), inp)
         output = HibpOutput(**result.data)
         breach = output.breaches[0]
@@ -71,7 +71,7 @@ class TestHibpTool:
         assert isinstance(breach.data_classes, list)
 
     def test_error_is_none_on_success(self):
-        inp = HibpInput(input_type="email", value="test@example.com")
+        inp = HibpInput(value="test@example.com")
         result = run_to_result(Hibp(), inp)
         assert result.error is None
 

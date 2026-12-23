@@ -69,7 +69,7 @@ class TestPerSourceMapping:
             assert f.dedup_key
 
     def test_hibp_breaches(self):
-        sr = collect(Hibp(), HibpInput(input_type="email", value=EMAIL))
+        sr = collect(Hibp(), HibpInput(value=EMAIL))
         self._check_provenance(sr)
         assert len(sr.findings) == 3
         assert all(f.kind == "breach" for f in sr.findings)
@@ -205,15 +205,15 @@ class TestPerSourceMapping:
 
     def test_every_source_carries_a_summary(self):
         """The SourceResult envelope carries the source's one-line run account."""
-        sr = collect(Hibp(), HibpInput(input_type="email", value=EMAIL))
+        sr = collect(Hibp(), HibpInput(value=EMAIL))
         assert sr.name == "hibp"
         assert sr.summary == "3 breaches"
 
     def test_response_sha256_is_deterministic_across_runs(self):
         """EVIDENCE.1 — the replay hash is a pure function of the typed output:
         the same fixture input yields the identical 64-hex sha256 every time."""
-        a = collect(Hibp(), HibpInput(input_type="email", value=EMAIL))
-        b = collect(Hibp(), HibpInput(input_type="email", value=EMAIL))
+        a = collect(Hibp(), HibpInput(value=EMAIL))
+        b = collect(Hibp(), HibpInput(value=EMAIL))
         assert a.evidence and b.evidence
         assert a.evidence.response_sha256
         assert a.evidence.response_sha256 == b.evidence.response_sha256
@@ -225,7 +225,7 @@ class TestCollectEnvelopePaths:
         """No key -> skipped, no findings, honest reason (never '0 found')."""
         monkeypatch.setenv("TEST_MODE", "false")
         monkeypatch.delenv("HIBP_API_KEY", raising=False)
-        sr = collect(Hibp(), HibpInput(input_type="email", value=EMAIL))
+        sr = collect(Hibp(), HibpInput(value=EMAIL))
         assert sr.status == "skipped"
         assert sr.findings == []
         assert sr.detail and "HIBP_API_KEY" in sr.detail
@@ -238,7 +238,7 @@ class TestCollectEnvelopePaths:
             def _run(self, inp, log):  # pragma: no cover - exercised via collect
                 raise RuntimeError("vendor 500")
 
-        sr = collect(ExplodingHibp(), HibpInput(input_type="email", value=EMAIL))
+        sr = collect(ExplodingHibp(), HibpInput(value=EMAIL))
         assert sr.status == "error"
         assert sr.findings == []
         assert sr.detail and "vendor 500" in sr.detail
@@ -250,7 +250,7 @@ class TestCollectEnvelopePaths:
             def to_findings(self, out):
                 raise ValueError("mapping bug")
 
-        sr = collect(BrokenMap(), HibpInput(input_type="email", value=EMAIL))
+        sr = collect(BrokenMap(), HibpInput(value=EMAIL))
         assert sr.status == "error"
         assert sr.findings == []
         assert sr.detail and "mapping bug" in sr.detail

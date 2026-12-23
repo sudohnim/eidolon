@@ -88,13 +88,8 @@ def xposedornot_input(state: "ScanState") -> XposedOrNotInput | None:
 
 
 def hibp_input(state: "ScanState") -> HibpInput | None:
-    primary = next(
-        (c for c in state.classifications if c.type in ("email", "phone")),
-        state.classifications[0] if state.classifications else None,
-    )
-    if not primary or primary.type not in ("email", "phone"):
-        return None
-    return HibpInput(input_type=primary.type, value=primary.value)
+    email = _email(state)
+    return HibpInput(value=email) if email else None
 
 
 def email_input(state: "ScanState") -> DehashedInput | None:
@@ -299,7 +294,7 @@ def commoncrawl_input(state: "ScanState") -> CommonCrawlInput | None:
 #: The complete source registry. Wave 1 = input-only sources; wave 2 = sources
 #: that derive their input from wave-1 findings.
 REGISTRY: tuple[SourceSpec, ...] = (
-    SourceSpec("hibp", Hibp, 1, ("email", "phone"), hibp_input),
+    SourceSpec("hibp", Hibp, 1, ("email",), hibp_input),
     SourceSpec("xposedornot", XposedOrNot, 1, ("email",), xposedornot_input),
     SourceSpec("dehashed", Dehashed, 1, ("email",), email_input),
     SourceSpec("whoxy", Whoxy, 1, ("email",), whoxy_input),
