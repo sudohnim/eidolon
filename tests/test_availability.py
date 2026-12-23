@@ -14,7 +14,7 @@ from eidolon.sources.public_records import PublicRecords, PublicRecordsInput
 from eidolon.sources.whoxy import Whoxy, WhoxyInput
 from eidolon.sources.xposedornot import XposedOrNot, XposedOrNotInput
 
-HIBP = HibpInput(input_type="email", value="a@b.com")
+HIBP = HibpInput(value="a@b.com")
 BROKER = BrokerScanInput(input_type="name", value="Jane Doe")
 
 
@@ -39,7 +39,7 @@ def test_unconfigured_tool_is_skipped_not_empty(monkeypatch):
     monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.delenv("HIBP_API_KEY", raising=False)
 
-    r = run_to_result(Hibp(), HibpInput(input_type="email", value="a@b.com"))
+    r = run_to_result(Hibp(), HibpInput(value="a@b.com"))
 
     assert r.status == "skipped"
     assert r.success is True  # not an error — just not run
@@ -58,7 +58,7 @@ def test_skip_reason_names_missing_key(monkeypatch):
 
 def test_configured_tool_runs_ok(monkeypatch):
     monkeypatch.setenv("TEST_MODE", "true")  # fixture path
-    r = run_to_result(Hibp(), HibpInput(input_type="email", value="a@b.com"))
+    r = run_to_result(Hibp(), HibpInput(value="a@b.com"))
     assert r.status == "ok"
     assert r.success is True
 

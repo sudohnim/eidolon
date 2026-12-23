@@ -1,6 +1,5 @@
 import time
 from datetime import date
-from typing import Literal
 
 import httpx
 import structlog
@@ -15,7 +14,6 @@ from eidolon.sources.base import Tool
 
 
 class HibpInput(BaseModel):
-    input_type: Literal["email", "phone"]
     value: str
 
 
@@ -55,7 +53,7 @@ class Hibp(Tool[HibpInput, HibpOutput]):
     vendor = "haveibeenpwned.com"
 
     def _input_type(self, inp: HibpInput) -> InputType:
-        return inp.input_type
+        return "email"
 
     def _input_value(self, inp: HibpInput) -> str:
         return inp.value

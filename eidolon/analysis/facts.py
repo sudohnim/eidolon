@@ -300,9 +300,7 @@ def _state_identity_summary(state: ScanState) -> str:
     # Breaches - count all
     breaches = [f for f in findings if isinstance(f, Breach)]
     if breaches:
-        by_email = any(c.type == "email" for c in state.classifications)
-        what = "email" if by_email else "phone number"
-        parts.append(f"your {what} appears in {len(breaches)} known data breach(es)")
+        parts.append(f"your email appears in {len(breaches)} known data breach(es)")
 
     # Credentials - plaintext vs hashed
     creds = [f for f in findings if isinstance(f, Credential)]
