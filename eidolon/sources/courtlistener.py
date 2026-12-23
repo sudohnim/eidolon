@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from eidolon import config
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
+from eidolon.sources.broker_scan import state_to_abbrev
 
 COURTLISTENER_URL = "https://www.courtlistener.com/api/rest/v4/search/"
 
@@ -52,6 +53,45 @@ class CourtListenerOutput(BaseModel):
     count: int = 0
 
 
+#: the federal districts of each state with more than one
+_DISTRICTS = {
+    "al": "nms",
+    "ar": "ew",
+    "ca": "necs",
+    "fl": "nms",
+    "ga": "nms",
+    "ia": "ns",
+    "il": "ncs",
+    "in": "ns",
+    "ky": "ew",
+    "la": "emw",
+    "mi": "ew",
+    "mo": "ew",
+    "ms": "ns",
+    "nc": "emw",
+    "ny": "nsew",
+    "oh": "ns",
+    "ok": "new",
+    "pa": "emw",
+    "tn": "emw",
+    "tx": "nsew",
+    "va": "ew",
+    "wa": "ew",
+    "wi": "ew",
+    "wv": "ns",
+}
+
+
+def federal_courts(state: str) -> str:
+    """The IDs of the district and bankruptcy courts of a state.
+
+    The plain state code is a state court, which has no federal cases.
+    """
+    code = state_to_abbrev(state)
+    courts = [f"{code}{d}{kind}" for d in _DISTRICTS.get(code, ("",)) for kind in "db"]
+    return " ".join("nebraskab" if c == "neb" else c for c in courts)
+
+
 class CourtListener(Tool[CourtListenerInput, CourtListenerOutput]):
     name = "courtlistener"
     requires = ["COURTLISTENER_API_TOKEN"]
@@ -77,7 +117,7 @@ class CourtListener(Tool[CourtListenerInput, CourtListenerOutput]):
             "page_size": "10",
         }
         if inp.state:
-            params["court"] = inp.state.lower()
+            params["court"] = federal_courts(inp.state)
 
         with client(
             timeout=httpx.Timeout(connect=5.0, read=30.0, write=30.0, pool=10.0)

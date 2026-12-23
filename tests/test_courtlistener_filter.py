@@ -7,7 +7,10 @@ import os
 
 os.environ.setdefault("TEST_MODE", "true")
 
-from eidolon.sources.courtlistener import _name_in_case  # noqa: E402
+from eidolon.sources.courtlistener import (  # noqa: E402
+    _name_in_case,
+    federal_courts,
+)
 
 
 def test_drops_non_party_fulltext_match():
@@ -28,3 +31,10 @@ def test_requires_all_tokens_not_just_one():
 def test_empty_or_single_char_tokens():
     assert _name_in_case("", "Anything") is False
     assert _name_in_case("A B", "a b corp") is False  # tokens too short → no match
+
+
+def test_a_state_becomes_its_federal_courts():
+    # "ny" is the state's own Court of Appeals, which has no federal cases
+    assert federal_courts("NY").split()[:4] == ["nynd", "nynb", "nysd", "nysb"]
+    assert federal_courts("New Jersey") == "njd njb"
+    assert federal_courts("NE") == "ned nebraskab"

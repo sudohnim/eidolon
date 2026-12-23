@@ -1,0 +1,12 @@
+{
+  "issues": [
+    {
+      "ip": "93.184.216.34",
+      "port": "2222/tcp",
+      "name": "Weak SSH key exchange",
+      "cvss": 7.5,
+      "cve_ids": ["CVE-2020-0001"],
+      "solution": "Disable the weak algorithms."
+    }
+  ]
+}

@@ -3,3 +3,7 @@ name = "Example LLC"
 expires = 2027-01-31
 hosts = ["www.example.com", "198.51.100.0/28"]
 exclude = ["198.51.100.5"]
+# Tools that send traffic to the hosts: "nmap", "nikto", "openvas".
+# An empty list is a passive scan. OpenVAS can take hours.
+# The company that runs the servers must permit the test too.
+active = []

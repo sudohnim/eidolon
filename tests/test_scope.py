@@ -46,6 +46,15 @@ def test_targets_are_the_hosts_minus_the_exclusions(load):
     assert unresolved == ["gone.example.com"]
 
 
+def test_a_name_is_used_only_when_all_its_addresses_are_targets(load, monkeypatch):
+    scope = load('hosts = ["www.example.com"]')
+    targets, _ = scope.targets()
+    assert scope.permits("www.example.com", targets)
+    monkeypatch.setitem(DNS, "www.example.com", ["93.184.216.34", "8.8.8.1"])
+    assert not scope.permits("www.example.com", targets)
+    assert not scope.permits("gone.example.com", targets)
+
+
 @pytest.mark.parametrize(
     "body, message",
     [

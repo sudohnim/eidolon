@@ -21,6 +21,7 @@ from eidolon.core.findings import (
     Credential,
     ExposedHost,
     Finding,
+    HostIssue,
     InfostealerLog,
     Paste,
     Severity,
@@ -322,6 +323,9 @@ def _build_locked(state: ScanState) -> LockedSources | None:
     return LockedSources(intro=LOCKED_INTRO, rows=rows) if rows else None
 
 
+MAX_ISSUES = 25
+
+
 def _host_groups(state: ScanState) -> list[KnownGroup]:
     """One group per host, then one group per product with its worst CVEs."""
     hosts = {h.ip: h for h in state.findings_of(ExposedHost)}
@@ -331,7 +335,9 @@ def _host_groups(state: ScanState) -> list[KnownGroup]:
         if host is None:
             continue
         ports = ", ".join(str(p) for p in host.ports) or "none"
-        items = [f"Open ports that Shodan saw: {ports}"]
+        saw = " and ".join(s.capitalize() for s in host.sources)
+        items = [f"Open ports that {saw} saw: {ports}"]
+        items += [f"Service: {service}" for service in host.services]
         for cpe in host.cpes:
             label = product_label(cpe)
             nvd = state.results.get(f"NVD {label}")
@@ -345,8 +351,25 @@ def _host_groups(state: ScanState) -> list[KnownGroup]:
         groups.append(KnownGroup(title=f"Host {host.ip}{names}", items=items))
     unseen = [s.value for s in state.selectors if s.value not in hosts]
     if unseen:
-        items = [f"No Shodan data for: {', '.join(unseen)}"]
+        items = [f"No data for: {', '.join(unseen)}"]
         groups.append(KnownGroup(title="Hosts Not Checked", items=items))
+
+    by_host: dict[str, list[HostIssue]] = {}
+    for issue in sorted(
+        state.findings_of(HostIssue),
+        key=lambda i: (list(Severity).index(i.severity), -(i.cvss or 0)),
+    ):
+        by_host.setdefault(issue.ip, []).append(issue)
+    for ip, issues in by_host.items():
+        items = []
+        for i in issues[:MAX_ISSUES]:
+            score = f"{i.cvss} {i.severity.value}" if i.cvss else i.severity.value
+            facts = ", ".join([score, i.location, *i.cve_ids[:3]])
+            fix = f" Solution: {i.solution[:200]}" if i.solution else ""
+            items.append(f"{i.title} ({facts}){fix}")
+        if len(issues) > MAX_ISSUES:
+            items.append(f"The JSON file lists the other {len(issues) - MAX_ISSUES}.")
+        groups.append(KnownGroup(title=f"Possible Issues on {ip}", items=items))
 
     by_product: dict[str, list[Vulnerability]] = {}
     for v in sorted(
@@ -365,7 +388,32 @@ def _host_groups(state: ScanState) -> list[KnownGroup]:
             items.append(f"{v.cve_id} ({score}{alert}): {text}")
         if len(cves) > 5:
             items.append(f"The JSON file lists the other {len(cves) - 5}.")
-        title = f"Possible CVEs: {product or 'other products that Shodan lists'}"
+        title = f"Possible CVEs: {product or 'other products on the hosts'}"
+        groups.append(KnownGroup(title=title, items=items))
+    return groups
+
+
+def _org_groups(state: ScanState) -> list[KnownGroup]:
+    """The companies and websites of the person, then the unconfirmed ones."""
+    groups = [
+        KnownGroup(
+            title=f"{'Website' if x.kind == 'domain' else 'Company'}: {x.value}",
+            items=[f"Link to the target: {x.link}", *x.facts]
+            + ([] if x.looked_up else ["NOT CHECKED, the limit for one scan"]),
+        )
+        for x in state.org_leads
+        if x.strong
+    ]
+    weak = [x for x in state.org_leads if not x.strong]
+    if weak:
+        items = [f"{x.value}: {x.link}" for x in weak[:MAX_ISSUES]]
+        if len(weak) > MAX_ISSUES:
+            items.append(f"The JSON file lists the other {len(weak) - MAX_ISSUES}.")
+        items.append(
+            "These can belong to someone else, so the scan did not look them up. "
+            'To look one up, scan again with --org "NAME".'
+        )
+        title = "Possible Companies and Websites, Not Confirmed"
         groups.append(KnownGroup(title=title, items=items))
     return groups
 
@@ -605,7 +653,8 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
             KnownGroup(title=title, items=[str(i) for i in (known.get(key) or [])])
             for key, title in _KNOWN_GROUPS
             if known.get(key)
-        ],
+        ]
+        + _org_groups(state),
         dossier=_build_dossier(findings),
         top_risks=[str(r) for r in (analysis.get("top_risks") or [])],
         threat=_build_threat(state),
@@ -629,6 +678,16 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
     if primary and primary.type == "scope":
         model.header.title = "Host Exposure Report"
         model.known_title = "Hosts and Possible Vulnerabilities"
-        model.summary_narrative = HOSTS_INTRO
+        active = [
+            n
+            for n in ("Nmap", "Nikto", "OpenVAS")
+            if any(r.startswith(n) for r in state.results)
+        ]
+        traffic = (
+            f"Active scan: {', '.join(active)} sent traffic to the hosts."
+            if active
+            else "Passive lookup: this scan sent no traffic to the hosts."
+        )
+        model.summary_narrative = f"{traffic} {HOSTS_INTRO}"
         model.known_groups = _host_groups(state)
     return model

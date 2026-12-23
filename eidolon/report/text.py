@@ -65,9 +65,9 @@ LOCKED_INTRO = (
 )
 
 HOSTS_INTRO = (
-    "Passive lookup: this scan sent no traffic to the hosts. Each CVE comes from the "
-    "product version that Shodan saw. It is possible, not confirmed: a vendor can "
-    "patch a flaw and keep the version number. A host without CVEs is not proven safe."
+    "Each CVE comes from a product version. It is possible, not confirmed: a vendor "
+    "can patch a flaw and keep the version number. A host without CVEs is not proven "
+    "safe."
 )
 
 THREAT_INTRO = (

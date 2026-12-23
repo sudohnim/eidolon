@@ -34,6 +34,7 @@ _validate_name = _argtype(runner.normalize_name)
 _validate_state = _argtype(runner.normalize_state)
 _validate_city = _argtype(runner.normalize_city)
 _validate_zip = _argtype(runner.normalize_zip)
+_validate_org = _argtype(runner.normalize_org)
 
 
 def _validate_concurrency(value: str) -> int:
@@ -98,6 +99,13 @@ targets.txt format: one target per line, "key:value" tokens separated by ';'
         metavar="ZIP",
         type=_validate_zip,
         help="Target zip code (used with --name for broker search)",
+    )
+    p.add_argument(
+        "--org",
+        metavar="COMPANY_OR_WEBSITE",
+        type=_validate_org,
+        action="append",
+        help="A company or website of the target, to look up too (repeatable)",
     )
     p.add_argument(
         "--targets-file",
@@ -220,6 +228,7 @@ def main():
         args.city,
         args.state,
         args.zip,
+        args.org,
     ]
     if args.scope:
         if args.targets_file or any(input_flags):
@@ -286,6 +295,7 @@ def main():
         city=args.city,
         state=args.state,
         zip_code=args.zip,
+        orgs=args.org,
         authorization=Authorization(operator=args.authorized_by, reason=args.reason),
     )
     logger.info("Pipeline complete (scan_id=%s)", result.scan_id)

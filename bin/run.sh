@@ -2,6 +2,7 @@
 # bin/run.sh — run an eidolon scan
 # Usage: ./bin/run.sh --email target@example.com
 #        ./bin/run.sh --name "John Smith" --state CA
+#        ./bin/run.sh --scope scope.toml
 #        ./bin/run.sh --email addr@example.com --name "John Smith" --state CA --phone +14155550100
 set -euo pipefail
 
@@ -43,6 +44,19 @@ fi
 
 # Forward all flags to main.py — validation/sanitization happens there
 AGENT_ARGS=("$@")
+MOUNTS=()
+for ((i = 0; i < $# - 1; i++)); do
+  if [[ "${AGENT_ARGS[i]}" == "--scope" ]]; then
+    SCOPE=${AGENT_ARGS[i + 1]}
+    [[ -f "$SCOPE" ]] || { echo "Error: no scope file at $SCOPE"; exit 1; }
+    MOUNTS=(-v "$(cd "$(dirname "$SCOPE")" && pwd)/$(basename "$SCOPE"):/app/scope.toml:ro")
+    AGENT_ARGS[i + 1]=/app/scope.toml
+    GVM_VOL=greenbone-community-edition_gvmd_socket_vol
+    if docker volume inspect "$GVM_VOL" &>/dev/null; then
+      MOUNTS+=(-v "$GVM_VOL:/run/gvmd")
+    fi
+  fi
+done
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -121,7 +135,7 @@ fi
 echo -e "${GREEN}✓ eidolon image ready${NC}"
 
 # ── GHunt nudge ───────────────────────────────────────────────────────────────
-COMPOSE_PROJECT=$(basename "$PROJECT_DIR" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-')
+COMPOSE_PROJECT=$(docker compose -f "$PROJECT_DIR/docker-compose.yml" config 2>/dev/null | sed -n 's/^name: //p' || true)
 GHUNT_VOL="${COMPOSE_PROJECT}_ghunt_login"
 GHUNT_CREDS=$(docker volume inspect "$GHUNT_VOL" &>/dev/null 2>&1 && \
   docker run --rm -v "${GHUNT_VOL}:/creds" alpine test -f /creds/creds.m 2>/dev/null && echo "yes" || echo "no") 2>/dev/null || GHUNT_CREDS="no"
@@ -139,7 +153,7 @@ echo ""
 
 mkdir -p "$PROJECT_DIR/output"
 
-docker compose -f "$PROJECT_DIR/docker-compose.yml" run --rm --no-deps eidolon "${AGENT_ARGS[@]}"
+docker compose -f "$PROJECT_DIR/docker-compose.yml" run --rm --no-deps ${MOUNTS[@]+"${MOUNTS[@]}"} eidolon "${AGENT_ARGS[@]}"
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

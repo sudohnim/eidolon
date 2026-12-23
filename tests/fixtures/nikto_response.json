@@ -1,0 +1,14 @@
+{
+  "ip": "93.184.216.34",
+  "port": 443,
+  "site": "https://93.184.216.34:443",
+  "items": [
+    {
+      "id": "001675",
+      "method": "GET",
+      "url": "/backup.zip",
+      "msg": "Potentially interesting backup file found.",
+      "references": "https://cwe.mitre.org/data/definitions/530.html"
+    }
+  ]
+}

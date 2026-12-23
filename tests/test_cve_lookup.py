@@ -82,8 +82,29 @@ def test_nvd_joins_the_version_match_and_the_cve_org_range(monkeypatch):
     assert sr.summary == "2 possible CVEs, 1 without a clear version"
 
 
+def test_nvd_follows_a_vendor_that_changed_its_name(monkeypatch):
+    new = "cpe:2.3:a:f5:nginx:1.25.3:*:*:*:*:*:*:*"
+    names = [(new, False), (new.replace("f5", "nginx"), True)]
+
+    def handler(request):
+        params = request.url.params
+        if request.url.path.endswith("cpes/2.0"):
+            assert params["cpeMatchString"] == "cpe:2.3:a:*:nginx:1.25.3"
+            cpes = [{"cpe": {"cpeName": n, "deprecated": old}} for n, old in names]
+            return httpx.Response(200, json={"products": cpes})
+        hit = params.get("cpeName") == new
+        found = [record("CVE-2025-23419", configurations=[])] if hit else []
+        return httpx.Response(200, json={"totalResults": 1, "vulnerabilities": found})
+
+    serve(monkeypatch, nvd, handler)
+    sr = collect(Nvd(), NvdInput(cpe="cpe:/a:igor_sysoev:nginx:1.25.3"))
+    assert [f.cve_id for f in sr.findings] == ["CVE-2025-23419"]
+
+
 def test_nvd_reads_every_page(monkeypatch):
     def handler(request):
+        if request.url.path.endswith("cpes/2.0"):
+            return httpx.Response(200, json={"products": []})
         start = int(request.url.params["startIndex"])
         rule = {"version": "*"}
         found = [record(f"CVE-2026-{start:04d}", rule=rule)]

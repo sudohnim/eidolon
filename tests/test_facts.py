@@ -3,7 +3,12 @@
 from datetime import date
 
 from eidolon.analysis.digest import _build_analysis_digest
-from eidolon.analysis.facts import _has_address, _state_what_is_known
+from eidolon.analysis.facts import (
+    _has_address,
+    _state_identity_summary,
+    _state_what_is_known,
+)
+from eidolon.analysis.remediation import _build_deterministic_remediation
 from eidolon.core.findings import Account, Breach, BrokerExposure, Credential
 from eidolon.core.state import ScanState, WhatIsKnown
 
@@ -39,3 +44,24 @@ def test_what_is_known_fills_the_report_sections():
     assert known["platforms_with_accounts"] == ["Spotify"]
     assert known["credentials_exposed"] == ["Canva: 1 password record(s)"]
     assert _has_address(STATE)
+
+
+def test_an_unproven_account_is_never_stated_as_yours():
+    probable = Account(dedup_key="a", platform="Trello", confidence="probable")
+    state = ScanState(raw_input="x", findings=[probable])
+    assert _build_analysis_digest(state) == "No findings."
+    assert "Trello" in (text := _state_identity_summary(state))
+    assert "can belong to someone else" in text
+    todo = _build_deterministic_remediation(state)
+    assert not todo.get("enable_2fa") and not todo.get("account_reviews")
+    assert todo["account_hygiene"] == [
+        "If these profiles are yours, enable 2FA or delete them: Trello"
+    ]
+
+
+def test_the_llm_does_not_get_unverified_findings():
+    guess = Account(
+        dedup_key="a", title="A", platform="Stranger", confidence="unverified"
+    )
+    digest = _build_analysis_digest(ScanState(raw_input="x", findings=[guess]))
+    assert digest == "No findings."

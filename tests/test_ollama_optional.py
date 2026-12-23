@@ -45,7 +45,7 @@ def _state(*credential_emails: str) -> ScanState:
 
 
 def test_analysis_completes_without_ollama(llm):
-    out = narrative.analysis_node(_state()).analysis_result
+    out = narrative.analysis_node(_state("jane.doe@b.com")).analysis_result
     assert out["overall_risk_level"] == "low"
     assert out["identity_summary"]
 
@@ -54,14 +54,14 @@ def test_analysis_survives_a_bad_severity(llm):
     llm["answer"] = json.dumps(
         {"identity_summary": "Hello.", "breach_severity": "critical"}
     )
-    out = narrative.analysis_node(_state()).analysis_result
+    out = narrative.analysis_node(_state("jane.doe@b.com")).analysis_result
     assert out["breach_severity"] == "high"
     assert out["identity_summary"] == "Hello."
 
 
 def test_analysis_falls_back_when_the_answer_has_the_wrong_shape(llm):
     llm["answer"] = json.dumps({"identity_summary": {"not": "a string"}})
-    out = narrative.analysis_node(_state()).analysis_result
+    out = narrative.analysis_node(_state("jane.doe@b.com")).analysis_result
     assert isinstance(out["identity_summary"], str)
 
 

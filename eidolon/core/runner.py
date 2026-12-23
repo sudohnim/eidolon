@@ -51,6 +51,17 @@ def normalize_name(value: str) -> str:
     return v
 
 
+def normalize_org(value: str) -> str:
+    """A domain (also from a URL), or a company name."""
+    from eidolon.pipeline.orgs import domain_of
+
+    v = " ".join((value or "").split())
+    v = domain_of(v) or re.sub(r"[^\w\s\-'.,&]", "", v).strip()
+    if len(v) < 2:
+        raise ValueError(f"company or website too short: {value!r}")
+    return v
+
+
 def normalize_city(value: str) -> str:
     v = " ".join((value or "").strip().split())
     v = re.sub(r"[^\w\s\-']", "", v)
@@ -94,6 +105,7 @@ def build_raw_input(
     city: str | None = None,
     state: str | None = None,
     zip_code: str | None = None,
+    orgs: list[str] | None = None,
 ) -> str:
     """Normalize inputs into the ``type:value`` line format intake_node parses."""
     parts: list[str] = []
@@ -109,6 +121,7 @@ def build_raw_input(
         parts.append(f"state:{normalize_state(state)}")
     if zip_code:
         parts.append(f"zip:{normalize_zip(zip_code)}")
+    parts += [f"org:{normalize_org(org)}" for org in orgs or []]
     if not any([email, phone, name]):
         raise ValueError("at least one of email, phone, or name is required")
     return "\n".join(parts)
@@ -122,6 +135,7 @@ def run_scan(
     city: str | None = None,
     state: str | None = None,
     zip_code: str | None = None,
+    orgs: list[str] | None = None,
     run_id: str | None = None,
     authorization: Authorization | None = None,
 ) -> ScanResult:
@@ -150,6 +164,7 @@ def run_scan(
         city=city,
         state=state,
         zip_code=zip_code,
+        orgs=orgs,
     )
 
     auth = authorization or Authorization.unattested()
@@ -181,9 +196,9 @@ def run_scope_scan(
     from eidolon.pipeline.hosts import scan_hosts
 
     run_id = run_id or uuid.uuid4().hex[:8]
-    record_authorization(
-        authorization, scan_id=run_id, target=f"{scope.name}: {', '.join(scope.hosts)}"
-    )
+    active = f" (active: {', '.join(scope.active)})" if scope.active else ""
+    target = f"{scope.name}: {', '.join(scope.hosts)}{active}"
+    record_authorization(authorization, scan_id=run_id, target=target)
     return _to_result(scan_hosts(scope, authorization, run_id))
 
 

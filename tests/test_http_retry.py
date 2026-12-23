@@ -30,6 +30,25 @@ def test_retries_transient_then_succeeds():
     assert calls["n"] == 3  # two 503s retried, third ok
 
 
+@pytest.mark.parametrize("method, tries", [("GET", 2), ("POST", 1)])
+def test_retries_a_dropped_connection_only_for_a_read(method, tries):
+    calls = {"n": 0}
+
+    def handler(request):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise httpx.RemoteProtocolError("Server disconnected")
+        return httpx.Response(200)
+
+    with _client_over(handler) as c:
+        if method == "POST":
+            with pytest.raises(httpx.RemoteProtocolError):
+                c.post("https://x.test")
+        else:
+            assert c.get("https://x.test").status_code == 200
+    assert calls["n"] == tries
+
+
 def test_gives_up_after_max_retries():
     calls = {"n": 0}
 

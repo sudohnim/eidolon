@@ -149,6 +149,7 @@ class TestFixtureContentPinning:
 
         # breaches: the fixture's three, in the breach-history section
         block = md.split("## Where Your Data Has Shown Up", 1)[-1].split("---", 1)[0]
+        block = re.split("### (?:Website|Company|Possible)", block)[0]
         names = {
             ln.strip("- ").split(" (")[0]
             for ln in block.splitlines()

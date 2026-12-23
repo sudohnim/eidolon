@@ -63,6 +63,11 @@ def _backoff_delay(attempt: int, response: httpx.Response | None) -> float:
     return delay + random.uniform(0, _JITTER)
 
 
+def _can_retry(request: httpx.Request, attempt: int, limit: int) -> bool:
+    """A dropped connection is safe to repeat only when the request reads."""
+    return request.method in ("GET", "HEAD") and attempt < limit
+
+
 class _RetryTransport(httpx.BaseTransport):
     """Sync transport that retries transient responses with backoff.
 
@@ -80,15 +85,23 @@ class _RetryTransport(httpx.BaseTransport):
         self.proxy = proxy
 
     def handle_request(self, request: httpx.Request) -> httpx.Response:
-        response = self._inner.handle_request(request)
-        for attempt in range(self._max_retries):
-            if response.status_code not in _RETRY_STATUS:
-                return response
+        for attempt in range(self._max_retries + 1):
+            try:
+                response = self._inner.handle_request(request)
+            except httpx.RemoteProtocolError:
+                if not _can_retry(request, attempt, self._max_retries):
+                    raise
+                time.sleep(_backoff_delay(attempt, None))
+                continue
+            if (
+                response.status_code not in _RETRY_STATUS
+                or attempt == self._max_retries
+            ):
+                break
             # Drain the discarded response before retrying (httpx contract).
             response.read()
             response.close()
             time.sleep(_backoff_delay(attempt, response))
-            response = self._inner.handle_request(request)
         return response
 
 
@@ -108,14 +121,22 @@ class _AsyncRetryTransport(httpx.AsyncBaseTransport):
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         import asyncio
 
-        response = await self._inner.handle_async_request(request)
-        for attempt in range(self._max_retries):
-            if response.status_code not in _RETRY_STATUS:
-                return response
+        for attempt in range(self._max_retries + 1):
+            try:
+                response = await self._inner.handle_async_request(request)
+            except httpx.RemoteProtocolError:
+                if not _can_retry(request, attempt, self._max_retries):
+                    raise
+                await asyncio.sleep(_backoff_delay(attempt, None))
+                continue
+            if (
+                response.status_code not in _RETRY_STATUS
+                or attempt == self._max_retries
+            ):
+                break
             await response.aread()
             await response.aclose()
             await asyncio.sleep(_backoff_delay(attempt, response))
-            response = await self._inner.handle_async_request(request)
         return response
 
 

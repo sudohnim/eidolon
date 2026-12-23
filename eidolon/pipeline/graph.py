@@ -15,6 +15,7 @@ from eidolon.pipeline.correlate import (
     correlation_execute_node,
     correlation_planner_node,
 )
+from eidolon.pipeline.orgs import org_node
 from eidolon.report import write_report
 
 logger = logging.getLogger(__name__)
@@ -81,7 +82,9 @@ def build_graph() -> CompiledStateGraph:
 
     # Analysis
     builder.add_node("analysis", analysis_node)
-    builder.add_edge("correlation_execute", "analysis")
+    builder.add_node("orgs", org_node)
+    builder.add_edge("correlation_execute", "orgs")
+    builder.add_edge("orgs", "analysis")
 
     # Report
     builder.add_node("monitoring", monitoring_node)

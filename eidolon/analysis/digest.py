@@ -1,6 +1,7 @@
 """Build the compact LLM input digest from scan findings."""
 
 from collections import defaultdict
+from typing import Any
 
 from eidolon.analysis.facts import _addresses, _handles
 from eidolon.core.findings import (
@@ -14,15 +15,24 @@ from eidolon.core.findings import (
     GoogleFootprint,
     InfostealerLog,
     PhoneIntel,
+    Vulnerability,
 )
 from eidolon.core.state import ScanState
+
+NO_FINDINGS = "No findings."
 
 
 def _build_analysis_digest(state: ScanState) -> str:
     """Construct a compact text digest of all findings for the LLM."""
-    findings = state.findings or []
+    # a guessed username or a name match can be a stranger's
+    known: list[Any] = state.findings
+    findings = [
+        f
+        for f in known
+        if f.confidence != "unverified" and getattr(f, "active", None) is not False
+    ]
     if not findings:
-        return "No findings."
+        return NO_FINDINGS
 
     buckets: dict[str, list[str]] = defaultdict(list)
 
@@ -47,8 +57,7 @@ def _build_analysis_digest(state: ScanState) -> str:
             user = f.username or f.email
             add("credential", f"{f.source_breach}: {user} ({', '.join(leaked)})")
         elif isinstance(f, Account):
-            status = "active" if f.active else "unconfirmed"
-            add("account", f"{f.platform} [{status}]")
+            add("account", f.platform)
         elif isinstance(f, BrokerExposure):
             add("broker", f"{f.broker}: {', '.join(f.data_points)}")
         elif isinstance(f, InfostealerLog):
@@ -59,6 +68,9 @@ def _build_analysis_digest(state: ScanState) -> str:
             add("google", f"{f.account_name}: {', '.join(f.services)}")
         elif isinstance(f, ExposedHost):
             add("host", f"{f.ip}: ports {', '.join(str(p) for p in f.ports)}")
+        elif isinstance(f, Vulnerability) and (f.exploited or (f.cvss or 0) >= 7):
+            use = ", attackers use it now" if f.exploited else ""
+            add("vulnerability", f"{f.title} on {', '.join(f.hosts)}{use}")
         elif isinstance(f, CourtRecord):
             add("court", f"{f.case_name} ({f.court}, {f.date_filed})")
         elif isinstance(f, CorporateRecord):
@@ -79,6 +91,7 @@ def _build_analysis_digest(state: ScanState) -> str:
         "phone",
         "google",
         "host",
+        "vulnerability",
         "court",
         "company",
         "domain",

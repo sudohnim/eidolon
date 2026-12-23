@@ -266,6 +266,7 @@ class CorporateRecord(Finding):
     role: str = ""
     jurisdiction: str = ""
     status: str = ""
+    address: str = ""
 
 
 class PhoneIntel(Finding):
@@ -293,6 +294,10 @@ class ExposedHost(Finding):
     hostnames: list[str] = Field(default_factory=list)
     #: CVE ids open on the host
     vulns: list[str] = Field(default_factory=list)
+    #: what Nmap saw on each port, e.g. "443/tcp http over TLS nginx 1.25.3"
+    services: list[str] = Field(default_factory=list)
+    #: the ports with a web server, and whether they use TLS
+    web_ports: dict[int, bool] = Field(default_factory=dict)
     #: products on the host, as CPE 2.2 URIs
     cpes: list[str] = Field(default_factory=list)
     org: str = ""
@@ -310,6 +315,20 @@ class Vulnerability(Finding):
     #: in CISA's list of vulnerabilities that attackers use now
     exploited: bool = False
     summary: str = ""
+
+
+class HostIssue(Finding):
+    """A problem that a scanner saw on a host in a scope file."""
+
+    kind: Literal["host_issue"] = "host_issue"
+    ip: str = ""
+    port: str = ""
+    #: the URL or the service that has the problem
+    location: str = ""
+    cvss: float | None = None
+    cve_ids: list[str] = Field(default_factory=list)
+    solution: str = ""
+    references: list[str] = Field(default_factory=list)
 
 
 class AiTrainingHit(Finding):
@@ -353,6 +372,7 @@ FINDING_TYPES: tuple[type[Finding], ...] = (
     PhoneIntel,
     ExposedHost,
     Vulnerability,
+    HostIssue,
     AiTrainingHit,
     GoogleFootprint,
 )

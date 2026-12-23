@@ -68,6 +68,7 @@ def scan_target(
     city: str | None = None,
     state: str | None = None,
     zip_code: str | None = None,
+    orgs: list[str] | None = None,
 ) -> dict:
     """Start a privacy-OSINT scan. Returns immediately with a scan_id.
 
@@ -78,7 +79,9 @@ def scan_target(
     The scan runs in the background and takes several minutes. Poll
     scan_status(scan_id) until it reports "done", then call get_report(scan_id).
     Only one scan runs at a time. Provide at least one of email / phone / name
-    (name works best with a city/state). Leaked credentials are never in the
+    (name works best with a city/state). ``orgs`` lists companies and websites
+    that the USER confirmed as the target's own; a report names the candidates.
+    Never add one yourself. Leaked credentials are never in the
     headline result — use reveal_credentials(scan_id) for those.
     """
     auth = _authorization(authorized_by, reason)
@@ -91,6 +94,7 @@ def scan_target(
         city=city,
         state=state,
         zip_code=zip_code,
+        orgs=orgs,
         authorization=auth,
     )
 
@@ -129,8 +133,9 @@ def scan_scope(authorized_by: str, reason: str, scope_file: str) -> dict:
     scope.example.toml). It states which hosts they have permission to test.
     NEVER create or change this file yourself. If there is none, ask the user.
 
-    The lookup is passive: it sends no traffic to the hosts. Every CVE is
-    possible, not confirmed, because it comes from the version number only.
+    The lookup sends no traffic to the hosts, unless the user lists tools in
+    ``active`` in the file. Every CVE is possible, not confirmed, because it
+    comes from the version number only.
     ``authorized_by`` (operator) and ``reason`` are REQUIRED and audit-logged.
     Only one scan runs at a time. Poll scan_status(scan_id) until it reports
     "done", then call get_report(scan_id).

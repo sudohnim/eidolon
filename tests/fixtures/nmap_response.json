@@ -1,0 +1,28 @@
+{
+  "hosts": [
+    {
+      "ip": "93.184.216.34",
+      "services": [
+        {
+          "port": 443,
+          "name": "http",
+          "tls": true,
+          "product": "Apache httpd",
+          "version": "2.4.7",
+          "cpes": ["cpe:/a:apache:http_server:2.4.7"]
+        },
+        {
+          "port": 2222,
+          "name": "ssh",
+          "product": "OpenSSH",
+          "version": "6.6.1p1",
+          "cpes": ["cpe:/a:openbsd:openssh:6.6.1p1"]
+        }
+      ]
+    },
+    {
+      "ip": "10.0.0.5",
+      "services": [{"port": 80, "name": "http"}]
+    }
+  ]
+}

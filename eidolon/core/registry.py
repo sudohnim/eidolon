@@ -11,9 +11,8 @@ Adding a source = one SourceSpec here + the tool (with ``to_findings`` /
 the decoupling test.
 
 The input builders are pure functions of the scan state; they may read wave
-N-1 findings (that is what waves are for). Sources needing custom run logic
-beyond collect-once (e.g. Shodan's per-IP aggregation) register a node
-override in ``eidolon.pipeline.collect`` instead.
+N-1 findings (that is what waves are for). The company and website sources run
+later, in ``eidolon.pipeline.orgs``.
 """
 
 from __future__ import annotations
@@ -40,7 +39,6 @@ from eidolon.sources.paste import Paste, PasteInput
 from eidolon.sources.pgp import Pgp, PgpInput
 from eidolon.sources.phone import PhoneInput, PhoneLookup
 from eidolon.sources.public_records import PublicRecords, PublicRecordsInput
-from eidolon.sources.shodan import Shodan
 from eidolon.sources.stealer import Stealer, StealerInput
 from eidolon.sources.whoxy import Whoxy, WhoxyInput
 from eidolon.sources.xposedornot import XposedOrNot, XposedOrNotInput
@@ -204,7 +202,9 @@ def public_records_input(state: "ScanState") -> PublicRecordsInput | None:
     name = resolve_name(state)
     if not name:
         return None
-    return PublicRecordsInput(name=name, state=state.location_state)
+    return PublicRecordsInput(
+        name=name, city=state.location_city, state=state.location_state
+    )
 
 
 def ai_audit_input(state: "ScanState") -> AiAuditInput | None:
@@ -278,7 +278,6 @@ REGISTRY: tuple[SourceSpec, ...] = (
         broker_scan_input,
         early_kind="name",
     ),
-    SourceSpec("shodan", Shodan, 2, ("email", "phone", "name", "org"), None),
     SourceSpec(
         "public_records",
         PublicRecords,
