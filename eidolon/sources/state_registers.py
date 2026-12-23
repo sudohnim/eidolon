@@ -1,12 +1,15 @@
 """Open registers of states and cities: donors, owners and license holders.
 
-Each entry in REGISTERS is one public Socrata dataset. No key is necessary.
+Each entry in REGISTERS is one public Socrata dataset. The register of health
+providers covers all states. No key is necessary.
 """
 
 from __future__ import annotations
 
+import re
 from contextvars import copy_context
 from dataclasses import dataclass
+from datetime import date
 
 import httpx
 import structlog
@@ -21,6 +24,8 @@ from eidolon.sources.places import in_area
 from eidolon.utils import daemon_future, fold
 
 PAGE = 200
+PROVIDERS = "https://npiregistry.cms.hhs.gov/api/"
+PROVIDERS_LABEL = "US health provider register"
 
 
 @dataclass(frozen=True)
@@ -31,12 +36,15 @@ class Register:
     names: tuple[str, ...]
     #: the street columns, then the city, the state and the zip code
     place: tuple[str, ...]
+    #: empty when the register gives no date
     date: str
     #: the job, then the employer
     job: tuple[str, ...] = ()
     #: the job of each person in a register of one profession
     role: str = ""
     last_first: bool = True
+    #: a register too large to search in full
+    recent_only: bool = False
 
 
 _NY = "https://data.ny.gov/resource/"
@@ -111,6 +119,185 @@ REGISTERS: dict[str, list[Register]] = {
             ("license_type", "business_name"),
         ),
     ],
+    "ca": [
+        Register(
+            "Los Angeles campaign donations",
+            "https://data.lacity.org/resource/m6g2-gc6c.json",
+            ("con_name",),
+            (
+                "con_city_nm",
+                "con_state_nm",
+                "con_zip_cd",
+            ),
+            "con_date",
+            last_first=False,
+        ),
+    ],
+    "co": [
+        Register(
+            "Denver property owners",
+            "https://data.colorado.gov/resource/tsdg-z9uy.json",
+            ("owner_name",),
+            (
+                "owner_address_line1",
+                "owner_address_line2",
+                "owner_city",
+                "owner_state",
+                "owner_zip",
+            ),
+            "sale_year",
+            role="Property owner",
+        ),
+        Register(
+            "Colorado professional licenses",
+            "https://data.colorado.gov/resource/7s5z-vewr.json",
+            (
+                "firstname",
+                "lastname",
+            ),
+            (
+                "city",
+                "state",
+                "mailzipcode",
+            ),
+            "licenselastreneweddate",
+            ("licensetype",),
+        ),
+    ],
+    "ct": [
+        Register(
+            "Connecticut property owners",
+            "https://data.ct.gov/resource/ibe8-9i3q.json",
+            ("owner",),
+            (
+                "mailing_address",
+                "mailing_address_2",
+                "mailing_city",
+                "mailing_state",
+                "mailing_zip",
+            ),
+            "",
+            role="Property owner",
+        ),
+    ],
+    "de": [
+        Register(
+            "Delaware professional licenses",
+            "https://data.delaware.gov/resource/pjnv-eaih.json",
+            (
+                "first_name",
+                "last_name",
+            ),
+            (
+                "city",
+                "state",
+                "zip_code",
+            ),
+            "issue_date",
+            ("license_type",),
+        ),
+    ],
+    "hi": [
+        Register(
+            "Hawaii campaign donations",
+            "https://hicscdata.hawaii.gov/resource/jexd-xbcg.json",
+            ("contributor_name",),
+            (
+                "street_address_1",
+                "street_address_2",
+                "city",
+                "state",
+                "zip_code",
+            ),
+            "date",
+            (
+                "occupation",
+                "employer",
+            ),
+        ),
+    ],
+    "il": [
+        Register(
+            "Cook County property owners",
+            "https://datacatalog.cookcountyil.gov/resource/3723-97qp.json",
+            ("owner_address_name",),
+            (
+                "owner_address_full",
+                "owner_address_city_name",
+                "owner_address_state",
+                "owner_address_zipcode_1",
+            ),
+            "year",
+            role="Property owner",
+            last_first=False,
+            recent_only=True,
+        ),
+        Register(
+            "Illinois professional licenses",
+            "https://illinois-edp.data.socrata.com/resource/pzzh-kp68.json",
+            (
+                "first_name",
+                "last_name",
+            ),
+            (
+                "city",
+                "state",
+                "zip",
+            ),
+            "effective_date",
+            ("description",),
+        ),
+    ],
+    "or": [
+        Register(
+            "Oregon building licenses",
+            "https://data.oregon.gov/resource/vhbr-cuaq.json",
+            ("full_name",),
+            (
+                "addr1",
+                "addr2",
+                "city",
+                "state",
+                "zipcode",
+            ),
+            "",
+            ("lictype",),
+            last_first=False,
+        ),
+    ],
+    "tx": [
+        Register(
+            "Collin County property owners",
+            "https://data.texas.gov/resource/vffy-snc6.json",
+            ("ownername",),
+            (
+                "owneraddrline1",
+                "owneraddrline2",
+                "owneraddrcity",
+                "owneraddrstate",
+                "owneraddrzip",
+            ),
+            "deedeffdate",
+            role="Property owner",
+        ),
+        Register(
+            "Williamson County property owners",
+            "https://data.wcad.org/resource/bbia-wsxs.json",
+            (
+                "namefirst",
+                "namelast",
+            ),
+            (
+                "address1",
+                "address2",
+                "city",
+                "state",
+                "zip",
+            ),
+            "dateaddrchanged",
+            role="Property owner",
+        ),
+    ],
     "wa": [
         Register(
             "Washington State campaign donations",
@@ -162,7 +349,8 @@ def _where(reg: Register, first: str, last: str) -> str:
     if not reg.last_first:
         return f"upper({reg.names[0]}) like '{first}%{last}'"
     return " OR ".join(
-        f"upper({reg.names[0]}) like '{last}{sep}{first}%'" for sep in (" ", ", ")
+        f"upper({reg.names[0]}) like '{last}{sep}{first}%'"
+        for sep in (" ", "  ", ",", ", ")
     )
 
 
@@ -173,14 +361,25 @@ def _is_person(reg: Register, listed: str, first: str, last: str) -> bool:
     return words[: len(family) + len(given)] == family + given
 
 
+def _job(text: str) -> str:
+    # a short code is a license type, such as "RN"
+    return text.title() if len(text) > 3 else text
+
+
 def _read(reg: Register, inp: StateRegistersInput) -> tuple[list[RegisterEntry], bool]:
     """The entries, and whether the register has more than one page of them."""
     first, *_, last = fold(inp.name).split()
     params: dict[str, str | int] = {
         "$where": _where(reg, first, last),
-        "$order": f"{reg.date} DESC",
         "$limit": PAGE,
     }
+    if reg.recent_only:
+        this = date.today().year
+        params["$where"] = (
+            f"{reg.date} in('{this}','{this - 1}') AND ({params['$where']})"
+        )
+    if reg.date:
+        params["$order"] = f"{reg.date} DESC"
     # a query on a cold dataset takes up to 30 seconds
     with client(timeout=httpx.Timeout(10.0, read=60.0)) as http:
         resp = http.get(reg.url, params=params)
@@ -192,10 +391,16 @@ def _read(reg: Register, inp: StateRegistersInput) -> tuple[list[RegisterEntry],
         if not _is_person(reg, person, first, last):
             continue
         *street, city, state, zip_code = (row.get(c) or "" for c in reg.place)
-        zip_code = zip_code[:5]
+        # some registers hold a zip code as a number: "6001.0"
+        zip_code = zip_code.removesuffix(".0").zfill(5)[:5] if zip_code else ""
+        # and a city as "AVON  CT"
+        city = re.sub(
+            rf"\s+{state or state_to_abbrev(inp.state)}$", "", city, flags=re.I
+        )
         parts = (" ".join(filter(None, street)), city, f"{state} {zip_code}".strip())
         address = ", ".join(filter(None, parts))
-        year = (row.get(reg.date) or "")[:4]
+        dated = re.search(r"(19|20)\d\d", row.get(reg.date) or "")
+        year = dated[0] if dated else ""
         entry = entries.setdefault(
             " ".join(_words(address)),
             RegisterEntry(
@@ -204,9 +409,44 @@ def _read(reg: Register, inp: StateRegistersInput) -> tuple[list[RegisterEntry],
         )
         entry.first_year = year
         entry.same_area = in_area(city, zip_code, inp.city, inp.zip_code)
-        job = " at ".join(filter(None, ((row.get(c) or "").title() for c in reg.job)))
+        job = " at ".join(filter(None, (_job(row.get(c) or "") for c in reg.job)))
         if (job := job or reg.role) and job not in entry.jobs:
             entry.jobs.append(job)
+    return list(entries.values()), len(rows) == PAGE
+
+
+def _providers(inp: StateRegistersInput) -> tuple[list[RegisterEntry], bool]:
+    """Health providers of the state; the mailing address is often a home."""
+    first, *_, last = fold(inp.name).split()
+    params: dict[str, str | int] = {
+        "version": "2.1",
+        "enumeration_type": "NPI-1",
+        "first_name": first,
+        "last_name": last,
+        "state": state_to_abbrev(inp.state).upper(),
+        "limit": PAGE,
+    }
+    with client() as http:
+        resp = http.get(PROVIDERS, params=params)
+    resp.raise_for_status()
+    rows = resp.json().get("results", [])
+    entries: dict[str, RegisterEntry] = {}
+    for row in rows:
+        basic = row["basic"]
+        jobs = [t["desc"] for t in row["taxonomies"] if t.get("primary") and t["desc"]]
+        for a in row["addresses"]:
+            city, zip_code = a["city"], a["postal_code"][:5]
+            street = f"{a['address_1']} {a.get('address_2', '')}".strip()
+            address = f"{street}, {city}, {a['state']} {zip_code}"
+            entries[f"{row['number']}{address}"] = RegisterEntry(
+                register_name=PROVIDERS_LABEL,
+                person=f"{basic['first_name']} {basic['last_name']}",
+                address=address,
+                jobs=jobs,
+                first_year=basic["enumeration_date"][:4],
+                last_year=basic["last_updated"][:4],
+                same_area=in_area(city, zip_code, inp.city, inp.zip_code),
+            )
     return list(entries.values()), len(rows) == PAGE
 
 
@@ -244,28 +484,32 @@ class StateRegisters(Tool[StateRegistersInput, StateRegistersOutput]):
     def _run(
         self, inp: StateRegistersInput, log: structlog.stdlib.BoundLogger
     ) -> StateRegistersOutput:
-        registers = REGISTERS.get(state_to_abbrev(inp.state), [])
-        if len(inp.name.split()) < 2 or not registers:
+        if len(inp.name.split()) < 2 or not inp.state:
             return StateRegistersOutput()
+        registers = REGISTERS.get(state_to_abbrev(inp.state), [])
         futures = [
-            (r, daemon_future(copy_context().run, _read, r, inp)) for r in registers
+            (r.label, daemon_future(copy_context().run, _read, r, inp))
+            for r in registers
         ]
+        futures.append(
+            (PROVIDERS_LABEL, daemon_future(copy_context().run, _providers, inp))
+        )
         entries: list[RegisterEntry] = []
         notes = []
-        for reg, future in futures:
+        for label, future in futures:
             try:
                 found, more = future.result()
             except Exception as e:
-                log.warning(
-                    "register failed", register=reg.label, error=type(e).__name__
-                )
-                notes.append(f"{reg.label} failed")
+                log.warning("register failed", register=label, error=type(e).__name__)
+                notes.append(f"{label} failed")
                 continue
             entries += found
             if more:
-                notes.append(f"{reg.label}: read the newest {PAGE} entries")
-        if len([n for n in notes if n.endswith("failed")]) == len(registers):
+                notes.append(f"{label}: read the newest {PAGE} entries")
+        if len([n for n in notes if n.endswith("failed")]) == len(futures):
             raise RuntimeError("no register answered")
+        if not registers:
+            notes.append("no open register for this state, only the national one")
         self.incomplete = "; ".join(notes)
         entries.sort(key=lambda e: not e.same_area)
         log.info("ok", entries=len(entries))

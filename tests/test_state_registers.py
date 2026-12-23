@@ -39,8 +39,12 @@ ROWS = {
 def scan(monkeypatch):
     monkeypatch.setenv("TEST_MODE", "false")
 
-    def run(broken=()):
+    def run(broken=(), providers=(), state="NY"):
         def answer(request):
+            if request.url.host == "npiregistry.cms.hhs.gov":
+                return httpx.Response(
+                    400 if "all" in broken else 200, json={"results": providers}
+                )
             dataset = request.url.path.split("/")[-1].removesuffix(".json")
             assert "O''NEIL" in request.url.params["$where"]
             if dataset in broken or "all" in broken:
@@ -49,7 +53,7 @@ def scan(monkeypatch):
 
         transport = httpx.MockTransport(answer)
         monkeypatch.setattr(sr, "client", lambda **_: httpx.Client(transport=transport))
-        inp = sr.StateRegistersInput(name="Jane B O'Neil", city="Queens", state="NY")
+        inp = sr.StateRegistersInput(name="Jane B O'Neil", city="Queens", state=state)
         return collect(sr.StateRegisters(), inp)
 
     return run
@@ -71,7 +75,52 @@ def test_a_failed_register_is_not_a_clean_result(scan):
     assert scan(broken=("all",)).status == "error"
 
 
-@pytest.mark.parametrize("place, runs", [("New York", True), ("TX", False)])
-def test_only_states_with_a_register_are_searched(place, runs):
-    state = intake_node(ScanState(raw_input=f"name:Jane Doe\nstate:{place}"))
+def test_a_state_without_an_open_register_uses_the_national_one(scan):
+    provider = {
+        "number": "1",
+        "basic": {
+            "first_name": "JANE",
+            "last_name": "O'NEIL",
+            "enumeration_date": "2010-02-03",
+            "last_updated": "2024-05-06",
+        },
+        "taxonomies": [
+            {"desc": "Physical Therapist", "primary": True},
+            {"desc": None, "primary": True},
+        ],
+        "addresses": [
+            {
+                "address_1": "2 Elm St",
+                "city": "QUEENS",
+                "state": "FL",
+                "postal_code": "331010000",
+            }
+        ],
+    }
+    result = scan(providers=[provider], state="FL")
+    [found] = result.findings
+    assert found.address == "2 Elm St, QUEENS, FL 33101"
+    assert (found.jobs, found.years) == (["Physical Therapist"], "2010-2024")
+    assert "no open register for this state" in result.detail
+
+
+@pytest.mark.parametrize("raw, runs", [("\nstate:TX", True), ("", False)])
+def test_a_name_needs_a_state(raw, runs):
+    state = intake_node(ScanState(raw_input=f"name:Jane Doe{raw}"))
     assert bool(state_registers_input(state)) is runs
+
+
+def test_a_very_large_register_is_searched_for_recent_years(monkeypatch):
+    seen = []
+
+    def answer(request):
+        seen.append(request.url.params["$where"])
+        row = {"owner_address_name": "JANE A DOE", "owner_address_zipcode_1": "6001.0"}
+        return httpx.Response(200, json=[row])
+
+    transport = httpx.MockTransport(answer)
+    monkeypatch.setattr(sr, "client", lambda **_: httpx.Client(transport=transport))
+    [cook] = [r for r in sr.REGISTERS["il"] if r.recent_only]
+    entries, _ = sr._read(cook, sr.StateRegistersInput(name="Jane Doe", state="IL"))
+    assert seen[0].startswith("year in('20")
+    assert entries[0].address == "06001"

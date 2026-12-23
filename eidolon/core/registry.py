@@ -27,7 +27,7 @@ from eidolon.core.state import InputClassification, ScanState
 from eidolon.sources.ai_audit import AiAudit, AiAuditInput
 from eidolon.sources.base import Tool
 from eidolon.sources.blackbird import Blackbird, BlackbirdInput
-from eidolon.sources.broker_scan import BrokerScan, BrokerScanInput, state_to_abbrev
+from eidolon.sources.broker_scan import BrokerScan, BrokerScanInput
 from eidolon.sources.commoncrawl import CommonCrawl, CommonCrawlInput
 from eidolon.sources.dehashed import Dehashed, DehashedInput
 from eidolon.sources.fec import Fec, FecInput
@@ -43,7 +43,6 @@ from eidolon.sources.pgp import Pgp, PgpInput
 from eidolon.sources.phone import PhoneInput, PhoneLookup
 from eidolon.sources.public_records import PublicRecords, PublicRecordsInput
 from eidolon.sources.state_registers import (
-    REGISTERS,
     StateRegisters,
     StateRegistersInput,
 )
@@ -232,7 +231,7 @@ def fec_input(state: "ScanState") -> FecInput | None:
 def state_registers_input(state: "ScanState") -> StateRegistersInput | None:
     name = resolve_name(state)
     region = state.location_state or ""
-    if not name or state_to_abbrev(region) not in REGISTERS:
+    if not name or not region:
         return None
     return StateRegistersInput(
         name=name,
