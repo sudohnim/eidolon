@@ -19,6 +19,7 @@ from eidolon.analysis.risk import (
     _state_what_is_known,
 )
 from eidolon.config import is_test_mode
+from eidolon.core.findings import Confidence
 from eidolon.core.state import AnalysisResult, ScanState
 
 logger = logging.getLogger(__name__)
@@ -105,9 +106,11 @@ def _postprocess_analysis(state: ScanState, analysis: dict) -> dict:
     risks = _filter_top_risks(risks, state)
     if records := area_records(state):
         newest = records[0]
+        sure = newest.confidence == Confidence.CONFIRMED
+        doubt = "" if sure else ", if this record is yours"
         risks = [
             f"Someone could look up your name in {newest.register_name} and get "
-            f"{newest.address}, if this record is yours.",
+            f"{newest.address}{doubt}.",
             *risks,
         ][:5]
 

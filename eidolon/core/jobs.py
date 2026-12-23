@@ -74,6 +74,8 @@ def start_scan(
     zip_code: str | None = None,
     orgs: list[str] | None = None,
     username: str | None = None,
+    mine: list[str] | None = None,
+    not_mine: list[str] | None = None,
     authorization: Authorization | None = None,
 ) -> dict:
     return _start(
@@ -87,6 +89,8 @@ def start_scan(
             zip_code=zip_code,
             orgs=orgs,
             username=username,
+            mine=mine,
+            not_mine=not_mine,
             authorization=authorization,
         )
     )

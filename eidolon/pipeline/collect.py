@@ -127,7 +127,10 @@ def _apply_selector_confidence(
             )
             known[f.selector] = sel
             derived.append(sel)
-        if sel.origin == "input" and sel.kind == "username":
+        if sel.kind == "username" and sel.confidence in (
+            Confidence.CONFIRMED,
+            Confidence.PROBABLE,
+        ):
             f.confidence = max(f.confidence, Confidence.POSSIBLE, key=confidence_rank)
         capped = min(f.confidence, sel.confidence, key=confidence_rank)
         proof = _identity_proof(f, inputs)

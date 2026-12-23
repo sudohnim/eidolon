@@ -70,6 +70,8 @@ def scan_target(
     zip_code: str | None = None,
     orgs: list[str] | None = None,
     username: str | None = None,
+    mine: list[str] | None = None,
+    not_mine: list[str] | None = None,
 ) -> dict:
     """Start a privacy-OSINT scan. Returns immediately with a scan_id.
 
@@ -82,7 +84,9 @@ def scan_target(
     Only one scan runs at a time. Provide at least one of email / phone / name /
     username (name works best with a city/state). ``orgs`` lists companies and websites
     that the USER confirmed as the target's own; a report names the candidates.
-    Never add one yourself. Leaked credentials are never in the
+    Never add one yourself. ``mine`` and ``not_mine`` list profile links and
+    addresses from a report that the USER said are the target's, or are not;
+    later scans of the same target remember them. Leaked credentials are never in the
     headline result — use reveal_credentials(scan_id) for those.
     """
     auth = _authorization(authorized_by, reason)
@@ -97,6 +101,8 @@ def scan_target(
         zip_code=zip_code,
         orgs=orgs,
         username=username,
+        mine=mine,
+        not_mine=not_mine,
         authorization=auth,
     )
 

@@ -51,6 +51,14 @@ def normalize_name(value: str) -> str:
     return v
 
 
+def normalize_decision(value: str) -> str:
+    """A profile link or an address, as a report shows it."""
+    v = (value or "").strip()
+    if not v or len(v) > 300 or "\n" in v or "\r" in v:
+        raise ValueError(f"invalid profile link or address: {value!r}")
+    return v
+
+
 def normalize_username(value: str) -> str:
     v = (value or "").strip().lstrip("@")
     if not re.fullmatch(r"[\w.\-]{2,64}", v):
@@ -114,6 +122,8 @@ def build_raw_input(
     zip_code: str | None = None,
     orgs: list[str] | None = None,
     username: str | None = None,
+    mine: list[str] | None = None,
+    not_mine: list[str] | None = None,
 ) -> str:
     """Normalize inputs into the ``type:value`` line format intake_node parses."""
     parts: list[str] = []
@@ -132,6 +142,8 @@ def build_raw_input(
     if zip_code:
         parts.append(f"zip:{normalize_zip(zip_code)}")
     parts += [f"org:{normalize_org(org)}" for org in orgs or []]
+    parts += [f"mine:{normalize_decision(x)}" for x in mine or []]
+    parts += [f"not-mine:{normalize_decision(x)}" for x in not_mine or []]
     if not any([email, phone, name, username]):
         raise ValueError("at least one of email, phone, name or username is required")
     return "\n".join(parts)
@@ -147,6 +159,8 @@ def run_scan(
     zip_code: str | None = None,
     orgs: list[str] | None = None,
     username: str | None = None,
+    mine: list[str] | None = None,
+    not_mine: list[str] | None = None,
     run_id: str | None = None,
     authorization: Authorization | None = None,
 ) -> ScanResult:
@@ -177,6 +191,8 @@ def run_scan(
         zip_code=zip_code,
         orgs=orgs,
         username=username,
+        mine=mine,
+        not_mine=not_mine,
     )
 
     auth = authorization or Authorization.unattested()
