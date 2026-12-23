@@ -120,7 +120,7 @@ _SOURCE_LABELS: dict[str, str] = {
     "shodan": "Shodan",
     "ai_audit": "AI Audit",
     "phone_lookup": "Phone",
-    "public_records": "Public Records",
+    "public_records": "Court and company records",
     "fec": "US election donations",
     "state_registers": "State and city registers",
     "name_search": "Search by real name",

@@ -264,3 +264,13 @@ class TestOtherPerson:
 
     def test_a_name_that_repeats_the_username_is_no_clue(self):
         assert self._groups(fullname="JaneDoe") == ([], "unverified")
+
+
+def test_a_source_that_finds_nothing_is_still_listed():
+    from eidolon.core.state import SourceResult
+    from eidolon.report.builders import build_report_model
+
+    result = SourceResult(name="public_records", status="ok")
+    state = ScanState(raw_input="x", results={"public_records": result})
+    coverage = build_report_model(state).coverage
+    assert coverage and [r.summary for r in coverage.rows] == ["nothing found"]

@@ -4,19 +4,21 @@
 
 # Eidolon
 
-Eidolon is a privacy-first approach to finding and understanding your digital footprint. The stack uses OSINT tools to gather information based on your search parameters, then a **local** LLM compiles it into a report. The LLM runs on your machine, so no data ever reaches an external service or leaves your box — you own your data.
+Eidolon is a privacy-first approach to finding and understanding your digital footprint. The stack uses OSINT tools to gather information based on your search parameters, then a **local** LLM compiles it into a report. The LLM runs on your machine and the results stay there. Each source gets only the identifier that it looks up, such as the email or the name, and the report lists the hosts that were contacted.
 
 ## What it does
 
 - Aggregates ~25 OSINT sources — breaches, leaked credentials, data brokers, account enumeration, public records, phone/email intel, exposed hosts — into a single risk report.
 - Maps findings to **MITRE ATT&CK** so you see what an attacker could actually do with what's exposed.
+- Searches free public registers by name and place: election donations, property owners and licenses in ten US states, and health providers in all of them. US law does not allow the use of federal donor data for sales or to ask for donations.
+- Rates each result as confirmed, probable, possible or unverified. Unverified results never change the risk score.
 - Flags **AI-training exposure** (which platforms may train on your data, and how to opt out).
 - Risk scoring and the leaked-credential dossier are **deterministic** — built from scan state, not the LLM — so the report survives an LLM hiccup. The model only writes narrative.
 - Outputs Markdown, PDF, and JSON.
 
 ## MCP-native
 
-Eidolon runs as an [MCP](https://modelcontextprotocol.io) server, so you can drive it from any MCP client (Claude Desktop, Claude Code) — scan a target, list past scans, and read reports conversationally. It runs locally over stdio; your data never leaves the box.
+Eidolon runs as an [MCP](https://modelcontextprotocol.io) server, so you can drive it from any MCP client (Claude Desktop, Claude Code) — scan a target, list past scans, and read reports conversationally. It runs locally over stdio, and the results stay on your machine unless your MCP client sends them to its own model.
 
 Tools: `scan_target`, `scan_scope`, `scan_status`, `list_scans`, `get_report`, `reveal_credentials`. A scan takes minutes, so `scan_target` returns a `scan_id` immediately and runs in the background — poll `scan_status(scan_id)` until it reports `done`, then `get_report(scan_id)`. The leaked-credential dossier (plaintext passwords from breach dumps) is **redacted by default** and only returned when you explicitly call `reveal_credentials`.
 
@@ -38,7 +40,13 @@ uv sync
 cp .env.example .env        # fill in your keys
 
 # scan yourself from the CLI
-uv run eidolon --email you@example.com
+uv run eidolon --email you@example.com --authorized-by "you" --reason "self"
+
+# a name needs a place; a username that you use finds more accounts
+uv run eidolon --name "Your Name" --city Queens --state NY --username yourhandle --authorized-by "you" --reason "self"
+
+# tell the scan which results are yours; later scans remember it
+uv run eidolon --name "Your Name" --city Queens --state NY --mine https://github.com/yourhandle --not-mine "1 Oak St, Queens, NY" --authorized-by "you" --reason "self"
 
 # also look up a company or website that you confirm is yours
 uv run eidolon --name "Your Name" --state NY --org yoursite.com --authorized-by "you" --reason "self"
