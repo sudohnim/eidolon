@@ -16,6 +16,7 @@ from eidolon.pipeline.correlate import (
     correlation_planner_node,
 )
 from eidolon.pipeline.decisions import decision_node, rejected
+from eidolon.pipeline.earlier import carry_node
 from eidolon.pipeline.orgs import org_node
 from eidolon.pipeline.pictures import picture_node
 from eidolon.report import write_report
@@ -76,7 +77,9 @@ def build_graph() -> CompiledStateGraph:
     # Post-wave: MITRE
     builder.add_node("mitre", mitre_node)
     builder.add_node("decisions", decision_node)
-    builder.add_edge(f"wave_{wave_list[-1]}", "decisions")
+    builder.add_node("carry", carry_node)
+    builder.add_edge(f"wave_{wave_list[-1]}", "carry")
+    builder.add_edge("carry", "decisions")
     builder.add_edge("decisions", "mitre")
 
     # Correlation
