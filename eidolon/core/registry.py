@@ -27,7 +27,7 @@ from eidolon.core.state import InputClassification, ScanState
 from eidolon.sources.ai_audit import AiAudit, AiAuditInput
 from eidolon.sources.base import Tool
 from eidolon.sources.blackbird import Blackbird, BlackbirdInput
-from eidolon.sources.broker_scan import BrokerScan, BrokerScanInput
+from eidolon.sources.broker_scan import BrokerScan, BrokerScanInput, state_to_abbrev
 from eidolon.sources.commoncrawl import CommonCrawl, CommonCrawlInput
 from eidolon.sources.dehashed import Dehashed, DehashedInput
 from eidolon.sources.fec import Fec, FecInput
@@ -40,6 +40,11 @@ from eidolon.sources.paste import Paste, PasteInput
 from eidolon.sources.pgp import Pgp, PgpInput
 from eidolon.sources.phone import PhoneInput, PhoneLookup
 from eidolon.sources.public_records import PublicRecords, PublicRecordsInput
+from eidolon.sources.state_registers import (
+    REGISTERS,
+    StateRegisters,
+    StateRegistersInput,
+)
 from eidolon.sources.stealer import Stealer, StealerInput
 from eidolon.sources.whoxy import Whoxy, WhoxyInput
 from eidolon.sources.xposedornot import XposedOrNot, XposedOrNotInput
@@ -215,6 +220,19 @@ def fec_input(state: "ScanState") -> FecInput | None:
     )
 
 
+def state_registers_input(state: "ScanState") -> StateRegistersInput | None:
+    name = resolve_name(state)
+    region = state.location_state or ""
+    if not name or state_to_abbrev(region) not in REGISTERS:
+        return None
+    return StateRegistersInput(
+        name=name,
+        city=state.location_city or "",
+        state=region,
+        zip_code=state.location_zip or "",
+    )
+
+
 def ai_audit_input(state: "ScanState") -> AiAuditInput | None:
     """Platforms the target uses, from account findings."""
     from eidolon.core.findings import Account
@@ -296,6 +314,14 @@ REGISTRY: tuple[SourceSpec, ...] = (
     ),
     SourceSpec(
         "fec", Fec, 2, ("email", "phone", "name", "org"), fec_input, early_kind="name"
+    ),
+    SourceSpec(
+        "state_registers",
+        StateRegisters,
+        2,
+        ("email", "phone", "name", "org"),
+        state_registers_input,
+        early_kind="name",
     ),
     SourceSpec(
         "ai_audit", AiAudit, 2, ("email", "phone", "name", "org"), ai_audit_input

@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "register_name": "New York property tax rolls",
+      "person": "John Doe",
+      "address": "9 Elm St, Buffalo, NY 14201",
+      "jobs": ["Property owner"],
+      "first_year": "2019",
+      "last_year": "2025",
+      "same_area": false
+    }
+  ]
+}
