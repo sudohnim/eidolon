@@ -33,7 +33,7 @@ from eidolon.core.state import ScanState
 logger = logging.getLogger(__name__)
 
 #: target dict keys run_batch understands (mirrors run_scan kwargs)
-TARGET_KEYS = ("email", "phone", "name", "city", "state", "zip_code", "zip")
+TARGET_KEYS = ("email", "phone", "name", "username", "city", "state", "zip_code", "zip")
 
 
 def parse_target_line(line: str) -> dict[str, str]:
@@ -102,7 +102,7 @@ def run_batch(
     def _one(target: dict[str, Any]) -> ScanState:
         raw_input = build_raw_input(**{k: v for k, v in target.items() if v})
         run_id = uuid.uuid4().hex[:8]
-        name = target.get("email") or target.get("phone") or target.get("name")
+        name = next((target[k] for k in TARGET_KEYS[:4] if target.get(k)), None)
         record_authorization(auth, scan_id=run_id, target=str(name))
         final = graph.invoke(
             ScanState(raw_input=raw_input, run_id=run_id, authorization=auth)

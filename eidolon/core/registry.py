@@ -142,18 +142,13 @@ def pgp_input(state: "ScanState") -> PgpInput | None:
 
 
 def maigret_input(state: "ScanState") -> MaigretInput | None:
-    primary = state.classifications[0] if state.classifications else None
-    if not primary:
-        return None
-    if primary.type == "email":
-        username = primary.value.split("@")[0]
-    elif primary.type == "name":
-        username = primary.value.replace(" ", "").lower()
-    elif primary.type == "username":
-        username = primary.value
-    else:
-        return None
-    return MaigretInput(username=username)
+    for kind in ("username", "email", "name"):
+        if c := _classification(state, kind):
+            username = c.value.split("@")[0]
+            if kind == "name":
+                username = username.replace(" ", "").lower()
+            return MaigretInput(username=username)
+    return None
 
 
 def resolve_name(state: "ScanState") -> str | None:

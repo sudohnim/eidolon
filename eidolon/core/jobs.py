@@ -73,6 +73,7 @@ def start_scan(
     state: str | None = None,
     zip_code: str | None = None,
     orgs: list[str] | None = None,
+    username: str | None = None,
     authorization: Authorization | None = None,
 ) -> dict:
     return _start(
@@ -85,6 +86,7 @@ def start_scan(
             state=state,
             zip_code=zip_code,
             orgs=orgs,
+            username=username,
             authorization=authorization,
         )
     )

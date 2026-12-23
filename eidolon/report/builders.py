@@ -8,6 +8,7 @@ renderers only lay the model out; neither may invent or drop content.
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
@@ -15,6 +16,7 @@ from typing import cast
 
 from eidolon.analysis.facts import area_records
 from eidolon.core.findings import (
+    Account,
     BrokerExposure,
     Confidence,
     CorporateRecord,
@@ -27,6 +29,7 @@ from eidolon.core.findings import (
     Paste,
     Severity,
     Vulnerability,
+    confidence_rank,
 )
 from eidolon.core.state import ScanState
 from eidolon.report.sections import (
@@ -394,6 +397,55 @@ def _host_groups(state: ScanState) -> list[KnownGroup]:
     return groups
 
 
+#: the fields of a profile page that help a reader to recognize it
+_CLUES = (
+    ("fullname", "name"),
+    ("location", "location"),
+    ("city", "city"),
+    ("country", "country"),
+    ("bio", "bio"),
+    ("description", "bio"),
+    ("website", "website"),
+)
+
+
+def _clues(a: Account) -> str:
+    profile = a.payload.get("profile") or {}
+    clues = [
+        f"{label} {str(profile[key])[:80]}"
+        for key, label in _CLUES
+        if profile.get(key) and "is on Facebook" not in str(profile[key])
+    ]
+    year = re.search(r"\b(19|20)\d\d\b", str(profile.get("created_at")))
+    if clues and year:
+        clues.append(f"since {year[0]}")
+    return f"{a.platform}: {', '.join(clues)}. {a.url}" if clues else ""
+
+
+def _candidate_groups(state: ScanState) -> list[KnownGroup]:
+    """Profiles found by username only, with what each one shows."""
+    accounts = [
+        a
+        for a in state.findings_of(Account)
+        if not a.active and a.confidence != Confidence.CONFIRMED
+    ]
+    accounts.sort(key=lambda a: -confidence_rank(a.confidence))
+    shown = [a for a in accounts if _clues(a)][:MAX_ISSUES]
+    if not shown:
+        return []
+    items = [_clues(a) for a in shown]
+    if rest := [a.platform for a in accounts if a not in shown]:
+        items.append(
+            f"{len(rest)} more sites have this username and show no details: "
+            + ", ".join(rest)
+        )
+    items.append(
+        "Nothing proves that these are yours. If you use this username, scan "
+        "again with --username."
+    )
+    return [KnownGroup(title="Profiles to Check", items=items)]
+
+
 def _record_groups(state: ScanState) -> list[KnownGroup]:
     records = area_records(state)
     if not records:
@@ -669,6 +721,7 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
             if known.get(key)
         ]
         + _record_groups(state)
+        + _candidate_groups(state)
         + _org_groups(state),
         dossier=_build_dossier(findings),
         top_risks=[str(r) for r in (analysis.get("top_risks") or [])],

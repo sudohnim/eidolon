@@ -35,6 +35,7 @@ _validate_state = _argtype(runner.normalize_state)
 _validate_city = _argtype(runner.normalize_city)
 _validate_zip = _argtype(runner.normalize_zip)
 _validate_org = _argtype(runner.normalize_org)
+_validate_username = _argtype(runner.normalize_username)
 
 
 def _validate_concurrency(value: str) -> int:
@@ -81,6 +82,12 @@ targets.txt format: one target per line, "key:value" tokens separated by ';'
     )
     p.add_argument(
         "--name", metavar="FULLNAME", type=_validate_name, help="Target full name"
+    )
+    p.add_argument(
+        "--username",
+        metavar="USERNAME",
+        type=_validate_username,
+        help="A username that the target uses, without the @",
     )
     p.add_argument(
         "--city",
@@ -229,6 +236,7 @@ def main():
         args.state,
         args.zip,
         args.org,
+        args.username,
     ]
     if args.scope:
         if args.targets_file or any(input_flags):
@@ -255,9 +263,9 @@ def main():
         _run_batch(args)
         return
 
-    if not any([args.email, args.phone, args.name]):
+    if not any([args.email, args.phone, args.name, args.username]):
         parser.print_help()
-        print("\nError: at least one of --email, --phone, or --name is required.")
+        print("\nError: --email, --phone, --name or --username is required.")
         sys.exit(1)
 
     # --name requires at least one location flag for broker searches to be useful
@@ -296,6 +304,7 @@ def main():
         state=args.state,
         zip_code=args.zip,
         orgs=args.org,
+        username=args.username,
         authorization=Authorization(operator=args.authorized_by, reason=args.reason),
     )
     logger.info("Pipeline complete (scan_id=%s)", result.scan_id)
