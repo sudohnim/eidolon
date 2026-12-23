@@ -5,6 +5,7 @@ import shutil
 import socket
 import tempfile
 import threading
+from unittest.mock import Mock
 
 import pytest
 
@@ -62,6 +63,15 @@ def manager(monkeypatch):
     monkeypatch.setattr(openvas.time, "sleep", lambda s: None)
     yield Manager(f"{folder}/s")
     shutil.rmtree(folder)
+
+
+def test_a_reply_ends_wherever_the_socket_cuts_it():
+    gmp = openvas.Gmp.__new__(openvas.Gmp)
+    answer = REPORT.encode()
+    for cut in range(len(answer) - 30, len(answer) - 1):
+        pieces = [answer[:cut], answer[cut : cut + 1], answer[cut + 1 :]]
+        gmp._sock = Mock(recv=Mock(side_effect=[*pieces, b""]))
+        assert gmp.ask("<x/>").tag == "get_reports_response"
 
 
 def tags(manager):

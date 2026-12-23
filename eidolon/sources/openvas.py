@@ -69,6 +69,8 @@ class Gmp:
         depth = 0
         while chunk := self._sock.recv(65536):
             parser.feed(chunk)
+            if hasattr(parser, "flush"):  # new in Python 3.11.9 and 3.12.3
+                parser.flush()  # Expat can hold back a tag that came in pieces
             for event, element in parser.read_events():
                 depth += 1 if event == "start" else -1
                 if depth == 0:
