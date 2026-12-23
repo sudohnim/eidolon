@@ -13,6 +13,7 @@ from eidolon.sources.apify import Apify
 from eidolon.sources.base import collect
 from eidolon.sources.broker_scan import BrokerScanInput
 from eidolon.sources.whoxy import Whoxy, WhoxyInput
+from eidolon.utils import load_fixture
 
 
 def test_a_failed_request_does_not_show_the_key_or_the_target(monkeypatch):
@@ -37,15 +38,17 @@ def test_json_report_masks_leaked_values_and_reveal_shows_them():
     text = server.get_report(res.scan_id, "json")
     leaks = [f for f in json.loads(text)["findings"] if f["kind"] == "credential"]
     raw = repository.load_scan_state(res.scan_id)["findings"]
-    hashes = [f["password_hash"] for f in raw if f.get("password_hash")]
-    assert leaks and hashes
-    assert not any(h in text for h in hashes)
+    hashes = [e["hashed_password"] for e in load_fixture("dehashed")["entries"]]
+    assert leaks and any(hashes)
+    saved = json.dumps(raw)
+    assert not any(h in text or h in saved for h in hashes if h)
     assert {f["address"] for f in leaks} <= {"", "********"}
     assert "hunter2" in server.reveal_credentials(res.scan_id)
 
     repository._live.clear()
     after = server.reveal_credentials(res.scan_id)
     assert "hunter2" not in after and "never stored on disk" in after
+    assert "hash: ******** (MD5)" in after
 
 
 @pytest.mark.parametrize("many", [False, True])

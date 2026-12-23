@@ -31,7 +31,7 @@ from datetime import date, datetime
 from enum import Enum
 from typing import Annotated, Any, Literal, Union
 
-from pydantic import BaseModel, Field, SecretStr, TypeAdapter
+from pydantic import BaseModel, Field, SecretStr, TypeAdapter, field_serializer
 
 
 class Severity(str, Enum):
@@ -180,6 +180,11 @@ class Credential(Finding):
     source_breach: str = ""
     address: str = ""
     phone: str = ""
+
+    @field_serializer("password_hash", when_used="json")
+    def _mask_hash(self, value: str) -> str:
+        """Like the password, a hash never reaches the disk."""
+        return "********" if value else ""
 
 
 class Account(Finding):

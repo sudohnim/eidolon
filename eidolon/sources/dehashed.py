@@ -118,22 +118,16 @@ class Dehashed(Tool[DehashedInput, DehashedOutput]):
         return inp.email
 
     def to_findings(self, out: DehashedOutput) -> list[Finding]:
-        """One Credential per leaked record. The dedup key fingerprints the
-        secret (sha256 prefix for plaintext, the raw hash otherwise) so the
-        same record is one identity across scans without putting the plaintext
-        in the key. Plaintext passwords are SecretStr — masked everywhere
-        except the dossier reveal."""
+        """One Credential per leaked record, with a key that stays the same in
+        later scans. Passwords and hashes are masked in every file."""
         findings: list[Finding] = []
         for e in out.entries:
             db = e.database_name or "Unknown source"
-            if e.password:
-                secret_part = (
-                    "pw:" + hashlib.sha256(e.password.encode("utf-8")).hexdigest()[:12]
-                )
-            elif e.hashed_password:
-                secret_part = "hash:" + e.hashed_password[:64]
-            else:
-                secret_part = "nosec"
+            secret_part = "nosec"
+            if secret := e.password or e.hashed_password:
+                # too short to confirm a guess of the password
+                mark = hashlib.sha256(secret.encode("utf-8")).hexdigest()[:4]
+                secret_part = f"{'pw' if e.password else 'hash'}:{mark}"
             findings.append(
                 Credential(
                     dedup_key=(f"credential:{db}:{e.email}:{e.username}:{secret_part}"),
