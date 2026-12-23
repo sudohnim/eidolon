@@ -189,11 +189,14 @@ class TestFixtureContentPinning:
         assert "## Your Actual Leaked Data" in md
         assert "hunter2" not in md
         assert "password: ********" in md
-        assert "hash: 5f4dcc3b5aa765d61d8327deb882cf99 (MD5)" in md
+        assert "hash: ******** (MD5)" in md
+        assert "5f4dcc3b5aa765d61d8327deb882cf99" not in md
         # plaintext is reachable only through the gated reveal surface
         from eidolon.report import dossier_lines
 
-        assert "password: hunter2" in "\n".join(dossier_lines(scan_state))
+        revealed = "\n".join(dossier_lines(scan_state))
+        assert "password: hunter2" in revealed
+        assert "hash: 5f4dcc3b5aa765d61d8327deb882cf99 (MD5)" in revealed
         # coverage: every ran source has a row with its summary
         assert "**HIBP:** 3 breaches" in md
         assert "**Maigret:** 4 profiles found across 3155 platforms" in md

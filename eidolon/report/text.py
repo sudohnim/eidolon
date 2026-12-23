@@ -78,11 +78,12 @@ THREAT_INTRO = (
 
 # Fixed order + titles of the remediation groups (identical in every renderer).
 _REMEDIATION_GROUPS: list[tuple[str, str]] = [
-    ("identity_fraud_prevention", "Identity Fraud Prevention (Do These First)"),
-    ("credit_freeze", "Freeze Your Credit"),
-    ("sim_swap_hardening", "SIM Swap Hardening"),
+    ("malware_cleanup", "Malware: Do This First"),
     ("change_passwords", "Change Passwords"),
     ("enable_2fa", "Enable 2FA"),
+    ("identity_fraud_prevention", "Identity Fraud Prevention"),
+    ("credit_freeze", "Freeze Your Credit"),
+    ("sim_swap_hardening", "SIM Swap Hardening"),
     ("account_hygiene", "Account Hygiene"),
     ("account_reviews", "Review Privacy Settings"),
     ("ccpa_removals", "US Data Deletion Requests (CCPA)"),

@@ -203,13 +203,19 @@ def test_broker_optouts_when_brokers_found():
     assert "easyoptouts" in rem["broker_optouts"][0].lower()
 
 
-def test_stealer_hygiene_priority_item():
+def test_malware_comes_before_the_passwords():
     state = PipelineState(raw_input="x@example.com")
     state.findings = [
         InfostealerLog(dedup_key="stealer:pc:2024:RedLine", malware_family="RedLine")
     ]
     rem = nodes._build_deterministic_remediation(state)
-    assert "infostealer" in rem["account_hygiene"][0].lower()
+    assert "Malware copied" in rem["malware_cleanup"][0]
+    from eidolon.report.text import _REMEDIATION_GROUPS
+
+    assert [key for key, _ in _REMEDIATION_GROUPS][:2] == [
+        "malware_cleanup",
+        "change_passwords",
+    ]
     assert rem["sim_swap_hardening"]  # also triggered by stealer
 
 
@@ -438,3 +444,20 @@ def test_a_scan_without_an_email_says_what_it_cannot_find():
     assert asks("name:Jane Doe\ncity:Queens\nstate:NY")
     assert not asks("jane@example.com")
     assert "broker_optouts" not in _advice("jane@example.com")
+
+
+def test_a_leaked_password_is_in_the_list_once():
+    state = PipelineState(raw_input="x@example.com")
+    state.findings = [
+        Credential(dedup_key="c1", password="hunter2", source_breach="EatStreet"),
+        Credential(dedup_key="c2", password_hash="ab" * 16, source_breach="Adobe"),
+        Breach(dedup_key="b1", title="Adobe", data_classes=["Passwords"]),
+        Breach(dedup_key="b2", title="Trello", data_classes=["Passwords"]),
+    ]
+    items = nodes._build_deterministic_remediation(state)["change_passwords"]
+    assert [i.split(" is public")[0] for i in items] == [
+        "Your password from EatStreet",
+        "Your password from Adobe",
+        "Change password for Trello",
+    ]
+    assert "hunter2" not in " ".join(items)
