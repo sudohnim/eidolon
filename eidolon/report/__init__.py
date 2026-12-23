@@ -97,7 +97,7 @@ def write_report(state: PipelineState) -> str:
     pdf_path = output_dir / f"{base_name}.pdf"
 
     # The persisted state artifact (the repository/MCP reload path reads this).
-    json_path.write_text(_stdlib_json.dumps(state.model_dump(), indent=2, default=str))
+    json_path.write_text(_stdlib_json.dumps(state.model_dump(mode="json"), indent=2))
 
     remember(state)
 

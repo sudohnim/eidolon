@@ -100,6 +100,8 @@ def _build_dossier(findings: list[Finding]) -> Dossier | None:
         raw_hash, algo = (
             _clean_cred_hash(f.password_hash) if f.password_hash else ("", "")
         )
+        if raw_hash == "********":
+            algo = f.hash_algo
         record = DossierRecord(
             username=_clean_cred_username(f.username),
             password=f.password,
