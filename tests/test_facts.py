@@ -2,6 +2,8 @@
 
 from datetime import date
 
+import pytest
+
 from eidolon.analysis.digest import _build_analysis_digest, build_narrative_digest
 from eidolon.analysis.facts import (
     _claim_is_ungrounded,
@@ -115,3 +117,27 @@ def test_a_breach_can_hold_a_physical_address():
     assert not _claim_is_ungrounded(text, ScanState(raw_input="x", findings=[breach]))
     breach.data_classes = ["Passwords"]
     assert _claim_is_ungrounded(text, ScanState(raw_input="x", findings=[breach]))
+
+
+@pytest.mark.parametrize(
+    "register, address, steps",
+    [
+        ("Florida property owners", "1 Elm St, Reno, NV", "tax bill|later|threatens"),
+        ("New York notaries", "1 Elm St, Reno, NV", "later|threatens"),
+        ("Chicago payroll", "", "later"),
+    ],
+)
+def test_the_steps_match_the_type_of_the_register(register, address, steps):
+    record = PersonRecord(
+        dedup_key="r", register_name=register, address=address, confidence="possible"
+    )
+    advice = _build_deterministic_remediation(
+        ScanState(raw_input="", findings=[record])
+    )
+    found = advice["public_registers"]
+    assert len(found) == len(steps.split("|"))
+    assert all(word in step for word, step in zip(steps.split("|"), found))
+    record.confidence = Confidence.UNVERIFIED
+    assert "public_registers" not in _build_deterministic_remediation(
+        ScanState(raw_input="", findings=[record])
+    )

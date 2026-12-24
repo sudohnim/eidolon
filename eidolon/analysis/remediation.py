@@ -6,6 +6,7 @@ from scan state here. Advice from the model is not used.
 
 from __future__ import annotations
 
+import re
 from typing import cast
 
 from eidolon.analysis.facts import (
@@ -48,6 +49,7 @@ _REMEDIATION_KEYS = [
     "enable_2fa",
     "account_hygiene",
     "credit_freeze",
+    "public_registers",
     "identity_fraud_prevention",
     "sim_swap_hardening",
     "account_reviews",
@@ -57,6 +59,38 @@ _REMEDIATION_KEYS = [
     "monitoring",
     "no_action_available",
 ]
+
+
+def _register_steps(state: ScanState) -> list[str]:
+    """What a person can do about an entry that the law keeps public."""
+    records = area_records(state)
+    if not records:
+        return []
+    owned = [
+        r.register_name
+        for r in records
+        if r.address and re.search("propert|landlord", r.register_name, re.I)
+    ]
+    steps = []
+    if owned:
+        steps.append(
+            "If the entry of a property owner is yours "
+            f"({', '.join(dict.fromkeys(owned))}): ask the property tax office of "
+            "the county or city to send the tax bill to a PO box. Many registers show "
+            "that mailing address. The address of the property stays public. Ask "
+            "first if this changes a tax exemption"
+        )
+    steps.append(
+        "Old register entries stay public. For later donations, licenses and permits, "
+        "give a PO box or a work address as the mailing address"
+    )
+    if any(r.address for r in records):
+        steps.append(
+            "If someone stalks or threatens you, ask your state for an address "
+            "confidentiality program. It gives you a substitute address: "
+            "https://www.techsafety.org/address-confidentiality-programs"
+        )
+    return steps
 
 
 def _common_optouts() -> list[str]:
@@ -212,11 +246,7 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
             "Submit GDPR deletion requests for broker-held addresses"
         )
 
-    if area_records(state):
-        rem["no_action_available"].append(
-            "Public register records stay public by law. For later donations and "
-            "licenses, give a PO box as the mailing address"
-        )
+    rem["public_registers"] += _register_steps(state)
 
     # CCPA removals
     if _addresses(state):
