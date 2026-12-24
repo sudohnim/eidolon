@@ -10,6 +10,7 @@ from eidolon.pipeline.decisions import key_of
 from eidolon.report.builders import _record_groups
 from eidolon.sources import state_registers as sr
 from eidolon.sources.base import collect
+from eidolon.sources.places import in_area
 
 ROWS = {
     "e9ss-239a": [
@@ -48,6 +49,10 @@ def scan(monkeypatch):
                     400 if "all" in broken else 200, json={"results": providers}
                 )
             dataset = request.url.path.split("/")[-1].removesuffix(".json")
+            if dataset == "query":
+                return httpx.Response(
+                    400 if "all" in broken else 200, json={"features": []}
+                )
             assert "O''NEIL" in request.url.params["$where"]
             if dataset in broken or "all" in broken:
                 return httpx.Response(400)
@@ -149,6 +154,18 @@ def test_a_parcel_map_is_searched_in_the_given_area(monkeypatch, state, upper):
     assert entry.same_area and not more
     assert "O''NEIL JANE%" in asked[0] and "LIKE 'RENO%'" in asked[0]
     assert ("upper(" in asked[0]) is upper
+
+
+def test_a_town_next_to_queens_is_not_in_queens():
+    assert in_area("Glen Oaks", "11004", "Queens")
+    assert not in_area("Franklin Square", "11010", "Queens")
+
+
+def test_a_borough_is_searched_by_its_zip_codes():
+    [reg] = [r for r in sr.REGISTERS["ny"] if r.arcgis and r.last_first]
+    inp = sr.StateRegistersInput(name="Jane Doe", city="Queens", state="NY")
+    where = sr._arcgis_query(reg, inp, "1=1")["where"]
+    assert "MAIL_ZIP LIKE '113%'" in where and "MAIL_ZIP LIKE '%'" not in where
 
 
 def test_an_error_of_a_parcel_map_is_not_an_empty_result(monkeypatch):
