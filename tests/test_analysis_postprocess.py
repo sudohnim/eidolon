@@ -176,11 +176,16 @@ def test_enable_2fa_and_reviews_from_active_accounts():
     state.findings = [
         Account(dedup_key="account:spotify", platform="Spotify", active=True),
         Account(dedup_key="account:eventbrite", platform="Eventbrite", active=True),
+        Account(dedup_key="account:plurk", platform="Plurk", active=True),
     ]
     rem = nodes._build_deterministic_remediation(state)
     assert "Spotify" in rem["enable_2fa"][0]
     assert "Eventbrite" in rem["enable_2fa"][0]
-    assert rem["account_reviews"]
+    spotify, eventbrite, others, keep = rem["account_hygiene"]
+    assert "Spotify" in spotify and "https://support.spotify.com/" in spotify
+    assert "Eventbrite" in eventbrite
+    assert "Plurk" in others and "Spotify" not in others
+    assert "Sign out" in keep
 
 
 def test_sim_swap_when_phone_valid():

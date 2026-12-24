@@ -27,6 +27,7 @@ from eidolon.core.findings import (
 )
 from eidolon.core.state import ScanState
 from eidolon.sources.broker_scan import _STATE_ABBREVS, state_to_abbrev
+from eidolon.sources.privacy_url_lookup import deletion_url
 from eidolon.utils import load_data
 
 #: the sites that show most people in the US; one link can serve several sites
@@ -52,7 +53,6 @@ _REMEDIATION_KEYS = [
     "public_registers",
     "identity_fraud_prevention",
     "sim_swap_hardening",
-    "account_reviews",
     "gdpr_removals",
     "ccpa_removals",
     "broker_optouts",
@@ -192,8 +192,20 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
         )
 
     # Account hygiene
+    links = {p: url for p in active if (url := deletion_url(p))}
+    rem["account_hygiene"] += [
+        f"If you do not use {p}, delete the account: {url}" for p, url in links.items()
+    ]
+    if others := [p for p in active if p not in links]:
+        rem["account_hygiene"].append(
+            f"Delete the accounts that you do not use: {', '.join(others)}. "
+            "Find the steps for many sites on https://justdeleteme.xyz"
+        )
     if active:
-        rem["account_hygiene"].append("Review and remove unused linked accounts")
+        rem["account_hygiene"].append(
+            "In the accounts that you keep, open the security settings. Sign out "
+            "devices and remove connected apps that you do not know"
+        )
 
     # Credit freeze
     lost_ids = breaches_that_lost(state, _ID_NUMBERS)
@@ -235,10 +247,6 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
             "People complain about calls from your number. If you did not make them, "
             "someone fakes it: tell your carrier and https://consumercomplaints.fcc.gov"
         )
-
-    # Account reviews
-    if active:
-        rem["account_reviews"].append("Review active accounts for unauthorized changes")
 
     # GDPR removals
     if _addresses(state):
