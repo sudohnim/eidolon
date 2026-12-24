@@ -3,7 +3,15 @@
 from collections import defaultdict
 from typing import Any
 
-from eidolon.analysis.facts import _addresses, _handles, area_records
+from eidolon.analysis.facts import (
+    _ID_NUMBERS,
+    _addresses,
+    _handles,
+    area_records,
+    breaches_that_lost,
+    newest_breaches,
+    password_storage,
+)
 from eidolon.core.findings import (
     Account,
     Breach,
@@ -47,6 +55,33 @@ def build_narrative_digest(state: ScanState) -> str:
     return "\n".join([] if digest == NO_FINDINGS else [digest, ""]) + "\n".join(lines)
 
 
+def _lost_data(state: ScanState) -> list[str]:
+    """How many breaches lost each type of data, passwords and ID numbers first.
+
+    From a list of breaches a small model only repeats the first names.
+    """
+    breaches = newest_breaches(state)
+    if not breaches:
+        return []
+    passwords = breaches_that_lost(state, "password")
+    ids = breaches_that_lost(state, _ID_NUMBERS)
+    plain = sum(password_storage(b)[1] == "in plain text" for b in passwords)
+    groups = {
+        f"passwords, {plain} in plain text" if plain else "passwords": passwords,
+        "ID numbers": ids,
+        "home addresses": breaches_that_lost(state, "physical address"),
+        "phone numbers": breaches_that_lost(state, "phone number"),
+        "dates of birth": breaches_that_lost(state, "dates? of birth"),
+    }
+    newest = [f"{b.title} ({b.breach_date or 'date unknown'})" for b in breaches[:3]]
+    lines = [f"{len(breaches)} breaches with your data, newest: {', '.join(newest)}"]
+    for what, lost in groups.items():
+        if lost:
+            names = ", ".join(b.title for b in lost[:3])
+            lines.append(f"{len(lost)} of them lost {what}, such as {names}")
+    return lines
+
+
 def _build_analysis_digest(state: ScanState) -> str:
     """Construct a compact text digest of all findings for the LLM."""
     # a guessed username or a name match can be a stranger's
@@ -69,8 +104,7 @@ def _build_analysis_digest(state: ScanState) -> str:
 
     for f in findings:
         if isinstance(f, Breach):
-            date = f.breach_date or "date unknown"
-            add("breach", f"{f.title} ({date}): {', '.join(f.data_classes)}")
+            continue
         elif isinstance(f, Credential):
             leaked = [
                 what
@@ -108,6 +142,8 @@ def _build_analysis_digest(state: ScanState) -> str:
         elif f.kind == "web_presence":
             add("web", str(f.payload.get("target", f.title)))
 
+    buckets["breach"] = _lost_data(state)
+
     # Build the digest string
     lines = ["SCAN FINDINGS DIGEST", "=" * 20, ""]
     for kind in [
@@ -126,7 +162,8 @@ def _build_analysis_digest(state: ScanState) -> str:
         "web",
     ]:
         if buckets[kind]:
-            lines.append(f"{kind.upper()} ({len(buckets[kind])}):")
+            count = "" if kind == "breach" else f" ({len(buckets[kind])})"
+            lines.append(f"{kind.upper()}{count}:")
             for item in buckets[kind][:20]:  # cap per kind
                 lines.append(f"  - {item}")
             if len(buckets[kind]) > 20:

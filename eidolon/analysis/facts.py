@@ -97,6 +97,9 @@ def _claim_is_ungrounded(text: str, state: ScanState) -> bool:
     for tokens, category in _CLAIM_CATEGORIES:
         if any(t in low for t in tokens) and not _has_category(state, category):
             return True
+    # a scan knows what it found, not what exists
+    if re.search(r"\blittle [\w ]*\b(available|known|public|exists?)\b", low):
+        return True
     return _blames_an_account(low, state) or _claims_a_guess(low, state)
 
 
@@ -110,7 +113,9 @@ def _blames_an_account(low: str, state: ScanState) -> bool:
     return any(
         re.search(rf"\b{re.escape(site)}\b", sentence)
         for sentence in re.split(r"(?<=[.!?])\s", low)
-        if re.search(r"breach|leak|hacked|compromised|stolen|exposed", sentence)
+        if re.search(
+            r"breach|leak|hacked|compromised|stolen|exposed|password", sentence
+        )
         for site in sites
         if site not in leaked
     )
@@ -414,6 +419,8 @@ def _state_identity_summary(state: ScanState) -> str:
     breaches = [f for f in findings if isinstance(f, Breach)]
     if breaches:
         parts.append(f"your email appears in {len(breaches)} known data breach(es)")
+    if lost := breaches_that_lost(state, "password"):
+        parts.append(f"{len(lost)} of them lost passwords")
 
     # Credentials - plaintext vs hashed
     creds = [f for f in findings if isinstance(f, Credential)]
