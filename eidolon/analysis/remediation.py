@@ -15,6 +15,7 @@ from eidolon.analysis.facts import (
     _has_address,
     area_records,
     breaches_that_lost,
+    password_storage,
 )
 from eidolon.core.findings import (
     Account,
@@ -106,11 +107,21 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
         )
 
     # Change passwords - only for breaches with password class
-    sites = []
+    sites, collections = [], []
     for f in breaches_that_lost(state, "password"):
-        year = f.breach_date.year if f.breach_date else ""
+        year = str(f.breach_date.year) if f.breach_date else ""
         name = f.title or f.payload.get("breach_name", "?")
-        sites.append(f"{name} ({year})" if year else name)
+        if f.payload.get("collection"):
+            collections.append(name)
+            continue
+        facts = ", ".join(filter(None, [year, password_storage(f)[1]]))
+        sites.append(f"{name} ({facts})" if facts else name)
+    if collections:
+        rem["change_passwords"].append(
+            f"Your email is in collections of stolen logins from many sites "
+            f"({', '.join(collections)}). Change your email password and each "
+            "password that you use on more than one site"
+        )
     rem["change_passwords"] += [f"Change password for {s}" for s in sites[:10]]
     if older := sites[10:]:
         rem["change_passwords"].append(

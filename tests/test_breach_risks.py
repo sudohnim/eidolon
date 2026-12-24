@@ -7,10 +7,12 @@ from eidolon.analysis.remediation import _build_deterministic_remediation
 from eidolon.core.findings import Account, Breach, Credential
 from eidolon.core.state import ScanState
 from eidolon.report.builders import _clues
+from eidolon.sources.xposedornot import XonBreach, XposedOrNot, XposedOrNotOutput
 
 
-def _breach(title, year, *lost):
+def _breach(title, year, *lost, storage="", collection=False):
     return Breach(
+        payload={"password_risk": storage, "collection": collection},
         title=title,
         dedup_key=title,
         confidence="confirmed",
@@ -23,8 +25,10 @@ STATE = ScanState(
     raw_input="a@b.com",
     location_state="NY",
     findings=[
-        _breach("OldForum", 2012, "Passwords"),
+        _breach("OldForum", 2012, "Passwords", storage="plaintext"),
+        _breach("GoodShop", 2026, "Passwords", storage="hardtocrack"),
         _breach("NewShop", 2025, "Passwords", "Partial government issued IDs"),
+        _breach("Combo", 2023, "Passwords", collection=True),
         _breach("BigBank", 2024, "Social security numbers"),
         _breach("Newsletter", 2020),
         _breach("Dumped", 2021, "Passwords"),
@@ -42,16 +46,28 @@ STATE = ScanState(
 def test_the_worst_loss_comes_first():
     hashed, passwords, ids, mail = _state_top_risks(STATE)
     assert "crack your password from Dumped" in hashed
-    # newest first, and not the one whose hash is already listed
-    assert "your password from NewShop, OldForum on" in passwords
+    # worst storage first, and not the one whose hash is already listed
+    assert "your password from OldForum, NewShop, Combo and 1 more on" in passwords
+    assert passwords.endswith("their users, 1 of them in plain text.")
     assert ids.startswith("Someone could open credit in your name: BigBank lost")
     assert "from the Newsletter breach" in mail
 
 
 def test_the_score_counts_what_was_lost():
     parts = dict(score_parts(STATE))
-    assert parts["breaches that lost passwords (2)"] == 6
+    assert parts["breaches that lost passwords (4)"] == 5 + 3 + 3 + 1
     assert parts["breaches that lost ID numbers (1)"] == 15
+
+
+def test_the_advice_says_how_the_site_stored_the_password():
+    first = _build_deterministic_remediation(STATE)["change_passwords"]
+    # nobody can change a password "for" a collection
+    assert "collections of stolen logins from many sites (Combo)" in first[1]
+    assert first[2:5] == [
+        "Change password for OldForum (2012, in plain text)",
+        "Change password for NewShop (2025)",
+        "Change password for GoodShop (2026, hard to crack)",
+    ]
 
 
 def test_lost_id_numbers_need_a_credit_freeze():
@@ -66,3 +82,15 @@ def test_an_empty_profile_field_is_no_clue():
         title="X", dedup_key="x", platform="X", url="u", payload={"profile": profile}
     )
     assert _clues(account) == "X: name Jane Doe. u"
+
+
+def test_a_breach_without_a_site_is_a_collection():
+    out = XposedOrNotOutput(
+        breaches=[
+            XonBreach(name="Combo", password_risk="plaintext"),
+            XonBreach(name="Shop", domain="shop.com"),
+        ]
+    )
+    combo, shop = XposedOrNot().to_findings(out)
+    assert combo.payload == {"password_risk": "plaintext", "collection": True}
+    assert shop.payload == {}

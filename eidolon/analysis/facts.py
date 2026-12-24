@@ -136,20 +136,37 @@ def _claims_a_guess(low: str, state: ScanState) -> bool:
 _ID_NUMBERS = r"^(?!partial).*(social security|government|passport|driver|tax id)"
 
 
+#: how a site stored its passwords -> (points in the score, words for the report)
+_STORAGE = {
+    "plaintext": (5, "in plain text"),
+    "easytocrack": (3, "easy to crack"),
+    "hardtocrack": (1, "hard to crack"),
+}
+_UNKNOWN_STORAGE = (3, "")
+
+
+def password_storage(breach: Breach) -> tuple[int, str]:
+    risk = str(breach.payload.get("password_risk", ""))
+    return _STORAGE.get(risk, _UNKNOWN_STORAGE)
+
+
 def breaches_that_lost(state: ScanState, what: str) -> list[Breach]:
-    """Breaches with this kind of data, newest first, without the ones whose
-    leaked password this scan has itself."""
+    """Breaches with this kind of data, newest first. For passwords the worst
+    storage comes first, without the ones whose password this scan has itself."""
     seen = {
         c.source_breach.lower()
         for c in state.findings_of(Credential)
         if c.password or c.password_hash
     }
-    return [
+    lost = [
         b
         for b in newest_breaches(state)
         if any(re.search(what, d, re.I) for d in b.data_classes)
-        and (what != "password" or b.title.lower() not in seen)
     ]
+    if what != "password":
+        return lost
+    unseen = [b for b in lost if b.title.lower() not in seen]
+    return sorted(unseen, key=lambda b: -password_storage(b)[0])
 
 
 def _state_top_risks(state: ScanState) -> list[str]:
@@ -179,11 +196,14 @@ def _state_top_risks(state: ScanState) -> list[str]:
             f"Someone could crack your password from {listed(hashed)}. It is public "
             "as a hash."
         )
-    passwords = [b.title for b in breaches_that_lost(state, "password")]
+    lost = breaches_that_lost(state, "password")
+    passwords = [b.title for b in lost]
     if passwords:
+        plain = sum(password_storage(b)[1] == "in plain text" for b in lost)
         risks.append(
             f"Someone could try your password from {listed(passwords)} on your other "
-            "accounts. These sites lost the passwords of their users."
+            "accounts. These sites lost the passwords of their users"
+            + (f", {plain} of them in plain text." if plain else ".")
         )
     ids = [b.title for b in breaches_that_lost(state, _ID_NUMBERS)]
     if ids:
@@ -351,12 +371,13 @@ def score_parts(state: ScanState) -> list[tuple[str, int]]:
         r.address and r.confidence == Confidence.CONFIRMED for r in area_records(state)
     )
 
-    lost = len(breaches_that_lost(state, "password"))
+    lost = breaches_that_lost(state, "password")
+    lost_points = min(sum(password_storage(b)[0] for b in lost), 20)
     ids = len(breaches_that_lost(state, _ID_NUMBERS))
 
     parts = [
         (f"data breaches ({len(of(Breach))})", min(len(of(Breach)) * 2, 30)),
-        (f"breaches that lost passwords ({lost})", min(lost * 3, 20)),
+        (f"breaches that lost passwords ({len(lost)})", lost_points),
         (f"breaches that lost ID numbers ({ids})", 15 * bool(ids)),
         (f"leaked passwords in plain text ({plain})", min(plain * 5, 30)),
         (f"leaked password hashes ({hashed})", min(hashed, 10)),

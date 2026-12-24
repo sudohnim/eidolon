@@ -70,6 +70,15 @@ class XposedOrNot(Tool[XposedOrNotInput, XposedOrNotOutput]):
                     confidence=Confidence.CONFIRMED,
                     breach_date=breach_date,
                     data_classes=list(b.data_classes),
+                    payload={
+                        k: v
+                        for k, v in {
+                            "password_risk": b.password_risk,
+                            # stolen logins from many sites have no site
+                            "collection": not b.domain.strip(),
+                        }.items()
+                        if v
+                    },
                 )
             )
         return findings
