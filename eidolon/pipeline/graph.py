@@ -20,6 +20,7 @@ from eidolon.pipeline.correlate import (
 )
 from eidolon.pipeline.decisions import decision_node, rejected
 from eidolon.pipeline.earlier import carry_node
+from eidolon.pipeline.employers import employer_node
 from eidolon.pipeline.orgs import org_node
 from eidolon.pipeline.pictures import picture_node
 from eidolon.report import write_report
@@ -118,7 +119,9 @@ def build_graph() -> CompiledStateGraph:
     builder.add_node("decisions_again", decision_node)
     builder.add_edge("correlation_execute", "decisions_again")
     builder.add_edge("decisions_again", "pictures")
-    builder.add_edge("pictures", "orgs")
+    builder.add_node("employers", employer_node)
+    builder.add_edge("pictures", "employers")
+    builder.add_edge("employers", "orgs")
     builder.add_edge("orgs", "analysis")
 
     # Report

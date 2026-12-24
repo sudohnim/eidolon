@@ -459,6 +459,8 @@ def _clues(a: Account) -> str:
     year = re.search(r"\b(19|20)\d\d\b", str(profile.get("created_at")))
     if twins := a.payload.get("same_picture"):
         clues.append(f"same picture as {', '.join(twins)}")
+    if same := a.payload.get("same_employer_as"):
+        clues.append(f"same employer as in {', '.join(same)}")
     if clues and year:
         clues.append(f"since {year[0]}")
     return f"{a.platform}: {', '.join(clues)}. {a.url}" if clues else ""
@@ -639,10 +641,16 @@ def _record_groups(state: ScanState) -> list[KnownGroup]:
             )
         )
         sure = any(r.confidence == Confidence.CONFIRMED for r in same)
+        # an entry of the same home says nothing new
+        twins = sorted(
+            {t for r in same for t in r.payload.get("same_employer_as", [])}
+            - {r.register_name for r in same}
+        )
         items.append(
             ". ".join(dict.fromkeys(filter(None, (same[0].shows, jobs))))
             + f" ({shown})"
             + (" Confirmed by you." if sure else "")
+            + (f" Same employer as on {', '.join(twins)}." if twins else "")
         )
     items = _first(items, MAX_ISSUES, "{} more. The results file has all")
     if any(r.confidence != Confidence.CONFIRMED for r in records):
