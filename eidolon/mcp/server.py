@@ -125,9 +125,9 @@ def scan_batch(
     Each target is a dict with keys email / phone / name / username / city /
     state / zip_code. It needs an email, phone, name or username, and a name
     works best with a city/state.
-    Only one scan OR batch runs at a time — poll scan_status(batch_id) until it
-    reports "done" (total / done, then the report path of each child), then read
-    each child with get_report(scan_id).
+    Only one scan OR batch runs at a time. scan_status(batch_id) shows each
+    target with its score or its error; read a target that is done with
+    get_report(scan_id), also while the others still run.
     """
     auth = _authorization(authorized_by, reason)
     if auth is None:
@@ -171,9 +171,8 @@ def scan_status(scan_id: str) -> dict:
     summary, top risks, report paths) and ``skipped_sources``: what did not run
     and which subscription or key turns it on. ALWAYS show that list to the user,
     because a skipped source is unknown, not clean. Do the same with
-    ``failed_sources`` in the result. For a batch id, aggregates
-    child scans: total / done counts plus each child's scan_id and
-    report path when done.
+    ``failed_sources`` in the result. For a batch id, ``scans`` has the status,
+    scan_id and score of each target.
     Then call get_report(scan_id).
     """
     batch = jobs.get_batch(scan_id)
@@ -207,20 +206,33 @@ def scan_status(scan_id: str) -> dict:
 
 
 def _batch_status(batch: jobs.BatchJob) -> dict:
-    """Aggregate view of a batch job for scan_status (TASKING.2)."""
-    out: dict = {"batch_id": batch["batch_id"], "status": batch["status"]}
-    if batch["status"] == "running":
-        out["total"] = batch["total"]
-        out["done"] = batch["done"]
-    elif batch["status"] == "error":
+    """Each target of a batch, with its headline result as soon as it is done."""
+    scans = []
+    for scan in batch["scans"]:
+        row: dict = {"target": scan["target"], "status": scan["status"]}
+        if scan["scan_id"]:
+            row["scan_id"] = scan["scan_id"]
+        if scan["status"] == "running":
+            row["stage"] = progress.get(scan["scan_id"])["stage"]
+        if result := scan["result"]:
+            row |= {
+                "risk_score": result.risk_score,
+                "risk_level": result.risk_level,
+                "failed_sources": result.failed_sources,
+                "report": result.report_md,
+            }
+        if scan["error"]:
+            row["error"] = scan["error"]
+        scans.append(row)
+    out: dict = {
+        "batch_id": batch["batch_id"],
+        "status": batch["status"],
+        "total": len(scans),
+        "done": sum(scan["status"] == "done" for scan in scans),
+        "scans": scans,
+    }
+    if batch["error"]:
         out["error"] = batch["error"]
-    elif batch["status"] == "done":
-        scans = batch["scan_ids"] or []
-        reports = batch["reports"] or []
-        out["total"] = batch["total"]
-        out["done"] = len(scans)
-        out["scan_ids"] = scans
-        out["reports"] = reports
     return out
 
 

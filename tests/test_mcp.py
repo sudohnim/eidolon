@@ -198,11 +198,11 @@ def test_scan_batch_aggregates_two_targets():
     assert status["status"] == "done", status
     assert status["total"] == 2
     assert status["done"] == 2
-    assert len(status["scan_ids"]) == 2
-    assert [r["index"] for r in status["reports"]] == [0, 1]
-    assert all(r["report"] for r in status["reports"])  # each child wrote a report
+    scans = status["scans"]
+    assert [r["target"] for r in scans] == ["test@example.com", "+14155550100"]
+    assert all(r["report"] and r["risk_score"] is not None for r in scans)
     # each child is individually readable through the normal path
-    for r in status["reports"]:
+    for r in scans:
         assert "# Privacy OSINT Report" in server.get_report(r["scan_id"], "md")
 
 
@@ -405,3 +405,43 @@ def test_the_json_report_is_small_and_has_every_finding():
     # "False" is an answer, an empty field is not
     assert any(f["removable"] is False for f in small["findings"])
     assert "provenance" not in text and '""' not in text
+
+
+def test_one_dead_scan_does_not_hide_the_others(monkeypatch):
+    import threading
+    import time
+
+    from eidolon.pipeline import graph
+
+    real, go_on = graph.build_graph(), threading.Event()
+
+    class Graph:
+        def invoke(self, state):
+            if "555" in state.raw_input:
+                go_on.wait(10)
+                raise RuntimeError("scan died")
+            return real.invoke(state)
+
+    monkeypatch.setattr(graph, "build_graph", Graph)
+    batch_id = server.scan_batch(
+        authorized_by="op",
+        reason="test",
+        targets=[{"phone": "+14155550100"}, {"email": "test@example.com"}],
+    )["batch_id"]
+
+    def wait(done):
+        for _ in range(200):
+            status = server.scan_status(batch_id)
+            if done(status):
+                return status
+            time.sleep(0.05)
+        raise AssertionError(status)
+
+    # the finished scan is readable while the other one still runs
+    phone, email = wait(lambda s: s["done"] == 1)["scans"]
+    assert phone["status"] == "running" and phone["stage"]
+    assert "# Privacy OSINT Report" in server.get_report(email["scan_id"])
+    go_on.set()
+    phone, email = wait(lambda s: s["status"] == "done")["scans"]
+    assert (phone["status"], phone["error"]) == ("error", "scan died")
+    assert email["risk_score"] is not None
