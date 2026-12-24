@@ -9,11 +9,12 @@ from __future__ import annotations
 from typing import cast
 
 from eidolon.analysis.facts import (
+    _ID_NUMBERS,
     _active_accounts,
     _addresses,
     _has_address,
     area_records,
-    newest_breaches,
+    breaches_that_lost,
 )
 from eidolon.core.findings import (
     Account,
@@ -103,17 +104,13 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
             f"Your password from {', '.join(sorted(hashed - clear))} is public as a "
             "hash, which can be cracked. Change it on every site where you use it"
         )
-    leaked = {name.lower() for name in clear | hashed}
 
     # Change passwords - only for breaches with password class
     sites = []
-    for f in newest_breaches(state):
-        if f.title.lower() not in leaked and any(
-            "password" in d.lower() for d in f.data_classes
-        ):
-            year = f.breach_date.year if f.breach_date else ""
-            name = f.title or f.payload.get("breach_name", "?")
-            sites.append(f"{name} ({year})" if year else name)
+    for f in breaches_that_lost(state, "password"):
+        year = f.breach_date.year if f.breach_date else ""
+        name = f.title or f.payload.get("breach_name", "?")
+        sites.append(f"{name} ({year})" if year else name)
     rem["change_passwords"] += [f"Change password for {s}" for s in sites[:10]]
     if older := sites[10:]:
         rem["change_passwords"].append(
@@ -154,8 +151,11 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
         rem["account_hygiene"].append("Review and remove unused linked accounts")
 
     # Credit freeze
-    if _has_address(state) or any(
-        isinstance(f, BrokerExposure) for f in state.findings or []
+    lost_ids = breaches_that_lost(state, _ID_NUMBERS)
+    if (
+        lost_ids
+        or _has_address(state)
+        or any(isinstance(f, BrokerExposure) for f in state.findings or [])
     ):
         rem["credit_freeze"] += [
             "Freeze credit with Equifax, free: https://www.equifax.com/personal/"
@@ -172,6 +172,7 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
             "An address is public with your name. Read your free credit reports for "
             "accounts that you did not open: https://www.annualcreditreport.com"
         )
+    if _has_address(state) or lost_ids:
         if in_us:
             rem["identity_fraud_prevention"].append(
                 "Get a free IRS PIN, so nobody can file a tax return in your name: "
