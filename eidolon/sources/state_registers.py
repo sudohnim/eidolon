@@ -20,7 +20,7 @@ from eidolon.core.findings import Confidence, Finding, PersonRecord, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.broker_scan import state_to_abbrev
-from eidolon.sources.ny_corporations import _words
+from eidolon.sources.ny_corporations import _words, other_middle
 from eidolon.sources.places import BOROUGH_ZIPS, BOROUGHS, in_area
 from eidolon.utils import daemon_future, fold, given_names
 
@@ -1093,7 +1093,7 @@ class StateRegisters(Tool[StateRegistersInput, StateRegistersOutput]):
 
     def run_summary(self, out: StateRegistersOutput) -> str:
         near = sum(e.same_area for e in out.entries)
-        return f"{near} entries in the same area, {len(out.entries) - near} elsewhere"
+        return f"{near} entries in the same area, {len(out.entries) - near} for others"
 
     def _run(
         self, inp: StateRegistersInput, log: structlog.stdlib.BoundLogger
@@ -1125,6 +1125,8 @@ class StateRegisters(Tool[StateRegistersInput, StateRegistersOutput]):
         if not registers:
             notes.append("no open register for this state, only the national one")
         self.incomplete = "; ".join(dict.fromkeys(notes))
+        for entry in entries:
+            entry.same_area &= not other_middle(inp.name, entry.person)
         entries.sort(key=lambda e: not e.same_area)
         log.info("ok", entries=len(entries))
         return StateRegistersOutput(entries=entries)

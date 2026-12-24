@@ -9,6 +9,7 @@ from eidolon.analysis.facts import (
     _claim_is_ungrounded,
     _has_address,
     _state_identity_summary,
+    _state_top_risks,
     _state_what_is_known,
 )
 from eidolon.analysis.remediation import _build_deterministic_remediation
@@ -141,3 +142,18 @@ def test_the_steps_match_the_type_of_the_register(register, address, steps):
     assert "public_registers" not in _build_deterministic_remediation(
         ScanState(raw_input="", findings=[record])
     )
+
+
+def test_many_namesakes_give_no_single_address_as_the_risk():
+    def home(n: int, register: str = "Florida property owners") -> PersonRecord:
+        return PersonRecord(
+            dedup_key=f"{register}{n}",
+            register_name=register,
+            address=f"{n} Elm {'St' if n % 2 else 'Street'}, Reno, NV 89501",
+            confidence="possible",
+        )
+
+    few = ScanState(raw_input="", findings=[home(1), home(2), home(2, "Donations")])
+    assert "2 Elm Street" in _state_top_risks(few)[0]
+    many = ScanState(raw_input="", findings=[home(n) for n in range(1, 25)])
+    assert "24 addresses" in _state_top_risks(many)[0]

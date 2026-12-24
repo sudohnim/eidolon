@@ -585,12 +585,21 @@ def _record_groups(state: ScanState) -> list[KnownGroup]:
         ". ".join(dict.fromkeys(filter(None, (r.shows, "; ".join(r.jobs)))))
         + f" ({r.register_name}, {r.years})"
         + (" Confirmed by you." if r.confidence == Confidence.CONFIRMED else "")
-        for r in records[:MAX_ISSUES]
+        for r in records
     ]
+    items = _first(items, MAX_ISSUES, "{} more. The results file has all")
     if any(r.confidence != Confidence.CONFIRMED for r in records):
         items.append(
             "The name and the area match, but a namesake is possible. Scan again "
             "with --mine or --not-mine and the address or employer to decide."
+        )
+    full = any(
+        c.type == "name" and c.value.count(" ") > 1 for c in state.classifications
+    )
+    if len(records) > 3 and not full:
+        items.append(
+            "Many people here have this name. Scan again with the middle name or its "
+            "first letter to remove most of them."
         )
     title = "Public Records With Your Name, in Your Area"
     return [KnownGroup(title=title, items=items)]
