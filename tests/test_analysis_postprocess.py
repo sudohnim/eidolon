@@ -384,7 +384,7 @@ def test_postprocess_salvages_a_full_report_when_llm_fails():
     assert out["remediation"]["change_passwords"]
     assert out["remediation"]["monitoring"]
     # a factual summary stands in for the missing narrative
-    assert "29 known data breach" in out["identity_summary"]
+    assert "29 known breaches" in out["identity_summary"]
     # still satisfies the hard schema contract
     _validate_analysis(out)
 

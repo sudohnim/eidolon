@@ -25,6 +25,7 @@ def llm(monkeypatch, tmp_path):
             return type("Message", (), {"content": box["answer"]})()
 
     monkeypatch.setenv("TEST_MODE", "false")
+    monkeypatch.setenv("AI_SUMMARY", "true")
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
     monkeypatch.setattr(narrative, "ChatOllama", _Fake)
     return box
@@ -51,18 +52,23 @@ def test_analysis_completes_without_ollama(llm):
 
 
 def test_severities_come_from_the_findings_and_not_from_the_model(llm):
-    llm["answer"] = json.dumps(
-        {"identity_summary": "Hello.", "broker_exposure_severity": "critical"}
-    )
+    llm["answer"] = "Hello."
     out = narrative.analysis_node(_state("jane.doe@b.com")).analysis_result
     assert out["broker_exposure_severity"] == "none"
     assert out["identity_summary"] == "Hello."
 
 
-def test_analysis_falls_back_when_the_answer_has_the_wrong_shape(llm):
-    llm["answer"] = json.dumps({"identity_summary": {"not": "a string"}})
+def test_analysis_falls_back_when_the_answer_has_no_sentence(llm):
+    llm["answer"] = json.dumps({"not": "a sentence"})
     out = narrative.analysis_node(_state("jane.doe@b.com")).analysis_result
-    assert isinstance(out["identity_summary"], str)
+    assert out["identity_summary"].startswith("This scan found nothing")
+
+
+def test_the_model_writes_no_summary_unless_asked(llm, monkeypatch):
+    monkeypatch.delenv("AI_SUMMARY")
+    llm["answer"] = "82 of your accounts show your phone number."
+    out = narrative.analysis_node(_state("jane.doe@b.com")).analysis_result
+    assert "82" not in out["identity_summary"]
 
 
 def test_planner_keeps_deterministic_pivots_without_ollama(llm):

@@ -4,14 +4,17 @@ from datetime import date
 
 import pytest
 
+from eidolon.analysis import narrative
 from eidolon.analysis.digest import _build_analysis_digest
 from eidolon.analysis.facts import (
     _claim_is_ungrounded,
     _state_identity_summary,
     _state_top_risks,
+    _state_what_is_known,
     score_parts,
 )
 from eidolon.analysis.remediation import _build_deterministic_remediation
+from eidolon.analysis.threat import mitre_node
 from eidolon.core.findings import Account, Breach, Credential
 from eidolon.core.state import ScanState
 from eidolon.report.builders import _clues
@@ -106,8 +109,9 @@ def test_a_breach_without_a_site_is_a_collection():
 
 def test_the_model_gets_totals_and_not_a_list_of_names():
     digest = _build_analysis_digest(STATE)
-    assert "7 breaches with your data, newest: GoodShop (2026-01-01), New" in digest
-    assert "4 of them lost passwords, 1 in plain text, such as OldForum" in digest
+    assert "7 breaches with your data\n" in digest
+    assert "4 of them lost passwords, such as OldForum" in digest
+    assert "1 of those kept the passwords in plain text" in digest
     assert "1 of them lost ID numbers, such as BigBank" in digest
     assert "Newsletter" not in digest
 
@@ -124,5 +128,31 @@ def test_the_summary_does_not_claim_that_little_exists(text, wrong):
     assert _claim_is_ungrounded(text, STATE) is wrong
 
 
-def test_the_summary_without_ai_names_the_passwords():
-    assert "4 of them lost passwords" in _state_identity_summary(STATE)
+def test_the_summary_says_what_was_lost():
+    assert _state_identity_summary(STATE) == (
+        "Your data is in 7 known breaches: 4 lost passwords (1 in plain text), "
+        "1 lost ID numbers. Leaked records show your passwords: 1 as a hash."
+    )
+
+
+def test_the_breach_list_says_what_each_site_lost():
+    known = _state_what_is_known(STATE)["breach_history"]
+    assert known[:2] == [
+        "BigBank (2024): social security numbers",
+        "OldForum (2012): passwords in plain text",
+    ]
+    assert known[-1] == "Newsletter (2020)"
+
+
+def test_the_attacks_cover_id_numbers_and_fake_messages(monkeypatch):
+    monkeypatch.setenv("TEST_MODE", "false")
+    attacks = {t.technique_id: t for t in mitre_node(STATE).mitre_techniques}
+    assert attacks["T1589"].evidence == ["BigBank"]
+    assert attacks["T1566"].evidence == ["BigBank", "Newsletter"]
+    assert attacks["T1110.004"].evidence[0] == "OldForum"
+
+
+def test_a_model_that_repeats_itself_gives_one_clean_paragraph(monkeypatch):
+    said = "Any.do has your data. You are in 2 breaches. You are in 2 breaches. You ar"
+    monkeypatch.setattr(narrative, "_chat", lambda *a, **k: said)
+    assert narrative._ask_text("x") == "Any.do has your data. You are in 2 breaches."

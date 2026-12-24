@@ -67,18 +67,24 @@ def _lost_data(state: ScanState) -> list[str]:
     ids = breaches_that_lost(state, _ID_NUMBERS)
     plain = sum(password_storage(b)[1] == "in plain text" for b in passwords)
     groups = {
-        f"passwords, {plain} in plain text" if plain else "passwords": passwords,
+        "passwords": passwords,
         "ID numbers": ids,
         "home addresses": breaches_that_lost(state, "physical address"),
         "phone numbers": breaches_that_lost(state, "phone number"),
         "dates of birth": breaches_that_lost(state, "dates? of birth"),
     }
-    newest = [f"{b.title} ({b.breach_date or 'date unknown'})" for b in breaches[:3]]
-    lines = [f"{len(breaches)} breaches with your data, newest: {', '.join(newest)}"]
+    names = [f"{b.title} ({b.breach_date or 'date unknown'})" for b in breaches]
+    # a small model gives each loss the names of the first line
+    few = f": {', '.join(names)}" if len(names) < 4 else ""
+    lines = [f"{len(breaches)} breaches with your data{few}"]
     for what, lost in groups.items():
         if lost:
-            names = ", ".join(b.title for b in lost[:3])
-            lines.append(f"{len(lost)} of them lost {what}, such as {names}")
+            line = f"{len(lost)} of them lost {what}"
+            if lost in (passwords, ids):
+                line += f", such as {', '.join(b.title for b in lost[:3])}"
+            lines.append(line)
+        if lost and what == "passwords" and plain:
+            lines.append(f"{plain} of those kept the passwords in plain text")
     return lines
 
 

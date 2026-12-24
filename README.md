@@ -4,7 +4,7 @@
 
 # Eidolon
 
-Eidolon is a privacy-first approach to finding and understanding your digital footprint. The stack uses OSINT tools to gather information based on your search parameters, then a **local** LLM compiles it into a report. The LLM runs on your machine and the results stay there. Each source gets only the identifier that it looks up, such as the email or the name, and the report lists the hosts that were contacted.
+Eidolon is a privacy-first approach to finding and understanding your digital footprint. The stack uses OSINT tools to gather information based on your search parameters, then compiles it into a report. A **local** LLM suggests follow-up searches. The LLM runs on your machine and the results stay there. Each source gets only the identifier that it looks up, such as the email or the name, and the report lists the hosts that were contacted.
 
 ## What it does
 
@@ -16,7 +16,7 @@ Eidolon is a privacy-first approach to finding and understanding your digital fo
 - Searches a US phone number in 11 public license registers and in the FCC complaints about unwanted calls.
 - Rates each result as confirmed, probable, possible or unverified. Unverified results never change the risk score.
 - Flags **AI-training exposure** (which platforms may train on your data, and how to opt out).
-- Risk scoring and the leaked-credential dossier are **deterministic** — built from scan state, not the LLM — so the report survives an LLM hiccup. The model only writes narrative.
+- Risk scoring and the leaked-credential dossier are **deterministic** — built from scan state, not the LLM — so the report survives an LLM hiccup. The model suggests follow-up searches. With `AI_SUMMARY=true` it also writes the summary, but a small model can state wrong facts.
 - Outputs Markdown, PDF, and JSON.
 
 ## MCP-native
@@ -30,7 +30,7 @@ Tools: `scan_target`, `scan_scope`, `scan_status`, `list_scans`, `get_report`, `
 Everything below is **optional** — Eidolon runs with whatever you give it and tells you, per source, what it couldn't check (no token) versus what it checked and found nothing.
 
 - Python 3.11+ and [uv](https://docs.astral.sh/uv/) (required)
-- [Ollama](https://ollama.com) for the local LLM narrative: `ollama pull llama3.1:8b` — if it's down, the report is still produced deterministically (just no written narrative).
+- [Ollama](https://ollama.com) for the local LLM: `ollama pull llama3.1:8b` — if it's down, the report is still produced deterministically (with fewer follow-up searches).
 - API keys - see [`.env.example`](.env.example). Each unlocks one data source and **skips cleanly** if absent or rejected (the report opens with a list of every skipped source and the plan or key it needs). A scan with no keys is sparse but still runs.
 
 **New here? Start with the [Setup & Configuration guide](docs/SETUP_CHECKLIST.md)** — which keys to get, what each one costs, and what it unlocks.

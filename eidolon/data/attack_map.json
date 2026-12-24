@@ -9,7 +9,7 @@
         "tactic": "Reconnaissance",
         "tactic_id": "TA0043",
         "what_it_is": "Someone gathers the usernames and passwords that have leaked from past data breaches, then keeps them handy to try logging in as you later.",
-        "why_this_finding": "Your password (or a scrambled version of it) turned up in one or more leaks. That gives a stranger something concrete to try when attempting to sign in as you.",
+        "why_this_finding": "Sites that had your email lost the passwords of their users, so yours can be in the copy that strangers trade.",
         "url": "https://attack.mitre.org/techniques/T1589/001/"
       },
       {
@@ -19,7 +19,7 @@
         "tactic": "Credential Access",
         "tactic_id": "TA0006",
         "what_it_is": "Someone takes one leaked email-and-password pair and tries it on lots of other websites, hoping you used the same password in more than one place.",
-        "why_this_finding": "Your login details are out in the open, so a stranger can try your leaked password on the other sites and apps you use. Anywhere you reused that password could be opened.",
+        "why_this_finding": "A stranger can try the password that you had on these sites on the other sites and apps you use. Each place where you used the same password could be opened.",
         "url": "https://attack.mitre.org/techniques/T1110/004/"
       }
     ],
@@ -53,6 +53,30 @@
         "what_it_is": "Simply signing in with your real, stolen login instead of forcing a way in. Because it looks like a normal login, it's easy to miss.",
         "why_this_finding": "With your stolen passwords and sign-in tokens, a stranger can log straight into your real accounts as if they were you. Nothing looks obviously broken, so it can go unnoticed.",
         "url": "https://attack.mitre.org/techniques/T1078/"
+      }
+    ],
+    "id_number_in_breach": [
+      {
+        "technique_id": "T1589",
+        "name": "Gather Victim Identity Information",
+        "headline": "Someone opens credit in your name",
+        "tactic": "Reconnaissance",
+        "tactic_id": "TA0043",
+        "what_it_is": "Someone uses a leaked ID number, with your name and address, to pass as you at a bank, a lender or a tax office.",
+        "why_this_finding": "Sites that had your data lost the ID numbers of their users. You can change a password, but an ID number stays the same for many years.",
+        "url": "https://attack.mitre.org/techniques/T1589/"
+      }
+    ],
+    "breach_no_password": [
+      {
+        "technique_id": "T1566",
+        "name": "Phishing",
+        "headline": "Someone sends you a convincing fake message",
+        "tactic": "Initial Access",
+        "tactic_id": "TA0001",
+        "what_it_is": "A message that looks like it comes from a company you know, and asks you to open a link, pay or sign in.",
+        "why_this_finding": "These sites lost data about their users. A stranger who knows that you are a customer can write a message that looks real.",
+        "url": "https://attack.mitre.org/techniques/T1566/"
       }
     ]
   }

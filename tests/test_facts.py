@@ -59,7 +59,7 @@ def test_an_unproven_account_is_never_stated_as_yours():
     state = ScanState(raw_input="x", findings=[probable])
     assert _build_analysis_digest(state) == "No findings."
     assert "Trello" in (text := _state_identity_summary(state))
-    assert "can belong to someone else" in text
+    assert "nothing proves it" in text
     todo = _build_deterministic_remediation(state)
     assert not todo.get("enable_2fa") and not todo.get("account_reviews")
     assert todo["account_hygiene"] == [
@@ -80,7 +80,7 @@ def test_a_long_list_of_sites_is_a_number_in_the_summary():
         Account(dedup_key=f"a{n}", platform=f"Site{n}", confidence=Confidence.POSSIBLE)
         for n in range(6)
     ]
-    assert "profiles on 6 sites" in _state_identity_summary(
+    assert "Profiles on 6 sites" in _state_identity_summary(
         ScanState(raw_input="", findings=many)
     )
     assert "Site1, Site2" in _state_identity_summary(
