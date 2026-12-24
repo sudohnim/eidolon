@@ -61,7 +61,7 @@ def test_the_report_shows_the_website_to_check(web):
     findings = tool.to_findings(tool.run(WebsitesInput(name="Jane Doe")))
     state = ScanState(raw_input="x", findings=findings)
     groups = {g.title: g.items for g in build_report_model(state).known_groups}
-    first = groups["Accounts That May Be Yours"][0]
+    first = groups["Accounts With This Username"][0]
     assert first.startswith("Website shows the name Jane Doe's page")
     assert "the email jane@work.example" in first
 
@@ -70,18 +70,6 @@ def test_one_word_is_not_a_full_name(web):
     assert Websites().run(WebsitesInput(name="Jane")).checked == 0
 
 
-@pytest.mark.parametrize(
-    "city, state, elsewhere",
-    [("Reno", "NV", ""), ("", "", ""), ("Dover", "DE", "Nevada")],
-)
-def test_a_page_from_another_state_is_probably_a_namesake(web, city, state, elsewhere):
-    web_page = OWN.replace("(775)", "Reno, Nevada (775)")
-    site = websites._parse("https://janedoe.com", web_page + '<img src="data:/9j')
+def test_an_image_inside_the_page_is_not_text():
+    site = websites._parse("https://janedoe.com", OWN + '<img src="data:/9j')
     assert "data:" not in site.text
-    inp = WebsitesInput(name="Jane Doe", city=city, state=state)
-    assert websites._elsewhere(inp, site.text) == elsewhere
-    site.elsewhere = elsewhere
-    out = websites.WebsitesOutput(websites=[site])
-    (found,) = Websites().to_findings(out)
-    assert found.payload.get("other_person", "") == elsewhere
-    assert (found.confidence == "unverified") == bool(elsewhere)

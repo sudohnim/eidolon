@@ -482,6 +482,21 @@ _WELL_KNOWN = frozenset(
 _NO_CLUE = re.compile(r"\W*|xx|unknown|none|null|n/?a|no bio yet\W*", re.I)
 
 
+def _why(finding: Finding) -> str:
+    """What matches the target and what does not."""
+    same = ", ".join(finding.payload.get("matches", []))
+    other = ", ".join(finding.payload.get("conflicts", []))
+    return f" Matches you: {same}." * bool(same) + f" Differs: {other}." * bool(other)
+
+
+def _name_only(a: Account) -> bool:
+    return (
+        a.confidence == Confidence.UNVERIFIED
+        and a.payload.get("matches") == ["name"]
+        and not a.payload.get("other_person")
+    )
+
+
 def _clues(a: Account) -> str:
     profile = a.payload.get("profile") or {}
     clues = [
@@ -501,7 +516,7 @@ def _clues(a: Account) -> str:
         return ""
     shown = " and ".join(filter(None, (", ".join(clues[:-1]), clues[-1])))
     since = f" (opened in {year[0]})" if year else ""
-    return f"{a.platform} shows {shown}{since}. {a.url}"
+    return f"{a.platform} shows {shown}{since}.{_why(a)} {a.url}"
 
 
 def _people(accounts: list[Account]) -> list[str]:
@@ -525,36 +540,43 @@ def _candidate_groups(state: ScanState) -> list[KnownGroup]:
     accounts.sort(key=lambda a: -confidence_rank(a.confidence))
     others = [a for a in accounts if a.payload.get("other_person")]
     accounts = [a for a in accounts if a not in others]
-    groups = []
-    if others:
-        named = [
-            f"{a.platform} "
-            f"({re.sub('^(country|name) ', '', a.payload['other_person'])})"
-            for a in others[:MAX_ISSUES]
-            if a.title != "Website"
-        ]
-        site = [
-            f"This website has your name, but its owner is in another place: {a.url}"
-            for a in others
-            if a.title == "Website"
-        ]
-        groups.append(
-            KnownGroup(
-                title="Probably Other People",
-                items=[
-                    "These accounts show another name or place: " f"{', '.join(named)}."
-                ]
-                * bool(named)
-                + site,
-            )
-        )
-    shown = [a for a in accounts if _clues(a)][:MAX_ISSUES]
-    items = [_clues(a) for a in shown]
+    maybe = [a for a in accounts if a.confidence != Confidence.UNVERIFIED]
+    names = [a for a in accounts if _name_only(a)]
+    guesses = [a for a in accounts if a not in maybe and a not in names]
+    groups = [
+        KnownGroup(title="Accounts That May Be Yours", items=_account_items(maybe)),
+        KnownGroup(
+            title="Same Name, but Nothing Else Matches",
+            items=_name_only_items(names),
+        ),
+        KnownGroup(title="Accounts With This Username", items=_account_items(guesses)),
+        KnownGroup(title="Probably Other People", items=_other_items(others)),
+    ]
     if len(people := _people(accounts + others)) > 2:
-        items.append(
+        groups[2].items.append(
             f"These accounts show {len(people)} different names, so several people "
             "use this username."
         )
+    return [g for g in groups if g.items]
+
+
+def _name_only_items(accounts: list[Account]) -> list[str]:
+    if not accounts:
+        return []
+    lines = [
+        f"{a.platform}: {a.url}" + _why(a).replace(" Matches you: name.", "")
+        for a in accounts
+    ]
+    return [
+        "Another person with your name can own these, so they do not change your "
+        "score. If one is yours, tell the next scan.",
+        *_first(lines, MAX_ISSUES, "{} more. The results file has all"),
+    ]
+
+
+def _account_items(accounts: list[Account]) -> list[str]:
+    shown = [a for a in accounts if _clues(a)][:MAX_ISSUES]
+    items = [_clues(a) for a in shown]
     if rest := [a.platform for a in accounts if a not in shown]:
         rest.sort(key=lambda p: p not in _WELL_KNOWN)
         some = ", ".join(rest[:6])
@@ -564,9 +586,22 @@ def _candidate_groups(state: ScanState) -> list[KnownGroup]:
             f"account with this username, such as {some}. We saw no details there, so "
             "they can belong to anyone. The results file lists them all."
         )
-    if not items:
-        return groups
-    return [KnownGroup(title="Accounts That May Be Yours", items=items), *groups]
+    return items
+
+
+def _other_items(others: list[Account]) -> list[str]:
+    def sign(a: Account) -> str:
+        return re.sub("^(country|name|place) ", "", a.payload["other_person"])
+
+    sites = [a for a in others if a.title == "Website"]
+    named = [f"{a.platform} ({sign(a)})" for a in others if a not in sites][:MAX_ISSUES]
+    return [f"These accounts show another name or place: {', '.join(named)}."] * bool(
+        named
+    ) + [
+        f"This website has your name, but its owner is in another place ({sign(a)}): "
+        f"{a.url}"
+        for a in sites
+    ]
 
 
 def _link_groups(state: ScanState) -> list[KnownGroup]:
@@ -636,7 +671,8 @@ def _decide_group(state: ScanState) -> list[KnownGroup]:
         r for r in area_records(state) if r.confidence != Confidence.CONFIRMED
     ]
     if not open_items and not any(
-        a.confidence == Confidence.POSSIBLE for a in state.findings_of(Account)
+        a.confidence == Confidence.POSSIBLE or _name_only(a)
+        for a in state.findings_of(Account)
     ):
         return []
     parts = ["uv", "run", "eidolon"]

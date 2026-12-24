@@ -18,8 +18,7 @@ from pydantic import BaseModel
 from eidolon.core.findings import Account, Confidence, Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-from eidolon.sources.broker_scan import _STATE_ABBREVS
-from eidolon.sources.name_search import NameSearchInput, _is_near
+from eidolon.sources.name_search import NameSearchInput
 from eidolon.sources.ny_corporations import _words
 from eidolon.utils import daemon_future, given_names
 
@@ -40,8 +39,6 @@ class Website(BaseModel):
     emails: list[str] = []
     phones: list[str] = []
     text: str = ""
-    #: a US state on the page, when the page does not name the target's place
-    elsewhere: str = ""
 
 
 class WebsitesOutput(BaseModel):
@@ -64,14 +61,6 @@ def _shows(name: str, text: str) -> bool:
     return bool(
         re.search(rf"\b({forms}) (\w+ )?{words[-1]}s?\b", " ".join(_words(text)))
     )
-
-
-def _elsewhere(inp: WebsitesInput, text: str) -> str:
-    if not (inp.city or inp.state) or _is_near(text, inp):
-        return ""
-    names = "|".join(_STATE_ABBREVS)
-    found = re.search(rf"\b({names})\b", text, re.I)
-    return found[0] if found else ""
 
 
 def _public_host(request: httpx.Request) -> None:
@@ -153,15 +142,10 @@ class Websites(Tool[WebsitesInput, WebsitesOutput]):
                     title="Website",
                     severity=Severity.LOW,
                     # a person with the same name can own it
-                    confidence=(
-                        Confidence.UNVERIFIED if w.elsewhere else Confidence.POSSIBLE
-                    ),
+                    confidence=Confidence.UNVERIFIED,
                     platform="Website",
                     url=w.url,
-                    payload={
-                        "profile": {k: v for k, v in shown.items() if v},
-                        **({"other_person": w.elsewhere} if w.elsewhere else {}),
-                    },
+                    payload={"profile": {k: v for k, v in shown.items() if v}},
                 )
             )
         return findings
@@ -183,7 +167,6 @@ class Websites(Tool[WebsitesInput, WebsitesOutput]):
             start = " ".join(site.text.split()[:_FIRST_WORDS])
             if _shows(inp.name, f"{site.title} | {site.description} | {start}"):
                 # several domains can lead to one website
-                site.elsewhere = _elsewhere(inp, site.text)
                 found.setdefault(httpx.URL(url).host.removeprefix("www."), site)
         log.info("ok", checked=len(domains), found=len(found))
         return WebsitesOutput(checked=len(domains), websites=list(found.values()))

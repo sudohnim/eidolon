@@ -32,7 +32,7 @@ def _items(*accounts: Account, given: bool = False) -> list[str]:
         raw_input="octocat", classifications=typed, findings=list(accounts)
     )
     groups = build_report_model(state).known_groups
-    return next(g.items for g in groups if g.title == "Accounts That May Be Yours")
+    return [i for g in groups if g.title.startswith("Accounts") for i in g.items]
 
 
 def test_two_sources_that_see_one_username_prove_no_owner():

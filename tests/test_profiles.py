@@ -71,7 +71,7 @@ def found(profile, **target):
     "target, shown, confidence",
     [
         # the username comes from the name, so the same name proves little
-        ({"name": "Jane Doe"}, "Jane Doe", "possible"),
+        ({"name": "Jane Doe"}, "Jane Doe", "unverified"),
         ({"name": "Jane Doe"}, "Janet Roe", "unverified"),
         ({"name": "Jane Doe", "username": "@jd92"}, "Jane Doe", "probable"),
         ({"username": "jd92"}, "", "possible"),

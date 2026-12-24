@@ -21,6 +21,7 @@ from eidolon.pipeline.correlate import (
 from eidolon.pipeline.decisions import decision_node, rejected
 from eidolon.pipeline.earlier import carry_node
 from eidolon.pipeline.employers import employer_node
+from eidolon.pipeline.matching import match_node
 from eidolon.pipeline.orgs import org_node
 from eidolon.pipeline.pictures import picture_node
 from eidolon.report import write_report
@@ -118,10 +119,15 @@ def build_graph() -> CompiledStateGraph:
     # the correlation can find a rejected result again
     builder.add_node("decisions_again", decision_node)
     builder.add_edge("correlation_execute", "decisions_again")
-    builder.add_edge("decisions_again", "pictures")
+    # a picture or an employer passes on the level that the facts give
+    builder.add_node("matching", match_node)
+    builder.add_edge("decisions_again", "matching")
+    builder.add_edge("matching", "pictures")
     builder.add_node("employers", employer_node)
     builder.add_edge("pictures", "employers")
-    builder.add_edge("employers", "orgs")
+    builder.add_node("matching_again", match_node)
+    builder.add_edge("employers", "matching_again")
+    builder.add_edge("matching_again", "orgs")
     builder.add_edge("orgs", "analysis")
 
     # Report

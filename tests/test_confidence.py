@@ -276,7 +276,7 @@ class TestOtherPerson:
         assert self._groups(fullname="JaneDoe Smith") == other
 
     def test_a_name_or_place_that_can_be_the_target_is_not_a_sign(self):
-        check = ["Accounts That May Be Yours"]
+        check = ["Accounts With This Username"]
         for name in ("Janie Doe", "Doe Jane", "Jane D", "Cool Gamer"):
             assert self._groups(fullname=name, country="United States")[0] == check
         raw = "name:Jane Doe"

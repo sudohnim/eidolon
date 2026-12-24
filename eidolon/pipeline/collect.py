@@ -112,7 +112,7 @@ def _identity_proof(finding: Finding, inputs: list[Selector]) -> Confidence | No
             guessed = re.sub(r"\s", "", finding.selector.lower()) == re.sub(
                 r"\s", "", value
             )
-            best = Confidence.POSSIBLE if guessed else Confidence.PROBABLE
+            best = None if guessed else Confidence.PROBABLE
     return best
 
 

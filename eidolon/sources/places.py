@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import re
+from typing import Iterable
+
 #: a borough has many post office cities, but its own zip codes
 BOROUGH_ZIPS = {
     # the other 110 zip codes are in Nassau County
@@ -27,3 +30,84 @@ def in_area(city: str, zip_code: str, near_city: str, near_zip: str = "") -> boo
     return city.strip().lower() == near or zip_code.startswith(
         BOROUGH_ZIPS.get(near, ("none",))
     )
+
+
+#: places that people write without a state, and the state of each US city
+_ALONE = {
+    "boston": "ma",
+    "chicago": "il",
+    "los angeles": "ca",
+    "san francisco": "ca",
+    "san diego": "ca",
+    "san jose": "ca",
+    "bay area": "ca",
+    "silicon valley": "ca",
+    "seattle": "wa",
+    "houston": "tx",
+    "dallas": "tx",
+    "austin": "tx",
+    "philadelphia": "pa",
+    "pittsburgh": "pa",
+    "atlanta": "ga",
+    "miami": "fl",
+    "denver": "co",
+    "phoenix": "az",
+    "detroit": "mi",
+    "minneapolis": "mn",
+    "las vegas": "nv",
+    "new york": "ny",
+    "nyc": "ny",
+    "brooklyn": "ny",
+    "manhattan": "ny",
+    **dict.fromkeys(
+        "vietnam|viet nam|hanoi|ha noi|ho chi minh|saigon|china|beijing|shanghai|"
+        "hong kong|taiwan|japan|tokyo|korea|seoul|singapore|malaysia|indonesia|"
+        "philippines|thailand|india|pakistan|bangladesh|australia|sydney|melbourne|"
+        "new zealand|canada|toronto|vancouver|montreal|united kingdom|uk|england|"
+        "london|scotland|ireland|france|paris|germany|berlin|netherlands|belgium|"
+        "switzerland|austria|italy|spain|portugal|sweden|norway|denmark|finland|"
+        "poland|ukraine|russia|turkey|israel|egypt|nigeria|kenya|south africa|"
+        "mexico|brazil|argentina|chile|colombia|peru".split("|"),
+        "",
+    ),
+}
+#: "Boston, MA", but not the "in" of a sentence
+_CITY_CODE = re.compile(
+    r"((?:St\. )?(?:[A-Z][\w'-]+ ){0,2}[A-Z][\w'-]+), ?([A-Z]{2})\b"
+)
+#: a school or a street has the name of a state, but is not there
+_BEFORE = r"(?<!university of )(?<!bank of )(?<!george )"
+_AFTER = r"(?! (?:university|college|state|institute|avenue|ave|street|st|times)\b)"
+
+
+def _any(names: Iterable[str]) -> str:
+    # the longest first: "west virginia" before "virginia"
+    longest = sorted(names, key=len, reverse=True)
+    return rf"\b({'|'.join(map(re.escape, longest))})\b"
+
+
+def places_in(
+    text: str, states: dict[str, str], alone: bool = False, last_name: str = ""
+) -> list[tuple[int, str, str]]:
+    """(position, the words, the state code) of each place, in text order.
+
+    ``states`` maps a state name to its code. With ``alone``, a city or a
+    country without a state counts too: only a location field is that clear.
+    """
+    codes = set(states.values())
+    found = [
+        (m.start(), m[0], m[2].lower())
+        for m in _CITY_CODE.finditer(text)
+        # "Jane Doe, MD" is a doctor
+        if m[2].lower() in codes and m[1].split()[-1].lower() != last_name.lower()
+    ]
+    found += [
+        (m.start(), m[0], states[m[0].lower()])
+        for m in re.finditer(_BEFORE + _any(states) + _AFTER, text, re.I)
+    ]
+    if alone:
+        found += [
+            (m.start(), m[0], _ALONE[m[0].lower()])
+            for m in re.finditer(_any(_ALONE), text, re.I)
+        ]
+    return sorted(found)
