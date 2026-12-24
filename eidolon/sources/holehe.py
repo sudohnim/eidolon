@@ -34,6 +34,10 @@ _NAMES = {
 }
 
 
+#: one dead forum must not hold the scan; the others answer within 5 seconds
+MAX_SECONDS = 10
+
+
 class HoleheInput(BaseModel):
     email: str
 
@@ -120,29 +124,33 @@ async def _run_async(email: str) -> tuple[list[dict], int]:
     # of the ~121 platform probes instead of a bare client.
     from eidolon.sources._http import async_client
 
+    # a site that also knows a random address says yes to everything
+    nobody = f"zq{secrets.token_hex(8)}@{email.rpartition('@')[2]}"
     out: list[dict] = []
+
+    async def check(func: Any) -> None:
+        answer = await _check_one(func, email, client)
+        if answer and answer.get("exists"):
+            control = await _check_one(func, nobody, client)
+            if control and control.get("exists"):
+                return
+        if answer:
+            out.append(answer)
+
     async with async_client() as client:
         async with trio.open_nursery() as nursery:
             for func in functions:
-                nursery.start_soon(_check_one, func, email, client, out)
-        # a site that also knows a random address says yes to everything
-        found = {r["name"] for r in out if r.get("exists")}
-        nobody = f"zq{secrets.token_hex(8)}@{email.rpartition('@')[2]}"
-        control: list[dict] = []
-        async with trio.open_nursery() as nursery:
-            for func in functions:
-                if func.__name__ in found:
-                    nursery.start_soon(_check_one, func, nobody, client, control)
-    liars = {r["name"] for r in control if r.get("exists")}
-    out = [r for r in out if r["name"] not in liars]
+                nursery.start_soon(check, func)
 
     return out, len(functions) - len(out)
 
 
-async def _check_one(
-    func: Any, email: str, client: httpx.AsyncClient, out: list
-) -> None:
-    try:
-        await func(email, client, out)
-    except Exception:
-        pass
+async def _check_one(func: Any, email: str, client: httpx.AsyncClient) -> dict | None:
+    """The answer of one site, or None when it fails or is too slow."""
+    out: list[dict] = []
+    with trio.move_on_after(MAX_SECONDS):
+        try:
+            await func(email, client, out)
+        except Exception:
+            pass
+    return out[0] if out else None
