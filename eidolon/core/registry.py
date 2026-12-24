@@ -44,6 +44,7 @@ from eidolon.sources.pgp import Pgp, PgpInput
 from eidolon.sources.phone import PhoneInput, PhoneLookup
 from eidolon.sources.phone_registers import PhoneRegisters
 from eidolon.sources.public_records import PublicRecords, PublicRecordsInput
+from eidolon.sources.sec import Sec
 from eidolon.sources.state_registers import (
     StateRegisters,
     StateRegistersInput,
@@ -335,6 +336,9 @@ REGISTRY: tuple[SourceSpec, ...] = (
     ),
     SourceSpec(
         "fec", Fec, 2, ("email", "phone", "name", "org"), fec_input, early_kind="name"
+    ),
+    SourceSpec(
+        "sec", Sec, 2, ("email", "phone", "name", "org"), fec_input, early_kind="name"
     ),
     SourceSpec(
         "state_registers",

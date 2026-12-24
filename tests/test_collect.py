@@ -387,7 +387,7 @@ class TestPipelinePopulation:
         assert kinds["google_footprint"] == 1
         assert kinds["ai_training_hit"] == 4
         assert kinds["court_record"] == 1
-        assert kinds["corporate_record"] == 1
+        assert kinds["corporate_record"] == 2
         assert kinds["web_presence"] == 2
         assert kinds["registered_domain"] == 3
         assert kinds["footprint_element"] == 5
