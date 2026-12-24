@@ -78,7 +78,9 @@ def picture_node(state: ScanState) -> ScanState:
     for the others, up to "probable"."""
     if is_test_mode():
         return state
-    accounts = [a for a in state.findings_of(Account) if _url(a)][:MAX_PICTURES]
+    others = [a for a in state.rejected if isinstance(a, Account) and _url(a)]
+    accounts = [a for a in state.findings_of(Account) if _url(a)]
+    accounts = [*others, *accounts][:MAX_PICTURES]
     if len(accounts) < 2:
         return state
     futures = [daemon_future(copy_context().run, _fetch, _url(a)) for a in accounts]
@@ -90,6 +92,15 @@ def picture_node(state: ScanState) -> ScanState:
             a for a, h in hashed if a is not account and (h ^ own).bit_count() <= SAME
         ]
         if not twins:
+            continue
+        # by identity: a copy of the finding can be equal
+        if any(t is o for t in twins for o in others):
+            if account.confidence != Confidence.CONFIRMED:
+                sign = "same picture as a result that you rejected"
+                payload = {**account.payload, "other_person": sign}
+                updates[id(account)] = account.model_copy(
+                    update={"confidence": Confidence.UNVERIFIED, "payload": payload}
+                )
             continue
         best = max((t.confidence for t in twins), key=confidence_rank)
         lifted = min(best, Confidence.PROBABLE, key=confidence_rank)

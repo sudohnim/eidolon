@@ -87,6 +87,19 @@ def test_a_shared_picture_alone_proves_no_identity(link):
     assert found[0].payload["same_picture"] == ["B"]
 
 
+def test_a_picture_of_a_rejected_person_marks_the_profile(link):
+    link(account("A", "https://a.com/me.png"))
+    other, twin, own = (
+        account("A", "https://a.com/me.png"),
+        account("B", "https://b.com/me-small.jpg", Confidence.PROBABLE),
+        account("C", "https://c.com/me.png", Confidence.CONFIRMED),
+    )
+    state = ScanState(raw_input="x", findings=[twin, own], rejected=[other])
+    twin, own = pictures.picture_node(state).findings
+    assert (twin.confidence, own.confidence) == ("unverified", "confirmed")
+    assert "rejected" in twin.payload["other_person"]
+
+
 def test_only_public_https_pictures_are_read(link):
     _, asked = link(
         account("A", "http://a.com/me.png"),

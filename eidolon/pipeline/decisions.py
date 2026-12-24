@@ -116,6 +116,10 @@ def decision_node(state: ScanState) -> ScanState:
         return _trust_usernames(state)
     mine = {_key(x): x for x in state.mine}
     kept = [f for f in state.findings if not rejected(state, f)]
+    others = {
+        f.dedup_key: f
+        for f in (*state.rejected, *(f for f in state.findings if rejected(state, f)))
+    }
     findings = [_own(f) if key_of(f) in mine else f for f in kept]
     for key in mine.keys() - {key_of(f) for f in findings}:
         url = mine[key]
@@ -137,4 +141,5 @@ def decision_node(state: ScanState) -> ScanState:
         len(state.findings) - len(kept),
         len(mine),
     )
-    return _trust_usernames(state.model_copy(update={"findings": findings}))
+    update = {"findings": findings, "rejected": list(others.values())}
+    return _trust_usernames(state.model_copy(update=update))

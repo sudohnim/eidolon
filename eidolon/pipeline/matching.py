@@ -149,6 +149,8 @@ def _facts(
         proof.append(f"your school ({place})")
     elif known.schools and school:
         against.append(f"school ({school})")
+    if job := _rejected_employer(state, text):
+        against.append(f"employer ({job}, as a result that you rejected)")
     weight = len(against)
     full = _full_name(state, name)
     if other_middle(full, shown):
@@ -178,6 +180,11 @@ def _birth(state: ScanState, year: int | None) -> tuple[list[str], list[str]]:
 
 
 def _account(state: ScanState, a: Account, name: str) -> Account:
+    sign = "" if a.confidence == Confidence.CONFIRMED else _same_as_rejected(state, a)
+    if sign:
+        payload = {**a.payload, "other_person": sign}
+        update = {"confidence": Confidence.UNVERIFIED, "payload": payload}
+        return a.model_copy(update=update)
     given = {c.value.lower() for c in state.classifications if c.type == "username"}
     profile = _profile(a)
     company = str(profile.get("company") or "")
@@ -261,6 +268,43 @@ def _level(finding: Finding, matches: int, conflicts: int) -> Confidence:
     # a source or a shared picture can already show one match
     known = max(matches, _rank(finding))
     return Confidence.POSSIBLE if known >= max(conflicts, 1) else Confidence.UNVERIFIED
+
+
+def _contacts(account: Account) -> set[str]:
+    """The emails and phone numbers on the profile."""
+    text = " ".join(map(str, _profile(account).values())).lower()
+    mails = re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", text)
+    phones = re.findall(r"(?<!\d)\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}(?!\d)", text)
+    return {m for m in mails if "noreply" not in m} | {
+        re.sub(r"\D", "", p) for p in phones
+    }
+
+
+def _same_as_rejected(state: ScanState, a: Account) -> str:
+    """What ties the profile to a person that the user rejected, or ""."""
+    own = {c.value.lower() for c in state.classifications}
+    for other in state.rejected:
+        if not isinstance(other, Account):
+            continue
+        if (_contacts(a) & _contacts(other)) - own:
+            return "same email or phone as a result that you rejected"
+        if _key(other.url) in _links(a) or _key(a.url) in _links(other):
+            return "linked with a result that you rejected"
+    return ""
+
+
+def _rejected_employer(state: ScanState, text: str) -> str:
+    """An employer of a rejected person, if it is not one of the target."""
+    jobs = [
+        (
+            r.employer
+            if isinstance(r, PersonRecord)
+            else str((r.payload.get("profile") or {}).get("company") or "")
+        )
+        for r in state.rejected
+    ]
+    own = {_plain(e) for e in state.known.employers}
+    return _same_words([j for j in jobs if _employer(j) and _plain(j) not in own], text)
 
 
 def _match(state: ScanState, finding: Finding, name: str) -> Finding:

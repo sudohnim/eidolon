@@ -15,6 +15,7 @@ from eidolon.core.registry import REGISTRY
 from eidolon.core.runner import build_raw_input
 from eidolon.core.state import ScanState
 from eidolon.pipeline.classify import intake_node
+from eidolon.pipeline.decisions import decision_node
 from eidolon.pipeline.matching import match_node
 from eidolon.report.builders import build_report_model
 from eidolon.sources.broker_scan import _STATE_ABBREVS
@@ -202,3 +203,36 @@ def test_the_facts_do_not_reach_the_model():
 def test_a_bad_fact_is_refused(bad):
     with pytest.raises(ValueError):
         build_raw_input(name="Jane Doe", **bad)
+
+
+SITE = account("Website", "unverified", page="Jane Doe", emails="hi@janedoe.example")
+
+
+@pytest.mark.parametrize(
+    "found, other",
+    [
+        (account(location="Queens", bio="Mail hi@janedoe.example"), True),
+        (account(location="Queens", website="https://website.com/janedoe"), True),
+        (account(location="Queens"), False),
+        (account(confidence="confirmed", bio="hi@janedoe.example"), False),
+    ],
+)
+def test_a_rejected_result_marks_the_same_person(found, other):
+    state = match(found, SITE, not_mine=[SITE.url])
+    state = match_node(decision_node(state))
+    (account_,) = state.findings
+    assert bool(account_.payload.get("other_person")) == other
+    assert ("Probably Other People" in groups(state)) == other
+
+
+@pytest.mark.parametrize(
+    "own, expected", [(None, "possible"), ("Fir Bank", "probable")]
+)
+def test_the_employer_of_a_rejected_person_counts_against(own, expected):
+    other = record("Teller at Fir Bank", address="9 Elm St, Dover, DE")
+    mine = record("Clerk at Fir Bank").model_copy(update={"dedup_key": "m"})
+    facts = {"employers": [own]} if own else {}
+    state = match(other, mine, not_mine=[other.address], **facts)
+    state = match_node(decision_node(state))
+    assert level(state) == expected
+    assert bool(state.findings[0].payload["conflicts"]) == (own is None)

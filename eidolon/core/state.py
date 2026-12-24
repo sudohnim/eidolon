@@ -177,6 +177,8 @@ class ScanState(BaseModel):
     mine: list[str] = []
     not_mine: list[str] = []
     known: KnownFacts = KnownFacts()
+    #: the results that the user rejected: they describe another person
+    rejected: list[FindingUnion] = []
     location_city: str | None = None
     location_state: str | None = None
     location_zip: str | None = None

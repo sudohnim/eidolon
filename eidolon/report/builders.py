@@ -600,10 +600,10 @@ def _other_items(others: list[Account]) -> list[str]:
 
     sites = [a for a in others if a.title == "Website"]
     named = [f"{a.platform} ({sign(a)})" for a in others if a not in sites][:MAX_ISSUES]
-    return [f"These accounts show another name or place: {', '.join(named)}."] * bool(
+    return [f"These accounts point to another person: {', '.join(named)}."] * bool(
         named
     ) + [
-        f"This website has your name, but its owner is in another place ({sign(a)}): "
+        f"This website has your name, but probably another owner ({sign(a)}): "
         f"{a.url}"
         for a in sites
     ]
