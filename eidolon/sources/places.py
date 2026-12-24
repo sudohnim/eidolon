@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 #: a borough has many post office cities, but its own zip codes
-_BOROUGH_ZIPS = {
-    "queens": ("110", "111", "113", "114", "116"),
+BOROUGH_ZIPS = {
+    # the other 110 zip codes are in Nassau County
+    "queens": ("11004", "11005", "111", "113", "114", "116"),
     "brooklyn": ("112",),
     "manhattan": ("100", "101", "102"),
     "new york": ("100", "101", "102"),
@@ -13,7 +14,7 @@ _BOROUGH_ZIPS = {
     "staten island": ("103",),
 }
 
-BOROUGHS = frozenset(_BOROUGH_ZIPS)
+BOROUGHS = frozenset(BOROUGH_ZIPS)
 
 
 def in_area(city: str, zip_code: str, near_city: str, near_zip: str = "") -> bool:
@@ -24,5 +25,5 @@ def in_area(city: str, zip_code: str, near_city: str, near_zip: str = "") -> boo
     if not near:
         return False
     return city.strip().lower() == near or zip_code.startswith(
-        _BOROUGH_ZIPS.get(near, ("none",))
+        BOROUGH_ZIPS.get(near, ("none",))
     )

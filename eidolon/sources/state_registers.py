@@ -21,7 +21,7 @@ from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.broker_scan import state_to_abbrev
 from eidolon.sources.ny_corporations import _words
-from eidolon.sources.places import BOROUGHS, in_area
+from eidolon.sources.places import BOROUGH_ZIPS, BOROUGHS, in_area
 from eidolon.utils import daemon_future, fold, given_names
 
 PAGE = 200
@@ -760,6 +760,48 @@ _PARCEL_MAPS: dict[str, tuple[str, str, str, tuple[str, ...], str, bool]] = {
         "YEAR",
         False,
     ),
+    "co": (
+        "Colorado",
+        "https://gis.colorado.gov/public/rest/services/"
+        "Address_and_Parcel/Colorado_Public_Parcels/FeatureServer/0",
+        "owner",
+        (
+            "ownerAdd",
+            "ownAddCty",
+            "ownAddStt",
+            "ownAddZip",
+        ),
+        "",
+        False,
+    ),
+    "mt": (
+        "Montana",
+        "https://services.arcgis.com/qnjIrwR8z5Izc0ij/arcgis/rest/services/"
+        "Montana_Cadastral_Framework/FeatureServer/1",
+        "OwnerName",
+        (
+            "OwnerAddress1",
+            "OwnerCity",
+            "OwnerState",
+            "OwnerZipCode",
+        ),
+        "TaxYear",
+        False,
+    ),
+    "ny": (
+        "New York State",
+        "https://nysgeohub.ny.gov/arcgis/rest/services/"
+        "Parcels/NYS_Tax_Parcel_Centroid_Points/FeatureServer/0",
+        "PRIMARY_OWNER",
+        (
+            "MAIL_ADDR",
+            "MAIL_CITY",
+            "MAIL_STATE",
+            "MAIL_ZIP",
+        ),
+        "ROLL_YR",
+        False,
+    ),
 }
 
 for _state, (_label, _url, _owner, _place, _year, _one_line) in _PARCEL_MAPS.items():
@@ -859,8 +901,10 @@ def _arcgis_query(reg: Register, inp: StateRegistersInput, where: str) -> dict:
     if inp.city:
         name = inp.city.upper().replace("'", "''")
         near.append(f"upper({city}) LIKE '{name}%'")
-    if inp.zip_code and zip_code:
-        near.append(f"{zip_code} LIKE '{inp.zip_code[:5]}%'")
+    if zip_code:
+        # a home in Queens has the city "Flushing" or "Jamaica"
+        zips = BOROUGH_ZIPS.get(inp.city.strip().lower(), ())
+        near += [f"{zip_code} LIKE '{z}%'" for z in (inp.zip_code[:5], *zips) if z]
     where = f"({where})" + (f" AND ({' OR '.join(near)})" if near else "")
     if ".arcgis.com/" in reg.url:
         # this host ignores the case, and upper() makes it read each row
@@ -1044,7 +1088,7 @@ class StateRegisters(Tool[StateRegistersInput, StateRegistersOutput]):
             raise RuntimeError("no register answered")
         if not registers:
             notes.append("no open register for this state, only the national one")
-        self.incomplete = "; ".join(notes)
+        self.incomplete = "; ".join(dict.fromkeys(notes))
         entries.sort(key=lambda e: not e.same_area)
         log.info("ok", entries=len(entries))
         return StateRegistersOutput(entries=entries)
