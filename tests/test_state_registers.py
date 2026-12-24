@@ -6,6 +6,8 @@ import pytest
 from eidolon.core.registry import state_registers_input
 from eidolon.core.state import ScanState
 from eidolon.pipeline.classify import intake_node
+from eidolon.pipeline.decisions import key_of
+from eidolon.report.builders import _record_groups
 from eidolon.sources import state_registers as sr
 from eidolon.sources.base import collect
 
@@ -57,6 +59,34 @@ def scan(monkeypatch):
         return collect(sr.StateRegisters(), inp)
 
     return run
+
+
+def test_a_payroll_entry_shows_the_job_and_the_employer(scan, monkeypatch):
+    def rows(agencies):
+        return [
+            {
+                "first_name": "JANE",
+                "last_name": "O'NEIL",
+                "fiscal_year": "2024",
+                "title_description": "NURSE",
+                "agency_name": agency,
+            }
+            for agency in agencies
+        ]
+
+    monkeypatch.setitem(ROWS, "k397-673e", rows(["PARKS", "CHILDREN'S SVCS"]))
+    paid = [f for f in scan().findings if f.register_name == "New York City payroll"]
+    assert [f.shows for f in paid] == ["Nurse at Parks", "Nurse at Children's Svcs"]
+    assert {f.confidence.value for f in paid} == {"possible"}
+    assert key_of(paid[0]) == "parks"
+    state = ScanState(raw_input="Jane O'Neil", findings=paid)
+    (group,) = _record_groups(state)
+    assert group.items[0] == "Nurse at Parks (New York City payroll, 2024)"
+
+    # this many employers are many people with one name
+    monkeypatch.setitem(ROWS, "k397-673e", rows("ABCDEF"))
+    paid = [f for f in scan().findings if f.register_name == "New York City payroll"]
+    assert {f.confidence.value for f in paid} == {"unverified"}
 
 
 def test_entries_group_by_address_and_other_names_are_dropped(scan):

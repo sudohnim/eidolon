@@ -7,6 +7,7 @@ providers covers all states. No key is necessary.
 from __future__ import annotations
 
 import re
+import string
 from contextvars import copy_context
 from dataclasses import dataclass
 from datetime import date
@@ -20,10 +21,12 @@ from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.broker_scan import state_to_abbrev
 from eidolon.sources.ny_corporations import _words
-from eidolon.sources.places import in_area
+from eidolon.sources.places import BOROUGHS, in_area
 from eidolon.utils import daemon_future, fold, given_names
 
 PAGE = 200
+#: one name with more employers than this belongs to many people
+MAX_EMPLOYERS = 5
 PROVIDERS = "https://npiregistry.cms.hhs.gov/api/"
 PROVIDERS_LABEL = "US health provider register"
 
@@ -45,11 +48,14 @@ class Register:
     last_first: bool = True
     #: a register too large to search in full
     recent_only: bool = False
+    #: the cities of an employer, in a register without addresses
+    works_in: tuple[str, ...] = ()
 
 
 _NY = "https://data.ny.gov/resource/"
 _NYC = "https://data.cityofnewyork.us/resource/"
 _WA = "https://data.wa.gov/resource/"
+_NEW_YORK = tuple(BOROUGHS)
 
 REGISTERS: dict[str, list[Register]] = {
     "ny": [
@@ -127,6 +133,40 @@ REGISTERS: dict[str, list[Register]] = {
             "license_expiration_date",
             ("license_type", "business_name"),
         ),
+        Register(
+            "New York City payroll",
+            _NYC + "k397-673e.json",
+            ("first_name", "last_name"),
+            (),
+            "fiscal_year",
+            ("title_description", "agency_name"),
+            works_in=_NEW_YORK,
+        ),
+        Register(
+            "New York transit payroll",
+            _NY + "kcjb-nf3e.json",
+            ("name",),
+            (),
+            "balance_year",
+            ("working_title", "working_agency"),
+            works_in=_NEW_YORK,
+        ),
+        Register(
+            "New York state authority payroll",
+            _NY + "unag-2p27.json",
+            ("first_name", "last_name"),
+            (),
+            "fiscal_year_end_date",
+            ("title", "authority_name"),
+        ),
+        Register(
+            "New York local authority payroll",
+            _NY + "fx93-cifz.json",
+            ("first_name", "last_name"),
+            (),
+            "fiscal_year_end_date",
+            ("title", "authority_name"),
+        ),
     ],
     "ca": [
         Register(
@@ -140,6 +180,15 @@ REGISTERS: dict[str, list[Register]] = {
             ),
             "con_date",
             last_first=False,
+        ),
+        Register(
+            "Los Angeles payroll",
+            "https://controllerdata.lacity.org/resource/g9h8-fvhu.json",
+            ("first_name", "last_name"),
+            (),
+            "pay_year",
+            ("job_title", "fms_department_title"),
+            works_in=("los angeles",),
         ),
     ],
     "co": [
@@ -255,6 +304,66 @@ REGISTERS: dict[str, list[Register]] = {
             ),
             "effective_date",
             ("description",),
+        ),
+        Register(
+            "Cook County payroll",
+            "https://datacatalog.cookcountyil.gov/resource/xu6t-uvny.json",
+            ("first_name", "last_name"),
+            (),
+            "fiscal_year",
+            ("job_title", "office_name"),
+            works_in=("chicago",),
+        ),
+        Register(
+            "Chicago payroll",
+            "https://data.cityofchicago.org/resource/xzkq-xp2w.json",
+            ("name",),
+            (),
+            "",
+            ("job_titles", "department"),
+            works_in=("chicago",),
+        ),
+    ],
+    "la": [
+        Register(
+            "Baton Rouge payroll",
+            "https://data.brla.gov/resource/g9vh-zeiw.json",
+            ("first_name", "last_name"),
+            (),
+            "year",
+            ("job_title", "department_name"),
+            works_in=("baton rouge",),
+        ),
+    ],
+    "nj": [
+        Register(
+            "New Jersey public pension members",
+            "https://data.nj.gov/resource/44xg-bswk.json",
+            ("member_first_name", "member_last_name"),
+            (),
+            "as_of_date",
+            ("employer_name",),
+        ),
+    ],
+    "oh": [
+        Register(
+            "Cincinnati payroll",
+            "https://data.cincinnati-oh.gov/resource/wmj4-ygbf.json",
+            ("name",),
+            (),
+            "job_entry_dt",
+            ("business_title", "deptname"),
+            works_in=("cincinnati",),
+        ),
+    ],
+    "vt": [
+        Register(
+            "Vermont state payroll",
+            "https://data.vermont.gov/resource/jgqy-2smf.json",
+            ("name",),
+            (),
+            "data_as_of",
+            ("job_title", "department"),
         ),
     ],
     "or": [
@@ -385,7 +494,7 @@ def _is_person(reg: Register, listed: str, first: str, last: str) -> bool:
 
 def _job(text: str) -> str:
     # a short code is a license type, such as "RN"
-    return text.title() if len(text) > 3 else text
+    return string.capwords(text) if len(text) > 3 else text
 
 
 def _read(reg: Register, inp: StateRegistersInput) -> tuple[list[RegisterEntry], bool]:
@@ -412,7 +521,9 @@ def _read(reg: Register, inp: StateRegistersInput) -> tuple[list[RegisterEntry],
         person = " ".join(row.get(n) or "" for n in reg.names).strip()
         if not _is_person(reg, person, first, last):
             continue
-        *street, city, state, zip_code = (row.get(c) or "" for c in reg.place)
+        *street, city, state, zip_code = (
+            [row.get(c) or "" for c in reg.place] if reg.place else [""] * 3
+        )
         # some registers hold a zip code as a number: "6001.0"
         zip_code = zip_code.removesuffix(".0").zfill(5)[:5] if zip_code else ""
         # and a city as "AVON  CT"
@@ -423,17 +534,23 @@ def _read(reg: Register, inp: StateRegistersInput) -> tuple[list[RegisterEntry],
         address = ", ".join(filter(None, parts))
         dated = re.search(r"(19|20)\d\d", row.get(reg.date) or "")
         year = dated[0] if dated else ""
+        employer = (row.get(reg.job[-1]) or "") if reg.job else ""
         entry = entries.setdefault(
-            " ".join(_words(address)),
+            " ".join(_words(address if reg.place else employer)),
             RegisterEntry(
                 register_name=reg.label, person=person, address=address, last_year=year
             ),
         )
         entry.first_year = year
-        entry.same_area = in_area(city, zip_code, inp.city, inp.zip_code)
+        entry.same_area = in_area(city, zip_code, inp.city, inp.zip_code) or any(
+            in_area(c, "", inp.city) for c in reg.works_in
+        )
         job = " at ".join(filter(None, (_job(row.get(c) or "") for c in reg.job)))
         if (job := job or reg.role) and job not in entry.jobs:
             entry.jobs.append(job)
+    if not reg.place and len(entries) > MAX_EMPLOYERS:
+        for entry in entries.values():
+            entry.same_area = False
     return list(entries.values()), len(rows) == PAGE
 
 
@@ -487,8 +604,13 @@ class StateRegisters(Tool[StateRegistersInput, StateRegistersOutput]):
                 confidence=(
                     Confidence.POSSIBLE if e.same_area else Confidence.UNVERIFIED
                 ),
-                severity=Severity.MEDIUM if e.same_area else Severity.INFO,
-                dedup_key=f"register:{e.register_name}:{e.person}:{e.address}".lower(),
+                severity=(
+                    Severity.INFO
+                    if not e.same_area
+                    else Severity.MEDIUM if e.address else Severity.LOW
+                ),
+                dedup_key=f"register:{e.register_name}:{e.person}:"
+                f"{e.address or (e.jobs or [""])[0].rpartition(" at ")[2]}".lower(),
                 title=f"{e.register_name}: {e.address or e.person}",
                 register_name=e.register_name,
                 person=e.person,

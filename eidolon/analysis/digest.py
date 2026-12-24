@@ -26,7 +26,7 @@ def build_narrative_digest(state: ScanState) -> str:
     digest = _build_analysis_digest(state)
     records = area_records(state)
     proven = [r for r in records if r.confidence == "confirmed"]
-    maybe = [f"{r.register_name}: {r.address}" for r in records if r not in proven] + [
+    maybe = [f"{r.register_name}: {r.shows}" for r in records if r not in proven] + [
         f"{a.platform} profile"
         for a in state.findings_of(Account)
         if a.confidence == "possible"
@@ -37,8 +37,8 @@ def build_narrative_digest(state: ScanState) -> str:
     ]
     lines = []
     if proven:
-        lines.append("PUBLIC REGISTERS THAT SHOW YOUR ADDRESS:")
-        lines += [f"  - {r.register_name}: {r.address}" for r in proven[:10]]
+        lines.append("PUBLIC REGISTERS THAT SHOW YOUR ADDRESS OR JOB:")
+        lines += [f"  - {r.register_name}: {r.shows}" for r in proven[:10]]
     if maybe:
         lines.append("NOT PROVEN, CAN BELONG TO ANOTHER PERSON:")
         lines += [f"  - {m}" for m in maybe[:10]]
