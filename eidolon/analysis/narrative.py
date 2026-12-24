@@ -10,7 +10,12 @@ from langchain_ollama import ChatOllama
 from eidolon import config
 from eidolon.analysis.digest import NO_FINDINGS, build_narrative_digest
 from eidolon.analysis.facts import _claim_is_ungrounded
-from eidolon.analysis.prompts import ANALYSIS_PROMPT, MALWARE_PROMPT
+from eidolon.analysis.prompts import (
+    ANALYSIS_PROMPT,
+    ANSWER_PROMPT,
+    MALWARE_PROMPT,
+    NOT_PROVEN_PROMPT,
+)
 from eidolon.analysis.risk import (
     _normalize_what_is_known,
     _state_identity_summary,
@@ -62,22 +67,36 @@ def _parse_json_tolerant(text: str) -> dict | list:
     return value if isinstance(value, (dict, list)) else {}
 
 
+def _ask_text(prompt: str) -> str:
+    """One paragraph from the local LLM; "" when it is down or slow."""
+    try:
+        content = _chat(prompt, num_predict=300)
+    except Exception as exc:
+        logger.error("Ollama gave no answer (%s); continuing without it", exc)
+        return ""
+    # a small model can repeat itself or stop in the middle of a sentence
+    sentences = re.findall(r"[^.!?]+(?:[.!?](?!\s|$)[^.!?]*)*[.!?](?=\s|$)", content)
+    return " ".join(dict.fromkeys(s.strip() for s in sentences[:5]))
+
+
+def _chat(prompt: str, num_predict: int, json_only: bool = False) -> str:
+    llm = ChatOllama(
+        model=config.get("OLLAMA_MODEL"),
+        base_url=config.get("OLLAMA_HOST"),
+        temperature=0,
+        format="json" if json_only else "",
+        num_ctx=8192,  # the default cuts the scan data off the prompt
+        num_predict=num_predict,
+        client_kwargs={"timeout": float(config.get("OLLAMA_TIMEOUT"))},
+    )
+    content = llm.invoke(prompt).content
+    return content if isinstance(content, str) else str(content)
+
+
 def _ask_llm(prompt: str) -> dict:
     """Parsed JSON from the local LLM; {} when it is down, slow or off-format."""
     try:
-        llm = ChatOllama(
-            model=config.get("OLLAMA_MODEL"),
-            base_url=config.get("OLLAMA_HOST"),
-            temperature=0,
-            format="json",
-            num_ctx=8192,  # the default cuts the scan data off the prompt
-            num_predict=1024,
-            client_kwargs={"timeout": float(config.get("OLLAMA_TIMEOUT"))},
-        )
-        content = llm.invoke(prompt).content
-        parsed = _parse_json_tolerant(
-            content if isinstance(content, str) else str(content)
-        )
+        parsed = _parse_json_tolerant(_chat(prompt, num_predict=1024, json_only=True))
     except Exception as exc:
         logger.error("Ollama gave no answer (%s); continuing without it", exc)
         return {}
@@ -164,9 +183,13 @@ def analysis_node(state: ScanState) -> ScanState:
     else:
         digest = build_narrative_digest(state)
         malware = MALWARE_PROMPT if state.findings_of(InfostealerLog) else ""
-        prompt = ANALYSIS_PROMPT + malware + "\n\nSCAN RESULTS:\n" + digest
+        doubt = NOT_PROVEN_PROMPT if "NOT PROVEN" in digest else ""
+        rules = ANALYSIS_PROMPT + malware + doubt + ANSWER_PROMPT
+        prompt = rules + "\n\nSCAN RESULTS:\n" + digest
 
-        analysis = {} if digest == NO_FINDINGS else _ask_llm(prompt)
+        wanted = config.get("AI_SUMMARY") == "true" and digest != NO_FINDINGS
+        summary = _ask_text(prompt) if wanted else ""
+        analysis = {"identity_summary": summary}
 
     # Post-process and validate
     try:

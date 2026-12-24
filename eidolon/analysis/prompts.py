@@ -12,16 +12,22 @@ Never invent one. If the results are few, say that this scan found little, never
 that little exists. A breach means that data was exposed, not that the person
 still has an account there. An ACCOUNT means only that the person signed up
 there, not that it lost data.
-Say "may be yours" about each item under NOT PROVEN. Do not write about a type of
-data that is not in the results, not even to say that it was not found.
+Do not write about a type of data that is not in the results, not even to say that
+it was not found.
 State facts only. Give no advice and do not guess what someone could do: other
 parts of the report do that.
+"""
 
-Answer with one JSON object and nothing else:
-{
-  "identity_summary": "2-4 sentences: the one finding that matters most, then
-    what else is public"
-}
+ANSWER_PROMPT = """
+Write one paragraph of two to four sentences in plain text and nothing else:
+first the finding that matters most, then what else is public. Start with that
+finding, without an introduction.
+"""
+
+#: only for a scan with such items, a small model doubts every finding
+NOT_PROVEN_PROMPT = """
+Each item under NOT PROVEN may belong to another person. Say "may be yours" about
+each of them, and only about those.
 """
 
 #: only for a scan with such logs, a small model repeats it as a finding

@@ -269,6 +269,41 @@ def newest_breaches(state: ScanState) -> list[Breach]:
     )
 
 
+#: data that harms a person most, in this order
+_WORST_DATA = ("password", _ID_NUMBERS, "physical address", "phone number", "birth")
+
+
+def _harm(breach: Breach) -> int:
+    lost = [
+        any(re.search(w, d, re.I) for d in breach.data_classes) for w in _WORST_DATA
+    ]
+    points = password_storage(breach)[0] if lost[0] else 0
+    return points + 6 * lost[1] + 2 * lost[2] + lost[3] + lost[4]
+
+
+def worst_breaches(state: ScanState) -> list[Breach]:
+    return sorted(newest_breaches(state), key=_harm, reverse=True)
+
+
+def lost_data(breach: Breach) -> str:
+    """What the site lost, worst first: "passwords in plain text, names"."""
+
+    def rank(data: str) -> int:
+        hits = (n for n, w in enumerate(_WORST_DATA) if re.search(w, data, re.I))
+        return next(hits, len(_WORST_DATA))
+
+    words = []
+    for data in sorted(breach.data_classes, key=rank):
+        if data.lower() == "email addresses":
+            continue
+        word = data if data[1:2].isupper() else data[:1].lower() + data[1:]
+        if data.lower() == "passwords":
+            word = f"{word} {password_storage(breach)[1]}".strip()
+        words.append(word)
+    more = f" and {len(words) - 4} more" if len(words) > 5 else ""
+    return ", ".join(words[:4] if more else words) + more
+
+
 def _password_breaches(state: ScanState) -> list[str]:
     """Breaches that exposed passwords (hashed or plaintext)."""
     out = []
@@ -325,8 +360,10 @@ def _has_address(state: ScanState) -> bool:
 def _state_what_is_known(state: ScanState) -> dict[str, list[str]]:
     """The WhatIsKnown lists, from the findings."""
 
-    def dated(b: Breach) -> str:
-        return f"{b.title} ({b.breach_date.year})" if b.breach_date else b.title
+    def described(b: Breach) -> str:
+        year = str(b.breach_date.year) if b.breach_date else ""
+        name = b.title if not year or year in b.title else f"{b.title} ({year})"
+        return ": ".join(filter(None, [name, lost_data(b)]))
 
     leaks: dict[str, int] = {}
     for c in state.findings_of(Credential):
@@ -348,7 +385,7 @@ def _state_what_is_known(state: ScanState) -> dict[str, list[str]]:
             for breach, n in leaks.items()
         ],
         "google_footprint": google,
-        "breach_history": [dated(b) for b in newest_breaches(state)],
+        "breach_history": [described(b) for b in worst_breaches(state)],
     }
 
 
@@ -410,62 +447,60 @@ def _state_risk_floor(state: ScanState) -> int:
 
 
 def _state_identity_summary(state: ScanState) -> str:
-    """Factual one-paragraph summary from scan findings — used when the LLM's
-    narrative is unavailable, so the report is never blank."""
-    parts = []
-    findings = state.findings or []
+    """One paragraph of facts from the findings."""
 
-    # Breaches - count all
-    breaches = [f for f in findings if isinstance(f, Breach)]
-    if breaches:
-        parts.append(f"your email appears in {len(breaches)} known data breach(es)")
-    if lost := breaches_that_lost(state, "password"):
-        parts.append(f"{len(lost)} of them lost passwords")
+    def count(n: int, thing: str, plural: str = "") -> str:
+        return f"{n} {thing if n == 1 else plural or thing + 's'}"
 
-    # Credentials - plaintext vs hashed
-    creds = [f for f in findings if isinstance(f, Credential)]
-    plain = [c for c in creds if c.password is not None]
-    hashed = [c for c in creds if c.password_hash and c.password is None]
-    bits = []
-    if plain:
-        bits.append(f"{len(plain)} in plaintext")
-    if hashed:
-        bits.append(f"{len(hashed)} hashed")
-    if bits:
-        parts.append(f"breach dumps expose {' and '.join(bits)} password(s)")
+    says = []
+    if state.findings_of(InfostealerLog):
+        says.append("Malware on a computer of yours copied the saved passwords.")
 
-    # Infostealer
-    if any(isinstance(f, InfostealerLog) for f in findings):
-        parts.append("infostealer malware logs hold your full saved-credential store")
+    if breaches := state.findings_of(Breach):
+        passwords = breaches_that_lost(state, "password")
+        plain = sum(password_storage(b)[1] == "in plain text" for b in passwords)
+        lost = {
+            f"passwords ({plain} in plain text)" if plain else "passwords": passwords,
+            "ID numbers": breaches_that_lost(state, _ID_NUMBERS),
+            "home addresses": breaches_that_lost(state, "physical address"),
+            "phone numbers": breaches_that_lost(state, "phone number"),
+        }
+        facts = [f"{len(hit)} lost {what}" for what, hit in lost.items() if hit]
+        says.append(
+            f"Your data is in {count(len(breaches), 'known breach', 'known breaches')}"
+            + (f": {', '.join(facts)}." if facts else ".")
+        )
 
-    # Active accounts
-    accounts = [
-        f for f in findings if isinstance(f, Account) and f.confidence != "unverified"
-    ]
-    active = {f.platform for f in accounts if f.active}
-    maybe = {f.platform for f in accounts} - active
+    creds = state.findings_of(Credential)
+    clear = sum(c.password is not None for c in creds)
+    hashed = sum(bool(c.password_hash) and c.password is None for c in creds)
+    leaked = [f"{clear} in plain text"] * bool(clear) + [f"{hashed} as a hash"] * bool(
+        hashed
+    )
+    if leaked:
+        says.append(f"Leaked records show your passwords: {', '.join(leaked)}.")
+
+    accounts = [a for a in state.findings_of(Account) if a.confidence != "unverified"]
+    active = {a.platform for a in accounts if a.active}
+    maybe = {a.platform for a in accounts} - active
     if active:
-        parts.append(f"active accounts were found on {len(active)} platform(s)")
+        says.append(f"You have accounts on {count(len(active), 'site')}.")
     if maybe:
         sites = f"{len(maybe)} sites" if len(maybe) > 5 else ", ".join(sorted(maybe))
-        parts.append(
-            f"profiles on {sites} use the same username, "
-            "but they can belong to someone else"
-        )
+        says.append(f"Profiles on {sites} may be yours, but nothing proves it.")
 
+    if brokers := state.findings_of(BrokerExposure):
+        says.append(f"{count(len(brokers), 'data broker page')} can show your details.")
     if listed := state.generic_findings("phone_record"):
-        parts.append(f"public registers show your phone number {len(listed)} time(s)")
-    for f in state.generic_findings("phone_complaints"):
-        parts.append(f"the FCC has {f.title}")
-
-    records = area_records(state)
-    if records:
-        parts.append(
-            f"public registers have {len(records)} entry(ies) for a person with "
-            "your name in your area"
+        says.append(
+            f"Public registers show your phone number {count(len(listed), 'time')}."
         )
-
-    if not parts:
-        return "No significant exposure detected."
-
-    return "Automated summary, without AI text: " + "; ".join(parts) + "."
+    says += [
+        f"The FCC has {f.title}." for f in state.generic_findings("phone_complaints")
+    ]
+    if records := area_records(state):
+        says.append(
+            f"Public registers have {count(len(records), 'entry', 'entries')} for a "
+            "person with your name in your area."
+        )
+    return " ".join(says) or "This scan found nothing that is tied to you."

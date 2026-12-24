@@ -84,6 +84,7 @@ OPTIONAL_VARS_WITH_DEFAULTS = {
     "RESULTS_OUTPUT_PATH": "output/",
     "OLLAMA_HOST": "http://localhost:11434",  # local LLM; narrative skipped if down
     "OLLAMA_MODEL": "llama3.1:8b",
+    "AI_SUMMARY": "false",  # small models state wrong facts
     "OLLAMA_TIMEOUT": "180",  # seconds for each of the two LLM calls
     "MAIGRET_TOP_SITES": "500",  # most popular sites; all 3000+ take minutes
     "PER_TOOL_TIMEOUT_S": "120",  # soft per-tool cap in the wave runner (RESILIENCE.1)

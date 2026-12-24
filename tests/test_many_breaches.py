@@ -35,7 +35,7 @@ def test_the_newest_breaches_come_first_and_the_rest_is_one_item():
     assert items[-1].startswith("Change the password on 3 more sites")
     assert items[-1].endswith("Site2 (2002), Site1 (2001), Site0 (2000)")
     known = _state_what_is_known(_state(3))
-    assert known["breach_history"][0] == "Site2 (2002)"
+    assert known["breach_history"][0] == "Site2 (2002): passwords"
 
 
 def test_first_never_hides_a_single_item():
