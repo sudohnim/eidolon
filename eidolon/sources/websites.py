@@ -24,7 +24,7 @@ from eidolon.sources.ny_corporations import _words
 from eidolon.utils import daemon_future, given_names
 
 _ENDINGS = "com net org info me io dev co app xyz us".split()
-_MAX_BYTES = 500_000
+_MAX_BYTES = 3_000_000
 #: the start of a page, where a personal site introduces its owner
 _FIRST_WORDS = 100
 
@@ -108,6 +108,9 @@ def _read(domain: str) -> tuple[str, str]:
 
 
 def _parse(url: str, page: str) -> Website:
+    # an image inside the page can be longer than all the text
+    page = re.sub(r"data:[\w/+.-]+;base64,[\w+/=]+", "", page)
+
     def first(pattern: str) -> str:
         found = re.search(pattern, page, re.S | re.I)
         return " ".join(html.unescape(found[1]).split())[:200] if found else ""

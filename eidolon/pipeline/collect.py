@@ -178,7 +178,7 @@ def _apply_selector_confidence(
         proof = _identity_proof(f, inputs)
         f.confidence = max(capped, proof or capped, key=confidence_rank)
         profile = f.payload.get("profile") or {}
-        sign = _other_person_sign(profile, name, in_us)
+        sign = f.payload.get("other_person") or _other_person_sign(profile, name, in_us)
         # only a guessed username leads to other people
         if sign and confidence_rank(f.confidence) <= confidence_rank(
             Confidence.POSSIBLE
