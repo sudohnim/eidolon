@@ -17,13 +17,22 @@ from __future__ import annotations
 
 import threading
 import uuid
+from copy import deepcopy
 from functools import partial
 from typing import Any, Callable, Literal, TypedDict, cast
 
+from eidolon import config
 from eidolon.core import progress
 from eidolon.core.authorization import Authorization
-from eidolon.core.runner import ScanResult, build_raw_input, run_scan, run_scope_scan
+from eidolon.core.runner import (
+    ScanResult,
+    build_raw_input,
+    result_of,
+    run_scan,
+    run_scope_scan,
+)
 from eidolon.core.scope import Scope
+from eidolon.core.state import ScanState
 
 JobStatus = Literal["running", "done", "error"]
 
@@ -35,13 +44,18 @@ class Job(TypedDict):
     error: str | None  # message when status == "error"
 
 
+class BatchScan(TypedDict):
+    target: str
+    status: Literal["waiting", "running", "done", "error"]
+    scan_id: str
+    result: ScanResult | None
+    error: str
+
+
 class BatchJob(TypedDict):
     batch_id: str
     status: JobStatus
-    total: int
-    done: int
-    scan_ids: list[str] | None  # child run_ids, in submission order, when done
-    reports: list[dict] | None  # [{scan_id, report}] when done
+    scans: list[BatchScan]  # in the order of the targets
     error: str | None
 
 
@@ -140,29 +154,33 @@ def start_batch(
     max_concurrency: int = 3,
     *,
     authorization: Authorization | None = None,
-    _runner: Callable[[list[dict[str, str]], int], list] | None = None,
 ) -> dict:
     """Kick off a batch of targets on a background thread (SCALE.1 + TASKING.2).
 
     Returns immediately with a ``batch_id`` — poll ``get_batch`` / MCP
-    ``scan_status`` for aggregate progress. ``_runner`` is a test seam defaulting
-    to ``core.batch.run_batch``. ``authorization`` covers the whole batch.
+    ``scan_status`` for the progress of each target. ``authorization`` covers
+    the whole batch.
     """
-    from eidolon.core.batch import check_targets
-    from eidolon.core.batch import run_batch as _default_runner
+    from eidolon.core import batch
 
     try:
-        check_targets(targets)
+        batch.check_targets(targets)
     except ValueError as exc:
         return {"status": "error", "error": str(exc)}
 
-    def _count(state: object) -> None:
+    def _change(
+        number: int, run_id: str, outcome: ScanState | Exception | None
+    ) -> None:
+        result = result_of(outcome) if isinstance(outcome, ScanState) else None
         with _LOCK:
-            _BATCHES[batch_id]["done"] += 1
+            scan = _BATCHES[batch_id]["scans"][number]
+            scan["scan_id"], scan["result"] = run_id, result
+            scan["status"] = "done" if result else "running"
+            if isinstance(outcome, Exception):
+                scan["status"], scan["error"] = "error", config.scrub(str(outcome))
+        if outcome is not None:
+            progress.forget(run_id)
 
-    run_each = _runner or partial(
-        _default_runner, authorization=authorization, on_done=_count
-    )
     with _LOCK:
         if any(j["status"] == "running" for j in _JOBS.values()) or any(
             b["status"] == "running" for b in _BATCHES.values()
@@ -172,37 +190,28 @@ def start_batch(
         _BATCHES[batch_id] = {
             "batch_id": batch_id,
             "status": "running",
-            "total": len(targets),
-            "done": 0,
-            "scan_ids": None,
-            "reports": None,
+            "scans": [
+                {
+                    "target": batch.label(target),
+                    "status": "waiting",
+                    "scan_id": "",
+                    "result": None,
+                    "error": "",
+                }
+                for target in targets
+            ],
             "error": None,
         }
 
     def _work() -> None:
         try:
-            states = run_each(targets, max_concurrency)
-            scan_ids = [s.run_id for s in states]
-            reports = []
-            for i, state in enumerate(states):
-                from eidolon.core.repository import report_paths
-
-                paths = report_paths(state.run_id)
-                reports.append(
-                    {
-                        "index": i,
-                        "scan_id": state.run_id,
-                        "report": paths.get("md") or paths.get("json", ""),
-                    }
-                )
+            batch.run_batch(targets, max_concurrency, authorization, _change)
             with _LOCK:
                 _BATCHES[batch_id]["status"] = "done"
-                _BATCHES[batch_id]["scan_ids"] = scan_ids
-                _BATCHES[batch_id]["reports"] = reports
         except Exception as exc:  # never let the thread die silently
             with _LOCK:
                 _BATCHES[batch_id]["status"] = "error"
-                _BATCHES[batch_id]["error"] = str(exc)
+                _BATCHES[batch_id]["error"] = config.scrub(str(exc))
 
     threading.Thread(target=_work, daemon=True, name=f"batch-{batch_id}").start()
     return {"batch_id": batch_id, "status": "running", "total": len(targets)}
@@ -219,6 +228,4 @@ def get_batch(batch_id: str) -> BatchJob | None:
     """Current aggregate state of a batch, or None if unknown to this process."""
     with _LOCK:
         job = _BATCHES.get(batch_id)
-        return (
-            cast(BatchJob, dict(job)) if job else None
-        )  # copy so callers can't mutate
+        return deepcopy(job) if job else None  # copy so callers can't mutate

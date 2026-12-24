@@ -238,6 +238,8 @@ def _run_batch(args: argparse.Namespace) -> None:
         _print_report(state.run_id)
     _print_failed(list(dict.fromkeys(x for s in states for x in s.failed_sources())))
     _print_skipped(list(dict.fromkeys(x for s in states for x in s.skipped_sources())))
+    if len(states) < len(targets):
+        sys.exit(f"{len(targets) - len(states)} of {len(targets)} scans failed")
 
 
 def main():

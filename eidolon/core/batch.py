@@ -27,11 +27,15 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
+from eidolon import config
 from eidolon.core.authorization import Authorization
 from eidolon.core.runner import build_raw_input
 from eidolon.core.state import ScanState
 
 logger = logging.getLogger(__name__)
+
+#: (position of the target, scan id, None at the start and then the outcome)
+OnChange = Callable[[int, str, ScanState | Exception | None], None]
 
 #: target dict keys run_batch understands (mirrors run_scan kwargs)
 TARGET_KEYS = ("email", "phone", "name", "username", "city", "state", "zip_code", "zip")
@@ -68,6 +72,11 @@ def parse_target_line(line: str) -> dict[str, str]:
     return target
 
 
+def label(target: dict[str, str]) -> str:
+    """The target in one word: its email, phone, name or username."""
+    return next((str(target[k]) for k in TARGET_KEYS[:4] if target.get(k)), "")
+
+
 def check_targets(targets: list[dict[str, str]]) -> list[str]:
     """The input of each scan. Raises ValueError before any scan starts."""
     inputs = []
@@ -88,14 +97,14 @@ def run_batch(
     targets: list[dict[str, str]],
     max_concurrency: int = 3,
     authorization: Authorization | None = None,
-    on_done: Callable[[ScanState], None] = lambda state: None,
+    on_change: OnChange = lambda number, run_id, outcome: None,
 ) -> list[ScanState]:
     """Scan ``targets`` concurrently under a ``max_concurrency`` pool cap.
 
     Each dict holds run_scan kwargs (``email`` / ``phone`` / ``name`` /
     ``city`` / ``state`` / ``zip_code``). Returns one independent ``ScanState``
-    per target (own run_id, own report path), in input order. A target that
-    fails hard raises; per-source failures stay isolated inside its state.
+    per target (own run_id, own report path), in input order, without the
+    targets whose scan died. Raises only if every scan died.
 
     ``authorization`` covers the whole batch (one operator attestation); each
     target's scan is stamped and audit-logged individually, so the audit trail
@@ -118,18 +127,19 @@ def run_batch(
             "'unattested' per target)"
         )
 
-    def _one(target: dict[str, str], raw_input: str) -> ScanState:
+    def _one(number: int) -> ScanState | Exception:
         run_id = uuid.uuid4().hex[:8]
-        name = next((target[k] for k in TARGET_KEYS[:4] if target.get(k)), None)
-        record_authorization(auth, scan_id=run_id, target=str(name))
-        final = graph.invoke(
-            ScanState(raw_input=raw_input, run_id=run_id, authorization=auth)
-        )
-        state = (
-            final if isinstance(final, ScanState) else ScanState.model_validate(final)
-        )
-        on_done(state)
-        return state
+        record_authorization(auth, scan_id=run_id, target=label(targets[number]))
+        on_change(number, run_id, None)
+        state = ScanState(raw_input=inputs[number], run_id=run_id, authorization=auth)
+        outcome: ScanState | Exception
+        try:
+            outcome = ScanState.model_validate(graph.invoke(state))
+        except Exception as exc:
+            logger.error("target %d failed: %s", number + 1, config.scrub(str(exc)))
+            outcome = exc
+        on_change(number, run_id, outcome)
+        return outcome
 
     logger.info(
         "batch: %d targets, max_concurrency=%d (pacing shared process-wide)",
@@ -137,4 +147,8 @@ def run_batch(
         max_concurrency,
     )
     with ThreadPoolExecutor(max_workers=max_concurrency) as pool:
-        return list(pool.map(_one, targets, inputs))
+        outcomes = list(pool.map(_one, range(len(targets))))
+    states = [x for x in outcomes if isinstance(x, ScanState)]
+    if not states:
+        raise next(x for x in outcomes if isinstance(x, Exception))
+    return states
