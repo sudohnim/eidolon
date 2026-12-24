@@ -139,13 +139,14 @@ def coverage(model: ReportModel, L: PdfLayout) -> list:
     story = [L.hr(), L.h2("Where We Looked")]
     rows: list[tuple[str, str]] = []
     for row in cov.rows:
-        value = _rich(row.summary)
-        if row.subitems:
-            value += "<br/>" + "<br/>".join(
-                f'<font size="8" color="{_hex(_MID)}">· {_rich(s)}</font>'
-                for s in row.subitems
-            )
-        rows.append((_rich(row.label), value))
+        lines = [_rich(row.summary)] + [
+            f'<font size="8" color="{_hex(_MID)}">· {_rich(s)}</font>'
+            for s in row.subitems
+        ]
+        # a row that is nearly as high as the page stops the PDF
+        for n in range(0, len(lines), 20):
+            label = "" if n else _rich(row.label)
+            rows.append((label, "<br/>".join(lines[n : n + 20])))
     if rows:
         tbl = Table(
             [

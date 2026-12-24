@@ -9,6 +9,7 @@ renderers only lay the model out; neither may invent or drop content.
 from __future__ import annotations
 
 import re
+import shlex
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
@@ -582,6 +583,45 @@ def _search_group(state: ScanState) -> list[KnownGroup]:
     return [KnownGroup(title="Searches to Open Yourself", items=items)]
 
 
+_FLAGS = {"email": "--email", "phone": "--phone", "name": "--name"}
+
+
+def _decide_group(state: ScanState) -> list[KnownGroup]:
+    """The command that tells the next scan what is the target's."""
+    open_items = [
+        r for r in area_records(state) if r.confidence != Confidence.CONFIRMED
+    ]
+    if not open_items and not any(
+        a.confidence == Confidence.POSSIBLE for a in state.findings_of(Account)
+    ):
+        return []
+    parts = ["uv", "run", "eidolon"]
+    for c in state.classifications:
+        parts += [_FLAGS.get(c.type, f"--{c.type}"), c.value]
+    for flag, value in (
+        ("--city", state.location_city),
+        ("--state", state.location_state),
+        ("--zip", state.location_zip),
+        ("--authorized-by", state.authorization and state.authorization.operator),
+        ("--reason", state.authorization and state.authorization.reason),
+        ("--mine", "YOURS"),
+        ("--not-mine", "NOT_YOURS"),
+    ):
+        if value:
+            parts += [flag, value]
+    return [
+        KnownGroup(
+            title="Tell the Next Scan What Is Yours",
+            items=[
+                "Replace YOURS and NOT_YOURS with a link or an address from the "
+                "lists above. You can repeat both options or leave one out. The "
+                "program remembers your answers.",
+                shlex.join(parts),
+            ],
+        )
+    ]
+
+
 def _record_groups(state: ScanState) -> list[KnownGroup]:
     records = area_records(state)
     if not records:
@@ -917,6 +957,7 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
         + _record_groups(state)
         + _phone_groups(state)
         + _candidate_groups(state)
+        + _decide_group(state)
         + _org_groups(state)
         + _search_group(state),
         dossier=_build_dossier(findings),

@@ -118,3 +118,10 @@ def test_a_confirmed_profile_raises_the_same_username_on_other_sites():
     }
     pivots = {(p["type"], p["value"]) for p in _extract_deterministic_pivots(out)}
     assert pivots == {("email", "jane@b.com"), ("username", "janed92")}
+
+
+def test_a_link_copied_from_the_pdf_is_the_same_link():
+    from eidolon.pipeline.decisions import _key
+
+    assert _key("trello.com/PatDoe") == _key("https://www.trello.com/patdoe/")
+    assert _key("1 Oak St, Reno, NV") == "1 oak st reno nv"

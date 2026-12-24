@@ -1,5 +1,6 @@
 """The facts and the LLM digest must read the fields that the sources fill."""
 
+import shlex
 from datetime import date
 
 import pytest
@@ -11,6 +12,7 @@ from eidolon.analysis.facts import (
     _state_identity_summary,
     _state_top_risks,
     _state_what_is_known,
+    place_key,
 )
 from eidolon.analysis.remediation import _build_deterministic_remediation
 from eidolon.core.findings import (
@@ -188,3 +190,31 @@ def test_one_home_in_two_registers_is_one_line_and_one_search():
     searches = " ".join(groups["Searches to Open Yourself"])
     assert "Acme" in searches and "Property" not in searches
     assert searches.count("Web, 7 Elm") == 1
+
+
+def test_homes_on_two_numbered_streets_stay_apart():
+    def key(address: str) -> str:
+        return place_key(PersonRecord(dedup_key="r", address=address))
+
+    assert key("100 5th St, Reno, NV 89501") != key("100 6th St, Reno, NV 89501")
+    assert key("12-34 99th St, Queens, NY 11101") == key("1234 99TH STREET, NY 11101")
+
+
+def test_the_report_gives_the_command_to_decide():
+    record = PersonRecord(dedup_key="r", address="1 Elm St", confidence="possible")
+    state = ScanState(
+        raw_input="Pat O'Doe",
+        classifications=[{"type": "name", "value": "Pat O'Doe", "raw": "Pat O'Doe"}],
+        location_state="NV",
+        findings=[record],
+    )
+
+    def command() -> list[str]:
+        groups = {g.title: g.items for g in build_report_model(state).known_groups}
+        found = groups.get("Tell the Next Scan What Is Yours")
+        return shlex.split(found[1]) if found else []
+
+    assert command()[3:7] == ["--name", "Pat O'Doe", "--state", "NV"]
+    assert command()[-4:] == ["--mine", "YOURS", "--not-mine", "NOT_YOURS"]
+    record.confidence = Confidence.CONFIRMED
+    assert not command()
