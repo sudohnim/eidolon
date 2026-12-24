@@ -286,6 +286,15 @@ class PersonRecord(Finding):
     jobs: list[str] = Field(default_factory=list)
     years: str = ""
 
+    @property
+    def employer(self) -> str:
+        return self.jobs[0].rpartition(" at ")[2] if self.jobs else ""
+
+    @property
+    def shows(self) -> str:
+        """What the entry tells: the address, or else the jobs."""
+        return self.address or "; ".join(self.jobs)
+
 
 class PhoneIntel(Finding):
     """What the phone number itself reveals (libphonenumber / Numverify)."""

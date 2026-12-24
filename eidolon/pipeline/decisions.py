@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 
 
 def _key(text: str) -> str:
-    """The comparable form of a profile link or an address."""
+    """The comparable form of a profile link, an address or an employer."""
     text = text.strip().lower()
     link = re.sub(r"^https?://(www\.)?", "", text)
     if link != text:
@@ -38,7 +38,9 @@ def _key(text: str) -> str:
 def key_of(finding: Finding) -> str:
     if isinstance(finding, Account):
         return _key(finding.url)
-    return _key(finding.address) if isinstance(finding, PersonRecord) else ""
+    if isinstance(finding, PersonRecord):
+        return _key(finding.address or finding.employer)
+    return ""
 
 
 def rejected(state: ScanState, finding: Finding) -> bool:

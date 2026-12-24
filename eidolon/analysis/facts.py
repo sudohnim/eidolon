@@ -159,7 +159,7 @@ def _state_top_risks(state: ScanState) -> list[str]:
         doubt = "" if sure else ", if this record is yours"
         risks.append(
             f"Someone could look up your name in {records[0].register_name} and get "
-            f"{records[0].address}{doubt}."
+            f"{records[0].shows}{doubt}."
         )
     if listed_phone := state.generic_findings("phone_record"):
         risks.append(
@@ -258,7 +258,7 @@ def area_records(state: ScanState) -> list[PersonRecord]:
     """Register entries with the target's name in the target's area."""
     records = state.findings_of(PersonRecord)
     known = [r for r in records if r.confidence != Confidence.UNVERIFIED]
-    return sorted(known, key=lambda r: -confidence_rank(r.confidence))
+    return sorted(known, key=lambda r: (-confidence_rank(r.confidence), not r.address))
 
 
 def _has_address(state: ScanState) -> bool:
@@ -315,7 +315,9 @@ def score_parts(state: ScanState) -> list[tuple[str, int]]:
     sure = len(accounts) - maybe
     # a footprint alone can never reach HIGH
     sure_points = min(sure * 2, 20)
-    home = any(r.confidence == Confidence.CONFIRMED for r in area_records(state))
+    home = any(
+        r.address and r.confidence == Confidence.CONFIRMED for r in area_records(state)
+    )
 
     parts = [
         (f"data breaches ({len(of(Breach))})", min(len(of(Breach)) * 2, 30)),
@@ -394,7 +396,7 @@ def _state_identity_summary(state: ScanState) -> str:
     records = area_records(state)
     if records:
         parts.append(
-            f"public registers show {len(records)} address(es) for a person with "
+            f"public registers have {len(records)} entry(ies) for a person with "
             "your name in your area"
         )
 
