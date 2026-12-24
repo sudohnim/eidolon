@@ -20,7 +20,7 @@ from eidolon.core.findings import Confidence, Finding, PersonRecord, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.broker_scan import state_to_abbrev
-from eidolon.sources.ny_corporations import _words, other_middle
+from eidolon.sources.ny_corporations import NO_MIDDLE, _words, other_middle
 from eidolon.sources.places import BOROUGH_ZIPS, BOROUGHS, in_area
 from eidolon.utils import daemon_future, fold, given_names
 
@@ -56,6 +56,10 @@ class Register:
     arcgis: bool = False
     #: the column of the second owner
     second: str = ""
+    #: the part of the area that the register does not cover
+    gap: str = ""
+    #: false when the search for the second name of a couple is too slow
+    couples: bool = True
 
 
 _NY = "https://data.ny.gov/resource/"
@@ -647,6 +651,18 @@ REGISTERS: dict[str, list[Register]] = {
             role="Property owner",
         ),
     ],
+    "mn": [
+        Register(
+            "Minneapolis area property owners",
+            "https://gis.hennepin.us/arcgis/rest/services/"
+            "HennepinData/LAND_PROPERTY/MapServer/1",
+            ("OWNER_NM",),
+            ("HOUSE_NO", "STREET_NM", "MAILING_MUNIC_NM", "", "ZIP_CD"),
+            "",
+            role="Property owner",
+            arcgis=True,
+        ),
+    ],
     "wa": [
         Register(
             "Seattle payroll",
@@ -806,6 +822,11 @@ _PARCEL_MAPS: dict[str, tuple[str, str, str, tuple[str, ...], str, bool]] = {
     ),
 }
 
+_GAPS = {
+    "co": "no names in 23 of 64 counties, such as El Paso, Fremont and Summit",
+    "fl": "only the first owner of each home",
+    "mn": "no names in 40 of 87 counties, such as Scott, Stearns and Blue Earth",
+}
 _SECOND_OWNER = {"co": "owner2", "nc": "ownname2", "ny": "ADD_OWNER", "vt": "OWNER2"}
 
 for _state, (_label, _url, _owner, _place, _year, _one_line) in _PARCEL_MAPS.items():
@@ -820,6 +841,8 @@ for _state, (_label, _url, _owner, _place, _year, _one_line) in _PARCEL_MAPS.ite
             one_line=_one_line,
             arcgis=True,
             second=_SECOND_OWNER.get(_state, ""),
+            gap=_GAPS.get(_state, ""),
+            couples=_state != "fl",
         )
     )
 
@@ -866,7 +889,9 @@ def _where(reg: Register, first: str, last: str) -> str:
     for n, name in enumerate(given_names(first)):
         form = name.upper().replace("'", "''")
         if not reg.last_first:
-            tests.append(f"{column} like '{form} %{last}'")
+            # "MARY DOE TRUST" or spaces after the name; too slow on the shared host
+            ends = ("",) if ".arcgis.com/" in reg.url else ("", " %")
+            tests += [f"{column} like '{form} %{last}{end}'" for end in ends]
             continue
         two = len(reg.names) == 2
         for sep in ("",) if two else (" ", "  ", ",", ", "):
@@ -877,7 +902,8 @@ def _where(reg: Register, first: str, last: str) -> str:
                 if n == 0
                 else [f"{column} = '{start}'", f"{column} like '{start} %'"]
             )
-    if reg.role == "Property owner" and reg.last_first and len(reg.names) == 1:
+    owners = reg.role == "Property owner" and len(reg.names) == 1
+    if owners and reg.couples and reg.last_first:
         # a couple: "SMITH JOHN & MARY", "SMITH JOHN AND SMITH MARY"
         form = first.upper().replace("'", "''")
         tests += [
@@ -902,8 +928,17 @@ def _is_person(reg: Register, listed: str, first: str, last: str) -> bool:
                     return True
     for given in map(_words, given_names(first)):
         if len(reg.names) == 2 or not reg.last_first:
-            if words[: len(given)] == given and words[-len(family) :] == family:
-                return True
+            parts = [
+                [w for w in _words(part) if w not in NO_MIDDLE]
+                for part in re.split(r"&|\band\b", listed, flags=re.I)
+            ]
+            for own in parts:
+                # "JANE A & NEIL DOE": the first owner has no last name
+                rest = own[len(given) :]
+                if all(len(w) == 1 for w in rest):
+                    own = own + parts[-1][-len(family) :]
+                if own[: len(given)] == given and own[-len(family) :] == family:
+                    return True
         elif words[: len(family) + len(given)] == family + given:
             return True
     return False
@@ -976,7 +1011,7 @@ def _read(reg: Register, inp: StateRegistersInput) -> tuple[list[RegisterEntry],
     if reg.arcgis:
         # an error has the status 200 and no "features"
         rows = [
-            {k: str(v) for k, v in f["attributes"].items() if v is not None}
+            {k: str(v).strip() for k, v in f["attributes"].items() if v is not None}
             for f in rows["features"]
         ]
     entries: dict[str, RegisterEntry] = {}
@@ -1122,6 +1157,7 @@ class StateRegisters(Tool[StateRegistersInput, StateRegistersOutput]):
                 notes.append(f"{label}: read the newest {PAGE} entries")
         if len([n for n in notes if n.endswith("failed")]) == len(futures):
             raise RuntimeError("no register answered")
+        notes += [f"{r.label}: {r.gap}" for r in registers if r.gap]
         if not registers:
             notes.append("no open register for this state, only the national one")
         self.incomplete = "; ".join(dict.fromkeys(notes))

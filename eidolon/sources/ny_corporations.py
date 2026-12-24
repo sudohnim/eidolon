@@ -72,7 +72,7 @@ def same_person(name: str, listed: str) -> bool:
 
 
 #: a word after the first name that is not a middle name
-_NO_MIDDLE = frozenset(
+NO_MIDDLE = frozenset(
     "jr sr ii iii iv tr trs trust trustee trustees estate est heirs etal et etux "
     "living revocable family life rev md phd esq".split()
 )
@@ -87,7 +87,7 @@ def other_middle(name: str, listed: str) -> bool:
         words = _words(part)
         at = next((words.index(g) for g in given_names(first) if g in words), None)
         after = words[at + 1 :][:1] if at is not None else []
-        if after and after[0] != last and after[0] not in _NO_MIDDLE:
+        if after and after[0] != last and after[0] not in NO_MIDDLE:
             short, long = sorted((after[0], middle[0]), key=len)
             return not long.startswith(short)
     return False
