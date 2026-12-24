@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import re
 import secrets
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -144,6 +145,12 @@ async def _run_async(inp: MaigretInput) -> tuple[list[MaigretProfile], int, list
                 site_obj.url.replace("{username}", inp.username)
                 if hasattr(site_obj, "url")
                 else ""
+            )
+            # this site answers on an address for programs
+            url = re.sub(
+                r"^https://www\.freelancer\.com/api/.*",
+                f"https://www.freelancer.com/u/{inp.username}",
+                url,
             )
             # one game site has a page for each of its 17 regions
             host = urlsplit(url).netloc.removeprefix("www.")
