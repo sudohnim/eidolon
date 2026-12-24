@@ -353,9 +353,11 @@ def _handles(state: ScanState) -> list[str]:
 
 
 def place_key(record: PersonRecord) -> str:
-    """The house number and the zip code: "St" and "Street" are the same."""
-    numbers = re.findall(r"\d+", record.address)
-    return f"{numbers[0]} {numbers[-1]}" if len(numbers) > 1 else record.address
+    """The numbers of an address: "St" and "Street" are the same, and so are the
+    house numbers "12-34" and "1234", but 5th St and 6th St are not."""
+    address = re.sub(r"^(\d+)-(\d+)\b", r"\1\2", record.address)
+    numbers = re.findall(r"\d+", address)
+    return " ".join(numbers) if len(numbers) > 1 else record.address
 
 
 def area_records(state: ScanState) -> list[PersonRecord]:

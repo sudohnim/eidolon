@@ -1,6 +1,7 @@
 """Gravatar and PGP parse the live response shape and feed later steps."""
 
 import httpx
+import pytest
 
 from eidolon.core.findings import Account, Confidence, Finding
 from eidolon.core.registry import resolve_name
@@ -125,18 +126,21 @@ def test_a_pgp_name_is_a_weaker_lead_than_a_gravatar_name():
     assert resolve_name(ScanState(raw_input="x", findings=findings)) == "Jane Doe"
 
 
-def test_a_source_row_longer_than_a_page_still_gives_a_pdf(tmp_path, monkeypatch):
+@pytest.mark.parametrize("links", [40, 90, 145, 200])
+def test_a_source_row_longer_than_a_page_still_gives_a_pdf(
+    tmp_path, monkeypatch, links
+):
     from eidolon.report import write_report
 
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
-    profile = {f"link {i}": f"Name {i}" for i in range(200)}
+    profile = {f"link {i}": f"Name {i}" for i in range(links)}
     found = Account(
         dedup_key="account:gravatar", title="Gravatar", payload={"profile": profile}
     )
     results = {"gravatar": SourceResult(name="gravatar", status="ok", summary="x")}
     state = ScanState(raw_input="x", run_id="r1", findings=[found], results=results)
     text = open(write_report(state)).read()
-    assert "  - link 199: Name 199" in text and "  - Gravatar" not in text
+    assert f"  - link {links - 1}: Name" in text and "  - Gravatar" not in text
     assert list(tmp_path.glob("*.pdf"))
 
 

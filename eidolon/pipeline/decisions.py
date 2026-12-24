@@ -30,7 +30,8 @@ def _key(text: str) -> str:
     """The comparable form of a profile link, an address or an employer."""
     text = text.strip().lower()
     link = re.sub(r"^https?://(www\.)?", "", text)
-    if link != text:
+    # the PDF shows a link without "https://"
+    if link != text or re.fullmatch(r"[\w-]+(\.[\w-]+)+/\S+", text):
         return link.rstrip("/")
     return " ".join(re.findall(r"[a-z0-9]+", text))
 
