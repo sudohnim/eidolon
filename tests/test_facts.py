@@ -22,6 +22,7 @@ from eidolon.core.findings import (
     PersonRecord,
 )
 from eidolon.core.state import ScanState, WhatIsKnown
+from eidolon.report.builders import build_report_model
 
 STATE = ScanState(
     raw_input="email:jane@b.com",
@@ -157,3 +158,33 @@ def test_many_namesakes_give_no_single_address_as_the_risk():
     assert "2 Elm Street" in _state_top_risks(few)[0]
     many = ScanState(raw_input="", findings=[home(n) for n in range(1, 25)])
     assert "24 addresses" in _state_top_risks(many)[0]
+
+
+def test_one_home_in_two_registers_is_one_line_and_one_search():
+    def entry(register: str, address: str, job: str) -> PersonRecord:
+        return PersonRecord(
+            dedup_key=register,
+            register_name=register,
+            address=address,
+            jobs=[job],
+            years="2024",
+            confidence="possible",
+        )
+
+    state = ScanState(
+        raw_input="Pat Doe",
+        classifications=[{"type": "name", "value": "Pat Doe", "raw": "Pat Doe"}],
+        findings=[
+            entry("Owners", "7 Elm Ln, Reno, NV 89501", "Property owner"),
+            entry("Donations", "7 Elm Lane, Reno, NV 89501", "Teacher at Acme"),
+        ],
+    )
+    groups = {g.title: g.items for g in build_report_model(state).known_groups}
+    listed = groups["Public Records With Your Name, in Your Area"]
+    assert listed[0] == (
+        "7 Elm Ln, Reno, NV 89501. Property owner; Teacher at Acme "
+        "(Owners, 2024; Donations, 2024)"
+    )
+    searches = " ".join(groups["Searches to Open Yourself"])
+    assert "Acme" in searches and "Property" not in searches
+    assert searches.count("Web, 7 Elm") == 1

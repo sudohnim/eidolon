@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Iterable, cast
 from urllib.parse import quote, urlencode
 
-from eidolon.analysis.facts import area_records, score_parts
+from eidolon.analysis.facts import area_records, place_key, score_parts
 from eidolon.core.findings import (
     Account,
     BrokerExposure,
@@ -28,6 +28,7 @@ from eidolon.core.findings import (
     HostIssue,
     InfostealerLog,
     Paste,
+    PersonRecord,
     Severity,
     Vulnerability,
     confidence_rank,
@@ -552,9 +553,13 @@ def _search_group(state: ScanState) -> list[KnownGroup]:
     place = ", ".join(x for x in (city, region) if x)
     exact = f'"{name}"'
     employers = dict.fromkeys(
-        job.rpartition(" at ")[2] for r in area_records(state) for job in r.jobs
+        job.rpartition(" at ")[2]
+        for r in area_records(state)
+        for job in r.jobs
+        if not re.search("^(property )?owner", job, re.I)
     )
-    streets = [r.address.split(",")[0] for r in area_records(state) if r.address]
+    homes = {place_key(r): r for r in reversed(area_records(state)) if r.address}
+    streets = [r.address.split(",")[0] for r in reversed(homes.values())]
     queries = [
         ("Web", f"{exact} {city or region}"),
         *((f"Web, {e}", f'{exact} "{e}"') for e in list(employers)[:3]),
@@ -581,12 +586,24 @@ def _record_groups(state: ScanState) -> list[KnownGroup]:
     records = area_records(state)
     if not records:
         return []
-    items = [
-        ". ".join(dict.fromkeys(filter(None, (r.shows, "; ".join(r.jobs)))))
-        + f" ({r.register_name}, {r.years})"
-        + (" Confirmed by you." if r.confidence == Confidence.CONFIRMED else "")
-        for r in records
-    ]
+    places: dict[str, list[PersonRecord]] = {}
+    for r in records:
+        key = place_key(r) if r.address else f"{r.register_name} {r.shows}"
+        places.setdefault(key, []).append(r)
+    items = []
+    for same in places.values():
+        jobs = "; ".join(dict.fromkeys(job for r in same for job in r.jobs))
+        shown = "; ".join(
+            dict.fromkeys(
+                ", ".join(filter(None, (r.register_name, r.years))) for r in same
+            )
+        )
+        sure = any(r.confidence == Confidence.CONFIRMED for r in same)
+        items.append(
+            ". ".join(dict.fromkeys(filter(None, (same[0].shows, jobs))))
+            + f" ({shown})"
+            + (" Confirmed by you." if sure else "")
+        )
     items = _first(items, MAX_ISSUES, "{} more. The results file has all")
     if any(r.confidence != Confidence.CONFIRMED for r in records):
         items.append(
@@ -596,7 +613,7 @@ def _record_groups(state: ScanState) -> list[KnownGroup]:
     full = any(
         c.type == "name" and c.value.count(" ") > 1 for c in state.classifications
     )
-    if len(records) > 3 and not full:
+    if len(places) > 3 and not full:
         items.append(
             "Many people here have this name. Scan again with the middle name or its "
             "first letter to remove most of them."
