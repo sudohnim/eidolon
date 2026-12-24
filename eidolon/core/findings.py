@@ -27,8 +27,10 @@ Types only in this module - no behavior is wired to the pipeline here.
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 from enum import Enum
+from functools import reduce
 from typing import Annotated, Any, Literal, Union
 
 from pydantic import BaseModel, Field, SecretStr, TypeAdapter, field_serializer
@@ -450,9 +452,10 @@ def _corroborate(a: Finding, b: Finding, winner: Finding) -> Finding:
         **(winner.payload.get("profile") or {}),
     }:
         payload["profile"] = profile
-    return winner.model_copy(
-        update={"sources": srcs, "confidence": best, "payload": payload}
-    )
+    update = {"sources": srcs, "confidence": best, "payload": payload}
+    if isinstance(winner, Account) and isinstance(other, Account) and not winner.url:
+        update["url"] = other.url
+    return winner.model_copy(update=update)
 
 
 def _prefer(a: Finding, b: Finding) -> Finding:
@@ -478,6 +481,35 @@ def _prefer(a: Finding, b: Finding) -> Finding:
     return _corroborate(a, b, a)
 
 
+def _same_url(a: str, b: str) -> bool:
+    x, y = (
+        re.sub(r"^https?://(www\.)?", "", url.lower()).rstrip("/") for url in (a, b)
+    )
+    return bool(x) and x == y
+
+
+def _same_account(a: Finding, b: Finding) -> bool:
+    """False if one site was found through two identifiers with different links.
+
+    An email that is registered on a site does not own the profile that has the
+    same name as the email.
+    """
+    if not (isinstance(a, Account) and isinstance(b, Account)):
+        return True
+    if not (a.selector and b.selector) or _same_url(a.url, b.url):
+        return True
+    return a.selector.lower() == b.selector.lower()
+
+
+def _site_key(f: Finding) -> str:
+    """The key without the identifier that merge_findings adds to it."""
+    if isinstance(f, Account) and f.selector:
+        base = f"account:{f.platform}".lower()
+        if f.dedup_key == f"{base}:{f.selector}".lower():
+            return base
+    return f.dedup_key
+
+
 def merge_findings(existing: list[Finding], incoming: list[Finding]) -> list[Finding]:
     """Merge two finding lists into one deduplicated list.
 
@@ -488,13 +520,24 @@ def merge_findings(existing: list[Finding], incoming: list[Finding]) -> list[Fin
     """
     if not incoming:
         return existing
-    by_key: dict[str, Finding] = {}
-    order: list[str] = []
-    for f in list(existing) + list(incoming):
-        cur = by_key.get(f.dedup_key)
-        if cur is None:
-            by_key[f.dedup_key] = f
-            order.append(f.dedup_key)
-        else:
-            by_key[f.dedup_key] = _prefer(cur, f)
-    return [by_key[k] for k in order]
+    #: key -> the groups of findings that are one fact
+    by_key: dict[str, list[list[Finding]]] = {}
+    for f in [*existing, *incoming]:
+        groups = by_key.setdefault(_site_key(f), [])
+        same = [g for g in groups if any(_same_account(x, f) for x in g)]
+        by_key[_site_key(f)] = [g for g in groups if g not in same] + [
+            [*(x for g in same for x in g), f]
+        ]
+    merged: list[Finding] = []
+    for key, groups in by_key.items():
+        facts = sorted(
+            (reduce(_prefer, g) for g in groups),
+            key=lambda f: (-confidence_rank(f.confidence), f.selector),
+        )
+        merged.append(_with_key(facts[0], key))
+        merged += [_with_key(f, f"{key}:{f.selector}".lower()) for f in facts[1:]]
+    return merged
+
+
+def _with_key(f: Finding, key: str) -> Finding:
+    return f if f.dedup_key == key else f.model_copy(update={"dedup_key": key})
