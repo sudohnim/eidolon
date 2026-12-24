@@ -2,7 +2,9 @@ import asyncio
 import logging
 import re
 import secrets
+import ssl
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 import structlog
@@ -17,7 +19,7 @@ from eidolon.sources.base import Tool
 class MaigretInput(BaseModel):
     username: str
     timeout: int = 10
-    max_connections: int = 50
+    max_connections: int = 100
 
 
 class MaigretProfile(BaseModel):
@@ -90,6 +92,21 @@ class Maigret(Tool[MaigretInput, MaigretOutput]):
         )
 
 
+def _share_tls_context() -> None:
+    """Maigret loads all certificates again for each site: half of its CPU time.
+
+    Only the name `ssl` in its own module changes, because it turns the
+    certificate check off.
+    """
+    from maigret import checking
+
+    if checking.ssl is ssl:
+        shared = ssl.create_default_context()
+        checking.ssl = SimpleNamespace(
+            **{**vars(ssl), "create_default_context": lambda: shared}
+        )
+
+
 async def _run_async(inp: MaigretInput) -> tuple[list[MaigretProfile], int, list[str]]:
     import inspect
 
@@ -97,6 +114,7 @@ async def _run_async(inp: MaigretInput) -> tuple[list[MaigretProfile], int, list
     from maigret.result import MaigretCheckStatus
     from maigret.sites import MaigretDatabase
 
+    _share_tls_context()
     db = MaigretDatabase()
     db_file = Path(inspect.getfile(MaigretDatabase)).parent / "resources" / "data.json"
     db.load_from_path(str(db_file))
@@ -137,8 +155,10 @@ async def _run_async(inp: MaigretInput) -> tuple[list[MaigretProfile], int, list
 
     profiles: list[MaigretProfile] = []
     hosts: set[str] = set()
-    for site_name, result in results.items():
+    # in the order of the sites, so that each scan shows the same page of a host
+    for site_name in site_dict:
         if site_name in suspects and site_name not in liars:
+            result = results[site_name]
             status = result["status"]
             site_obj = result.get("site", {})
             url = result.get("url_user", "") or (
@@ -160,7 +180,7 @@ async def _run_async(inp: MaigretInput) -> tuple[list[MaigretProfile], int, list
             links = result.get("ids_links") or []
             profiles.append(
                 MaigretProfile(
-                    platform=site_name,
+                    platform=re.sub(r"^OP\.GG .*", "OP.GG", site_name),
                     url=url,
                     status="CLAIMED",
                     profile={
