@@ -162,6 +162,10 @@ def test_a_town_next_to_queens_is_not_in_queens():
     assert not in_area("Franklin Square", "11010", "Queens")
 
 
+def test_a_map_without_all_counties_says_so(scan):
+    assert "no names in 40 of 87 counties" in scan(state="MN").detail
+
+
 def test_a_borough_is_searched_by_its_zip_codes():
     [reg] = [r for r in sr.REGISTERS["ny"] if r.arcgis]
     inp = sr.StateRegistersInput(name="Jane Doe", city="Queens", state="NY")
@@ -276,3 +280,27 @@ def test_a_very_large_register_is_searched_for_recent_years(monkeypatch):
 )
 def test_another_middle_name_is_another_person(name, listed, other):
     assert other_middle(name, listed) is other
+
+
+@pytest.mark.parametrize(
+    "listed, found",
+    [
+        ("Jane J Doe Trust", True),
+        ("JANE DOE & NEIL DOE", True),
+        ("JANE & NEIL DOE", True),
+        ("JANE A & NEIL DOE", True),
+        ("JANE ROE & NEIL DOE TRUST", False),
+        ("JANE ROE & NEIL DOE", False),
+        ("JANE DOE ROE", False),
+    ],
+)
+def test_a_name_with_more_after_it_is_found(listed, found):
+    reg = sr._forms(sr.REGISTERS["mn"][0])[1]
+    assert not reg.last_first
+    assert "like 'JANE %DOE %'" in sr._where(reg, "Jane", "Doe")
+    assert sr._is_person(reg, listed, "Jane", "Doe") is found
+
+
+def test_florida_is_not_searched_for_couples():
+    where = {s: sr._where(sr.REGISTERS[s][0], "Jane", "Doe") for s in ("fl", "mt")}
+    assert "%& JANE" not in where["fl"] and "%& JANE" in where["mt"]
