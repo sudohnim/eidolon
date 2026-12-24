@@ -270,7 +270,6 @@ class Remediation(BaseModel):
     identity_fraud_prevention: list[str] = []  # IRS PIN, SSA lock, USPS
     sim_swap_hardening: list[str] = []
     # Account/data reviews
-    account_reviews: list[str] = []
     # Legal removal paths — split by jurisdiction
     gdpr_removals: list[str] = []  # EU/UK-HQ services only
     ccpa_removals: list[str] = []  # US companies (CCPA)

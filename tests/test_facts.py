@@ -67,7 +67,7 @@ def test_an_unproven_account_is_never_stated_as_yours():
     assert "Trello" in (text := _state_identity_summary(state))
     assert "nothing proves it" in text
     todo = _build_deterministic_remediation(state)
-    assert not todo.get("enable_2fa") and not todo.get("account_reviews")
+    assert not todo.get("enable_2fa")
     assert todo["account_hygiene"] == [
         "If these profiles are yours, enable 2FA or delete them: Trello"
     ]

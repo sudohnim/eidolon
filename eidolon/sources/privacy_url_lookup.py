@@ -80,6 +80,11 @@ def _get_index() -> dict[str, PrivacyEntry]:
 # ── Public API ────────────────────────────────────────────────────────────────
 
 
+def deletion_url(name: str) -> str:
+    """The deletion page of the platform with exactly this name, or ""."""
+    return _get_index().get(_norm(name), {}).get("deletion_url") or ""
+
+
 def lookup_platform(name: str) -> PrivacyEntry | None:
     """
     Look up a platform by display name, returning its PrivacyEntry or None.

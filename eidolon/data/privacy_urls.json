@@ -82,6 +82,7 @@
   {
     "names": [
       "Microsoft",
+      "Office 365",
       "Outlook",
       "Hotmail",
       "OneDrive",
@@ -782,7 +783,7 @@
     "display_name": "Hot Topic",
     "hq_country": "US",
     "framework": "ccpa",
-    "deletion_url": "https://www.hottopic.com/custserv/custserv.jsp?pageName=PrivacyPolicy",
+    "deletion_url": null,
     "request_email": "privacy@hottopic.com",
     "notes": "Submit CCPA deletion request by emailing privacy@hottopic.com. The 2024 breach exposed partial credit card data, DOB, and phone \u2014 contact them to request deletion of all stored data."
   },
