@@ -73,6 +73,11 @@ def scan_target(
     username: str | None = None,
     mine: list[str] | None = None,
     not_mine: list[str] | None = None,
+    employers: list[str] | None = None,
+    schools: list[str] | None = None,
+    past_places: list[str] | None = None,
+    middle_name: str | None = None,
+    birth_year: int | None = None,
 ) -> dict:
     """Start a privacy-OSINT scan. Returns immediately with a scan_id.
 
@@ -87,7 +92,10 @@ def scan_target(
     that the USER confirmed as the target's own; a report names the candidates.
     Never add one yourself. ``mine`` and ``not_mine`` list profile links,
     addresses and employers from a report that the USER said are the target's,
-    or are not; later scans of the same target remember them. Leaked
+    or are not; later scans of the same target remember them. ``employers``,
+    ``schools``, ``past_places``, ``middle_name`` and ``birth_year`` are facts
+    that the USER gave about the target. The scan compares them with the results
+    to tell namesakes apart, sends them to no source, and remembers them. Leaked
     credentials are never in the headline result: use
     reveal_credentials(scan_id) for those.
     """
@@ -105,6 +113,11 @@ def scan_target(
         username=username,
         mine=mine,
         not_mine=not_mine,
+        employers=employers,
+        schools=schools,
+        past_places=past_places,
+        middle_name=middle_name,
+        birth_year=birth_year,
         authorization=auth,
     )
 

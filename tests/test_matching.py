@@ -1,9 +1,17 @@
 """A result counts only when more than the name matches."""
 
+from datetime import date
+
 import pytest
 
-from eidolon.analysis.facts import score_parts
-from eidolon.core.findings import Account
+from eidolon.analysis.facts import broker_pages, score_parts
+from eidolon.core.findings import (
+    Account,
+    BrokerExposure,
+    BrokerRecord,
+    PersonRecord,
+)
+from eidolon.core.registry import REGISTRY
 from eidolon.core.runner import build_raw_input
 from eidolon.core.state import ScanState
 from eidolon.pipeline.classify import intake_node
@@ -109,5 +117,88 @@ def test_the_report_says_what_matches():
 
 
 def test_a_second_run_changes_nothing():
-    state = match(account(location="Queens"), account("B", location="Boston"))
+    known = {"employers": ["Acme Rockets"], "past_places": ["Reno"]}
+    job = record("Nurse at Acme Rockets", confidence="unverified")
+    state = match(
+        account(location="Queens"), account("B", location="Boston"), job, **known
+    )
     assert match_node(state) == state
+
+
+def record(job="", person="DOE, JANE", address="1 Oak St, Astoria, NY", **fields):
+    return PersonRecord(
+        dedup_key="r",
+        register_name="Donations",
+        person=person,
+        address=address,
+        jobs=[job] if job else [],
+        **fields,
+    )
+
+
+@pytest.mark.parametrize(
+    "found, facts, expected",
+    [
+        (account(bio="Nurse, Fir Hospital"), {"employers": ["Fir Hospital"]}, 1),
+        (account(school="Elm College"), {"schools": ["Elm College"]}, 1),
+        (account(location="Reno, NV"), {"past_places": ["Reno, NV"]}, 1),
+        (account(country="Vietnam"), {"past_places": ["Hanoi, Vietnam"]}, 0),
+        (account(birthday="1990-02-01"), {"birth_year": "1990"}, 1),
+        (account(fullname="Jane Q. Doe"), {"middle_name": "Quinn"}, 1),
+        # one difference does not remove a match, two do
+        (record("Nurse at Fir Hospital"), {"employers": ["Acme Rockets"]}, 1),
+        (record(person="DOE, JANE X"), {"middle_name": "Q"}, 0),
+        (record("Nurse at Acme Rockets"), {"employers": ["ACME ROCKETS LLC"]}, 2),
+        (
+            record(address="2 Elm St, Reno, NV", confidence="unverified"),
+            {"past_places": ["Reno"]},
+            1,
+        ),
+    ],
+)
+def test_a_fact_from_the_user_counts(found, facts, expected):
+    assert (
+        level(match(found, **facts)) == ("unverified", "possible", "probable")[expected]
+    )
+
+
+def test_a_different_school_is_shown_but_is_not_proof():
+    found = account(location="Queens", bio="Fir University, class of 2020")
+    state = match(found, schools=["Elm College"])
+    (item,) = groups(state)["Accounts That May Be Yours"]
+    assert "Differs: school (Fir University)." in item
+
+
+def test_a_person_of_another_age_leaves_the_broker_page():
+    young, old = (BrokerRecord(name="Jane Doe", age=a) for a in ("20", "71"))
+    born = str(date.today().year - 71)
+    page = BrokerExposure(dedup_key="b", broker="Broker", records=[young, old])
+    (kept,) = match(page, birth_year=born).findings
+    assert kept.records == [old] and broker_pages(match(page, birth_year=born))
+    other = page.model_copy(update={"records": [young]})
+    assert broker_pages(match(other, birth_year=born)) == []
+
+
+def test_the_facts_are_remembered_and_go_to_no_source(output, tmp_path):
+    first = match(employers=["Acme Rockets"], birth_year="1990")
+    (tmp_path / f"x_{first.run_id}.json").write_text(first.model_dump_json())
+    again = match(birth_year="1991").known
+    assert (again.employers, again.birth_year) == (["Acme Rockets"], 1991)
+    assert [c.type for c in first.classifications] == ["name"]
+    for spec in REGISTRY:
+        sent = spec.input_for(first) if spec.input_for else None
+        assert "Acme" not in str(sent) and "1990" not in str(sent)
+
+
+def test_the_facts_do_not_reach_the_model():
+    from eidolon.analysis.digest import _build_analysis_digest
+
+    assert "Acme" not in _build_analysis_digest(match(employers=["Acme Rockets"]))
+
+
+@pytest.mark.parametrize(
+    "bad", [{"birth_year": "90"}, {"employers": ["x\n" * 60]}, {"middle_name": "!"}]
+)
+def test_a_bad_fact_is_refused(bad):
+    with pytest.raises(ValueError):
+        build_raw_input(name="Jane Doe", **bad)

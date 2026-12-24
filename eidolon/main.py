@@ -37,6 +37,9 @@ _validate_zip = _argtype(runner.normalize_zip)
 _validate_org = _argtype(runner.normalize_org)
 _validate_username = _argtype(runner.normalize_username)
 _validate_decision = _argtype(runner.normalize_decision)
+_validate_fact = _argtype(runner.normalize_fact)
+_validate_middle = _argtype(runner.normalize_middle)
+_validate_birth_year = _argtype(runner.normalize_birth_year)
 
 
 def _validate_concurrency(value: str) -> int:
@@ -126,6 +129,31 @@ targets.txt format: one target per line, "key:value" tokens separated by ';'
         type=_validate_decision,
         action="append",
         help="A result that is not the target's: remove it (repeatable, remembered)",
+    )
+    facts = p.add_argument_group(
+        "facts to tell you apart from people with your name",
+        "They are compared on this computer, no source gets them, and later scans "
+        "remember them.",
+    )
+    for flag, metavar, text in (
+        ("--employer", "NAME", "An employer of the target (repeatable)"),
+        ("--school", "NAME", "A school of the target (repeatable)"),
+        ("--past-place", "PLACE", "An earlier city, state or country (repeatable)"),
+    ):
+        facts.add_argument(
+            flag, metavar=metavar, type=_validate_fact, action="append", help=text
+        )
+    facts.add_argument(
+        "--middle-name",
+        metavar="NAME",
+        type=_validate_middle,
+        help="The middle name of the target, or its first letter",
+    )
+    facts.add_argument(
+        "--birth-year",
+        metavar="YEAR",
+        type=_validate_birth_year,
+        help="The birth year of the target",
     )
     p.add_argument(
         "--targets-file",
@@ -260,6 +288,11 @@ def main():
         args.username,
         args.mine,
         args.not_mine,
+        args.employer,
+        args.school,
+        args.past_place,
+        args.middle_name,
+        args.birth_year,
     ]
     if args.scope:
         if args.targets_file or any(input_flags):
@@ -333,6 +366,11 @@ def main():
         username=args.username,
         mine=args.mine,
         not_mine=args.not_mine,
+        employers=args.employer,
+        schools=args.school,
+        past_places=args.past_place,
+        middle_name=args.middle_name,
+        birth_year=args.birth_year,
         authorization=Authorization(operator=args.authorized_by, reason=args.reason),
     )
     logger.info("Pipeline complete (scan_id=%s)", result.scan_id)

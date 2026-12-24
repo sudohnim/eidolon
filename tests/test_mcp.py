@@ -89,6 +89,11 @@ def test_tool_schemas_pinned():
         "username": "string",
         "mine": "array",
         "not_mine": "array",
+        "employers": "array",
+        "schools": "array",
+        "past_places": "array",
+        "middle_name": "string",
+        "birth_year": "integer",
     }
     assert props("scan_target") == single
     assert required("scan_target") == ["authorized_by", "reason"]

@@ -147,6 +147,18 @@ class ScanDiff(BaseModel):
     unchecked_findings: list[FindingUnion] = []
 
 
+class KnownFacts(BaseModel):
+    """What the user knows about the target. It is only compared with the
+    results: no source gets it."""
+
+    employers: list[str] = []
+    schools: list[str] = []
+    #: a city, state or country where the target lived before
+    past_places: list[str] = []
+    middle_name: str = ""
+    birth_year: int | None = None
+
+
 class ScanState(BaseModel):
     """The scan's state: classifications in, the Finding domain out.
 
@@ -164,6 +176,7 @@ class ScanState(BaseModel):
     #: profile links and addresses that the user marked as theirs, or not
     mine: list[str] = []
     not_mine: list[str] = []
+    known: KnownFacts = KnownFacts()
     location_city: str | None = None
     location_state: str | None = None
     location_zip: str | None = None

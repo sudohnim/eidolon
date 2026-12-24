@@ -150,6 +150,7 @@ def _apply_selector_confidence(
     name = next((sel.value for sel in inputs if sel.kind == "name"), "")
     code = state_to_abbrev(state.location_state or "")
     in_us = code in _STATE_ABBREVS.values()
+    lived = {p.strip().lower() for x in state.known.past_places for p in x.split(",")}
     for f in findings:
         if not f.selector:
             continue
@@ -177,7 +178,9 @@ def _apply_selector_confidence(
         capped = min(f.confidence, sel.confidence, key=confidence_rank)
         proof = _identity_proof(f, inputs)
         f.confidence = max(capped, proof or capped, key=confidence_rank)
-        profile = f.payload.get("profile") or {}
+        profile = dict(f.payload.get("profile") or {})
+        if str(profile.get("country") or "").lower() in lived:
+            profile.pop("country")
         sign = f.payload.get("other_person") or _other_person_sign(profile, name, in_us)
         # only a guessed username leads to other people
         if sign and confidence_rank(f.confidence) <= confidence_rank(

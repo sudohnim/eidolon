@@ -20,9 +20,13 @@ _COMMON = re.compile(
 )
 
 
+def _plain(text: str) -> str:
+    return " ".join(w for w in _words(text) if w not in _LEGAL)
+
+
 def _employer(text: str) -> str:
     """The words that identify the employer, or "" if many people share it."""
-    name = " ".join(w for w in _words(text) if w not in _LEGAL)
+    name = _plain(text)
     return "" if len(name) < 4 or _COMMON.fullmatch(name) else name
 
 
@@ -32,7 +36,7 @@ def _text(account: Account) -> str:
     shown = " | ".join(
         str(v) for v in profile.values() if not re.match(r"https?:", str(v))
     )
-    return f" {' '.join(w for w in _words(shown) if w not in _LEGAL)} "
+    return f" {_plain(shown)} "
 
 
 def employer_node(state: ScanState) -> ScanState:

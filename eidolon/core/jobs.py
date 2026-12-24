@@ -92,6 +92,11 @@ def start_scan(
     username: str | None = None,
     mine: list[str] | None = None,
     not_mine: list[str] | None = None,
+    employers: list[str] | None = None,
+    schools: list[str] | None = None,
+    past_places: list[str] | None = None,
+    middle_name: str | None = None,
+    birth_year: int | str | None = None,
     authorization: Authorization | None = None,
 ) -> dict:
     target: dict[str, Any] = {
@@ -105,6 +110,11 @@ def start_scan(
         "username": username,
         "mine": mine,
         "not_mine": not_mine,
+        "employers": employers,
+        "schools": schools,
+        "past_places": past_places,
+        "middle_name": middle_name,
+        "birth_year": birth_year,
     }
     try:
         build_raw_input(**target)

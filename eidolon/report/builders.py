@@ -484,8 +484,13 @@ _NO_CLUE = re.compile(r"\W*|xx|unknown|none|null|n/?a|no bio yet\W*", re.I)
 
 def _why(finding: Finding) -> str:
     """What matches the target and what does not."""
-    same = ", ".join(finding.payload.get("matches", []))
-    other = ", ".join(finding.payload.get("conflicts", []))
+    return _reason(
+        finding.payload.get("matches", []), finding.payload.get("conflicts", [])
+    )
+
+
+def _reason(matches: list[str], conflicts: list[str]) -> str:
+    same, other = ", ".join(matches), ", ".join(conflicts)
     return f" Matches you: {same}." * bool(same) + f" Differs: {other}." * bool(other)
 
 
@@ -665,6 +670,13 @@ def _search_group(state: ScanState) -> list[KnownGroup]:
     return [KnownGroup(title="Look for Yourself", items=items)]
 
 
+_FACTS_HINT = [
+    "Also give facts that tell you apart from people with your name: --employer, "
+    "--school, --past-place, --middle-name and --birth-year. They stay on this "
+    "computer."
+]
+
+
 def _decide_group(state: ScanState) -> list[KnownGroup]:
     """The command that tells the next scan what is the target's."""
     open_items = [
@@ -701,9 +713,20 @@ def _decide_group(state: ScanState) -> list[KnownGroup]:
                 "the second one is not, scan again.",
                 "On the command line, replace YOURS and NOT_YOURS with a link or an "
                 "address from this report: " + shlex.join(parts),
+                *_FACTS_HINT[: not state.known.model_dump(exclude_defaults=True)],
             ],
         )
     ]
+
+
+def _more_reasons(records: list[PersonRecord]) -> str:
+    """The reasons that not every record in the group has."""
+
+    def every(key: str) -> list[str]:
+        return list(dict.fromkeys(x for r in records for x in r.payload.get(key, [])))
+
+    same = [x for x in every("matches") if x not in ("name", "your area")]
+    return _reason(same, every("conflicts"))
 
 
 def _record_groups(state: ScanState) -> list[KnownGroup]:
@@ -731,7 +754,7 @@ def _record_groups(state: ScanState) -> list[KnownGroup]:
         items.append(
             ". ".join(dict.fromkeys(filter(None, (plain_case(same[0].shows), jobs))))
             + f" ({shown})"
-            + (" Confirmed by you." if sure else "")
+            + (" Confirmed by you." if sure else _more_reasons(same))
             + (f" Same employer as on {', '.join(twins)}." if twins else "")
         )
     items = _first(items, MAX_ISSUES, "{} more. The results file has all")

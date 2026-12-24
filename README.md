@@ -51,6 +51,9 @@ uv run eidolon --name "Your Name" --city Queens --state NY --username yourhandle
 # tell the scan which results are yours; later scans remember it
 uv run eidolon --name "Your Name" --city Queens --state NY --mine https://github.com/yourhandle --not-mine "1 Oak St, Queens, NY" --authorized-by "you" --reason "self"
 
+# facts tell you apart from people with your name; no source gets them
+uv run eidolon --name "Your Name" --city Queens --state NY --employer "Acme" --school "Queens College" --past-place "Reno, NV" --middle-name Q --birth-year 1990 --authorized-by "you" --reason "self"
+
 # also look up a company or website that you confirm is yours
 uv run eidolon --name "Your Name" --state NY --org yoursite.com --authorized-by "you" --reason "self"
 

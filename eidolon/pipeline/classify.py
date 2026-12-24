@@ -6,13 +6,17 @@ import uuid
 from typing import Literal
 
 from eidolon.core.findings import Confidence
-from eidolon.core.state import InputClassification, ScanState, Selector
+from eidolon.core.state import InputClassification, KnownFacts, ScanState, Selector
 from eidolon.pipeline.decisions import earlier_decisions, merge_decisions
 
 logger = logging.getLogger(__name__)
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 PHONE_RE = re.compile(r"^\+?1?\d{10}$")
+_OTHER_LINES = (
+    *("city:", "state:", "zip:", "mine:", "not-mine:"),
+    *("employer:", "school:", "past-place:", "middle:", "born:"),
+)
 
 
 def _classify_input(raw: str) -> list[InputClassification]:
@@ -39,8 +43,8 @@ def _classify_input(raw: str) -> list[InputClassification]:
                     type=type_map[kind.strip().lower()], value=value.strip(), raw=line
                 )
             )
-        elif line.startswith(("city:", "state:", "zip:", "mine:", "not-mine:")):
-            # Location and decision fields handled separately
+        elif line.startswith(_OTHER_LINES):
+            # location, decisions and known facts are handled separately
             continue
         else:
             # Fallback: regex-based classification for bare strings
@@ -80,6 +84,17 @@ def _location(raw: str) -> dict[str, str]:
     return out
 
 
+def _known(raw: str) -> KnownFacts:
+    born = _decisions(raw, "born")
+    return KnownFacts(
+        employers=_decisions(raw, "employer"),
+        schools=_decisions(raw, "school"),
+        past_places=_decisions(raw, "past-place"),
+        middle_name=next(iter(_decisions(raw, "middle")), ""),
+        birth_year=int(born[0]) if born else None,
+    )
+
+
 def _decisions(raw: str, kind: str) -> list[str]:
     lines = [line.strip().partition(":") for line in raw.splitlines()]
     return [value.strip() for k, _, value in lines if k == kind and value.strip()]
@@ -105,6 +120,7 @@ def intake_node(state: ScanState) -> ScanState:
         update={
             "mine": _decisions(state.raw_input, "mine"),
             "not_mine": _decisions(state.raw_input, "not-mine"),
+            "known": _known(state.raw_input),
             "classifications": classifications,
             "selectors": selectors,
             "run_id": run_id,

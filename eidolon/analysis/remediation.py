@@ -16,11 +16,11 @@ from eidolon.analysis.facts import (
     _has_address,
     area_records,
     breaches_that_lost,
+    broker_pages,
     password_storage,
 )
 from eidolon.core.findings import (
     Account,
-    BrokerExposure,
     Credential,
     InfostealerLog,
     PhoneIntel,
@@ -210,11 +210,7 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
 
     # Credit freeze
     lost_ids = breaches_that_lost(state, _ID_NUMBERS)
-    if (
-        lost_ids
-        or _has_address(state)
-        or any(isinstance(f, BrokerExposure) for f in state.findings or [])
-    ):
+    if lost_ids or _has_address(state) or broker_pages(state):
         rem["credit_freeze"] += [
             "Freeze credit with Equifax, free: https://www.equifax.com/personal/"
             "credit-report-services/credit-freeze/",
@@ -270,9 +266,8 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
 
     # Broker opt-outs
     brokers = set()
-    for finding in state.findings or []:
-        if isinstance(finding, BrokerExposure):
-            brokers.add(finding.broker or finding.payload.get("broker", "?"))
+    for finding in broker_pages(state):
+        brokers.add(finding.broker or finding.payload.get("broker", "?"))
     if brokers:
         rem["broker_optouts"].append(
             "These sites have a page about you: "

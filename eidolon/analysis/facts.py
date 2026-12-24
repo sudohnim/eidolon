@@ -175,6 +175,12 @@ def breaches_that_lost(state: ScanState, what: str) -> list[Breach]:
     return sorted(unseen, key=lambda b: -password_storage(b)[0])
 
 
+def broker_pages(state: ScanState) -> list[BrokerExposure]:
+    """The broker pages that can show the target."""
+    pages = state.findings_of(BrokerExposure)
+    return [b for b in pages if b.confidence != Confidence.UNVERIFIED]
+
+
 def _state_top_risks(state: ScanState) -> list[str]:
     """Up to five risks, worst first, each one from findings of this scan."""
 
@@ -234,7 +240,7 @@ def _state_top_risks(state: ScanState) -> list[str]:
             f"Someone could search your phone number and get the name "
             f"{listed_phone[0].title}, if the number is still theirs."
         )
-    if brokers := state.findings_of(BrokerExposure):
+    if brokers := broker_pages(state):
         points = {p.replace("_", " ") for b in brokers for p in b.data_points}
         what = f", with details such as {listed(points)}" if points else ""
         sites = listed({b.broker for b in brokers})
@@ -324,9 +330,7 @@ def _password_breaches(state: ScanState) -> list[str]:
 def _addresses(state: ScanState) -> list[str]:
     """Street addresses in leaked records, domain registrations and brokers."""
     # two people on one broker site: no way to tell which one is the target
-    single = [
-        b.records[0] for b in state.findings_of(BrokerExposure) if len(b.records) == 1
-    ]
+    single = [b.records[0] for b in broker_pages(state) if len(b.records) == 1]
     return _clean_addresses(
         [address for record in single for address in record.addresses]
         + [c.address for c in state.findings_of(Credential)]
@@ -524,7 +528,7 @@ def _state_identity_summary(state: ScanState) -> str:
         sites = f"{len(maybe)} sites" if len(maybe) > 5 else ", ".join(sorted(maybe))
         says.append(f"Accounts on {sites} may be yours, but we cannot prove it.")
 
-    if brokers := state.findings_of(BrokerExposure):
+    if brokers := broker_pages(state):
         says.append(
             f"{_count(len(brokers), 'people-search page')} can show your details."
         )

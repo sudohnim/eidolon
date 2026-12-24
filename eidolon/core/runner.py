@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 import re
 import uuid
+from datetime import date
 
 from pydantic import BaseModel
 
@@ -57,6 +58,29 @@ def normalize_decision(value: str) -> str:
     if not v or len(v) > 300 or "\n" in v or "\r" in v:
         raise ValueError(f"invalid profile link or address: {value!r}")
     return v
+
+
+def normalize_fact(value: str) -> str:
+    """An employer, a school or a place."""
+    v = " ".join((value or "").split())
+    if not 2 <= len(v) <= 100:
+        raise ValueError(f"employer, school or place not valid: {value!r}")
+    return v
+
+
+def normalize_middle(value: str) -> str:
+    """A middle name, or its first letter."""
+    v = re.sub(r"[^\w\s\-']", "", " ".join((value or "").split()))
+    if not v:
+        raise ValueError(f"middle name not valid: {value!r}")
+    return v
+
+
+def normalize_birth_year(value: int | str) -> int:
+    v = str(value).strip()
+    if not re.fullmatch(r"(19|20)\d\d", v) or int(v) > date.today().year:
+        raise ValueError(f"birth year must have 4 digits: {value!r}")
+    return int(v)
 
 
 def normalize_username(value: str) -> str:
@@ -125,6 +149,11 @@ def build_raw_input(
     username: str | None = None,
     mine: list[str] | None = None,
     not_mine: list[str] | None = None,
+    employers: list[str] | None = None,
+    schools: list[str] | None = None,
+    past_places: list[str] | None = None,
+    middle_name: str | None = None,
+    birth_year: int | str | None = None,
 ) -> str:
     """Normalize inputs into the ``type:value`` line format intake_node parses."""
     parts: list[str] = []
@@ -145,6 +174,13 @@ def build_raw_input(
     parts += [f"org:{normalize_org(org)}" for org in orgs or []]
     parts += [f"mine:{normalize_decision(x)}" for x in mine or []]
     parts += [f"not-mine:{normalize_decision(x)}" for x in not_mine or []]
+    parts += [f"employer:{normalize_fact(x)}" for x in employers or []]
+    parts += [f"school:{normalize_fact(x)}" for x in schools or []]
+    parts += [f"past-place:{normalize_fact(x)}" for x in past_places or []]
+    if middle_name:
+        parts.append(f"middle:{normalize_middle(middle_name)}")
+    if birth_year:
+        parts.append(f"born:{normalize_birth_year(birth_year)}")
     if not any([email, phone, name, username]):
         raise ValueError("at least one of email, phone, name or username is required")
     return "\n".join(parts)
@@ -162,6 +198,11 @@ def run_scan(
     username: str | None = None,
     mine: list[str] | None = None,
     not_mine: list[str] | None = None,
+    employers: list[str] | None = None,
+    schools: list[str] | None = None,
+    past_places: list[str] | None = None,
+    middle_name: str | None = None,
+    birth_year: int | str | None = None,
     run_id: str | None = None,
     authorization: Authorization | None = None,
 ) -> ScanResult:
@@ -194,6 +235,11 @@ def run_scan(
         username=username,
         mine=mine,
         not_mine=not_mine,
+        employers=employers,
+        schools=schools,
+        past_places=past_places,
+        middle_name=middle_name,
+        birth_year=birth_year,
     )
 
     auth = authorization or Authorization.unattested()

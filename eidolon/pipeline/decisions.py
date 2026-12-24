@@ -19,7 +19,7 @@ from eidolon.core.findings import (
     Provenance,
     Severity,
 )
-from eidolon.core.state import ScanState
+from eidolon.core.state import KnownFacts, ScanState
 from eidolon.pipeline.collect import _apply_selector_confidence
 from eidolon.pipeline.earlier import earlier_scan
 
@@ -54,18 +54,23 @@ def _handle(url: str) -> str:
     return last if re.fullmatch(r"[\w-]{3,40}", last) else ""
 
 
-def earlier_decisions(state: ScanState) -> tuple[list[str], list[str]]:
+def earlier_decisions(
+    state: ScanState,
+) -> tuple[list[str], list[str], KnownFacts]:
     old = earlier_scan(state)
-    return old.get("mine") or [], old.get("not_mine") or []
+    known = KnownFacts.model_validate(old.get("known") or {})
+    return old.get("mine") or [], old.get("not_mine") or [], known
 
 
 def merge_decisions(
-    state: ScanState, mine: list[str], not_mine: list[str]
+    state: ScanState, mine: list[str], not_mine: list[str], known: KnownFacts
 ) -> ScanState:
-    """Add earlier decisions, where this scan does not say the opposite."""
+    """Add earlier decisions and facts, where this scan says nothing else."""
+    new = {k: v for k, v in state.known.model_dump().items() if v}
     said = {_key(x) for x in (*state.mine, *state.not_mine)}
     return state.model_copy(
         update={
+            "known": known.model_copy(update=new),
             "mine": state.mine + [x for x in mine if _key(x) not in said],
             "not_mine": state.not_mine + [x for x in not_mine if _key(x) not in said],
         }
