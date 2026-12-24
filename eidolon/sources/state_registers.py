@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 import string
 from contextvars import copy_context
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 
 import httpx
@@ -54,6 +54,8 @@ class Register:
     one_line: bool = False
     #: a layer of a map server, not a Socrata dataset
     arcgis: bool = False
+    #: the column of the second owner
+    second: str = ""
 
 
 _NY = "https://data.ny.gov/resource/"
@@ -804,9 +806,10 @@ _PARCEL_MAPS: dict[str, tuple[str, str, str, tuple[str, ...], str, bool]] = {
     ),
 }
 
+_SECOND_OWNER = {"co": "owner2", "nc": "ownname2", "ny": "ADD_OWNER", "vt": "OWNER2"}
+
 for _state, (_label, _url, _owner, _place, _year, _one_line) in _PARCEL_MAPS.items():
-    # the owner is "SMITH JOHN" in one county and "John Smith" in the next one
-    REGISTERS.setdefault(_state, []).extend(
+    REGISTERS.setdefault(_state, []).append(
         Register(
             f"{_label} property owners",
             _url,
@@ -814,11 +817,10 @@ for _state, (_label, _url, _owner, _place, _year, _one_line) in _PARCEL_MAPS.ite
             _place,
             _year,
             role="Property owner",
-            last_first=_last_first,
             one_line=_one_line,
             arcgis=True,
+            second=_SECOND_OWNER.get(_state, ""),
         )
-        for _last_first in (True, False)
     )
 
 
@@ -845,6 +847,18 @@ class StateRegistersOutput(BaseModel):
     entries: list[RegisterEntry] = []
 
 
+def _forms(reg: Register) -> list[Register]:
+    """The register once per column and order of the name."""
+    if not reg.arcgis:
+        return [reg]
+    # the owner is "SMITH JOHN" in one county and "John Smith" in the next one
+    return [
+        replace(reg, names=(column,), last_first=order)
+        for column in filter(None, (*reg.names, reg.second))
+        for order in (True, False)
+    ]
+
+
 def _where(reg: Register, first: str, last: str) -> str:
     last = last.upper().replace("'", "''")
     column = f"upper({reg.names[0]})"
@@ -863,6 +877,14 @@ def _where(reg: Register, first: str, last: str) -> str:
                 if n == 0
                 else [f"{column} = '{start}'", f"{column} like '{start} %'"]
             )
+    if reg.role == "Property owner" and reg.last_first and len(reg.names) == 1:
+        # a couple: "SMITH JOHN & MARY", "SMITH JOHN AND SMITH MARY"
+        form = first.upper().replace("'", "''")
+        tests += [
+            f"{column} like '{last}%{link}{name}%'"
+            for link in ("& ", " AND ")
+            for name in (form, f"{last} {form}")
+        ]
     where = " OR ".join(tests)
     if len(reg.names) == 2:
         return f"({where}) AND upper({reg.names[1]}) = '{last}'"
@@ -871,6 +893,13 @@ def _where(reg: Register, first: str, last: str) -> str:
 
 def _is_person(reg: Register, listed: str, first: str, last: str) -> bool:
     words, family = _words(listed), _words(last)
+    if reg.role == "Property owner" and reg.last_first and len(reg.names) == 1:
+        _, *others = re.split(r"&|\band\b", listed, flags=re.I)
+        if others and words[: len(family)] == family:
+            for other in map(_words, others):
+                own = other[len(family) :] if other[: len(family)] == family else other
+                if any(own[: len(g)] == g for g in map(_words, given_names(first))):
+                    return True
     for given in map(_words, given_names(first)):
         if len(reg.names) == 2 or not reg.last_first:
             if words[: len(given)] == given and words[-len(family) :] == family:
@@ -911,7 +940,9 @@ def _arcgis_query(reg: Register, inp: StateRegistersInput, where: str) -> dict:
         where = re.sub(r"upper\((\w+)\)", r"\1", where)
     return {
         "where": where,
-        "outFields": ",".join(filter(None, (*reg.names, *reg.place, reg.date))),
+        "outFields": ",".join(
+            filter(None, (*reg.names, reg.second, *reg.place, reg.date))
+        ),
         "returnGeometry": "false",
         "resultRecordCount": PAGE,
         "f": "json",
@@ -921,8 +952,10 @@ def _arcgis_query(reg: Register, inp: StateRegistersInput, where: str) -> dict:
 def _read(reg: Register, inp: StateRegistersInput) -> tuple[list[RegisterEntry], bool]:
     """The entries, and whether the register has more than one page of them."""
     first, *_, last = fold(inp.name).split()
+    forms = _forms(reg)
+    where = " OR ".join(_where(form, first, last) for form in forms)
     params: dict[str, str | int] = {
-        "$where": _where(reg, first, last),
+        "$where": where,
         "$limit": PAGE,
     }
     if reg.recent_only:
@@ -934,7 +967,7 @@ def _read(reg: Register, inp: StateRegistersInput) -> tuple[list[RegisterEntry],
         params["$order"] = f"{reg.date} DESC"
     url = reg.url
     if reg.arcgis:
-        url, params = f"{url}/query", _arcgis_query(reg, inp, _where(reg, first, last))
+        url, params = f"{url}/query", _arcgis_query(reg, inp, where)
     # a query on a cold dataset takes up to 30 seconds
     with client(timeout=httpx.Timeout(10.0, read=60.0)) as http:
         resp = http.get(url, params=params)
@@ -948,8 +981,11 @@ def _read(reg: Register, inp: StateRegistersInput) -> tuple[list[RegisterEntry],
         ]
     entries: dict[str, RegisterEntry] = {}
     for row in rows:
-        person = " ".join(row.get(n) or "" for n in reg.names).strip()
-        if not _is_person(reg, person, first, last):
+        for form in forms:
+            person = " ".join(row.get(n) or "" for n in form.names).strip()
+            if _is_person(form, person, first, last):
+                break
+        else:
             continue
         place = [row.get(c) or "" for c in reg.place] if reg.place else [""] * 3
         if reg.one_line:

@@ -137,7 +137,7 @@ def test_a_place_in_one_line_gives_its_parts(place, parts):
 
 @pytest.mark.parametrize("state, upper", [("FL", False), ("NC", True)])
 def test_a_parcel_map_is_searched_in_the_given_area(monkeypatch, state, upper):
-    [reg] = [r for r in sr.REGISTERS[state.lower()] if r.arcgis and r.last_first]
+    [reg] = [r for r in sr.REGISTERS[state.lower()] if r.arcgis]
     values = ["O'NEIL JANE & BOB", "1 Elm St", *[""] * (len(reg.place) - 4)]
     row = dict(zip((*reg.names, *reg.place), [*values, "Reno", state, 33101.0]))
     asked = []
@@ -162,10 +162,36 @@ def test_a_town_next_to_queens_is_not_in_queens():
 
 
 def test_a_borough_is_searched_by_its_zip_codes():
-    [reg] = [r for r in sr.REGISTERS["ny"] if r.arcgis and r.last_first]
+    [reg] = [r for r in sr.REGISTERS["ny"] if r.arcgis]
     inp = sr.StateRegistersInput(name="Jane Doe", city="Queens", state="NY")
     where = sr._arcgis_query(reg, inp, "1=1")["where"]
     assert "MAIL_ZIP LIKE '113%'" in where and "MAIL_ZIP LIKE '%'" not in where
+
+
+@pytest.mark.parametrize(
+    "listed, found",
+    [
+        ("DOE JOHN & JANE", True),
+        ("Doe, John W and Doe, Jane L", True),
+        ("DOE JANE L", True),
+        ("DOE JOHN & JANET", False),
+        ("ROE JOHN & JANE", False),
+        ("ROE JANE & DOE JOHN", False),
+    ],
+)
+def test_the_second_owner_of_a_home_is_found(listed, found):
+    reg = sr._forms(sr.REGISTERS["fl"][0])[0]
+    assert sr._is_person(reg, listed, "Jane", "Doe") is found
+    payroll = sr.replace(reg, role="", arcgis=False)
+    assert sr._is_person(payroll, listed, "Jane", "Doe") is (listed == "DOE JANE L")
+
+
+def test_a_parcel_map_is_searched_for_both_owners():
+    reg = next(r for r in sr.REGISTERS["ny"] if r.arcgis)
+    where = " OR ".join(sr._where(f, "Jane", "Doe") for f in sr._forms(reg))
+    assert "upper(ADD_OWNER) like 'DOE JANE%'" in where
+    assert "upper(PRIMARY_OWNER) like 'DOE%& JANE%'" in where
+    assert "upper(PRIMARY_OWNER) like 'JANE %DOE'" in where
 
 
 def test_an_error_of_a_parcel_map_is_not_an_empty_result(monkeypatch):
