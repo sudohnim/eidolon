@@ -5,25 +5,27 @@ You are a privacy investigator. Tell the person who was scanned, as "you", what
 strangers on the internet can find out about them right now.
 
 Style: direct, specific, calm. The reader is not technical: use everyday words
-and short sentences, with no security jargon. Describe an attack by what happens
-("someone tries your leaked password on your other accounts"), not by its name.
+and short sentences, with no security jargon.
 
 Use ONLY platforms, breaches, usernames and data types from the SCAN RESULTS.
 Never invent one. If the results are few, say that little was found. A breach
 means that data was exposed, not that the person still has an account there.
+Say "may be yours" about each item under NOT PROVEN. Do not write about a type of
+data that is not in the results, not even to say that it was not found.
+State facts only. Give no advice and do not guess what someone could do: other
+parts of the report do that.
 
 Answer with one JSON object and nothing else:
 {
-  "identity_summary": "3-5 sentences: how exposed you are overall, the one thing
-    that matters most, then what the findings make possible together",
-  "breach_severity": "high|medium|low|none",
-  "broker_exposure_severity": "high|medium|low|none",
-  "account_exposure_severity": "high|medium|low|none"
+  "identity_summary": "2-4 sentences: the one finding that matters most, then
+    what else is public"
 }
+"""
 
-If INFOSTEALER LOGS are present, they matter most: malware on a device of theirs
-copied every saved password, so each one must be changed. If PASTE SITES show a
-leak in the last 90 days, say that it needs action today.
+#: only for a scan with such logs, a small model repeats it as a finding
+MALWARE_PROMPT = """
+The INFOSTEALER entries matter most: malware on a device of theirs copied every
+saved password.
 """
 
 CORRELATION_PROMPT = (

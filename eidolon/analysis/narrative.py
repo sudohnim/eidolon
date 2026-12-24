@@ -1,4 +1,4 @@
-"""LLM narrative analysis: identity summary, top risks, severities."""
+"""LLM narrative analysis: the identity summary."""
 
 import json
 import logging
@@ -8,9 +8,9 @@ from pathlib import Path
 from langchain_ollama import ChatOllama
 
 from eidolon import config
-from eidolon.analysis.digest import NO_FINDINGS, _build_analysis_digest
+from eidolon.analysis.digest import NO_FINDINGS, build_narrative_digest
 from eidolon.analysis.facts import _claim_is_ungrounded
-from eidolon.analysis.prompts import ANALYSIS_PROMPT
+from eidolon.analysis.prompts import ANALYSIS_PROMPT, MALWARE_PROMPT
 from eidolon.analysis.risk import (
     _normalize_what_is_known,
     _state_identity_summary,
@@ -19,6 +19,14 @@ from eidolon.analysis.risk import (
     _state_what_is_known,
 )
 from eidolon.config import is_test_mode
+from eidolon.core.findings import (
+    Account,
+    Breach,
+    BrokerExposure,
+    Credential,
+    Finding,
+    InfostealerLog,
+)
 from eidolon.core.state import AnalysisResult, ScanState
 
 logger = logging.getLogger(__name__)
@@ -76,11 +84,17 @@ def _ask_llm(prompt: str) -> dict:
     return parsed if isinstance(parsed, dict) else {}
 
 
-def _severity(value: object) -> str:
-    level = str(value).lower()
-    if level == "critical":
+def _severity(state: ScanState, *kinds: type[Finding]) -> str:
+    """The worst severity of these findings that can be about the target."""
+    levels = {
+        f.severity.value
+        for kind in kinds
+        for f in state.findings_of(kind)
+        if f.confidence != "unverified"
+    }
+    if levels & {"critical", "high"}:
         return "high"
-    return level if level in ("high", "medium", "low") else "none"
+    return next((level for level in ("medium", "low") if level in levels), "none")
 
 
 def _save_raw_response(state: ScanState, raw: str, exc: Exception) -> None:
@@ -129,11 +143,9 @@ def _postprocess_analysis(state: ScanState, analysis: dict) -> dict:
         "top_risks": _state_top_risks(state),
         "what_is_known": known,
         "remediation": remediation,
-        "breach_severity": _severity(analysis.get("breach_severity")),
-        "broker_exposure_severity": _severity(analysis.get("broker_exposure_severity")),
-        "account_exposure_severity": _severity(
-            analysis.get("account_exposure_severity")
-        ),
+        "breach_severity": _severity(state, Breach, Credential, InfostealerLog),
+        "broker_exposure_severity": _severity(state, BrokerExposure),
+        "account_exposure_severity": _severity(state, Account),
     }
 
 
@@ -150,8 +162,9 @@ def analysis_node(state: ScanState) -> ScanState:
 
         analysis = load_fixture("analysis")
     else:
-        digest = _build_analysis_digest(state)
-        prompt = ANALYSIS_PROMPT + "\n\nSCAN RESULTS:\n" + digest
+        digest = build_narrative_digest(state)
+        malware = MALWARE_PROMPT if state.findings_of(InfostealerLog) else ""
+        prompt = ANALYSIS_PROMPT + malware + "\n\nSCAN RESULTS:\n" + digest
 
         analysis = {} if digest == NO_FINDINGS else _ask_llm(prompt)
 

@@ -50,12 +50,12 @@ def test_analysis_completes_without_ollama(llm):
     assert out["identity_summary"]
 
 
-def test_analysis_survives_a_bad_severity(llm):
+def test_severities_come_from_the_findings_and_not_from_the_model(llm):
     llm["answer"] = json.dumps(
-        {"identity_summary": "Hello.", "breach_severity": "critical"}
+        {"identity_summary": "Hello.", "broker_exposure_severity": "critical"}
     )
     out = narrative.analysis_node(_state("jane.doe@b.com")).analysis_result
-    assert out["breach_severity"] == "high"
+    assert out["broker_exposure_severity"] == "none"
     assert out["identity_summary"] == "Hello."
 
 

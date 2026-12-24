@@ -3,7 +3,7 @@
 from collections import defaultdict
 from typing import Any
 
-from eidolon.analysis.facts import _addresses, _handles
+from eidolon.analysis.facts import _addresses, _handles, area_records
 from eidolon.core.findings import (
     Account,
     Breach,
@@ -20,6 +20,28 @@ from eidolon.core.findings import (
 from eidolon.core.state import ScanState
 
 NO_FINDINGS = "No findings."
+
+
+def build_narrative_digest(state: ScanState) -> str:
+    """The digest, then the register entries and the profiles that are not proven."""
+    digest = _build_analysis_digest(state)
+    records = area_records(state)
+    proven = [r for r in records if r.confidence == "confirmed"]
+    maybe = [f"{r.register_name}: {r.address}" for r in records if r not in proven] + [
+        f"{a.platform} profile"
+        for a in state.findings_of(Account)
+        if a.confidence == "possible"
+    ]
+    lines = []
+    if proven:
+        lines.append("PUBLIC REGISTERS THAT SHOW YOUR ADDRESS:")
+        lines += [f"  - {r.register_name}: {r.address}" for r in proven[:10]]
+    if maybe:
+        lines.append("NOT PROVEN, CAN BELONG TO ANOTHER PERSON:")
+        lines += [f"  - {m}" for m in maybe[:10]]
+    if not lines:
+        return digest
+    return "\n".join([] if digest == NO_FINDINGS else [digest, ""]) + "\n".join(lines)
 
 
 def _build_analysis_digest(state: ScanState) -> str:
