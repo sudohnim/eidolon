@@ -328,6 +328,7 @@ class TestHttpClientHonorsPolicy:
             "phone_registers.py",
             "name_search.py",
             "username_apis.py",
+            "email_apis.py",
             "pgp.py",
             "stealer.py",
             "paste.py",

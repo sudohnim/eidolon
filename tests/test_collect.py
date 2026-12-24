@@ -381,7 +381,7 @@ class TestPipelinePopulation:
             kinds[f.kind] = kinds.get(f.kind, 0) + 1
         assert kinds["breach"] == 3
         assert kinds["credential"] == 4
-        assert kinds["account"] == 10  # union across the account sources
+        assert kinds["account"] == 11  # union across the account sources
         assert kinds["broker_exposure"] == 4
         assert kinds["infostealer_log"] == 2
         assert kinds["google_footprint"] == 1
