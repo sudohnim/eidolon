@@ -7,6 +7,7 @@ from eidolon.core.registry import name_search_input
 from eidolon.core.state import ScanState
 from eidolon.pipeline.classify import intake_node
 from eidolon.pipeline.collect import _apply_selector_confidence
+from eidolon.report.builders import _clues
 from eidolon.sources import name_search as ns
 from eidolon.sources.base import collect
 from eidolon.sources.ny_corporations import same_person
@@ -23,6 +24,25 @@ STACK_USERS = [
 ]
 
 
+def _researcher(orcid_id, name, school, city, region):
+    given, _, family = name.partition(" ")
+    hit = {"orcid-id": orcid_id, "given-names": given, "family-names": family}
+    address = {"city": city, "region": region, "country": "US"}
+    org = {"name": school, "address": address}
+    entry = {"education-summary": {"organization": org, "role-title": "PhD"}}
+    parts = {"educations": {"affiliation-group": [{"summaries": [entry]}]}}
+    return {**hit, "institution-name": [school]}, {
+        "employments": {"affiliation-group": []},
+        **parts,
+    }
+
+
+RESEARCHERS = {
+    "1": _researcher("1", "Jane Doe", "Example College", "New York", "NY"),
+    "2": _researcher("2", "Jane Doe", "Far College", "Reno", "NV"),
+}
+
+
 @pytest.fixture
 def scan(monkeypatch):
     monkeypatch.setenv("TEST_MODE", "false")
@@ -37,6 +57,13 @@ def scan(monkeypatch):
                     for i, (n, p) in enumerate(STACK_USERS)
                 ]
                 return httpx.Response(200, json={"items": items})
+            if request.url.host == "pub.orcid.org":
+                part = request.url.path.split("/")[2]
+                hits = [hit for hit, _ in RESEARCHERS.values()]
+                body = {"expanded-result": hits, "num-found": 2}
+                if part in RESEARCHERS:
+                    body = RESEARCHERS[part][1]
+                return httpx.Response(200, json=body)
             if request.url.path == "/search/users":
                 items = [{"login": login} for login in GITHUB_USERS]
                 return httpx.Response(200, json={"items": items})
@@ -59,7 +86,10 @@ def test_the_name_and_the_place_must_match(scan):
     assert [f.url for f in found] == [
         "https://github.com/janecodes",
         "https://so.com/0",
+        "https://orcid.org/1",
     ]
+    school = "studied at Example College (PhD)"
+    assert school in _clues(found[-1].model_copy(update={"selector": "x"}))
     # a namesake can live in the same city
     assert {f.confidence.value for f in found} == {"possible"}
 
@@ -68,7 +98,9 @@ def test_a_site_that_fails_is_named(scan):
     raw = "name:Jane Doe\ncity:Queens\nstate:NY"
     result, _ = scan(raw, broken=("api.github.com",))
     assert result.status == "ok" and "GitHub failed" in result.detail
-    result, _ = scan(raw, broken=("api.github.com", "api.stackexchange.com"))
+    result, _ = scan(
+        raw, broken=("api.github.com", "api.stackexchange.com", "pub.orcid.org")
+    )
     assert result.status == "error"
 
 
