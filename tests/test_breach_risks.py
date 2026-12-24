@@ -2,7 +2,15 @@
 
 from datetime import date
 
-from eidolon.analysis.facts import _state_top_risks, score_parts
+import pytest
+
+from eidolon.analysis.digest import _build_analysis_digest
+from eidolon.analysis.facts import (
+    _claim_is_ungrounded,
+    _state_identity_summary,
+    _state_top_risks,
+    score_parts,
+)
 from eidolon.analysis.remediation import _build_deterministic_remediation
 from eidolon.core.findings import Account, Breach, Credential
 from eidolon.core.state import ScanState
@@ -94,3 +102,27 @@ def test_a_breach_without_a_site_is_a_collection():
     combo, shop = XposedOrNot().to_findings(out)
     assert combo.payload == {"password_risk": "plaintext", "collection": True}
     assert shop.payload == {}
+
+
+def test_the_model_gets_totals_and_not_a_list_of_names():
+    digest = _build_analysis_digest(STATE)
+    assert "7 breaches with your data, newest: GoodShop (2026-01-01), New" in digest
+    assert "4 of them lost passwords, 1 in plain text, such as OldForum" in digest
+    assert "1 of them lost ID numbers, such as BigBank" in digest
+    assert "Newsletter" not in digest
+
+
+@pytest.mark.parametrize(
+    "text, wrong",
+    [
+        ("Very little information is currently available about you.", True),
+        ("This scan found little about you.", False),
+        ("Your email is in breaches, such as OldForum.", False),
+    ],
+)
+def test_the_summary_does_not_claim_that_little_exists(text, wrong):
+    assert _claim_is_ungrounded(text, STATE) is wrong
+
+
+def test_the_summary_without_ai_names_the_passwords():
+    assert "4 of them lost passwords" in _state_identity_summary(STATE)
