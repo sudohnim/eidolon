@@ -59,7 +59,7 @@
     "domain": "peoplefinder.com",
     "tier": 1,
     "removal_method": "form",
-    "optout_url": "https://www.peoplefinder.com/opt-out.php",
+    "optout_url": "https://suppression.peopleconnect.us/login",
     "notes": "Intelius property. Submit opt-out independently even if Intelius opt-out was submitted.",
     "easyoptouts_covered": true,
     "gdpr_applicable": false,
@@ -152,28 +152,6 @@
     "easyoptouts_covered": true,
     "gdpr_applicable": false,
     "estimated_days_to_remove": 3
-  },
-  {
-    "name": "PublicDataDigger",
-    "domain": "publicdatadigger.com",
-    "tier": 1,
-    "removal_method": "form",
-    "optout_url": "https://www.publicdatadigger.com/optout",
-    "notes": "Simple opt-out form. Verify removal within 7 days.",
-    "easyoptouts_covered": false,
-    "gdpr_applicable": false,
-    "estimated_days_to_remove": 7
-  },
-  {
-    "name": "ClustrMaps",
-    "domain": "clustrmaps.com",
-    "tier": 1,
-    "removal_method": "form",
-    "optout_url": "https://clustrmaps.com/bl/opt-out",
-    "notes": "Aggregates location and address data. Email verification required.",
-    "easyoptouts_covered": false,
-    "gdpr_applicable": true,
-    "estimated_days_to_remove": 14
   },
   {
     "name": "Pipl",
@@ -389,7 +367,7 @@
     "domain": "recordsfinder.com",
     "tier": 3,
     "removal_method": "form",
-    "optout_url": "https://recordsfinder.com/opt-out/",
+    "optout_url": "https://recordsfinder.com/optout/",
     "notes": "Email verification required. Verify removal within 14 days.",
     "easyoptouts_covered": false,
     "gdpr_applicable": false,
