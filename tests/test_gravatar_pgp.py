@@ -129,19 +129,14 @@ def test_a_source_row_longer_than_a_page_still_gives_a_pdf(tmp_path, monkeypatch
     from eidolon.report import write_report
 
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
-    names = [
-        Finding(kind="footprint_element", dedup_key=f"pgp:{i}", title=f"Name {i}")
-        for i in range(200)
-    ]
-    guess = Account(dedup_key="account:gravatar", title="Gravatar")
-    results = {
-        n: SourceResult(name=n, status="ok", summary="x") for n in ("pgp", "gravatar")
-    }
-    state = ScanState(
-        raw_input="x", run_id="r1", findings=[*names, guess], results=results
+    profile = {f"link {i}": f"Name {i}" for i in range(200)}
+    found = Account(
+        dedup_key="account:gravatar", title="Gravatar", payload={"profile": profile}
     )
+    results = {"gravatar": SourceResult(name="gravatar", status="ok", summary="x")}
+    state = ScanState(raw_input="x", run_id="r1", findings=[found], results=results)
     text = open(write_report(state)).read()
-    assert "  - Name 199" in text and "  - Gravatar" not in text
+    assert "  - link 199: Name 199" in text and "  - Gravatar" not in text
     assert list(tmp_path.glob("*.pdf"))
 
 

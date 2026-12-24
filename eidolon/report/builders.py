@@ -705,8 +705,6 @@ def _coverage_subitems(name: str, findings: list[Finding]) -> list[str]:
         ]
     if name == "broker_scan":
         return [_broker_line(b) for b in findings if isinstance(b, BrokerExposure)]
-    if name == "pgp":
-        return [f.title for f in findings if f.dedup_key.startswith("pgp:")]
     if name == "gravatar":
         return [
             f"{k}: {v}"
@@ -724,8 +722,7 @@ def _coverage_subitems(name: str, findings: list[Finding]) -> list[str]:
         ]
         out = []
         out += [
-            f"*{c.case_name}* — {c.court}, filed {c.date_filed} "
-            f"[{c.nature_of_suit}]"
+            f"{c.case_name} — {c.court}, filed {c.date_filed} " f"[{c.nature_of_suit}]"
             for c in courts
         ][:3]
         out += [
@@ -881,7 +878,11 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
         known_groups=[
             KnownGroup(
                 title=title,
-                items=_first(known[key], 25, "{} more. The results file has all"),
+                items=(
+                    [", ".join(known[key])]
+                    if key == "platforms_with_accounts"
+                    else _first(known[key], 25, "{} more. The results file has all")
+                ),
             )
             for key, title in _KNOWN_GROUPS
             if known.get(key)

@@ -161,11 +161,7 @@ class TestFixtureContentPinning:
 
         # accounts: the confirmed accounts, from the findings only
         block = md.split("### Accounts Found", 1)[-1].split("###", 1)[0]
-        accounts = {
-            ln.strip("- ").split(":")[0]
-            for ln in block.splitlines()
-            if ln.startswith("- ")
-        }
+        accounts = set(block.strip().removeprefix("- ").split(", "))
         assert accounts == {
             "Adobe",
             "Duolingo",
