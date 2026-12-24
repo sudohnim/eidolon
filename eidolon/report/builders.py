@@ -583,9 +583,6 @@ def _search_group(state: ScanState) -> list[KnownGroup]:
     return [KnownGroup(title="Searches to Open Yourself", items=items)]
 
 
-_FLAGS = {"email": "--email", "phone": "--phone", "name": "--name"}
-
-
 def _decide_group(state: ScanState) -> list[KnownGroup]:
     """The command that tells the next scan what is the target's."""
     open_items = [
@@ -597,7 +594,9 @@ def _decide_group(state: ScanState) -> list[KnownGroup]:
         return []
     parts = ["uv", "run", "eidolon"]
     for c in state.classifications:
-        parts += [_FLAGS.get(c.type, f"--{c.type}"), c.value]
+        if c.type == "scope":  # the path of the scope file is not known here
+            return []
+        parts += [f"--{c.type}", c.value]
     for flag, value in (
         ("--city", state.location_city),
         ("--state", state.location_state),
@@ -615,7 +614,8 @@ def _decide_group(state: ScanState) -> list[KnownGroup]:
             items=[
                 "Replace YOURS and NOT_YOURS with a link or an address from the "
                 "lists above. You can repeat both options or leave one out. The "
-                "program remembers your answers.",
+                "program remembers your answers. In an AI assistant, say which "
+                "results are yours and ask for a new scan.",
                 shlex.join(parts),
             ],
         )

@@ -218,3 +218,40 @@ def test_the_report_gives_the_command_to_decide():
     assert command()[-4:] == ["--mine", "YOURS", "--not-mine", "NOT_YOURS"]
     record.confidence = Confidence.CONFIRMED
     assert not command()
+
+
+def test_the_command_to_decide_runs_for_each_target():
+    from eidolon.main import _build_parser
+
+    targets = {
+        "email": "pat@example.com",
+        "phone": "+14155550100",
+        "name": "Pat O'Doe",
+        "username": "patdoe",
+        "org": "example.com",
+    }
+
+    def groups(kinds):
+        state = ScanState(
+            raw_input="x",
+            classifications=[
+                {"type": k, "value": targets.get(k, k), "raw": k} for k in kinds
+            ],
+            location_city="Reno",
+            location_state="NV",
+            location_zip="89501",
+            authorization={"operator": "Pat O'Doe", "reason": "self audit"},
+            findings=[
+                Account(dedup_key="a", url="https://a.com/x", confidence="possible")
+            ],
+        )
+        return {g.title: g.items for g in build_report_model(state).known_groups}
+
+    title = "Tell the Next Scan What Is Yours"
+    args = _build_parser().parse_args(shlex.split(groups(targets)[title][1])[3:])
+    assert (args.email, args.name) == (targets["email"], targets["name"])
+    assert (args.phone, args.username) == (targets["phone"], targets["username"])
+    assert args.org == ["example.com"] and args.zip == "89501"
+    assert (args.mine, args.not_mine) == (["YOURS"], ["NOT_YOURS"])
+    assert args.authorized_by == "Pat O'Doe" and args.reason == "self audit"
+    assert title not in groups(["scope"])
