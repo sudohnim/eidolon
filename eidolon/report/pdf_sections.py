@@ -168,6 +168,9 @@ def risk_banner(model: ReportModel, L: PdfLayout) -> list:
     if h.score_basis:
         text = _rich(f"Score made of: {h.score_basis}")
         story += [L.space(2), Paragraph(text, L.S["meta"])]
+    if h.score_warning:
+        text = _rich(f"The score can be too low: {h.score_warning}")
+        story += [L.space(2), Paragraph(f"<b>{text}</b>", L.S["meta"])]
     return [*story, L.space(5)]
 
 

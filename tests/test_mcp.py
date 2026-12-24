@@ -18,6 +18,8 @@ from eidolon.core import runner  # noqa: E402
 from eidolon.core import jobs, progress, repository  # noqa: E402
 from eidolon.core.runner import run_scan  # noqa: E402
 from eidolon.mcp import server  # noqa: E402
+from eidolon.report.builders import build_report_model  # noqa: E402
+from eidolon.report.markdown import render_markdown  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -372,15 +374,20 @@ def test_a_failed_source_is_not_a_clean_result():
         raw_input="a@b.com",
         results={
             "fec": SourceResult(name="fec", status="error"),
-            "paste": SourceResult(name="paste", status="error"),
+            "paste": SourceResult(
+                name="paste", status="error", detail="paste error: down\nmore"
+            ),
             "hibp": SourceResult(name="hibp", status="ok"),
         },
         carried={"fec": "2026-12-23"},
     )
     assert state.failed_sources() == [
-        "fec: FAILED. The report uses its results from 2026-12-23.",
-        "paste: FAILED. The result is unknown.",
+        "fec: FAILED. This report uses its results from 2026-12-23.",
+        "paste: FAILED. The result is unknown. Reason: down",
     ]
+    md = render_markdown(build_report_model(state))
+    assert "**The score can be too low:** no result from" in md
+    assert "US election donations" not in md.partition("can be too low")[2][:80]
 
 
 def test_the_json_report_is_small_and_has_every_finding():

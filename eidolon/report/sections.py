@@ -21,6 +21,8 @@ class ReportHeader(BaseModel):
     confidence_summary: str = ""
     #: the reasons for the score and their points
     score_basis: str = ""
+    #: the searches that failed, so that the score can be too low
+    score_warning: str = ""
     authorized_by: str = ""
     authorization_reason: str = ""
     risk_score: int | None = None

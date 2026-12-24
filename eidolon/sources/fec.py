@@ -108,7 +108,10 @@ class Fec(Tool[FecInput, FecOutput]):
         with client() as http:
             resp = http.get(FEC_URL, params=params)
         if resp.status_code == 429:
-            raise RuntimeError("no requests left this hour, set a free FEC_API_KEY")
+            raise RuntimeError(
+                "no requests left this hour. A free FEC_API_KEY prevents this: "
+                "https://api.data.gov/signup/"
+            )
         resp.raise_for_status()
         body = resp.json()
 

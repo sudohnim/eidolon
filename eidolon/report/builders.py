@@ -276,6 +276,16 @@ def _score_basis(state: ScanState, score: object) -> str:
     return ", ".join(f"{reason} +{points}" for reason, points in parts)
 
 
+def _score_warning(state: ScanState) -> str:
+    """A search that failed adds no points, which is not good news."""
+    failed = [
+        _SOURCE_LABELS.get(name, name)
+        for name, r in state.results.items()
+        if r.status == "error" and name not in state.carried
+    ]
+    return f"no result from {', '.join(failed)}" if failed else ""
+
+
 def _confidence_summary(findings: list[Finding]) -> str:
     """Confidence-qualified basis for the score — what an analyst needs to judge
     how much the number is worth."""
@@ -639,11 +649,7 @@ def _build_coverage(state: ScanState, findings: list[Finding]) -> Coverage | Non
             )
             continue
         if sr.status == "error":
-            now = "FAILED. The result is unknown."
-            if date := state.carried.get(name):
-                now = f"FAILED. This report uses its results from {date}."
-            row = CoverageRow(label=label, summary=now)
-            skipped.append(row)
+            skipped.append(CoverageRow(label=label, summary=state.failure(name)))
             continue
         found = sr.summary or "nothing found"
         summary = " - ".join(x for x in (found, sr.detail) if x)
@@ -854,6 +860,7 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
             target=primary.value if primary else "unknown",
             confidence_summary=_confidence_summary(findings),
             score_basis=_score_basis(state, analysis.get("overall_risk_score")),
+            score_warning=_score_warning(state),
             authorized_by=state.authorization.operator if state.authorization else "",
             authorization_reason=(
                 state.authorization.reason if state.authorization else ""
