@@ -255,3 +255,12 @@ def test_the_command_to_decide_runs_for_each_target():
     assert (args.mine, args.not_mine) == (["YOURS"], ["NOT_YOURS"])
     assert args.authorized_by == "Pat O'Doe" and args.reason == "self audit"
     assert title not in groups(["scope"])
+
+
+@pytest.mark.parametrize("kind, missing", [("email", "--name"), ("name", "--email")])
+def test_the_report_says_which_input_is_missing(kind, missing):
+    state = ScanState(
+        raw_input="x", classifications=[{"type": kind, "value": "x", "raw": "x"}]
+    )
+    steps = _build_deterministic_remediation(state)["monitoring"]
+    assert [s.split()[3].strip(".") for s in steps if s.startswith("Scan")] == [missing]

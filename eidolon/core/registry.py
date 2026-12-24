@@ -192,10 +192,13 @@ def resolve_name(state: "ScanState") -> str | None:
         for f in state.generic_findings("footprint_element")
         if f.payload.get("element_type") == "HUMAN_NAME" and " " in f.title
     ]
-    if names:
-        return max(names, key=lambda f: confidence_rank(f.confidence)).title
-
-    return None
+    if not names:
+        return None
+    top = max(confidence_rank(f.confidence) for f in names)
+    best = [f.title for f in names if confidence_rank(f.confidence) == top]
+    # different people: a search for one of them finds a stranger's records
+    people = {(n.lower().split()[0], n.lower().split()[-1]) for n in best}
+    return best[0] if len(people) == 1 else None
 
 
 def broker_scan_input(state: "ScanState") -> BrokerScanInput | None:
