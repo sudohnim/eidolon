@@ -8,6 +8,7 @@ username claim, without per-source hacks.
 
 import os
 from datetime import datetime, timezone
+from itertools import permutations
 
 import pytest
 
@@ -117,6 +118,30 @@ class TestCorroboration:
         a = _account("gh", Confidence.UNVERIFIED, "maigret")
         b = _account("gh", Confidence.UNVERIFIED, "someother")
         assert merge_findings([a], [b])[0].confidence == Confidence.UNVERIFIED
+
+    def test_an_email_does_not_own_the_profile_with_its_name(self):
+        """jane@b.com on a site is not proof that the profile "jane" is hers."""
+        proved = _account("gh", Confidence.CONFIRMED, "holehe", active=True)
+        guess = _account("gh", Confidence.UNVERIFIED, "maigret")
+        proved.selector, guess.selector = "jane@b.com", "Jane"
+        guess.url = "https://gh.com/jane"
+        for pair in ([proved, guess], [guess, proved]):
+            merged = merge_findings(pair[:1], pair[1:])
+            merged = merge_findings(merged, [guess])
+            assert {(f.dedup_key, f.confidence, f.url) for f in merged} == {
+                ("account:gh", Confidence.CONFIRMED, ""),
+                ("account:gh:jane", Confidence.UNVERIFIED, "https://gh.com/jane"),
+            }
+        # the same link through both identifiers is one account, in any order
+        linked = _account("gh", Confidence.CONFIRMED, "github", active=True)
+        linked.selector, linked.url = "jane@b.com", "http://www.gh.com/jane/"
+        for order in permutations([proved, guess, linked]):
+            merged = []
+            for f in order:
+                merged = merge_findings(merged, [f])
+            assert [(f.dedup_key, bool(f.url)) for f in merged] == [
+                ("account:gh", True)
+            ]
 
     def test_higher_confidence_wins_the_merge(self):
         claim = _account("gh", Confidence.UNVERIFIED, "maigret")

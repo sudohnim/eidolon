@@ -381,7 +381,7 @@ class TestPipelinePopulation:
             kinds[f.kind] = kinds.get(f.kind, 0) + 1
         assert kinds["breach"] == 3
         assert kinds["credential"] == 4
-        assert kinds["account"] == 9  # union across the account sources
+        assert kinds["account"] == 10  # union across the account sources
         assert kinds["broker_exposure"] == 4
         assert kinds["infostealer_log"] == 2
         assert kinds["google_footprint"] == 1
@@ -394,14 +394,15 @@ class TestPipelinePopulation:
 
     def test_account_dedup_prefers_confirmation(self):
         state = self._run()
-        accounts = {
-            f.platform.lower(): f for f in state.findings if f.kind == "account"
-        }
+        accounts = {f.dedup_key: f for f in state.findings if f.kind == "account"}
         # the commit emails, then holehe's confirmed github, beat maigret's unconfirmed GitHub claim
-        assert accounts["github"].active
-        assert accounts["github"].provenance.source == "github"
+        assert accounts["account:github"].active
+        assert accounts["account:github"].provenance.source == "github"
         # blackbird vs holehe on twitter: equal severity+active, source tiebreak
-        assert accounts["twitter"].provenance.source == "blackbird"
+        assert accounts["account:twitter"].provenance.source == "blackbird"
+        # the email is registered there, but the profile can be a stranger's
+        (guess,) = (a for key, a in accounts.items() if "account:twitter:" in key)
+        assert guess.url and not guess.active and guess.confidence == "unverified"
 
     def test_findings_deterministic_across_runs(self):
         """Same fixture input -> identical finding sequence (wave merge sorts)."""
