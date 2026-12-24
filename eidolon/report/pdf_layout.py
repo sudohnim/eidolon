@@ -132,8 +132,28 @@ def _rich(text: str, tint: tuple = _ACCENT) -> str:
     # the emphasis marks below must not change a link
     t = escape(_URL_RE.sub(keep, t))
     t = _BOLD_RE.sub(r"<b>\1</b>", t)
-    t = _ITALIC_RE.sub(r"<i>\1</i>", t)
+    t = _east_asian(_ITALIC_RE.sub(r"<i>\1</i>", t))
     return re.sub(r"\x00(\d+)\x00", lambda m: _link(links[int(m[1])], tint), t)
+
+
+#: Nunito has no East Asian letters; each PDF reader has these two fonts
+_EAST_ASIAN = {
+    "STSong-Light": r"[\u2e80-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]+",
+    "HYSMyeongJo-Medium": r"[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]+",
+}
+
+
+def _east_asian(markup: str) -> str:
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+
+    for font, letters in _EAST_ASIAN.items():
+        if not re.search(letters, markup):
+            continue
+        if font not in pdfmetrics.getRegisteredFontNames():
+            pdfmetrics.registerFont(UnicodeCIDFont(font))
+        markup = re.sub(letters, rf'<font name="{font}">\g<0></font>', markup)
+    return markup
 
 
 def _link(url: str, tint: tuple) -> str:
@@ -143,7 +163,7 @@ def _link(url: str, tint: tuple) -> str:
     if len(shown) > 80:
         shown = shown[:79] + "…"
     href = escape(url, {'"': "&quot;"})
-    return f'<a href="{href}" color="{_hex(tint)}">{escape(shown)}</a>'
+    return f'<a href="{href}" color="{_hex(tint)}">{_east_asian(escape(shown))}</a>'
 
 
 @dataclass

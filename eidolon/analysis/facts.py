@@ -97,7 +97,7 @@ def _claim_is_ungrounded(text: str, state: ScanState) -> bool:
     for tokens, category in _CLAIM_CATEGORIES:
         if any(t in low for t in tokens) and not _has_category(state, category):
             return True
-    return _blames_an_account(low, state)
+    return _blames_an_account(low, state) or _claims_a_guess(low, state)
 
 
 def _blames_an_account(low: str, state: ScanState) -> bool:
@@ -113,6 +113,22 @@ def _blames_an_account(low: str, state: ScanState) -> bool:
         if re.search(r"breach|leak|hacked|compromised|stolen|exposed", sentence)
         for site in sites
         if site not in leaked
+    )
+
+
+def _claims_a_guess(low: str, state: ScanState) -> bool:
+    """True if one sentence says "your" about a profile that is only possible."""
+    accounts = [a for a in state.findings_of(Account) if a.platform]
+    known = {a.platform.lower() for a in accounts if a.confidence == "confirmed"}
+    guesses = {a.platform.lower() for a in accounts} - known
+    return any(
+        re.search(rf"\b{re.escape(site)}\b", sentence)
+        for sentence in re.split(r"(?<=[.!?])\s", low)
+        if re.search(r"\byours?\b", sentence)
+        and not re.search(
+            r"\b(may|might|could|can|possibl[ey]|potentially)\b", sentence
+        )
+        for site in guesses
     )
 
 

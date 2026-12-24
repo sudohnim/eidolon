@@ -445,6 +445,17 @@ def _clues(a: Account) -> str:
     return f"{a.platform}: {', '.join(clues)}. {a.url}" if clues else ""
 
 
+def _people(accounts: list[Account]) -> list[str]:
+    """The different names on profiles; "Jane" and "Jane Doe" can be one person."""
+    shown = {
+        frozenset(re.findall(r"\w+", name.lower())): name
+        for a in accounts
+        if (name := str((a.payload.get("profile") or {}).get("fullname") or ""))
+        and name.lower() != a.selector.lower()
+    }
+    return [n for words, n in shown.items() if not any(words < w for w in shown)]
+
+
 def _candidate_groups(state: ScanState) -> list[KnownGroup]:
     """Profiles found by username only, with what each one shows."""
     accounts = [
@@ -472,6 +483,12 @@ def _candidate_groups(state: ScanState) -> list[KnownGroup]:
     if not shown:
         return groups
     items = [_clues(a) for a in shown]
+    if len(people := _people(accounts + others)) > 2:
+        items.insert(
+            0,
+            f"These profiles show {len(people)} different names, so several people "
+            "use this username.",
+        )
     if rest := [a.platform for a in accounts if a not in shown]:
         items.append(
             f"{len(rest)} more sites have this username and show no details: "
@@ -479,8 +496,12 @@ def _candidate_groups(state: ScanState) -> list[KnownGroup]:
         )
     items.append(
         "Nothing proves that these are yours. Scan again with --mine or "
-        "--not-mine and the link to decide, or with --username if you use this "
-        "username."
+        "--not-mine and the link to decide"
+        + (
+            "."
+            if any(c.type == "username" for c in state.classifications)
+            else ", or with --username if you use this username."
+        )
     )
     return [KnownGroup(title="Profiles to Check", items=items), *groups]
 

@@ -442,7 +442,13 @@ def _corroborate(a: Finding, b: Finding, winner: Finding) -> Finding:
         if confidence_rank(a.confidence) >= confidence_rank(b.confidence)
         else b.confidence
     )
-    if len(srcs) > 1 and confidence_rank(best) == confidence_rank(Confidence.POSSIBLE):
+    # two sources that see one username do not show whose account it is
+    same_guess = isinstance(a, Account) and a.selector == b.selector != ""
+    if (
+        len(srcs) > 1
+        and not same_guess
+        and confidence_rank(best) == confidence_rank(Confidence.POSSIBLE)
+    ):
         best = Confidence.PROBABLE
     # one source can show details of an account that the other one lacks
     other = b if winner is a else a
