@@ -118,3 +118,18 @@ def test_an_unreadable_broker_page_is_not_a_clean_result(
         getattr(vendor, broker)(), BrokerScanInput(input_type="name", value="Jane Doe")
     )
     assert result.status == status and result.error
+
+
+def test_maigret_loads_the_certificates_once():
+    import ssl
+
+    from maigret import checking
+
+    make = ssl.create_default_context
+    maigret._share_tls_context()
+    first = checking.ssl.create_default_context()
+    maigret._share_tls_context()
+    assert checking.ssl.create_default_context() is first
+    # the rest of the program must still check certificates
+    assert ssl.create_default_context is make
+    assert make().verify_mode == ssl.CERT_REQUIRED
