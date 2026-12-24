@@ -87,6 +87,8 @@ class Hibp(Tool[HibpInput, HibpOutput]):
                     breach_date=breach_date,
                     data_classes=list(b.data_classes),
                     is_spam_list=b.is_spam_list,
+                    # stolen logins from many sites have no site
+                    payload={} if b.domain else {"collection": True},
                 )
             )
         return findings
