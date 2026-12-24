@@ -704,7 +704,11 @@ def _coverage_subitems(name: str, findings: list[Finding]) -> list[str]:
         ]
     if name == "public_records":
         courts = [c for c in findings if isinstance(c, CourtRecord)]
-        corps = [c for c in findings if isinstance(c, CorporateRecord)]
+        corps = [
+            c
+            for c in findings
+            if isinstance(c, CorporateRecord) and c.provenance.source == name
+        ]
         out = []
         out += [
             f"*{c.case_name}* — {c.court}, filed {c.date_filed} "

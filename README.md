@@ -11,6 +11,7 @@ Eidolon is a privacy-first approach to finding and understanding your digital fo
 - Aggregates ~25 OSINT sources — breaches, leaked credentials, data brokers, account enumeration, public records, phone/email intel, exposed hosts — into a single risk report.
 - Maps findings to **MITRE ATT&CK** so you see what an attacker could actually do with what's exposed.
 - Searches free public registers by name and place: election donations, property owners, licenses and public payrolls in 14 US states, and health providers in all of them. US law does not allow the use of federal donor data for sales or to ask for donations.
+- Searches the filings of the SEC for companies that name the person as officer, director or large owner.
 - Searches a US phone number in 11 public license registers and in the FCC complaints about unwanted calls.
 - Rates each result as confirmed, probable, possible or unverified. Unverified results never change the risk score.
 - Flags **AI-training exposure** (which platforms may train on your data, and how to opt out).
