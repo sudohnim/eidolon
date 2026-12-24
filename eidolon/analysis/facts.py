@@ -8,6 +8,7 @@ consume. The LLM writes narrative only; this module writes the floor.
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime, timezone
 from typing import Any
 
@@ -39,7 +40,11 @@ def _has_category(state: ScanState, category: str) -> bool:
     if category == "infostealer":
         return any(isinstance(x, InfostealerLog) for x in f)
     if category == "address":
-        return _has_address(state)
+        return _has_address(state) or any(
+            "physical address" in data.lower()
+            for b in state.findings_of(Breach)
+            for data in b.data_classes
+        )
     if category == "google":
         return any(isinstance(x, GoogleFootprint) for x in f)
     if category == "account":
@@ -92,7 +97,23 @@ def _claim_is_ungrounded(text: str, state: ScanState) -> bool:
     for tokens, category in _CLAIM_CATEGORIES:
         if any(t in low for t in tokens) and not _has_category(state, category):
             return True
-    return False
+    return _blames_an_account(low, state)
+
+
+def _blames_an_account(low: str, state: ScanState) -> bool:
+    """True if one sentence calls a site breached that only has an account."""
+    leaked = " ".join(
+        [b.title for b in state.findings_of(Breach)]
+        + [c.source_breach for c in state.findings_of(Credential)]
+    ).lower()
+    sites = [a.platform.lower() for a in state.findings_of(Account) if a.platform]
+    return any(
+        re.search(rf"\b{re.escape(site)}\b", sentence)
+        for sentence in re.split(r"(?<=[.!?])\s", low)
+        if re.search(r"breach|leak|hacked|compromised|stolen|exposed", sentence)
+        for site in sites
+        if site not in leaked
+    )
 
 
 def _state_top_risks(state: ScanState) -> list[str]:

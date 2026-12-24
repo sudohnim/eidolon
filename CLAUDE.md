@@ -294,7 +294,7 @@ Response handling:
 - Fallback result has `overall_risk_score: 0` and empty sections (pipeline always completes)
 
 **The LLM only produces the narrative**, not the to-do list. The prompt asks for
-`identity_summary` and severities only. `_postprocess_analysis(state, analysis)` then repairs and completes
+`identity_summary` only; the severities come from the findings. `_postprocess_analysis(state, analysis)` then repairs and completes
 the model's output before it reaches the report:
 - `_state_what_is_known()` — builds the known facts from the findings, and
   `_normalize_what_is_known()` cleans them (junk usernames, raw GEOINFO fragments,

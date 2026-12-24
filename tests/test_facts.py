@@ -2,8 +2,9 @@
 
 from datetime import date
 
-from eidolon.analysis.digest import _build_analysis_digest
+from eidolon.analysis.digest import _build_analysis_digest, build_narrative_digest
 from eidolon.analysis.facts import (
+    _claim_is_ungrounded,
     _has_address,
     _state_identity_summary,
     _state_what_is_known,
@@ -15,6 +16,7 @@ from eidolon.core.findings import (
     BrokerExposure,
     Confidence,
     Credential,
+    PersonRecord,
 )
 from eidolon.core.state import ScanState, WhatIsKnown
 
@@ -84,3 +86,32 @@ def test_a_long_list_of_sites_is_a_number_in_the_summary():
     assert "Site1, Site2" in _state_identity_summary(
         ScanState(raw_input="", findings=many[:3])
     )
+
+
+def test_the_narrative_gets_records_and_says_what_is_not_proven():
+    def record(key: str, level: str) -> PersonRecord:
+        return PersonRecord(
+            dedup_key=key, address=key, register_name="Donations", confidence=level
+        )
+
+    maybe = Account(dedup_key="a", platform="Telegram", confidence="possible")
+    findings = [record("1 Elm St", "confirmed"), record("2 Oak St", "possible"), maybe]
+    digest = build_narrative_digest(ScanState(raw_input="x", findings=findings))
+    proven, unproven = digest.split("NOT PROVEN")
+    assert "1 Elm St" in proven
+    assert "2 Oak St" in unproven and "Telegram" in unproven
+
+
+def test_an_account_is_not_a_breach():
+    assert _claim_is_ungrounded("Your Spotify account has been compromised.", STATE)
+    assert not _claim_is_ungrounded(
+        "Adobe leaked your data. You also have a Spotify account.", STATE
+    )
+
+
+def test_a_breach_can_hold_a_physical_address():
+    text = "A breach exposed your physical address."
+    breach = Breach(dedup_key="b", title="ADT", data_classes=["Physical addresses"])
+    assert not _claim_is_ungrounded(text, ScanState(raw_input="x", findings=[breach]))
+    breach.data_classes = ["Passwords"]
+    assert _claim_is_ungrounded(text, ScanState(raw_input="x", findings=[breach]))
