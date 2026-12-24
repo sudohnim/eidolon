@@ -14,6 +14,7 @@ from concurrent.futures import Future, TimeoutError, as_completed
 from typing import Callable, cast
 
 from eidolon import config
+from eidolon.core import progress
 from eidolon.core.findings import Confidence, Finding, confidence_rank, merge_findings
 from eidolon.core.registry import REGISTRY, SourceSpec, waves
 from eidolon.core.state import ScanState, Selector, SourceResult
@@ -225,6 +226,7 @@ def _run_concurrent(
                 detail=f"{name} node raised: {exc}",
             )
 
+    progress.started(base_state.run_id, [s for _, slots in node_slots for s in slots])
     futures: dict[Future, list[str]] = {
         daemon_future(_guarded, node, base_state): slots for node, slots in node_slots
     }
@@ -232,6 +234,7 @@ def _run_concurrent(
     try:
         for fut in as_completed(futures, timeout=per_tool_timeout_s):
             done.add(fut)
+            progress.finished(base_state.run_id, futures[fut])
             outcome = fut.result()
             if isinstance(outcome, SourceResult):  # node raised (RESILIENCE.2)
                 results.setdefault(outcome.name, outcome)

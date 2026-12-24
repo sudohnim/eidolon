@@ -1,12 +1,15 @@
 """LangGraph pipeline assembly."""
 
 import logging
+from collections.abc import Callable
+from functools import partial
 
 from langgraph.graph import END, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from eidolon.analysis.narrative import analysis_node
 from eidolon.analysis.threat import mitre_node
+from eidolon.core import progress
 from eidolon.core.registry import waves
 from eidolon.core.state import ScanState
 from eidolon.pipeline.classify import intake_node
@@ -51,9 +54,20 @@ def monitoring_node(state: ScanState) -> ScanState:
 
 def report_node(state: ScanState) -> ScanState:
     """Write the final report artifact."""
-    path = write_report(state)
-    logger.info("report written to %s", path)
-    return state.model_copy(update={"report_path": path})
+    return state.model_copy(update={"report_path": write_report(state)})
+
+
+def _staged(
+    stage: str, node: Callable[[ScanState], ScanState], state: ScanState
+) -> ScanState:
+    """Run a slow node, and tell a waiting client what it does."""
+    progress.stage(state.run_id, stage)
+    return node(state)
+
+
+def _wave(wave: int, state: ScanState) -> ScanState:
+    progress.stage(state.run_id, f"search the sources, part {wave} of {len(waves())}")
+    return wave_scan_node(state, wave)
 
 
 def build_graph() -> CompiledStateGraph:
@@ -66,7 +80,7 @@ def build_graph() -> CompiledStateGraph:
 
     # Wave scans (waves derived from REGISTRY)
     for w in waves():
-        builder.add_node(f"wave_{w}", lambda s, w=w: wave_scan_node(s, w))
+        builder.add_node(f"wave_{w}", partial(_wave, w))
 
     # Chain waves sequentially
     wave_list = waves()
@@ -83,15 +97,23 @@ def build_graph() -> CompiledStateGraph:
     builder.add_edge("decisions", "mitre")
 
     # Correlation
-    builder.add_node("correlation_plan", correlation_planner_node)
-    builder.add_node("correlation_execute", correlation_execute_node)
+    builder.add_node(
+        "correlation_plan",
+        partial(_staged, "plan more searches", correlation_planner_node),
+    )
+    builder.add_node(
+        "correlation_execute",
+        partial(_staged, "follow new leads", correlation_execute_node),
+    )
     builder.add_edge("mitre", "correlation_plan")
     builder.add_edge("correlation_plan", "correlation_execute")
 
     # Analysis
-    builder.add_node("analysis", analysis_node)
+    builder.add_node("analysis", partial(_staged, "write the summary", analysis_node))
     builder.add_node("orgs", org_node)
-    builder.add_node("pictures", picture_node)
+    builder.add_node(
+        "pictures", partial(_staged, "compare the profile pictures", picture_node)
+    )
     # the correlation can find a rejected result again
     builder.add_node("decisions_again", decision_node)
     builder.add_edge("correlation_execute", "decisions_again")

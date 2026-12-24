@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
@@ -67,10 +68,27 @@ def parse_target_line(line: str) -> dict[str, str]:
     return target
 
 
+def check_targets(targets: list[dict[str, str]]) -> list[str]:
+    """The input of each scan. Raises ValueError before any scan starts."""
+    inputs = []
+    for number, target in enumerate(targets, 1):
+        if unknown := set(target) - set(TARGET_KEYS):
+            raise ValueError(f"target {number}: unknown {', '.join(sorted(unknown))}")
+        fields: dict[str, Any] = {
+            "zip_code" if k == "zip" else k: v for k, v in target.items() if v
+        }
+        try:
+            inputs.append(build_raw_input(**fields))
+        except ValueError as exc:
+            raise ValueError(f"target {number}: {exc}") from exc
+    return inputs
+
+
 def run_batch(
     targets: list[dict[str, str]],
     max_concurrency: int = 3,
     authorization: Authorization | None = None,
+    on_done: Callable[[ScanState], None] = lambda state: None,
 ) -> list[ScanState]:
     """Scan ``targets`` concurrently under a ``max_concurrency`` pool cap.
 
@@ -87,6 +105,7 @@ def run_batch(
         return []
     if max_concurrency < 1:
         raise ValueError("max_concurrency must be >= 1")
+    inputs = check_targets(targets)
 
     from eidolon.core.authorization import record_authorization
     from eidolon.pipeline.graph import build_graph
@@ -99,17 +118,18 @@ def run_batch(
             "'unattested' per target)"
         )
 
-    def _one(target: dict[str, Any]) -> ScanState:
-        raw_input = build_raw_input(**{k: v for k, v in target.items() if v})
+    def _one(target: dict[str, str], raw_input: str) -> ScanState:
         run_id = uuid.uuid4().hex[:8]
         name = next((target[k] for k in TARGET_KEYS[:4] if target.get(k)), None)
         record_authorization(auth, scan_id=run_id, target=str(name))
         final = graph.invoke(
             ScanState(raw_input=raw_input, run_id=run_id, authorization=auth)
         )
-        return (
+        state = (
             final if isinstance(final, ScanState) else ScanState.model_validate(final)
         )
+        on_done(state)
+        return state
 
     logger.info(
         "batch: %d targets, max_concurrency=%d (pacing shared process-wide)",
@@ -117,4 +137,4 @@ def run_batch(
         max_concurrency,
     )
     with ThreadPoolExecutor(max_workers=max_concurrency) as pool:
-        return list(pool.map(_one, targets))
+        return list(pool.map(_one, targets, inputs))

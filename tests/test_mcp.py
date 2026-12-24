@@ -14,6 +14,8 @@ os.environ.setdefault("OLLAMA_HOST", "http://localhost:11434")
 os.environ["RESULTS_OUTPUT_PATH"] = "/tmp/eidolon_mcp_test/"
 
 from eidolon.core import runner  # noqa: E402
+from eidolon.core import jobs, progress  # noqa: E402
+from eidolon.core.runner import run_scan  # noqa: E402
 from eidolon.mcp import server  # noqa: E402
 
 
@@ -199,6 +201,55 @@ def test_scan_batch_aggregates_two_targets():
     # each child is individually readable through the normal path
     for r in status["reports"]:
         assert "# Privacy OSINT Report" in server.get_report(r["scan_id"], "md")
+
+
+@pytest.mark.parametrize(
+    "target, error",
+    [
+        ({}, "at least one of"),
+        ({"email": "nobody"}, "invalid email"),
+        ({"phone": "123"}, "too short"),
+    ],
+)
+def test_wrong_input_starts_no_scan(target, error):
+    who = {"authorized_by": "op", "reason": "test"}
+    single = server.scan_target(**who, **target)
+    batch = server.scan_batch(**who, targets=[{"username": "janed"}, target])
+    assert error in single["error"] and "scan_id" not in single
+    assert batch["error"].startswith("target 2: ") and "batch_id" not in batch
+    unknown = server.scan_batch(**who, targets=[{"mail": "a@b.com"}])
+    assert unknown["error"] == "target 1: unknown mail"
+
+
+def test_a_running_scan_tells_its_progress():
+    jobs._JOBS["busy1"] = {
+        "scan_id": "busy1",
+        "status": "running",
+        "result": None,
+        "error": None,
+    }
+    try:
+        progress.stage("busy1", "search the sources, part 1 of 2")
+        progress.started("busy1", ["hibp", "pgp", "maigret"])
+        progress.finished("busy1", ["pgp"])
+        assert server.scan_status("busy1") == {
+            "scan_id": "busy1",
+            "status": "running",
+            "progress": {
+                "stage": "search the sources, part 1 of 2",
+                "sources_done": 1,
+                "sources_running": ["hibp", "maigret"],
+            },
+        }
+    finally:
+        del jobs._JOBS["busy1"]
+        progress.forget("busy1")
+
+
+def test_a_restarted_server_still_has_the_result():
+    scan = run_scan(email="test@example.com")
+    status = server.scan_status(scan.scan_id)
+    assert status["result"] == scan.model_dump()
 
 
 def test_single_scan_and_batch_share_the_runway():
