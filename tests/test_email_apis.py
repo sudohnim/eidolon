@@ -35,6 +35,10 @@ def test_holehe_drops_a_site_that_knows_a_random_address(monkeypatch):
         check.__name__ = name
         return check
 
+    async def shy(email, client, out):
+        jane = email.startswith("jane")
+        out.append({"name": "shy", "exists": jane, "rateLimit": not jane})
+
     async def dead_forum(email, client, out):
         await anyio.sleep(60)
 
@@ -42,13 +46,16 @@ def test_holehe_drops_a_site_that_knows_a_random_address(monkeypatch):
         site("protonmail", lambda email: True),
         site("devrant", lambda email: email.startswith("jane")),
         site("ebay", lambda email: False),
+        shy,
         dead_forum,
     ]
     monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.setattr("eidolon.sources.holehe.MAX_SECONDS", 0.1)
     monkeypatch.setattr("holehe.core.get_functions", lambda modules: sites)
     result = collect(Holehe(), HoleheInput(email="jane@proton.me"))
-    assert [f.platform for f in result.findings] == ["devRant"]
+    found = {f.platform: f.confidence.value for f in result.findings}
+    # a site that refuses the control check proves less
+    assert found == {"devRant": "confirmed", "Shy": "probable"}
     # Proton and the forum that never answers
     assert result.detail.startswith("INCOMPLETE: 2 platforms")
 

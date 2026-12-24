@@ -48,6 +48,8 @@ class HoleheMatch(BaseModel):
     email_recovery: str | None = None
     phone_number: str | None = None
     rate_limited: bool = False
+    #: the site clearly does not know a random address
+    proven: bool = True
 
 
 class HoleheOutput(BaseModel):
@@ -75,7 +77,7 @@ class Holehe(Tool[HoleheInput, HoleheOutput]):
                 dedup_key=f"account:{name.lower()}",
                 title=name,
                 severity=Severity.MEDIUM,
-                confidence=Confidence.CONFIRMED,
+                confidence=(Confidence.CONFIRMED if m.proven else Confidence.PROBABLE),
                 platform=name,
                 active=True,
             )
@@ -96,6 +98,7 @@ class Holehe(Tool[HoleheInput, HoleheOutput]):
                 email_recovery=r.get("emailrecovery"),
                 phone_number=r.get("phoneNumber"),
                 rate_limited=r.get("rateLimit", False),
+                proven=r.get("proven", True),
             )
             for r in results
         ]
@@ -134,6 +137,7 @@ async def _run_async(email: str) -> tuple[list[dict], int]:
             control = await _check_one(func, nobody, client)
             if control and control.get("exists"):
                 return
+            answer["proven"] = bool(control and not control.get("rateLimit"))
         if answer:
             out.append(answer)
 
