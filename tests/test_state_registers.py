@@ -116,6 +116,20 @@ def test_the_new_york_city_registers_show_homes_and_buildings(scan, monkeypatch)
     assert near["QUEENS"].jobs == ["Head Officer"]
 
 
+@pytest.mark.parametrize(
+    "place, parts",
+    [
+        (["1 Elm St\nWills Point, TX 75169"], "1 Elm St|Wills Point|TX|75169"),
+        (["2 Oak Rd, Dover, DE 19901 US"], "2 Oak Rd|Dover|DE|19901"),
+        (["3 Ash", "BATON ROUGE, LA 70802-1"], "3 Ash|BATON ROUGE|LA|70802"),
+        (["4 Fir Ln"], "4 Fir Ln|||"),
+        ([""], "|||"),
+    ],
+)
+def test_a_place_in_one_line_gives_its_parts(place, parts):
+    assert sr._split_place(place) == parts.split("|")
+
+
 def test_a_failed_register_is_not_a_clean_result(scan):
     assert "notaries failed" in scan(broken=("rwbv-mz6z",)).detail
     assert scan(broken=("all",)).status == "error"
