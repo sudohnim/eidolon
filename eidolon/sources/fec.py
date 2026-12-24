@@ -108,9 +108,16 @@ class Fec(Tool[FecInput, FecOutput]):
         with client() as http:
             resp = http.get(FEC_URL, params=params)
         if resp.status_code == 429:
+            wait = resp.headers.get("retry-after", "")
+            minutes = f" for {-(-int(wait) // 60)} minutes" if wait.isdigit() else ""
             raise RuntimeError(
-                "no requests left this hour. A free FEC_API_KEY prevents this: "
-                "https://api.data.gov/signup/"
+                f"no requests left{minutes}"
+                + (
+                    ""
+                    if config.get("FEC_API_KEY")
+                    else ". A free FEC_API_KEY prevents this: "
+                    "https://api.data.gov/signup/"
+                )
             )
         resp.raise_for_status()
         body = resp.json()
