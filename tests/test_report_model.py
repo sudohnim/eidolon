@@ -166,7 +166,14 @@ class TestFixtureContentPinning:
             for ln in block.splitlines()
             if ln.startswith("- ")
         }
-        assert accounts == {"Adobe", "Duolingo", "GitHub", "Gravatar", "Twitter"}
+        assert accounts == {
+            "Adobe",
+            "Duolingo",
+            "GitHub",
+            "Gravatar",
+            "Spotify",
+            "Twitter",
+        }
 
         # actions: the deterministic remediation checkboxes
         block = md.split("## What To Do", 1)[-1]

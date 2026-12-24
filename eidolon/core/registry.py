@@ -30,6 +30,7 @@ from eidolon.sources.blackbird import Blackbird, BlackbirdInput
 from eidolon.sources.broker_scan import BrokerScan, BrokerScanInput
 from eidolon.sources.commoncrawl import CommonCrawl, CommonCrawlInput
 from eidolon.sources.dehashed import Dehashed, DehashedInput
+from eidolon.sources.email_apis import EmailApis
 from eidolon.sources.fec import Fec, FecInput
 from eidolon.sources.ghunt import Ghunt, GHuntInput
 from eidolon.sources.github import Github, GithubInput
@@ -308,6 +309,7 @@ REGISTRY: tuple[SourceSpec, ...] = (
     SourceSpec("github", Github, 1, ("email", "username"), github_input),
     SourceSpec("pgp", Pgp, 1, ("email",), pgp_input),
     SourceSpec("holehe", Holehe, 1, ("email",), holehe_input),
+    SourceSpec("email_apis", EmailApis, 1, ("email",), holehe_input),
     SourceSpec("blackbird", Blackbird, 1, ("email",), blackbird_input),
     SourceSpec("maigret", Maigret, 1, ("email", "name", "username"), maigret_input),
     SourceSpec(

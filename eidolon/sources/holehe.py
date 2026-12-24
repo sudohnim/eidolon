@@ -1,3 +1,4 @@
+import secrets
 from typing import Any
 
 import httpx
@@ -7,6 +8,30 @@ from pydantic import BaseModel
 
 from eidolon.core.findings import Account, Confidence, Finding, Severity
 from eidolon.sources.base import Tool
+
+#: names that a capital first letter does not correct
+_NAMES = {
+    "aboutme": "About.me",
+    "anydo": "Any.do",
+    "blablacar": "BlaBlaCar",
+    "buymeacoffee": "BuyMeACoffee",
+    "cracked_to": "Cracked.to",
+    "devrant": "devRant",
+    "ebay": "eBay",
+    "github": "GitHub",
+    "hubspot": "HubSpot",
+    "lastfm": "Last.fm",
+    "lastpass": "LastPass",
+    "mail_ru": "Mail.ru",
+    "myspace": "MySpace",
+    "office365": "Office 365",
+    "protonmail": "Proton Mail",
+    "soundcloud": "SoundCloud",
+    "teamtreehouse": "Treehouse",
+    "wordpress": "WordPress",
+    "xnxx": "XNXX",
+    "xvideos": "XVideos",
+}
 
 
 class HoleheInput(BaseModel):
@@ -43,15 +68,16 @@ class Holehe(Tool[HoleheInput, HoleheOutput]):
         confirmation the address is registered, so active=True)."""
         return [
             Account(
-                dedup_key=f"account:{m.platform.lower()}",
-                title=m.platform,
+                dedup_key=f"account:{name.lower()}",
+                title=name,
                 severity=Severity.MEDIUM,
                 confidence=Confidence.CONFIRMED,
-                platform=m.platform,
+                platform=name,
                 active=True,
             )
             for m in out.platforms_found
             if m.platform and m.exists
+            for name in [_NAMES.get(m.platform, m.platform.capitalize())]
         ]
 
     def run_summary(self, out: HoleheOutput) -> str:
@@ -99,6 +125,16 @@ async def _run_async(email: str) -> tuple[list[dict], int]:
         async with trio.open_nursery() as nursery:
             for func in functions:
                 nursery.start_soon(_check_one, func, email, client, out)
+        # a site that also knows a random address says yes to everything
+        found = {r["name"] for r in out if r.get("exists")}
+        nobody = f"zq{secrets.token_hex(8)}@{email.rpartition('@')[2]}"
+        control: list[dict] = []
+        async with trio.open_nursery() as nursery:
+            for func in functions:
+                if func.__name__ in found:
+                    nursery.start_soon(_check_one, func, nobody, client, control)
+    liars = {r["name"] for r in control if r.get("exists")}
+    out = [r for r in out if r["name"] not in liars]
 
     return out, len(functions) - len(out)
 

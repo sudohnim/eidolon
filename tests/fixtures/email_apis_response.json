@@ -1,0 +1,6 @@
+{
+  "email": "test@example.com",
+  "platforms_checked": 5,
+  "platforms_found": [{"platform": "Spotify", "exists": true}],
+  "found_count": 1
+}

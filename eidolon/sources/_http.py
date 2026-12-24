@@ -19,6 +19,7 @@ import random
 import time
 from contextvars import ContextVar
 
+import anyio
 import httpx
 
 from eidolon.core.egress import EgressPolicy, get_active_policy
@@ -137,8 +138,6 @@ class _AsyncRetryTransport(httpx.AsyncBaseTransport):
         self.proxy = proxy
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
-        import asyncio
-
         _note_host(request)
         for attempt in range(self._max_retries + 1):
             try:
@@ -146,7 +145,7 @@ class _AsyncRetryTransport(httpx.AsyncBaseTransport):
             except httpx.RemoteProtocolError:
                 if not _can_retry(request, attempt, self._max_retries):
                     raise
-                await asyncio.sleep(_backoff_delay(attempt, None))
+                await anyio.sleep(_backoff_delay(attempt, None))
                 continue
             if (
                 response.status_code not in _RETRY_STATUS
@@ -156,7 +155,7 @@ class _AsyncRetryTransport(httpx.AsyncBaseTransport):
                 break
             await response.aread()
             await response.aclose()
-            await asyncio.sleep(_backoff_delay(attempt, response))
+            await anyio.sleep(_backoff_delay(attempt, response))
         return response
 
 
