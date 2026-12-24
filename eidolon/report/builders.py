@@ -440,12 +440,17 @@ _CLUES = (
 )
 
 
+#: what a site writes when the user did not fill in the field
+_NO_CLUE = re.compile(r"\W*|xx|unknown|none|null|n/?a|no bio yet\W*", re.I)
+
+
 def _clues(a: Account) -> str:
     profile = a.payload.get("profile") or {}
     clues = [
         f"{label} {str(profile[key])[:80]}"
         for key, label in _CLUES
-        if profile.get(key) and "is on Facebook" not in str(profile[key])
+        if not _NO_CLUE.fullmatch(str(profile.get(key) or "").strip())
+        and "is on Facebook" not in str(profile[key])
         # a name that only repeats the username says nothing
         and str(profile[key]).lower() != a.selector.lower()
     ]

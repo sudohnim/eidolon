@@ -132,11 +132,31 @@ def _claims_a_guess(low: str, state: ScanState) -> bool:
     )
 
 
+#: numbers that open credit; a partial number does not
+_ID_NUMBERS = r"^(?!partial).*(social security|government|passport|driver|tax id)"
+
+
+def breaches_that_lost(state: ScanState, what: str) -> list[Breach]:
+    """Breaches with this kind of data, newest first, without the ones whose
+    leaked password this scan has itself."""
+    seen = {
+        c.source_breach.lower()
+        for c in state.findings_of(Credential)
+        if c.password or c.password_hash
+    }
+    return [
+        b
+        for b in newest_breaches(state)
+        if any(re.search(what, d, re.I) for d in b.data_classes)
+        and (what != "password" or b.title.lower() not in seen)
+    ]
+
+
 def _state_top_risks(state: ScanState) -> list[str]:
     """Up to five risks, worst first, each one from findings of this scan."""
 
-    def listed(names: set[str]) -> str:
-        shown = sorted(filter(None, names))
+    def listed(names: set[str] | list[str]) -> str:
+        shown = names if isinstance(names, list) else sorted(filter(None, names))
         more = f" and {len(shown) - 3} more" if len(shown) > 3 else ""
         return ", ".join(shown[:3]) + more
 
@@ -154,6 +174,23 @@ def _state_top_risks(state: ScanState) -> list[str]:
             f"Someone could try your password from {listed(clear)} on your other "
             "accounts. It is public in plain text."
         )
+    if hashed:
+        risks.append(
+            f"Someone could crack your password from {listed(hashed)}. It is public "
+            "as a hash."
+        )
+    passwords = [b.title for b in breaches_that_lost(state, "password")]
+    if passwords:
+        risks.append(
+            f"Someone could try your password from {listed(passwords)} on your other "
+            "accounts. These sites lost the passwords of their users."
+        )
+    ids = [b.title for b in breaches_that_lost(state, _ID_NUMBERS)]
+    if ids:
+        risks.append(
+            f"Someone could open credit in your name: {listed(ids)} lost ID numbers "
+            "of their users."
+        )
     if records := area_records(state):
         sure = records[0].confidence == Confidence.CONFIRMED
         doubt = "" if sure else ", if this record is yours"
@@ -165,11 +202,6 @@ def _state_top_risks(state: ScanState) -> list[str]:
         risks.append(
             f"Someone could search your phone number and get the name "
             f"{listed_phone[0].title}, if the number is still theirs."
-        )
-    if hashed:
-        risks.append(
-            f"Someone could crack your password from {listed(hashed)}. It is public "
-            "as a hash."
         )
     if brokers := state.findings_of(BrokerExposure):
         points = {p.replace("_", " ") for b in brokers for p in b.data_points}
@@ -188,7 +220,7 @@ def _state_top_risks(state: ScanState) -> list[str]:
             "email that people still send to it."
         )
     leaks = [b for b in state.findings_of(Breach) if not b.is_spam_list]
-    if names := {b.title for b in leaks} - clear - hashed:
+    if names := {b.title for b in leaks} - clear - hashed - {*passwords, *ids}:
         risks.append(
             f"Someone could write a convincing fake email with your data from the "
             f"{listed(names)} breach(es)."
@@ -319,8 +351,13 @@ def score_parts(state: ScanState) -> list[tuple[str, int]]:
         r.address and r.confidence == Confidence.CONFIRMED for r in area_records(state)
     )
 
+    lost = len(breaches_that_lost(state, "password"))
+    ids = len(breaches_that_lost(state, _ID_NUMBERS))
+
     parts = [
         (f"data breaches ({len(of(Breach))})", min(len(of(Breach)) * 2, 30)),
+        (f"breaches that lost passwords ({lost})", min(lost * 3, 20)),
+        (f"breaches that lost ID numbers ({ids})", 15 * bool(ids)),
         (f"leaked passwords in plain text ({plain})", min(plain * 5, 30)),
         (f"leaked password hashes ({hashed})", min(hashed, 10)),
         ("malware on your computer sent your data", 40 * bool(of(InfostealerLog))),
