@@ -207,7 +207,7 @@ def test_broker_optouts_when_brokers_found():
     ]
     rem = nodes._build_deterministic_remediation(state)
     assert rem["broker_optouts"]
-    assert "easyoptouts" in rem["broker_optouts"][0].lower()
+    assert "a.com, b.com, c.com" in rem["broker_optouts"][0]
 
 
 def test_malware_comes_before_the_passwords():
@@ -444,6 +444,6 @@ def test_a_leaked_password_is_in_the_list_once():
     assert [i.split(" is public")[0] for i in items] == [
         "Your password from EatStreet",
         "Your password from Adobe",
-        "Change password for Trello",
+        "Change your password for Trello",
     ]
     assert "hunter2" not in " ".join(items)

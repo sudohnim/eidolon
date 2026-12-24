@@ -66,8 +66,8 @@ def test_the_worst_loss_comes_first():
 
 def test_the_score_counts_what_was_lost():
     parts = dict(score_parts(STATE))
-    assert parts["breaches that lost passwords (4)"] == 5 + 3 + 3 + 1
-    assert parts["breaches that lost ID numbers (1)"] == 15
+    assert parts["passwords lost in 4 breaches"] == 5 + 3 + 3 + 1
+    assert parts["ID numbers lost in 1 breach"] == 15
 
 
 def test_the_advice_says_how_the_site_stored_the_password():
@@ -75,9 +75,9 @@ def test_the_advice_says_how_the_site_stored_the_password():
     # nobody can change a password "for" a collection
     assert "collections of stolen logins from many sites (Combo)" in first[1]
     assert first[2:5] == [
-        "Change password for OldForum (2012, in plain text)",
-        "Change password for NewShop (2025)",
-        "Change password for GoodShop (2026, hard to crack)",
+        "Change your password for OldForum (2012, in plain text)",
+        "Change your password for NewShop (2025)",
+        "Change your password for GoodShop (2026, hard to crack)",
     ]
 
 
@@ -92,7 +92,7 @@ def test_an_empty_profile_field_is_no_clue():
     account = Account(
         title="X", dedup_key="x", platform="X", url="u", payload={"profile": profile}
     )
-    assert _clues(account) == "X: name Jane Doe. u"
+    assert _clues(account) == "X shows the name Jane Doe. u"
 
 
 def test_a_breach_without_a_site_is_a_collection():
@@ -131,7 +131,7 @@ def test_the_summary_does_not_claim_that_little_exists(text, wrong):
 def test_the_summary_says_what_was_lost():
     assert _state_identity_summary(STATE) == (
         "Your data is in 7 known breaches: 4 lost passwords (1 in plain text), "
-        "1 lost ID numbers. Leaked records show your passwords: 1 as a hash."
+        "1 lost ID numbers. Leaked records show your passwords: 1 scrambled."
     )
 
 

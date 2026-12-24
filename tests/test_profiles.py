@@ -85,10 +85,13 @@ def test_the_strength_of_a_profile_match(target, shown, confidence):
 
 def test_the_report_shows_the_clues_of_each_profile():
     state = found({"fullname": "Jane D", "country": "Peru"}, name="Jane Doe")
-    group, searches = build_report_model(state).known_groups
-    assert group.items[0] == "Site: name Jane D, country Peru. https://site.com/x"
-    assert "--username" in group.items[-1]
-    assert "%22Jane+Doe%22" in searches.items[0]
+    model = build_report_model(state)
+    (group,), searches = model.known_groups, model.next_scan[-1]
+    assert (
+        group.items[0]
+        == "Site shows the name Jane D and the country Peru. https://site.com/x"
+    )
+    assert "%22Jane+Doe%22" in searches.items[1]
 
 
 def test_a_bad_username_is_refused():

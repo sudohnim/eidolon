@@ -32,7 +32,7 @@ def _items(*accounts: Account, given: bool = False) -> list[str]:
         raw_input="octocat", classifications=typed, findings=list(accounts)
     )
     groups = build_report_model(state).known_groups
-    return next(g.items for g in groups if g.title == "Profiles to Check")
+    return next(g.items for g in groups if g.title == "Accounts That May Be Yours")
 
 
 def test_two_sources_that_see_one_username_prove_no_owner():
@@ -43,11 +43,9 @@ def test_two_sources_that_see_one_username_prove_no_owner():
 
 def test_the_report_counts_the_different_names():
     same = [_profile("A", "Jane Doe"), _profile("B", "Doe Jane"), _profile("C", "Jane")]
-    assert "different names" not in _items(*same)[0]
+    assert "different names" not in str(_items(*same))
     items = _items(*same, _profile("D", "Konrad G"), _profile("E", "Vance"), given=True)
-    assert items[0].startswith("These profiles show 3 different names")
-    assert "--username" not in items[-1]
-    assert "--username" in _items(*same)[-1]
+    assert items[-1].startswith("These accounts show 3 different names")
 
 
 @pytest.mark.parametrize(

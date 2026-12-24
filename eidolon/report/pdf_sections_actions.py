@@ -8,18 +8,14 @@ re-exports these so the ``pdf`` orchestrator keeps one import surface.
 from __future__ import annotations
 
 from eidolon.report.pdf_layout import (
-    _DARK,
-    _FONT_MEDIUM,
-    _LIGHT,
     _MID,
     PdfLayout,
-    _hex,
     _keep,
     _rich,
 )
 from eidolon.report.sections import ReportModel
 
-__all__ = ["actions", "remediation", "coverage", "footer"]
+__all__ = ["actions", "remediation", "footer"]
 
 
 def actions(model: ReportModel, L: PdfLayout) -> list:
@@ -77,13 +73,13 @@ def remediation(model: ReportModel, L: PdfLayout) -> list:
         story += _keep(block)
 
     if model.bazzell and (model.bazzell.tier1 or model.bazzell.manual):
-        block = [L.h3("Priority Manual Opt-Outs (Bazzell Tier 1)")]
+        block = [L.h3("Ask These Sites First")]
         if model.bazzell.easyoptouts_covers:
             block.append(
                 L.body(
-                    f"EasyOptOuts.com can automate "
-                    f"**{model.bazzell.easyoptouts_covers} of these** — visit "
-                    "easyoptouts.com first."
+                    f"The service EasyOptOuts can do "
+                    f"**{model.bazzell.easyoptouts_covers} of these** for you: "
+                    "easyoptouts.com"
                 )
             )
         for oitem in model.bazzell.tier1:
@@ -91,7 +87,7 @@ def remediation(model: ReportModel, L: PdfLayout) -> list:
         block.append(L.space(2))
         story += _keep(block)
         if model.bazzell.manual:
-            block = [L.h3("Additional Manual Opt-Outs (Not Covered by EasyOptOuts)")]
+            block = [L.h3("Then Ask These Sites")]
             for oitem in model.bazzell.manual:
                 block.append(L.checkbox(L.optout_line(oitem)))
                 if oitem.notes:
@@ -123,78 +119,6 @@ def changes(model: ReportModel, L: PdfLayout) -> list:
     if c.resolved_findings:
         story.append(L.h3("No Longer Present"))
         story += [L.bullet(item) for item in c.resolved_findings]
-    return story
-
-
-def coverage(model: ReportModel, L: PdfLayout) -> list:
-    """Where we looked — per-source rows, skipped list, follow-up pivots."""
-    from reportlab.platypus import Paragraph, Table, TableStyle
-
-    if not (
-        model.coverage
-        and (model.coverage.rows or model.coverage.skipped or model.coverage.follow_ups)
-    ):
-        return []
-    cov = model.coverage
-    story = [L.hr(), L.h2("Where We Looked")]
-    rows: list[tuple[str, str]] = []
-    for row in cov.rows:
-        lines = [_rich(row.summary)] + [
-            f'<font size="8" color="{_hex(_MID)}">· {_rich(s)}</font>'
-            for s in row.subitems
-        ]
-        # a row that is nearly as high as the page stops the PDF
-        for n in range(0, len(lines), 20):
-            label = "" if n else _rich(row.label)
-            rows.append((label, "<br/>".join(lines[n : n + 20])))
-    if rows:
-        tbl = Table(
-            [
-                [
-                    Paragraph(
-                        lbl,
-                        L.style("tc", fontName=_FONT_MEDIUM, fontSize=9, leading=13),
-                    ),
-                    Paragraph(val, L.style("tv", fontSize=9, leading=13)),
-                ]
-                for lbl, val in rows
-            ],
-            colWidths=[L.W * 0.30, L.W * 0.70],
-            splitInRow=1,  # a source can have more lines than one page
-        )
-        tbl.setStyle(
-            TableStyle(
-                [
-                    (
-                        "ROWBACKGROUNDS",
-                        (0, 0),
-                        (-1, -1),
-                        [L.color.Color(*_LIGHT), L.color.white],
-                    ),
-                    ("TEXTCOLOR", (0, 0), (-1, -1), L.color.Color(*_DARK)),
-                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                    ("FONTNAME", (0, 0), (0, -1), _FONT_MEDIUM),
-                    ("FONTSIZE", (0, 0), (-1, -1), 9),
-                    ("TOPPADDING", (0, 0), (-1, -1), 6),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-                    ("LEFTPADDING", (0, 0), (-1, -1), 8),
-                    ("RIGHTPADDING", (0, 0), (-1, -1), 8),
-                    ("LINEBELOW", (0, 0), (-1, -2), 0.4, L.color.Color(*_LIGHT)),
-                ]
-            )
-        )
-        story.append(tbl)
-    if cov.skipped:
-        story.append(L.space(2))
-        story.append(L.body(f"_{cov.skipped_intro}_"))
-        for row in cov.skipped:
-            story.append(L.bullet(f"**{row.label}:** {row.summary}"))
-    if cov.follow_ups:
-        block = [L.h3(cov.follow_ups_title)]
-        for line in cov.follow_ups:
-            block.append(L.bullet(line))
-        block.append(L.space(2))
-        story += _keep(block)
     return story
 
 

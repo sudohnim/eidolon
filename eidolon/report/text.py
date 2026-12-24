@@ -37,12 +37,9 @@ def _clean_cred_hash(h: str) -> tuple[str, str]:
 # ── Static framing (identical strings in every renderer) ─────────────────────
 
 TRAINING_PILE_INTRO = (
-    "Common Crawl is a free, openly published archive of the public web — "
-    "the raw corpus that most AI training sets (like Google's C4) are "
-    "filtered and built FROM. Your pages showing up here means your public "
-    "content is in that upstream pile. It does **not** mean any specific AI "
-    "model memorized you or was trained on you — only that your content is in "
-    "the corpus training data is sourced from."
+    "Common Crawl is a free public copy of the web. Many AI companies use it to train "
+    "their models. These pages of yours are in it. This does not prove that an AI "
+    "model used them."
 )
 
 TRAINING_PILE_OPT_OUT_STEPS = [
@@ -59,9 +56,9 @@ TRAINING_PILE_OPT_OUT_NOTE = (
 )
 
 LOCKED_INTRO = (
-    "THIS REPORT IS INCOMPLETE. The sources below did not run. Their result is "
-    "unknown, not clean. To turn on a source: activate its plan, add its key to "
-    ".env, then scan again."
+    "THIS REPORT IS INCOMPLETE. We did not search the places below, so we do not know "
+    "what they show about you. Each one needs its own account or paid plan. To include "
+    "it, get a key there, add the key to the .env file and scan again."
 )
 
 HOSTS_INTRO = (
@@ -70,36 +67,32 @@ HOSTS_INTRO = (
     "safe."
 )
 
-THREAT_INTRO = (
-    "{count} thing(s) a stranger could realistically try with what's already "
-    "exposed. (These map to MITRE ATT&CK, a standard catalog of real-world "
-    "attacker behaviour — the codes are just for reference.)"
-)
+THREAT_INTRO = "What a stranger could try with the data that is already public."
 
 # Fixed order + titles of the remediation groups (identical in every renderer).
 _REMEDIATION_GROUPS: list[tuple[str, str]] = [
-    ("malware_cleanup", "Malware: Do This First"),
+    ("malware_cleanup", "Clean Your Computer First"),
     ("change_passwords", "Change Passwords"),
-    ("enable_2fa", "Enable 2FA"),
-    ("public_registers", "Public Registers"),
-    ("identity_fraud_prevention", "Identity Fraud Prevention"),
+    ("enable_2fa", "Turn On Two-Step Login"),
+    ("public_registers", "Public Records"),
+    ("identity_fraud_prevention", "Watch for Identity Theft"),
     ("credit_freeze", "Freeze Your Credit"),
-    ("sim_swap_hardening", "SIM Swap Hardening"),
+    ("sim_swap_hardening", "Protect Your Phone Number"),
     ("account_hygiene", "Your Accounts"),
-    ("ccpa_removals", "US Data Deletion Requests (CCPA)"),
-    ("gdpr_removals", "EU/UK Erasure Requests (GDPR)"),
-    ("broker_optouts", "Data Broker Opt-Outs"),
-    ("monitoring", "Ongoing Monitoring"),
+    ("ccpa_removals", "Ask US Companies to Delete Your Data"),
+    ("gdpr_removals", "Ask EU and UK Companies to Delete Your Data"),
+    ("broker_optouts", "Remove Yourself From People-Search Sites"),
+    ("monitoring", "Stay Informed"),
 ]
 
 # what_is_known key → rendered subsection title (identical in every renderer).
 _KNOWN_GROUPS: list[tuple[str, str]] = [
-    ("handles_and_usernames", "Usernames & Handles"),
+    ("handles_and_usernames", "Your Usernames"),
     ("platforms_with_accounts", "Accounts Found"),
-    ("physical_data", "Physical Data Exposed"),
+    ("physical_data", "Addresses and Phone Numbers"),
     ("credentials_exposed", "Passwords That Have Leaked"),
-    ("google_footprint", "Google Footprint"),
-    ("breach_history", "Where Your Data Has Shown Up"),
+    ("google_footprint", "Your Google Account"),
+    ("breach_history", "Data Breaches"),
 ]
 
 # Source name → coverage row label (identical in every renderer).
@@ -113,14 +106,14 @@ _SOURCE_LABELS: dict[str, str] = {
     "stealer_username": "Infostealer logs by username",
     "holehe": "Holehe",
     "blackbird": "Blackbird",
-    "maigret": "Maigret",
+    "maigret": "Username search (Maigret)",
     "username_apis": "Username in public APIs",
     "email_apis": "Email sign-up checks",
     "ghunt": "GHunt",
     "gravatar": "Gravatar",
     "github": "GitHub commits",
     "pgp": "PGP keys",
-    "broker_scan": "Broker scan",
+    "broker_scan": "People-search sites",
     "shodan": "Shodan",
     "ai_audit": "AI Audit",
     "phone_lookup": "Phone",

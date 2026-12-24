@@ -61,7 +61,7 @@ def test_severities_come_from_the_findings_and_not_from_the_model(llm):
 def test_analysis_falls_back_when_the_answer_has_no_sentence(llm):
     llm["answer"] = json.dumps({"not": "a sentence"})
     out = narrative.analysis_node(_state("jane.doe@b.com")).analysis_result
-    assert out["identity_summary"].startswith("This scan found nothing")
+    assert out["identity_summary"].startswith("We found nothing")
 
 
 def test_the_model_writes_no_summary_unless_asked(llm, monkeypatch):

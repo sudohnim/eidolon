@@ -16,7 +16,7 @@ import pytest  # noqa: E402
 
 pytest.importorskip("reportlab")
 
-from eidolon.report.markdown import render_markdown  # noqa: E402
+from eidolon.report.markdown import render_markdown, render_technical  # noqa: E402
 from eidolon.report.pdf import render_pdf  # noqa: E402
 from eidolon.report.sanitize import (  # noqa: E402
     sanitize_inline,
@@ -163,7 +163,7 @@ class TestHostileMarkdownRender:
             assert not ln.startswith("    "), (i, repr(ln))
 
     def test_only_clean_urls_reach_link_targets(self):
-        md = render_markdown(self._model())
+        md = render_technical(self._model())
         # good url survives intact as a link target
         assert "attack.mitre.org/techniques/T1566" in md
         # the hostile variant (space + ) + nul) is gone — no whitespace/control

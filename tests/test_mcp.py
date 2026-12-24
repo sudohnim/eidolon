@@ -148,7 +148,7 @@ def test_scan_target_is_async_and_polls_to_done():
 
 def test_strip_dossier_removes_section_and_keeps_neighbors():
     md = (
-        "# Privacy OSINT Report\n\n## What\n\nx\n\n---\n\n"
+        "# Your Privacy Report\n\n## What\n\nx\n\n---\n\n"
         "## Your Actual Leaked Data\n\n### SomeDB\n- password: hunter2\n\n---\n\n"
         "## Top Risks\n\n- y\n"
     )
@@ -163,7 +163,7 @@ def test_get_report_redacts_dossier_but_reveal_exposes_it():
     res = run_scan(email="test@example.com")
 
     md = server.get_report(res.scan_id, "md")
-    assert "# Privacy OSINT Report" in md
+    assert "# Your Privacy Report" in md
     assert "## Your Actual Leaked Data" not in md  # redacted by default
 
     creds = server.reveal_credentials(res.scan_id)
@@ -203,7 +203,7 @@ def test_scan_batch_aggregates_two_targets():
     assert all(r["report"] and r["risk_score"] is not None for r in scans)
     # each child is individually readable through the normal path
     for r in scans:
-        assert "# Privacy OSINT Report" in server.get_report(r["scan_id"], "md")
+        assert "# Your Privacy Report" in server.get_report(r["scan_id"], "md")
 
 
 @pytest.mark.parametrize(
@@ -386,8 +386,12 @@ def test_a_failed_source_is_not_a_clean_result():
         "paste: FAILED. The result is unknown. Reason: down",
     ]
     md = render_markdown(build_report_model(state))
-    assert "**The score can be too low:** no result from" in md
-    assert "US election donations" not in md.partition("can be too low")[2][:80]
+    assert "These gave no answer: " in md
+    assert (
+        "US election donations"
+        not in md.partition("gave no answer")[2].partition("\n")[0]
+    )
+    assert "We used the results of 2026-12-23" in md
 
 
 def test_the_json_report_is_small_and_has_every_finding():
@@ -440,7 +444,7 @@ def test_one_dead_scan_does_not_hide_the_others(monkeypatch):
     # the finished scan is readable while the other one still runs
     phone, email = wait(lambda s: s["done"] == 1)["scans"]
     assert phone["status"] == "running" and phone["stage"]
-    assert "# Privacy OSINT Report" in server.get_report(email["scan_id"])
+    assert "# Your Privacy Report" in server.get_report(email["scan_id"])
     go_on.set()
     phone, email = wait(lambda s: s["status"] == "done")["scans"]
     assert (phone["status"], phone["error"]) == ("error", "scan died")

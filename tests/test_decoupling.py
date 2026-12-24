@@ -132,7 +132,7 @@ class TestDecouplingProof:
         from eidolon.report import write_report
 
         md_path = write_report(state)
-        md = Path(md_path).read_text()
+        md = Path(md_path.replace(".md", "_technical.txt")).read_text()
         assert "**fakecorp:** 1 breaches" in md  # coverage row, generic over sources
 
         # 4. the ANALYSIS consumer is generic over kinds too: what_is_known

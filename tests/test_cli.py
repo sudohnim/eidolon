@@ -67,7 +67,7 @@ def test_targets_file_writes_one_report_per_target(tmp_path, monkeypatch):
 
     # every report is real content, not an empty stub
     for p in mds:
-        assert "# Privacy OSINT Report" in p.read_text(encoding="utf-8")
+        assert "# Your Privacy Report" in p.read_text(encoding="utf-8")
 
 
 def test_missing_targets_file_exits_nonzero(tmp_path, monkeypatch, capsys):

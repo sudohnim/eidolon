@@ -199,8 +199,8 @@ def _state_top_risks(state: ScanState) -> list[str]:
         )
     if hashed:
         risks.append(
-            f"Someone could crack your password from {listed(hashed)}. It is public "
-            "as a hash."
+            f"Someone could crack your password from {listed(hashed)}. A scrambled "
+            "copy of it is public."
         )
     lost = breaches_that_lost(state, "password")
     passwords = [b.title for b in lost]
@@ -227,7 +227,7 @@ def _state_top_risks(state: ScanState) -> list[str]:
             "in the list."
             if not sure and len(places) > 3
             else f"Someone could look up your name in {records[0].register_name} and "
-            f"get {records[0].shows}{doubt}."
+            f"get {plain_case(records[0].shows)}{doubt}."
         )
     if listed_phone := state.generic_findings("phone_record"):
         risks.append(
@@ -352,6 +352,13 @@ def _handles(state: ScanState) -> list[str]:
     return _clean_handles(leaked + confirmed_usernames(state))
 
 
+def plain_case(text: str) -> str:
+    """12-34 31ST AVE, ASTORIA, NY -> 12-34 31st Ave, Astoria, NY"""
+    text = re.sub(r"\b(?!LLC|USA|INC)[A-Z]{3,}\b", lambda m: m[0].capitalize(), text)
+    text = re.sub(r"\b\d+(ST|ND|RD|TH)\b", lambda m: m[0].lower(), text)
+    return re.sub(r"\b(ST|RD|DR|LN|PL)\b", lambda m: m[0].capitalize(), text)
+
+
 def place_key(record: PersonRecord) -> str:
     """The numbers of an address: "St" and "Street" are the same, and so are the
     house numbers "12-34" and "1234", but 5th St and 6th St are not."""
@@ -405,12 +412,16 @@ def _state_what_is_known(state: ScanState) -> dict[str, list[str]]:
         "platforms_with_accounts": _active_accounts(state),
         "physical_data": _addresses(state),
         "credentials_exposed": [
-            f"{breach or 'Unknown source'}: {n} password record(s)"
+            f"{breach or 'Unknown source'}: {n} leaked password(s)"
             for breach, n in leaks.items()
         ],
         "google_footprint": google,
         "breach_history": [described(b) for b in worst_breaches(state)],
     }
+
+
+def _count(n: int, thing: str, plural: str = "") -> str:
+    return f"{n} {thing if n == 1 else plural or thing + 's'}"
 
 
 def score_parts(state: ScanState) -> list[tuple[str, int]]:
@@ -442,14 +453,17 @@ def score_parts(state: ScanState) -> list[tuple[str, int]]:
     ids = len(breaches_that_lost(state, _ID_NUMBERS))
 
     parts = [
-        (f"data breaches ({len(of(Breach))})", min(len(of(Breach)) * 2, 30)),
-        (f"breaches that lost passwords ({len(lost)})", lost_points),
-        (f"breaches that lost ID numbers ({ids})", 15 * bool(ids)),
-        (f"leaked passwords in plain text ({plain})", min(plain * 5, 30)),
-        (f"leaked password hashes ({hashed})", min(hashed, 10)),
+        (
+            _count(len(of(Breach)), "data breach", "data breaches"),
+            min(len(of(Breach)) * 2, 30),
+        ),
+        (f"passwords lost in {_count(len(lost), 'breach', 'breaches')}", lost_points),
+        (f"ID numbers lost in {_count(ids, 'breach', 'breaches')}", 15 * bool(ids)),
+        (_count(plain, "readable leaked password"), min(plain * 5, 30)),
+        (_count(hashed, "scrambled leaked password"), min(hashed, 10)),
         ("malware on your computer sent your data", 40 * bool(of(InfostealerLog))),
         (
-            f"data brokers ({len(of(BrokerExposure))})",
+            _count(len(of(BrokerExposure)), "people-search page"),
             min(len(of(BrokerExposure)) * 3, 15),
         ),
         ("your confirmed home address is public", 20 * home),
@@ -457,10 +471,10 @@ def score_parts(state: ScanState) -> list[tuple[str, int]]:
             "an address with your name is public",
             10 * (_has_address(state) and not home),
         ),
-        ("phone number details", 5 * bool(of(PhoneIntel))),
-        (f"accounts tied to you ({sure})", sure_points),
-        (f"profiles that can be yours ({maybe})", min(maybe, 20 - sure_points)),
-        ("Google account details", 2 * bool(of(GoogleFootprint))),
+        ("details of your phone number", 5 * bool(of(PhoneIntel))),
+        (_count(sure, "account of yours", "accounts of yours"), sure_points),
+        (f"{_count(maybe, 'account')} that may be yours", min(maybe, 20 - sure_points)),
+        ("details of your Google account", 2 * bool(of(GoogleFootprint))),
     ]
     return [(reason, points) for reason, points in parts if points]
 
@@ -472,9 +486,6 @@ def _state_risk_floor(state: ScanState) -> int:
 
 def _state_identity_summary(state: ScanState) -> str:
     """One paragraph of facts from the findings."""
-
-    def count(n: int, thing: str, plural: str = "") -> str:
-        return f"{n} {thing if n == 1 else plural or thing + 's'}"
 
     says = []
     if state.findings_of(InfostealerLog):
@@ -491,14 +502,14 @@ def _state_identity_summary(state: ScanState) -> str:
         }
         facts = [f"{len(hit)} lost {what}" for what, hit in lost.items() if hit]
         says.append(
-            f"Your data is in {count(len(breaches), 'known breach', 'known breaches')}"
+            f"Your data is in {_count(len(breaches), 'known breach', 'known breaches')}"
             + (f": {', '.join(facts)}." if facts else ".")
         )
 
     creds = state.findings_of(Credential)
     clear = sum(c.password is not None for c in creds)
     hashed = sum(bool(c.password_hash) and c.password is None for c in creds)
-    leaked = [f"{clear} in plain text"] * bool(clear) + [f"{hashed} as a hash"] * bool(
+    leaked = [f"{clear} in plain text"] * bool(clear) + [f"{hashed} scrambled"] * bool(
         hashed
     )
     if leaked:
@@ -508,23 +519,31 @@ def _state_identity_summary(state: ScanState) -> str:
     active = {a.platform for a in accounts if a.active}
     maybe = {a.platform for a in accounts} - active
     if active:
-        says.append(f"You have accounts on {count(len(active), 'site')}.")
+        says.append(f"You have accounts on {_count(len(active), 'site')}.")
     if maybe:
         sites = f"{len(maybe)} sites" if len(maybe) > 5 else ", ".join(sorted(maybe))
-        says.append(f"Profiles on {sites} may be yours, but nothing proves it.")
+        says.append(f"Accounts on {sites} may be yours, but we cannot prove it.")
 
     if brokers := state.findings_of(BrokerExposure):
-        says.append(f"{count(len(brokers), 'data broker page')} can show your details.")
+        says.append(
+            f"{_count(len(brokers), 'people-search page')} can show your details."
+        )
     if listed := state.generic_findings("phone_record"):
         says.append(
-            f"Public registers show your phone number {count(len(listed), 'time')}."
+            f"Public records show your phone number {_count(len(listed), 'time')}."
         )
     says += [
         f"The FCC has {f.title}." for f in state.generic_findings("phone_complaints")
     ]
     if records := area_records(state):
         says.append(
-            f"Public registers have {count(len(records), 'entry', 'entries')} for a "
-            "person with your name in your area."
+            f"Public records show {_count(len(records), 'entry', 'entries')} for a "
+            "person with your name in your area. It can be you or another person with "
+            "the same name."
         )
-    return " ".join(says) or "This scan found nothing that is tied to you."
+    if not says:
+        return "We found nothing that is clearly about you."
+    every: list[Any] = state.findings
+    if not any(f.confidence == Confidence.CONFIRMED for f in every):
+        says.insert(0, "We found nothing that is certainly about you.")
+    return " ".join(says)

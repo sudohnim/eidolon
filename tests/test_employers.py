@@ -91,4 +91,4 @@ def test_the_report_shows_the_link():
     model = build_report_model(ScanState(raw_input="x", findings=findings))
     text = str([g.items for g in model.known_groups])
     assert "Same employer as on GitHub." in text
-    assert "same employer as in US election donations" in text
+    assert "the same employer as US election donations" in text

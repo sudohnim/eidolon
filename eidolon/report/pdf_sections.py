@@ -30,11 +30,10 @@ from eidolon.report.pdf_layout import (
 from eidolon.report.pdf_sections_actions import (
     actions,
     changes,
-    coverage,
     footer,
     remediation,
 )
-from eidolon.report.sections import ReportModel
+from eidolon.report.sections import KnownGroup, ReportModel
 
 logger = logging.getLogger(__name__)
 
@@ -53,8 +52,6 @@ __all__ = [
     "actions",
     "remediation",
     "changes",
-    "coverage",
-    "appendices",
     "footer",
 ]
 
@@ -67,11 +64,10 @@ def header_band(model: ReportModel, L: PdfLayout) -> list:
     from reportlab.platypus import Image, Paragraph, Table, TableStyle
 
     h = model.header
-    ts = h.generated + (f" · run {h.run_id}" if h.run_id else "")
     title_cell = [
         Paragraph(escape(h.title), L.S["h1"]),
         Paragraph(
-            f"Target: <b>{escape(h.target)}</b> &nbsp;·&nbsp; Generated: {ts}",
+            f"About <b>{escape(h.target)}</b> &nbsp;·&nbsp; {escape(h.generated)}",
             L.S["meta"],
         ),
     ]
@@ -167,10 +163,10 @@ def risk_banner(model: ReportModel, L: PdfLayout) -> list:
     )
     story = [banner]
     if h.score_basis:
-        text = _rich(f"Score made of: {h.score_basis}")
+        text = _rich(f"Why this score: {h.score_basis}.")
         story += [L.space(2), Paragraph(text, L.S["meta"])]
     if h.score_warning:
-        text = _rich(f"The score can be too low: {h.score_warning}")
+        text = _rich(h.score_warning)
         story += [L.space(2), Paragraph(f"<b>{text}</b>", L.S["meta"])]
     return [*story, L.space(5)]
 
@@ -202,18 +198,36 @@ def locked_sources(model: ReportModel, L: PdfLayout) -> list:
     return [L.h2(model.locked.title), box, L.space(5)]
 
 
-def internet_knows(model: ReportModel, L: PdfLayout) -> list:
-    """What the internet knows — narrative + known groups."""
-    if not (model.summary_narrative or model.known_groups):
+def in_short(model: ReportModel, L: PdfLayout) -> list:
+    if not model.summary_narrative:
         return []
-    story = [L.h2(model.known_title)]
-    if model.summary_narrative:
-        story.append(L.body(model.summary_narrative))
-    for group in model.known_groups:
+    return [L.h2("In Short"), L.body(model.summary_narrative), L.space(5)]
+
+
+def _groups(title: str, groups: list[KnownGroup], L: PdfLayout) -> list:
+    if not groups:
+        return []
+    story = [L.h2(title)]
+    for group in groups:
         story.append(L.h3(group.title))
         story += [L.bullet(item) for item in group.items]
         story.append(L.space(2))
     return story
+
+
+def internet_knows(model: ReportModel, L: PdfLayout) -> list:
+    return _groups(model.known_title, model.known_groups, L)
+
+
+def next_scan(model: ReportModel, L: PdfLayout) -> list:
+    return _groups("Make the Next Scan Better", model.next_scan, L)
+
+
+def unanswered(model: ReportModel, L: PdfLayout) -> list:
+    if not model.unanswered:
+        return []
+    items = [L.bullet(item) for item in model.unanswered]
+    return [L.h2("What We Could Not Check"), *items]
 
 
 def leaked_dossier(model: ReportModel, L: PdfLayout) -> list:
@@ -247,8 +261,6 @@ def top_risks(model: ReportModel, L: PdfLayout) -> list:
 
 def threat(model: ReportModel, L: PdfLayout) -> list:
     """Threat model (MITRE ATT&CK)."""
-    from reportlab.platypus import Paragraph
-
     if not (model.threat and model.threat.techniques):
         return []
     story = [
@@ -259,7 +271,9 @@ def threat(model: ReportModel, L: PdfLayout) -> list:
     ]
     for tech in model.threat.techniques:
         head = (
-            f"{tech.headline}  ·  {tech.severity}" if tech.severity else tech.headline
+            f"{tech.headline} ({tech.severity.lower()})"
+            if tech.severity
+            else tech.headline
         )
         block = [L.h3(head)]
         if tech.what_it_is:
@@ -268,16 +282,6 @@ def threat(model: ReportModel, L: PdfLayout) -> list:
             block.append(L.body(f"**Why it applies to you:** {tech.why_this_finding}"))
         if tech.evidence:
             block.append(L.body(f"**Based on:** {'; '.join(tech.evidence)}"))
-        ref = f"_MITRE reference: {tech.reference}_"
-        if tech.url:
-            block.append(
-                Paragraph(
-                    f"{_rich(ref)} · " f"{_rich(tech.url)}",
-                    L.S["body"],
-                )
-            )
-        else:
-            block.append(L.body(ref))
         block.append(L.space(2))
         story += _keep(block)
     return story
@@ -296,12 +300,10 @@ def training_pile(model: ReportModel, L: PdfLayout) -> list:
     ]
     block = [L.h3(tp.headline)]
     for prop in tp.properties:
-        line = f"**{prop.target}** — {prop.capture_count} page capture(s)"
+        line = f"**{prop.target}** — {prop.capture_count} saved page(s)"
         if prop.sample_url:
             line += f" (e.g. {prop.sample_url})"
         block.append(L.bullet(line))
-    if tp.index_id:
-        block.append(L.body(f"_Common Crawl index: {tp.index_id}_"))
     block.append(L.space(2))
     story += _keep(block)
     opt_out = [
@@ -313,59 +315,4 @@ def training_pile(model: ReportModel, L: PdfLayout) -> list:
     opt_out.append(L.body(tp.opt_out_note))
     opt_out.append(L.space(2))
     story += _keep(opt_out)
-    return story
-
-
-def appendices(model: ReportModel, L: PdfLayout) -> list:
-    """Evidence / egress / run-health appendix (operator reference)."""
-    ap = model.appendix
-    if ap is None or not (ap.evidence or ap.egress or ap.run_health):
-        return []
-    story = [
-        L.hr(),
-        L.h2("Evidence, Egress & Run Health"),
-        L.body(
-            "_Operator reference: what was retrieved, from where, and how this "
-            "run reached the network._"
-        ),
-        L.space(2),
-    ]
-
-    if ap.evidence:
-        block = [L.h3("Evidence")]
-        for evrow in ap.evidence:
-            sha = evrow.response_sha256 or "(not run / skipped)"
-            proxied = "proxy on" if evrow.egress_proxied else "direct"
-            line = (
-                f"**{evrow.source}** · {evrow.tool_version or '?'} · "
-                f"{evrow.source_host or 'no third-party host'} · "
-                f"{evrow.latency_ms}ms · "
-                f"sha256:{sha} · {proxied}"
-            )
-            block.append(L.bullet(line))
-        block.append(L.space(2))
-        story += _keep(block)
-
-    if ap.egress:
-        block = [L.h3("Egress Exposure")]
-        for egrow in ap.egress:
-            flags = []
-            flags.append("sees API key" if egrow.logs_api_key else "no API key")
-            flags.append("logs source IP" if egrow.logs_source_ip else "no source IP")
-            flags.append("third-party" if egrow.third_party else "local-only")
-            flags.append("proxied" if egrow.proxied else "direct")
-            block.append(L.bullet(f"**{egrow.source}**: {', '.join(flags)}"))
-        block.append(L.space(2))
-        story += _keep(block)
-
-    if ap.run_health:
-        health = ap.run_health
-        wall = f"{health.wall_time_ms / 1000:.1f}s" if health.wall_time_ms else "n/a"
-        story.append(
-            L.body(
-                f"**Run Health:** ok {health.ok} · skipped {health.skipped} · "
-                f"error {health.error} · wall time {wall}"
-            )
-        )
-
     return story

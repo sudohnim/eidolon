@@ -24,8 +24,10 @@ def scan(tmp_path, monkeypatch):
         argv = ["eidolon", "--scope", str(scope), *auth, *extra]
         monkeypatch.setattr(sys, "argv", argv)
         cli.main()
-        (md,) = (tmp_path / "out").glob("Example_LLC_*.md")
-        return md.read_text()
+        out = tmp_path / "out"
+        (md,) = out.glob("Example_LLC_*.md")
+        (technical,) = out.glob("*_technical.txt")
+        return md.read_text() + technical.read_text()
 
     return _scan
 
@@ -42,7 +44,7 @@ def test_the_report_shows_hosts_cves_and_what_was_not_checked(scan, tmp_path, ca
     assert "No data for: 10.0.0.5" in md
     assert "Passive lookup: this scan sent no traffic" in md
     assert f"- `{IP}` (input" in md
-    assert "Risk Score" not in md
+    assert "Risk score" not in md
     assert "10.0.0.5: a private address" in capsys.readouterr().out
     assert list((tmp_path / "out").glob("*.pdf"))
 
@@ -87,7 +89,7 @@ def test_openvas_issues_come_first(scan):
 
 def test_an_active_tool_does_not_go_around_the_proxy(scan, monkeypatch):
     monkeypatch.setenv("EIDOLON_PROXY", "http://127.0.0.1:9")
-    assert "**Nmap:** not checked - this tool cannot use the proxy" in scan(body=NMAP)
+    assert "Nmap: not checked - this tool cannot use the proxy" in scan(body=NMAP)
 
 
 def test_a_failed_lookup_never_reads_as_clean(scan, monkeypatch):

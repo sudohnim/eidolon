@@ -123,7 +123,7 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
             "From a clean device, change every password that the browser had saved. "
             "Start with your email and your bank",
             "Sign out of all devices in each account. A stolen login works without "
-            "a password or 2FA code",
+            "a password or a code",
         ]
 
     # A leaked password is stronger proof than the name of a breach
@@ -136,8 +136,9 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
         )
     if hashed - clear:
         rem["change_passwords"].append(
-            f"Your password from {', '.join(sorted(hashed - clear))} is public as a "
-            "hash, which can be cracked. Change it on every site where you use it"
+            f"Your password from {', '.join(sorted(hashed - clear))} is public in a "
+            "scrambled form that criminals can often undo. Change it on every site "
+            "where you use it"
         )
 
     # Change passwords - only for breaches with password class
@@ -156,7 +157,7 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
             f"({', '.join(collections)}). Change your email password and each "
             "password that you use on more than one site"
         )
-    rem["change_passwords"] += [f"Change password for {s}" for s in sites[:10]]
+    rem["change_passwords"] += [f"Change your password for {s}" for s in sites[:10]]
     if older := [s.split(" (")[0] for s in sites[10:]]:
         rem["change_passwords"].append(
             f"Change the password on {len(older)} more sites, if you still use them: "
@@ -181,14 +182,14 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
             )
     if maybe:
         rem["account_hygiene"].append(
-            f"If these profiles are yours, enable 2FA or delete them: "
+            f"If these accounts are yours, turn on two-step login or delete them: "
             f"{', '.join(maybe)}"
         )
     if active:
         platforms = ", ".join(a.split(":")[0] for a in active)
         rem["enable_2fa"].append(
-            "Enable 2FA on active accounts: "
-            f"{platforms} (prefer authenticator app over SMS)"
+            f"Turn on two-step login for: {platforms}. An authenticator app is safer "
+            "than text messages"
         )
 
     # Account hygiene
@@ -240,7 +241,10 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
     # SIM swap hardening
     phones = [f for f in state.findings or [] if isinstance(f, PhoneIntel)]
     if phones or logs:
-        rem["sim_swap_hardening"].append("Add SIM PIN / port freeze with carrier")
+        rem["sim_swap_hardening"].append(
+            "Ask your phone company for a SIM PIN and a port freeze. Then nobody can "
+            "move your number to another phone"
+        )
 
     if state.generic_findings("phone_complaints"):
         rem["sim_swap_hardening"].append(
@@ -249,9 +253,10 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
         )
 
     # GDPR removals
-    if _addresses(state):
+    if _addresses(state) and not in_us:
         rem["gdpr_removals"].append(
-            "Submit GDPR deletion requests for broker-held addresses"
+            "Write to each site that shows your address and ask it to delete your "
+            "data. The law (GDPR) gives you this right"
         )
 
     rem["public_registers"] += _register_steps(state)
@@ -259,7 +264,8 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
     # CCPA removals
     if _addresses(state):
         rem["ccpa_removals"].append(
-            "Submit CCPA deletion requests for broker-held addresses"
+            "Write to each site that shows your address and ask it to delete your "
+            "data. Many states give you this right"
         )
 
     # Broker opt-outs
@@ -269,14 +275,15 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
             brokers.add(finding.broker or finding.payload.get("broker", "?"))
     if brokers:
         rem["broker_optouts"].append(
-            "Opt out from data brokers: "
-            f"{', '.join(sorted(brokers)[:5])} (use EasyOptOuts for bulk)"
+            "These sites have a page about you: "
+            f"{', '.join(sorted(brokers)[:5])}. Ask each one to remove it"
         )
 
     elif in_us:
         rem["broker_optouts"] += [
-            "This scan has no data broker results, but these sites list many people "
-            "in the US. Search for your name on each one and remove your page",
+            "These sites sell the address and phone number of many people in the US. "
+            "We have no result from them. Look for your name on each one and ask them "
+            "to remove your page",
             *_common_optouts(),
         ]
     if in_us:
@@ -297,13 +304,13 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
     )
     if not any(c.type == "email" for c in state.classifications):
         rem["monitoring"].append(
-            "Scan again with --email. Without an email this scan cannot find leaked "
-            "passwords"
+            "Add your email address to the next scan (--email). Without it, we cannot "
+            "find leaked passwords"
         )
     if not any(c.type in ("name", "scope", "org") for c in state.classifications):
         rem["monitoring"].append(
-            "Scan again with --name and --state. Without them this scan can miss "
-            "public records and data brokers"
+            "Add your name and state to the next scan (--name, --state). Without them, "
+            "we can miss public records and people-search sites"
         )
 
     # No action available

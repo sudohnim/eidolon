@@ -1,5 +1,6 @@
 """The facts and the LLM digest must read the fields that the sources fill."""
 
+import re
 import shlex
 from datetime import date
 
@@ -56,7 +57,7 @@ def test_what_is_known_fills_the_report_sections():
     assert set(known) == set(WhatIsKnown.model_fields)
     assert known["breach_history"] == ["Adobe (2013)"]
     assert known["platforms_with_accounts"] == ["Spotify"]
-    assert known["credentials_exposed"] == ["Canva: 1 password record(s)"]
+    assert known["credentials_exposed"] == ["Canva: 1 leaked password(s)"]
     assert _has_address(STATE)
 
 
@@ -65,11 +66,11 @@ def test_an_unproven_account_is_never_stated_as_yours():
     state = ScanState(raw_input="x", findings=[probable])
     assert _build_analysis_digest(state) == "No findings."
     assert "Trello" in (text := _state_identity_summary(state))
-    assert "nothing proves it" in text
+    assert "we cannot prove it" in text
     todo = _build_deterministic_remediation(state)
     assert not todo.get("enable_2fa")
     assert todo["account_hygiene"] == [
-        "If these profiles are yours, enable 2FA or delete them: Trello"
+        "If these accounts are yours, turn on two-step login or delete them: Trello"
     ]
 
 
@@ -86,7 +87,7 @@ def test_a_long_list_of_sites_is_a_number_in_the_summary():
         Account(dedup_key=f"a{n}", platform=f"Site{n}", confidence=Confidence.POSSIBLE)
         for n in range(6)
     ]
-    assert "Profiles on 6 sites" in _state_identity_summary(
+    assert "Accounts on 6 sites" in _state_identity_summary(
         ScanState(raw_input="", findings=many)
     )
     assert "Site1, Site2" in _state_identity_summary(
@@ -181,15 +182,16 @@ def test_one_home_in_two_registers_is_one_line_and_one_search():
             entry("Donations", "7 Elm Lane, Reno, NV 89501", "Teacher at Acme"),
         ],
     )
-    groups = {g.title: g.items for g in build_report_model(state).known_groups}
+    model = build_report_model(state)
+    groups = {g.title: g.items for g in model.known_groups + model.next_scan}
     listed = groups["Public Records With Your Name, in Your Area"]
     assert listed[0] == (
         "7 Elm Ln, Reno, NV 89501. Property owner; Teacher at Acme "
         "(Owners, 2024; Donations, 2024)"
     )
-    searches = " ".join(groups["Searches to Open Yourself"])
+    searches = " ".join(groups["Look for Yourself"])
     assert "Acme" in searches and "Property" not in searches
-    assert searches.count("Web, 7 Elm") == 1
+    assert searches.count("Google, for 7 Elm") == 1
 
 
 def test_homes_on_two_numbered_streets_stay_apart():
@@ -210,9 +212,9 @@ def test_the_report_gives_the_command_to_decide():
     )
 
     def command() -> list[str]:
-        groups = {g.title: g.items for g in build_report_model(state).known_groups}
-        found = groups.get("Tell the Next Scan What Is Yours")
-        return shlex.split(found[1]) if found else []
+        groups = {g.title: g.items for g in build_report_model(state).next_scan}
+        found = groups.get("Say What Is Yours")
+        return shlex.split(found[2].partition(": ")[2]) if found else []
 
     assert command()[3:7] == ["--name", "Pat O'Doe", "--state", "NV"]
     assert command()[-4:] == ["--mine", "YOURS", "--not-mine", "NOT_YOURS"]
@@ -245,10 +247,12 @@ def test_the_command_to_decide_runs_for_each_target():
                 Account(dedup_key="a", url="https://a.com/x", confidence="possible")
             ],
         )
-        return {g.title: g.items for g in build_report_model(state).known_groups}
+        return {g.title: g.items for g in build_report_model(state).next_scan}
 
-    title = "Tell the Next Scan What Is Yours"
-    args = _build_parser().parse_args(shlex.split(groups(targets)[title][1])[3:])
+    title = "Say What Is Yours"
+    args = _build_parser().parse_args(
+        shlex.split(groups(targets)[title][2].partition(": ")[2])[3:]
+    )
     assert (args.email, args.name) == (targets["email"], targets["name"])
     assert (args.phone, args.username) == (targets["phone"], targets["username"])
     assert args.org == ["example.com"] and args.zip == "89501"
@@ -263,4 +267,5 @@ def test_the_report_says_which_input_is_missing(kind, missing):
         raw_input="x", classifications=[{"type": kind, "value": "x", "raw": "x"}]
     )
     steps = _build_deterministic_remediation(state)["monitoring"]
-    assert [s.split()[3].strip(".") for s in steps if s.startswith("Scan")] == [missing]
+    added = " ".join(s for s in steps if s.startswith("Add your"))
+    assert re.findall("--email|--name", added) == [missing]

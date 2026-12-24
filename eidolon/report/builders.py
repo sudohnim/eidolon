@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Iterable, cast
 from urllib.parse import quote, urlencode
 
-from eidolon.analysis.facts import area_records, place_key, score_parts
+from eidolon.analysis.facts import area_records, place_key, plain_case, score_parts
 from eidolon.core.findings import (
     Account,
     BrokerExposure,
@@ -121,9 +121,9 @@ def _build_dossier(findings: list[Finding]) -> Dossier | None:
     n = sum(len(g.records) for g in groups)
     return Dossier(
         intro=(
-            "_Actual records found in breach dumps for this exact mailbox — "
-            f"{n} record(s) across {len(groups)} source(s). "
-            "Passwords are masked here; use reveal_credentials to view them._"
+            f"Criminals share {n} record(s) with your email, from {len(groups)} "
+            "leak(s). We hide the passwords here. To see them, ask your AI assistant "
+            "to reveal the credentials of this scan."
         ),
         groups=groups,
     )
@@ -141,7 +141,7 @@ def _build_threat(state: ScanState) -> ThreatSection | None:
     techniques = state.mitre_techniques
     if not techniques:
         return None
-    out = ThreatSection(intro="_" + THREAT_INTRO.format(count=len(techniques)) + "_")
+    out = ThreatSection(intro=THREAT_INTRO)
     for t in techniques:
         out.techniques.append(
             ThreatTechnique(
@@ -165,11 +165,7 @@ def _build_training_pile(state: ScanState) -> TrainingPile | None:
     index_id = str((props[0].payload.get("index_id") if props[0].payload else "") or "")
     return TrainingPile(
         intro=TRAINING_PILE_INTRO,
-        headline=(
-            f"Found in {len(props)} web property(ies) — {total} page capture(s)"
-            + (f" (index {index_id})" if index_id else "")
-            + ":"
-        ),
+        headline=(f"{len(props)} site(s) or profile(s), {total} saved page(s):"),
         index_id=index_id,
         properties=[
             WebProperty(
@@ -275,7 +271,7 @@ def _score_basis(state: ScanState, score: object) -> str:
     parts = score_parts(state)
     if not parts or min(sum(points for _, points in parts), 100) != score:
         return ""
-    return ", ".join(f"{reason} +{points}" for reason, points in parts)
+    return ", ".join(f"{reason} (+{points})" for reason, points in parts)
 
 
 def _score_warning(state: ScanState) -> str:
@@ -285,7 +281,31 @@ def _score_warning(state: ScanState) -> str:
         for name, r in state.results.items()
         if r.status == "error" and name not in state.carried
     ]
-    return f"no result from {', '.join(failed)}" if failed else ""
+    if not failed:
+        return ""
+    return f"The real risk can be higher. These gave no answer: {', '.join(failed)}."
+
+
+def _unanswered(state: ScanState) -> list[str]:
+    """Searches with no full answer; a missing key is in its own section."""
+    items = []
+    for name, r in state.results.items():
+        label = _SOURCE_LABELS.get(name, name)
+        if date := state.carried.get(name):
+            items.append(f"{label}: no answer today. We used the results of {date}")
+        elif r.status == "error":
+            reason = state.failure(name).partition("Reason: ")[2]
+            reason = re.sub(
+                r"(\d{3,}) minutes", lambda m: f"{round(int(m[1]) / 60)} hours", reason
+            )
+            items.append(f"{label}: no answer" + (f" ({reason})" if reason else ""))
+        elif r.status == "skipped" and not r.locked_keys:
+            items.append(f"{label}: {r.detail or 'not checked'}")
+        elif partial := str(r.detail or "").partition("INCOMPLETE: ")[2]:
+            items.append(f"{label}: {partial}")
+    if items:
+        items.append("No answer does not mean that there is nothing. Scan again later.")
+    return items
 
 
 def _confidence_summary(findings: list[Finding]) -> str:
@@ -354,7 +374,15 @@ def _build_changes(state: ScanState) -> "Changes | None":
 
 
 def _build_locked(state: ScanState) -> LockedSources | None:
-    rows = [CoverageRow(label=s, summary=how) for s, how in state.locked_sources()]
+    rows = [
+        CoverageRow(
+            label=source,
+            summary=re.sub(
+                r"SKIPPED\. (\S+) is not set\. (.*)", r"\2 (key name: \1)", how
+            ).replace("SKIPPED. ", ""),
+        )
+        for source, how in state.locked_sources()
+    ]
     return LockedSources(intro=LOCKED_INTRO, rows=rows) if rows else None
 
 
@@ -430,19 +458,25 @@ def _host_groups(state: ScanState) -> list[KnownGroup]:
 
 #: the fields of a profile page that help a reader to recognize it
 _CLUES = (
-    ("fullname", "name"),
-    ("location", "location"),
-    ("city", "city"),
-    ("country", "country"),
-    ("company", "worked at"),
-    ("school", "studied at"),
-    ("bio", "bio"),
-    ("description", "bio"),
-    ("website", "website"),
-    ("emails", "shows the email"),
-    ("phones", "shows the phone number"),
+    ("fullname", "the name"),
+    ("location", "the location"),
+    ("city", "the city"),
+    ("country", "the country"),
+    ("company", "the employer"),
+    ("school", "the school"),
+    ("bio", "the text"),
+    ("description", "the text"),
+    ("website", "the website"),
+    ("emails", "the email"),
+    ("phones", "the phone number"),
 )
 
+
+#: the sites that most readers know come first in a long list
+_WELL_KNOWN = frozenset(
+    "Instagram TikTok LinkedIn GitHub Reddit Twitter Facebook Paypal Venmo Discord "
+    "Pinterest Snapchat Twitch Spotify Steam Medium".split()
+)
 
 #: what a site writes when the user did not fill in the field
 _NO_CLUE = re.compile(r"\W*|xx|unknown|none|null|n/?a|no bio yet\W*", re.I)
@@ -460,12 +494,14 @@ def _clues(a: Account) -> str:
     ]
     year = re.search(r"\b(19|20)\d\d\b", str(profile.get("created_at")))
     if twins := a.payload.get("same_picture"):
-        clues.append(f"same picture as {', '.join(twins)}")
+        clues.append(f"the same picture as {', '.join(twins)}")
     if same := a.payload.get("same_employer_as"):
-        clues.append(f"same employer as in {', '.join(same)}")
-    if clues and year:
-        clues.append(f"since {year[0]}")
-    return f"{a.platform}: {', '.join(clues)}. {a.url}" if clues else ""
+        clues.append(f"the same employer as {', '.join(same)}")
+    if not clues:
+        return ""
+    shown = " and ".join(filter(None, (", ".join(clues[:-1]), clues[-1])))
+    since = f" (opened in {year[0]})" if year else ""
+    return f"{a.platform} shows {shown}{since}. {a.url}"
 
 
 def _people(accounts: list[Account]) -> list[str]:
@@ -491,42 +527,46 @@ def _candidate_groups(state: ScanState) -> list[KnownGroup]:
     accounts = [a for a in accounts if a not in others]
     groups = []
     if others:
-        items = [
-            f"{a.platform}: {a.payload['other_person']}. {a.url}"
+        named = [
+            f"{a.platform} "
+            f"({re.sub('^(country|name) ', '', a.payload['other_person'])})"
             for a in others[:MAX_ISSUES]
+            if a.title != "Website"
         ]
-        items.append(
-            "These have your username but show another name or country. If one is "
-            "yours, scan again with --mine and the link."
-        )
+        site = [
+            f"This website has your name, but its owner is in another place: {a.url}"
+            for a in others
+            if a.title == "Website"
+        ]
         groups.append(
-            KnownGroup(title="Profiles That Look Like Another Person", items=items)
+            KnownGroup(
+                title="Probably Other People",
+                items=[
+                    "These accounts show another name or place: " f"{', '.join(named)}."
+                ]
+                * bool(named)
+                + site,
+            )
         )
     shown = [a for a in accounts if _clues(a)][:MAX_ISSUES]
-    if not shown:
-        return groups
     items = [_clues(a) for a in shown]
     if len(people := _people(accounts + others)) > 2:
-        items.insert(
-            0,
-            f"These profiles show {len(people)} different names, so several people "
-            "use this username.",
+        items.append(
+            f"These accounts show {len(people)} different names, so several people "
+            "use this username."
         )
     if rest := [a.platform for a in accounts if a not in shown]:
+        rest.sort(key=lambda p: p not in _WELL_KNOWN)
+        some = ", ".join(rest[:6])
         items.append(
-            f"{len(rest)} more sites have this username and show no details: "
-            + ", ".join(rest)
+            f"{len(rest)}{' more' * bool(items)} "
+            f"{'site has' if len(rest) == 1 else 'sites have'} an "
+            f"account with this username, such as {some}. We saw no details there, so "
+            "they can belong to anyone. The results file lists them all."
         )
-    items.append(
-        "Nothing proves that these are yours. Scan again with --mine or "
-        "--not-mine and the link to decide"
-        + (
-            "."
-            if any(c.type == "username" for c in state.classifications)
-            else ", or with --username if you use this username."
-        )
-    )
-    return [KnownGroup(title="Profiles to Check", items=items), *groups]
+    if not items:
+        return groups
+    return [KnownGroup(title="Accounts That May Be Yours", items=items), *groups]
 
 
 def _link_groups(state: ScanState) -> list[KnownGroup]:
@@ -566,13 +606,16 @@ def _search_group(state: ScanState) -> list[KnownGroup]:
     homes = {place_key(r): r for r in reversed(area_records(state)) if r.address}
     streets = [r.address.split(",")[0] for r in reversed(homes.values())]
     queries = [
-        ("Web", f"{exact} {city or region}"),
-        *((f"Web, {e}", f'{exact} "{e}"') for e in list(employers)[:3]),
-        *((f"Web, {s}", f'"{s}"') for s in streets[:2]),
-        ("LinkedIn", f"site:linkedin.com/in {exact} {city or region}"),
-        ("Documents", f"{exact} {city or region} filetype:pdf"),
+        ("Google", f"{exact} {city or region}"),
+        *((f"Google, with {e}", f'{exact} "{e}"') for e in list(employers)[:3]),
+        *((f"Google, for {plain_case(s)}", f'"{s}"') for s in streets[:2]),
+        ("LinkedIn, through Google", f"site:linkedin.com/in {exact} {city or region}"),
+        ("PDF files, through Google", f"{exact} {city or region} filetype:pdf"),
     ]
     items = [
+        "Open these links to see what a stranger can find about you. The sites do not "
+        "allow an automatic search."
+    ] + [
         f"{label}: https://www.google.com/search?{urlencode({'q': q.strip()})}"
         for label, q in queries
     ]
@@ -584,7 +627,7 @@ def _search_group(state: ScanState) -> list[KnownGroup]:
         f"Whitepages: https://www.whitepages.com/name/{quote(name.replace(' ', '-'))}",
         f"Spokeo: https://www.spokeo.com/{quote(name.replace(' ', '-'))}",
     ]
-    return [KnownGroup(title="Searches to Open Yourself", items=items)]
+    return [KnownGroup(title="Look for Yourself", items=items)]
 
 
 def _decide_group(state: ScanState) -> list[KnownGroup]:
@@ -614,13 +657,14 @@ def _decide_group(state: ScanState) -> list[KnownGroup]:
             parts += [flag, value]
     return [
         KnownGroup(
-            title="Tell the Next Scan What Is Yours",
+            title="Say What Is Yours",
             items=[
-                "Replace YOURS and NOT_YOURS with a link or an address from the "
-                "lists above. You can repeat both options or leave one out. The "
-                "program remembers your answers. In an AI assistant, say which "
-                "results are yours and ask for a new scan.",
-                shlex.join(parts),
+                "You know which results are yours, and the program cannot. Tell it, "
+                "and the next report is more exact. It remembers your answers.",
+                "In an AI assistant, write for example: the first profile is mine, "
+                "the second one is not, scan again.",
+                "On the command line, replace YOURS and NOT_YOURS with a link or an "
+                "address from this report: " + shlex.join(parts),
             ],
         )
     ]
@@ -649,7 +693,7 @@ def _record_groups(state: ScanState) -> list[KnownGroup]:
             - {r.register_name for r in same}
         )
         items.append(
-            ". ".join(dict.fromkeys(filter(None, (same[0].shows, jobs))))
+            ". ".join(dict.fromkeys(filter(None, (plain_case(same[0].shows), jobs))))
             + f" ({shown})"
             + (" Confirmed by you." if sure else "")
             + (f" Same employer as on {', '.join(twins)}." if twins else "")
@@ -657,8 +701,8 @@ def _record_groups(state: ScanState) -> list[KnownGroup]:
     items = _first(items, MAX_ISSUES, "{} more. The results file has all")
     if any(r.confidence != Confidence.CONFIRMED for r in records):
         items.append(
-            "The name and the area match, but a namesake is possible. Scan again "
-            "with --mine or --not-mine and the address or employer to decide."
+            "The name and the area match yours, but this can be another person with "
+            "the same name."
         )
     full = any(
         c.type == "name" and c.value.count(" ") > 1 for c in state.classifications
@@ -714,7 +758,7 @@ def _org_groups(state: ScanState) -> list[KnownGroup]:
     groups = [
         KnownGroup(
             title=f"{'Website' if x.kind == 'domain' else 'Company'}: {x.value}",
-            items=[f"Link to the target: {x.link}", *x.facts]
+            items=[f"Why it is here: {x.link}", *x.facts]
             + ([] if x.looked_up else ["NOT CHECKED, the limit for one scan"]),
         )
         for x in state.org_leads
@@ -954,7 +998,7 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
     primary = state.classifications[0] if state.classifications else None
     model = ReportModel(
         header=ReportHeader(
-            generated=datetime.now().strftime("%Y-%m-%d"),
+            generated=f"{datetime.now():%B %-d, %Y}",
             run_id=state.run_id,
             target=primary.value if primary else "unknown",
             confidence_summary=_confidence_summary(findings),
@@ -987,9 +1031,9 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
         + _phone_groups(state)
         + _malware_groups(state)
         + _candidate_groups(state)
-        + _decide_group(state)
-        + _org_groups(state)
-        + _search_group(state),
+        + _org_groups(state),
+        unanswered=_unanswered(state),
+        next_scan=_decide_group(state) + _search_group(state),
         dossier=_build_dossier(findings),
         top_risks=[str(r) for r in (analysis.get("top_risks") or [])],
         threat=_build_threat(state),
@@ -1010,6 +1054,9 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
         coverage=_build_coverage(state, findings),
         appendix=_build_appendix(state),
     )
+    if model.summary_narrative and model.remediation_groups:
+        first = model.remediation_groups[0].title
+        model.summary_narrative += f' The first thing to do: see "{first}" below.'
     if primary and primary.type == "scope":
         model.header.title = "Host Exposure Report"
         model.known_title = "Hosts and Possible Vulnerabilities"
@@ -1024,5 +1071,6 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
             else "Passive lookup: this scan sent no traffic to the hosts."
         )
         model.summary_narrative = f"{traffic} {HOSTS_INTRO}"
+        model.next_scan = []
         model.known_groups = _host_groups(state)
     return model

@@ -88,7 +88,7 @@ def test_the_name_and_the_place_must_match(scan):
         "https://so.com/0",
         "https://orcid.org/1",
     ]
-    school = "studied at Example College (PhD)"
+    school = "the school Example College (PhD)"
     assert school in _clues(found[-1].model_copy(update={"selector": "x"}))
     # a namesake can live in the same city
     assert {f.confidence.value for f in found} == {"possible"}

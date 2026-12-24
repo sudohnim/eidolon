@@ -62,7 +62,7 @@ def test_run_scan_returns_result_and_writes_reports():
 def test_repository_get_report_and_list():
     res = runner.run_scan(email="test@example.com")
     md = repository.get_report(res.scan_id, "md")
-    assert "# Privacy OSINT Report" in md
+    assert "# Your Privacy Report" in md
 
     scans = repository.list_scans()
     assert any(s.scan_id == res.scan_id for s in scans)

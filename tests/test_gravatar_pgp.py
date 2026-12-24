@@ -139,7 +139,8 @@ def test_a_source_row_longer_than_a_page_still_gives_a_pdf(
     )
     results = {"gravatar": SourceResult(name="gravatar", status="ok", summary="x")}
     state = ScanState(raw_input="x", run_id="r1", findings=[found], results=results)
-    text = open(write_report(state)).read()
+    path = write_report(state).replace(".md", "_technical.txt")
+    text = open(path).read()
     assert f"  - link {links - 1}: Name" in text and "  - Gravatar" not in text
     assert list(tmp_path.glob("*.pdf"))
 

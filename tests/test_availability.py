@@ -150,10 +150,11 @@ def test_report_opens_with_the_skipped_sources(vendor, tmp_path):
     model = build_report_model(state)
 
     md = render_markdown(model)
-    assert model.section_titles()[0] == "SKIPPED: Subscription or API Key Needed"
-    assert "HIBP_API_KEY is not set. Paid subscription: https://haveibeen" in md
+    assert model.section_titles()[0] == "Not Searched: These Need Your Own Account"
+    assert "THIS REPORT IS INCOMPLETE" in md
+    assert "Paid subscription: https://haveibeen" in md and "HIBP_API_KEY" in md
 
     render_pdf(model, tmp_path / "r.pdf")
     page = pypdf.PdfReader(tmp_path / "r.pdf").pages[0].extract_text()
-    assert "HIBP_API_KEY is not set" in page
+    assert "HIBP_API_KEY" in page
     assert "SKIPPED. HIBP_API_KEY is not set." in state.skipped_sources()[0]

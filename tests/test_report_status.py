@@ -24,7 +24,7 @@ def test_skipped_source_shows_not_checked(tmp_path, monkeypatch):
     md_path = write_report(state)
     md = open(md_path).read()
 
-    assert "Not checked" in md
+    assert "not checked" in md
     assert "HIBP_API_KEY" in md
     assert "0 breaches" not in md  # the bug: skipped must NOT read as "found none"
 

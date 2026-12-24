@@ -35,6 +35,7 @@ from eidolon.report import (  # noqa: E402
     render_markdown,
     render_pdf,
 )
+from eidolon.report.markdown import render_technical  # noqa: E402
 from eidolon.report.model import CoverageRow  # noqa: E402
 
 RAW_INPUT = "email:test@example.com\nname:John Doe\nstate:CA"
@@ -104,7 +105,7 @@ class TestRendererParity:
 
         assert md_titles == model_titles
         assert pdf_titles == model_titles, "md/pdf section drift"
-        assert "Where We Looked" in model_titles  # one title, not two names
+        assert _md_h2_titles(render_technical(model)) == model.technical_titles()
 
     def test_all_three_renderers_share_one_model_source(self, scan_state, tmp_path):
         """json renderer: the model serialized round-trips with its sections."""
@@ -143,14 +144,13 @@ class TestFixtureContentPinning:
     and is preserved by these assertions)."""
 
     def test_breaches_accounts_actions(self, scan_state):
-        md = render_markdown(
-            build_report_model(scan_state, results_json_path="/x/y.json")
-        )
+        model = build_report_model(scan_state, results_json_path="/x/y.json")
+        md, technical = render_markdown(model), render_technical(model)
 
         # breaches: the fixture's three, in the breach-history section
-        block = md.split("## Where Your Data Has Shown Up", 1)[-1].split("---", 1)[0]
+        block = md.split("## Data Breaches", 1)[-1].split("---", 1)[0]
         block = re.split(
-            "### (?:Other|Website|Company|Possible|Public|Profiles)", block
+            "### (?:Other|Accounts|Website|Company|Possible|Public|Profiles)", block
         )[0]
         names = {
             ln.strip("- ").split(" (")[0]
@@ -178,16 +178,15 @@ class TestFixtureContentPinning:
             for ln in block.splitlines()
             if ln.startswith("- [ ] ") and "Opt-Outs" not in ln
         }
-        assert any("Enable 2FA on active accounts:" in a for a in actions)
+        assert any("Turn on two-step login for:" in a for a in actions)
         assert any("Freeze credit with Equifax" in a for a in actions)
 
         # the follow-up check surfaces with its pivot value + count
-        assert "testuser" in md and "4 profiles" in md
+        assert "testuser" in md and "4 profiles" in technical
 
     def test_dossier_and_coverage_shape(self, scan_state):
-        md = render_markdown(
-            build_report_model(scan_state, results_json_path="/x/y.json")
-        )
+        model = build_report_model(scan_state, results_json_path="/x/y.json")
+        md, technical = render_markdown(model), render_technical(model)
         # the dossier section renders, but masked — no plaintext to disk/stdout
         assert "## Your Actual Leaked Data" in md
         assert "hunter2" not in md
@@ -201,9 +200,9 @@ class TestFixtureContentPinning:
         assert "password: hunter2" in revealed
         assert "hash: 5f4dcc3b5aa765d61d8327deb882cf99 (MD5)" in revealed
         # coverage: every ran source has a row with its summary
-        assert "**HIBP:** 3 breaches" in md
-        assert "**Maigret:** 4 profiles found across 3155 platforms" in md
-        assert "**Broker scan:** 4 brokers, exposure score 100/100" in md
+        assert "**HIBP:** 3 breaches" in technical
+        assert "4 profiles found across 3155 platforms" in technical
+        assert "4 brokers, exposure score 100/100" in technical
 
 
 class TestModelBehaviour:
@@ -246,8 +245,8 @@ class TestEvidenceAppendix:
         model = build_report_model(scan_state)
         assert model.appendix is not None
         assert model.appendix.evidence
-        assert "Evidence, Egress & Run Health" in model.section_titles()
-        md = render_markdown(model)
+        assert "Evidence, Egress & Run Health" in model.technical_titles()
+        md = render_technical(model)
         assert "## Evidence, Egress & Run Health" in md
         assert "### Evidence" in md
         assert "### Egress Exposure" in md
@@ -297,7 +296,7 @@ class TestEvidenceAppendix:
         )
         model = build_report_model(state)
         assert model.appendix is None  # nothing ran: no evidence appendix
-        md = render_markdown(model)
+        md = render_technical(model)
         assert "## Evidence, Egress & Run Health" not in md
 
 

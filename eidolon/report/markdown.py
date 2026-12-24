@@ -10,7 +10,7 @@ bytes, or open code fences mid-report.
 
 from __future__ import annotations
 
-from eidolon.report.model import ActionItem, OptOutItem, ReportModel
+from eidolon.report.model import ActionItem, KnownGroup, OptOutItem, ReportModel
 from eidolon.report.sanitize import sanitize_inline, sanitize_text, sanitize_url
 
 _t = sanitize_text  # paragraph slots (keep newlines)
@@ -26,23 +26,23 @@ def render_markdown(model: ReportModel) -> str:
     lines += [
         f"# {_i(h.title)}",
         "",
-        f"**Generated:** {_i(h.generated)} (run {_i(h.run_id)})",
-        f"**Target:** {_i(h.target)}",
+        f"**About:** {_i(h.target)}  ",
+        f"**Date:** {_i(h.generated)}",
+        "",
     ]
     if h.risk_score is not None:
         lines.append(
-            f"**Risk Score:** {h.risk_score}/100 — {_i(h.risk_level)}"
-            + (f"  _({_i(h.confidence_summary)})_" if h.confidence_summary else "")
-        )
-    if h.score_basis:
-        lines.append(f"**Score made of:** {_i(h.score_basis)}")
-    if h.score_warning:
-        lines.append(f"**The score can be too low:** {_i(h.score_warning)}")
-    if h.authorized_by:
-        lines.append(
-            f"**Authorized by:** {_i(h.authorized_by)} — {_i(h.authorization_reason)}"
+            f"**Risk score:** {h.risk_score} out of 100 ({_i(h.risk_level.lower())})"
         )
     lines.append("")
+    if h.score_basis:
+        lines += [f"Why this score: {_i(h.score_basis)}.", ""]
+    if h.score_warning:
+        lines += [f"**{_i(h.score_warning)}**", ""]
+
+    # ── In short ──────────────────────────────────────────────────────────
+    if model.summary_narrative:
+        lines += ["## In Short", "", _t(model.summary_narrative), ""]
 
     # ── Skipped sources that need a key ───────────────────────────────────
     if model.locked:
@@ -59,16 +59,46 @@ def render_markdown(model: ReportModel) -> str:
             lines.append(f"- {_i(risk_item)}")
         lines.append("")
 
-    # ── What the internet knows ───────────────────────────────────────────
-    if model.summary_narrative or model.known_groups:
-        lines += ["---", "", f"## {_i(model.known_title)}", ""]
-        if model.summary_narrative:
-            lines += [_t(model.summary_narrative), ""]
-        for group in model.known_groups:
-            lines += [f"### {_i(group.title)}", ""]
-            for item in group.items:
-                lines.append(f"- {_i(item)}")
+    # ── What to do (remediation) ──────────────────────────────────────────
+    if model.remediation_groups or model.bazzell or model.no_action_items:
+        lines += ["---", "", "## What To Do", ""]
+        for rgroup in model.remediation_groups:
+            lines += [f"### {_i(rgroup.title)}", ""]
+            for ritem in rgroup.items:
+                lines.append(f"- [ ] {_i(ritem)}")
             lines.append("")
+
+        if model.bazzell and (model.bazzell.tier1 or model.bazzell.manual):
+            lines += ["### Ask These Sites First", ""]
+            if model.bazzell.easyoptouts_covers:
+                lines.append(
+                    f"_The service EasyOptOuts can do "
+                    f"{_i(model.bazzell.easyoptouts_covers)} of these for you: "
+                    "<https://easyoptouts.com>_"
+                )
+                lines.append("")
+            for oitem in model.bazzell.tier1:
+                lines.append(_optout_line(oitem))
+            lines.append("")
+            if model.bazzell.manual:
+                lines += [
+                    "### Then Ask These Sites",
+                    "",
+                ]
+                for oitem in model.bazzell.manual:
+                    lines.append(_optout_line(oitem, with_notes=True))
+                lines.append("")
+
+        if model.no_action_items:
+            lines += ["### No Action Available", ""]
+            for na_item in model.no_action_items:
+                lines.append(f"- ℹ️ {_i(na_item)}")
+            lines.append("")
+
+    # ── What the internet knows ───────────────────────────────────────────
+    if model.known_groups:
+        lines += ["---", "", f"## {_i(model.known_title)}", ""]
+        lines += _groups(model.known_groups)
 
     # ── Leaked credentials dossier ────────────────────────────────────────
     if model.dossier and model.dossier.groups:
@@ -93,7 +123,7 @@ def render_markdown(model: ReportModel) -> str:
         lines += ["---", "", "## What Someone Could Do With This", "", _t(t.intro), ""]
         for tech in t.techniques:
             title = _i(tech.headline) + (
-                f"  ·  {_i(tech.severity)}" if tech.severity else ""
+                f" ({_i(tech.severity.lower())})" if tech.severity else ""
             )
             lines += [f"### {_i(title)}", ""]
             if tech.what_it_is:
@@ -106,9 +136,6 @@ def render_markdown(model: ReportModel) -> str:
                 lines.append(
                     f"**Based on:** {'; '.join(_i(e) for e in tech.evidence)}  "
                 )
-            ref_line = f"_MITRE reference: {_i(tech.reference)}_"
-            url = _u(tech.url)
-            lines.append(f"{ref_line} · [details]({url})" if url else f"{ref_line}  ")
             lines.append("")
 
     # ── AI training pile ──────────────────────────────────────────────────
@@ -119,14 +146,14 @@ def render_markdown(model: ReportModel) -> str:
             "",
             "## Your Content in the AI Training Pile",
             "",
-            f"_{_t(tp.intro)}_",
+            _t(tp.intro),
             "",
         ]
         lines += [_t(tp.headline), ""]
         for prop in tp.properties:
             line = (
                 f"- **{_i(prop.target)}** — "
-                f"{_i(str(prop.capture_count))} page capture(s)"
+                f"{_i(str(prop.capture_count))} saved page(s)"
             )
             url = _u(prop.sample_url)
             if url:
@@ -157,42 +184,6 @@ def render_markdown(model: ReportModel) -> str:
                     lines.append(_t(nitem.why_it_matters))
                 lines.append("")
 
-    # ── What to do (remediation) ──────────────────────────────────────────
-    if model.remediation_groups or model.bazzell or model.no_action_items:
-        lines += ["---", "", "## What To Do", ""]
-        for rgroup in model.remediation_groups:
-            lines += [f"### {_i(rgroup.title)}", ""]
-            for ritem in rgroup.items:
-                lines.append(f"- [ ] {_i(ritem)}")
-            lines.append("")
-
-        if model.bazzell and (model.bazzell.tier1 or model.bazzell.manual):
-            lines += ["### Priority Manual Opt-Outs (Bazzell Tier 1)", ""]
-            if model.bazzell.easyoptouts_covers:
-                lines.append(
-                    f"_EasyOptOuts.com can automate "
-                    f"{_i(model.bazzell.easyoptouts_covers)} of these — visit "
-                    "<https://easyoptouts.com> first._"
-                )
-                lines.append("")
-            for oitem in model.bazzell.tier1:
-                lines.append(_optout_line(oitem))
-            lines.append("")
-            if model.bazzell.manual:
-                lines += [
-                    "### Additional Manual Opt-Outs (Not Covered by EasyOptOuts)",
-                    "",
-                ]
-                for oitem in model.bazzell.manual:
-                    lines.append(_optout_line(oitem, with_notes=True))
-                lines.append("")
-
-        if model.no_action_items:
-            lines += ["### No Action Available", ""]
-            for na_item in model.no_action_items:
-                lines.append(f"- ℹ️ {_i(na_item)}")
-            lines.append("")
-
     # ── What changed since last scan ──────────────────────────────────────
     if model.changes and (
         model.changes.new_findings or model.changes.resolved_findings
@@ -209,6 +200,43 @@ def render_markdown(model: ReportModel) -> str:
             for item in c.resolved_findings:
                 lines.append(f"- {_i(item)}")
             lines.append("")
+
+    # ── What gave no answer ───────────────────────────────────────────────
+    if model.unanswered:
+        lines += ["---", "", "## What We Could Not Check", ""]
+        lines += [f"- {_i(item)}" for item in model.unanswered] + [""]
+
+    # ── The next scan ─────────────────────────────────────────────────────
+    if model.next_scan:
+        lines += ["---", "", "## Make the Next Scan Better", ""]
+        lines += _groups(model.next_scan)
+
+    return "\n".join(lines)
+
+
+def _groups(groups: list[KnownGroup]) -> list[str]:
+    lines: list[str] = []
+    for group in groups:
+        lines += [f"### {_i(group.title)}", ""]
+        lines += [f"- {_i(item)}" for item in group.items] + [""]
+    return lines
+
+
+def render_technical(model: ReportModel) -> str:
+    """The details for an expert: sources, evidence and network use."""
+    h = model.header
+    lines = [
+        f"# Technical Details: {_i(h.target)}",
+        "",
+        f"**Generated:** {_i(h.generated)} (run {_i(h.run_id)})",
+    ]
+    if h.confidence_summary:
+        lines.append(f"**Findings:** {_i(h.confidence_summary)}")
+    if h.authorized_by:
+        lines.append(
+            f"**Authorized by:** {_i(h.authorized_by)}, {_i(h.authorization_reason)}"
+        )
+    lines.append("")
 
     # ── Where we looked ───────────────────────────────────────────────────
     if model.coverage and (
@@ -301,6 +329,12 @@ def render_markdown(model: ReportModel) -> str:
                 f"error: {health.error} · wall time: {wall}",
                 "",
             ]
+
+    if model.threat and model.threat.techniques:
+        lines += ["## MITRE ATT&CK References", ""]
+        for tech in model.threat.techniques:
+            lines.append(f"- {_i(tech.headline)}: {_i(tech.reference)}, {_u(tech.url)}")
+        lines.append("")
 
     return "\n".join(lines)
 

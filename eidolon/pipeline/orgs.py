@@ -99,11 +99,11 @@ def find_leads(state: ScanState) -> list[OrgLead]:
             add(kind, c.value, "you confirmed it with --org", strong=True)
     for f in state.generic_findings("registered_domain"):
         if f.payload.get("active"):
-            link = "WHOIS shows the email of the target"
+            link = "its registration shows your email"
             add("domain", f.title.lower(), link, strong=True)
         company = str(f.payload.get("company") or "")
         if not _HIDDEN_OWNER.search(company):
-            add("company", company, f"WHOIS of {f.title}", strong=True)
+            add("company", company, f"the registration of {f.title}", strong=True)
     for c in state.classifications:
         domain = c.value.split("@")[-1].lower() if c.type == "email" else ""
         if domain not in _MAILBOX_PROVIDERS:

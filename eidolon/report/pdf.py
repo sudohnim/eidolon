@@ -16,17 +16,18 @@ from eidolon.report.sections import ReportModel
 
 #: Section builders, in report order. Each returns a plain list of flowables.
 _SECTIONS = (
+    _sections.in_short,
     _sections.locked_sources,
     _sections.top_risks,
+    _sections.remediation,
     _sections.internet_knows,
     _sections.leaked_dossier,
     _sections.threat,
     _sections.training_pile,
     _sections.actions,
-    _sections.remediation,
     _sections.changes,
-    _sections.coverage,
-    _sections.appendices,
+    _sections.unanswered,
+    _sections.next_scan,
 )
 
 
@@ -72,7 +73,9 @@ def render_pdf(model: ReportModel, pdf_path: Path) -> None:
             if seen_section:
                 while paged and isinstance(paged[-1], (HRFlowable, Spacer)):
                     paged.pop()
-                paged += [Spacer(1, 6 * mm), CondPageBreak(60 * mm)]
+                paged.append(CondPageBreak(66 * mm))
+                # no gap when the section starts a page
+                flowable.spaceBefore = 6 * mm + flowable.style.spaceBefore
             seen_section = True
         paged.append(flowable)
     story = paged

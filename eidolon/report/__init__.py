@@ -26,7 +26,7 @@ from eidolon import config
 from eidolon.core.repository import remember
 from eidolon.core.state import PipelineState
 from eidolon.report.json import render_json
-from eidolon.report.markdown import render_markdown
+from eidolon.report.markdown import render_markdown, render_technical
 from eidolon.report.model import ReportModel, build_report_model  # noqa: F401
 from eidolon.report.pdf import render_pdf
 
@@ -105,6 +105,8 @@ def write_report(state: PipelineState) -> str:
 
     md_content = render_markdown(model)
     md_path.write_text(md_content)
+    technical_path = output_dir / f"{base_name}_technical.txt"
+    technical_path.write_text(render_technical(model))
 
     try:
         render_pdf(model, pdf_path)

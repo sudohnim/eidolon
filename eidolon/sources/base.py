@@ -129,7 +129,7 @@ class Tool(ABC, Generic[TIn, TOut]):
         if all(r.status == "skipped" for r in results):
             raise SourceLocked(self.locked_keys)
         if not any(r.status == "ok" for r in results):
-            raise RuntimeError("no vendor answered")
+            raise RuntimeError("the sites refused the search")
         return [
             vendor.output_schema.model_validate(r.data) if r.status == "ok" else None
             for (vendor, _), r in zip(calls, results)

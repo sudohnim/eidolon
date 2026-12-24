@@ -244,8 +244,8 @@ class TestScoreReasons:
         for score, basis in (
             (
                 21,
-                "your confirmed home address is public +20, "
-                "profiles that can be yours (1) +1",
+                "your confirmed home address is public (+20), "
+                "1 account that may be yours (+1)",
             ),
             (75, ""),  # another formula made this score
         ):
@@ -271,12 +271,12 @@ class TestOtherPerson:
         return [g.title for g in groups], found[0].confidence.value
 
     def test_another_country_or_last_name_is_a_sign(self):
-        other = (["Profiles That Look Like Another Person"], "unverified")
+        other = (["Probably Other People"], "unverified")
         assert self._groups(fullname="Jane Doe", country="Peru") == other
         assert self._groups(fullname="JaneDoe Smith") == other
 
     def test_a_name_or_place_that_can_be_the_target_is_not_a_sign(self):
-        check = ["Profiles to Check"]
+        check = ["Accounts That May Be Yours"]
         for name in ("Janie Doe", "Doe Jane", "Jane D", "Cool Gamer"):
             assert self._groups(fullname=name, country="United States")[0] == check
         raw = "name:Jane Doe"
@@ -288,7 +288,12 @@ class TestOtherPerson:
         assert self._groups(raw, **profile) == ([], "confirmed")
 
     def test_a_name_that_repeats_the_username_is_no_clue(self):
-        assert self._groups(fullname="JaneDoe") == ([], "unverified")
+        from eidolon.report.builders import _clues
+
+        account = _account("site", Confidence.UNVERIFIED, "maigret")
+        account.selector = "janedoe"
+        account.payload = {"profile": {"fullname": "JaneDoe"}}
+        assert _clues(account) == ""
 
 
 def test_a_source_that_finds_nothing_is_still_listed():

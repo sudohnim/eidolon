@@ -26,8 +26,8 @@ def row(name, street, city, zip_code, date, job="ENGINEER", employer="ACME"):
 
 
 ROWS = [
-    row("DOE, JANE", "12-34 99TH ST 7", "LONG ISLAND CITY", "111022345", "2026-02-04"),
-    row("DOE, JANE", "12-34 99TH ST 7", "LONG ISLAND CITY", "11102", "2024-02-04"),
+    row("DOE, JANE", "12-34 99th St 7", "LONG ISLAND CITY", "111022345", "2026-02-04"),
+    row("DOE, JANE", "12-34 99th St 7", "LONG ISLAND CITY", "11102", "2024-02-04"),
     row("DOE, JANE A", "9 ELM ST", "BUFFALO", "14201", "2020-01-01", employer=None),
     row("DOE, MARY JANE", "1 A ST", "QUEENS", "11101", "2020-01-01"),
     row("JANE, DOE", "1 A ST", "QUEENS", "11101", "2020-01-01"),
@@ -55,7 +55,7 @@ def scan(monkeypatch):
 
 def test_donations_group_by_address_and_namesakes_stay_unverified(scan):
     near, far = scan().findings
-    assert near.address == "12-34 99TH ST 7, LONG ISLAND CITY, NY 11102"
+    assert near.address == "12-34 99th St 7, LONG ISLAND CITY, NY 11102"
     assert (near.years, near.jobs) == ("2024-2026", ["Engineer at Acme"])
     assert (near.confidence.value, far.confidence.value) == ("possible", "unverified")
     assert far.jobs == ["Engineer"]
@@ -68,7 +68,7 @@ def test_a_cut_list_is_incomplete(scan):
 def test_the_report_leads_with_the_address(scan):
     state = ScanState(raw_input="x", findings=scan().findings)
     analysis = _postprocess_analysis(state, {})
-    assert "12-34 99TH ST 7" in analysis["top_risks"][0]
+    assert "12-34 99th St 7" in analysis["top_risks"][0]
     assert analysis["remediation"]["credit_freeze"]
     model = build_report_model(state.model_copy(update={"analysis_result": analysis}))
     group = model.known_groups[0]

@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, SecretStr
 
 
 class ReportHeader(BaseModel):
-    title: str = "Privacy OSINT Report"
+    title: str = "Your Privacy Report"
     generated: str = ""
     run_id: str = ""
     target: str = ""
@@ -170,7 +170,7 @@ class CoverageRow(BaseModel):
 class LockedSources(BaseModel):
     """Sources that need a subscription or a key the scan did not have."""
 
-    title: str = "SKIPPED: Subscription or API Key Needed"
+    title: str = "Not Searched: These Need Your Own Account"
     intro: str = ""
     rows: list[CoverageRow] = Field(default_factory=list)
 
@@ -240,7 +240,11 @@ class ReportAppendix(BaseModel):
 class ReportModel(BaseModel):
     header: ReportHeader = Field(default_factory=ReportHeader)
     locked: LockedSources | None = None
-    known_title: str = "What the Internet Knows About You"
+    known_title: str = "What We Found"
+    #: searches that gave no answer, in plain words
+    unanswered: list[str] = Field(default_factory=list)
+    #: how to get a better result from the next scan
+    next_scan: list[KnownGroup] = Field(default_factory=list)
     summary_narrative: str = ""
     known_groups: list[KnownGroup] = Field(default_factory=list)
     dossier: Dossier | None = None
@@ -260,11 +264,15 @@ class ReportModel(BaseModel):
         renderer (and the parity test) must agree on. A section missing from
         here must be missing from every renderer."""
         titles: list[str] = []
+        if self.summary_narrative:
+            titles.append("In Short")
         if self.locked:
             titles.append(self.locked.title)
         if self.top_risks:
             titles.append("Top Risks")
-        if self.summary_narrative or self.known_groups:
+        if self.remediation_groups or self.bazzell or self.no_action_items:
+            titles.append("What To Do")
+        if self.known_groups:
             titles.append(self.known_title)
         if self.dossier and self.dossier.groups:
             titles.append("Your Actual Leaked Data")
@@ -279,12 +287,19 @@ class ReportModel(BaseModel):
                 titles.append("Breach Records — Request Data Deletion")
             if self.actions.no_action:
                 titles.append("No Action Available")
-        if self.remediation_groups or self.bazzell or self.no_action_items:
-            titles.append("What To Do")
         if self.changes and (
             self.changes.new_findings or self.changes.resolved_findings
         ):
             titles.append("What Changed Since Last Scan")
+        if self.unanswered:
+            titles.append("What We Could Not Check")
+        if self.next_scan:
+            titles.append("Make the Next Scan Better")
+        return titles
+
+    def technical_titles(self) -> list[str]:
+        """The titles of the separate file with the technical details."""
+        titles: list[str] = []
         if self.coverage and (
             self.coverage.rows or self.coverage.skipped or self.coverage.follow_ups
         ):
@@ -293,4 +308,6 @@ class ReportModel(BaseModel):
             self.appendix.evidence or self.appendix.egress or self.appendix.run_health
         ):
             titles.append("Evidence, Egress & Run Health")
+        if self.threat and self.threat.techniques:
+            titles.append("MITRE ATT&CK References")
         return titles
