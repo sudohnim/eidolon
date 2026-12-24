@@ -87,3 +87,17 @@ def test_the_report_leads_with_the_address(scan):
 )
 def test_area(city, zip_code, near, near_zip, same):
     assert in_area(city, zip_code, near, near_zip) is same
+
+
+@pytest.mark.parametrize("key", ["", "mine"])
+def test_a_used_up_limit_gives_the_real_wait_time(monkeypatch, key):
+    monkeypatch.setenv("TEST_MODE", "false")
+    monkeypatch.setenv("FEC_API_KEY", key)
+    transport = httpx.MockTransport(
+        lambda _: httpx.Response(429, headers={"retry-after": "8879"})
+    )
+    monkeypatch.setattr(fec, "client", lambda: httpx.Client(transport=transport))
+    detail = collect(fec.Fec(), fec.FecInput(name="Jane Doe", state="NY")).detail
+    assert "no requests left for 148 minutes" in detail
+    # the advice does not help a user who has a key
+    assert ("signup" in detail) is not bool(key)
