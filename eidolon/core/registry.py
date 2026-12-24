@@ -49,7 +49,7 @@ from eidolon.sources.state_registers import (
     StateRegisters,
     StateRegistersInput,
 )
-from eidolon.sources.stealer import Stealer, StealerInput
+from eidolon.sources.stealer import Stealer, StealerInput, StealerUsername
 from eidolon.sources.username_apis import UsernameApis
 from eidolon.sources.whoxy import Whoxy, WhoxyInput
 from eidolon.sources.xposedornot import XposedOrNot, XposedOrNotInput
@@ -114,6 +114,11 @@ def paste_input(state: "ScanState") -> PasteInput | None:
 def stealer_input(state: "ScanState") -> StealerInput | None:
     email = _email(state)
     return StealerInput(email=email) if email else None
+
+
+def stealer_username_input(state: "ScanState") -> StealerInput | None:
+    username = _classification(state, "username")
+    return StealerInput(username=username.value) if username else None
 
 
 def holehe_input(state: "ScanState") -> HoleheInput | None:
@@ -304,6 +309,9 @@ REGISTRY: tuple[SourceSpec, ...] = (
     SourceSpec("whoxy", Whoxy, 1, ("email",), whoxy_input),
     SourceSpec("paste", Paste, 1, ("email",), paste_input),
     SourceSpec("stealer", Stealer, 1, ("email",), stealer_input),
+    SourceSpec(
+        "stealer_username", StealerUsername, 1, ("username",), stealer_username_input
+    ),
     SourceSpec("phone_lookup", PhoneLookup, 1, ("phone",), phone_lookup_input),
     SourceSpec("phone_registers", PhoneRegisters, 1, ("phone",), phone_lookup_input),
     SourceSpec("gravatar", Gravatar, 1, ("email",), gravatar_input),

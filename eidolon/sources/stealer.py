@@ -22,7 +22,8 @@ from eidolon.sources.base import Tool
 
 
 class StealerInput(BaseModel):
-    email: str
+    email: str = ""
+    username: str = ""
 
 
 class StealerLog(BaseModel):
@@ -45,7 +46,7 @@ class StealerOutput(BaseModel):
     latest_compromise: str = ""
 
 
-CAVALIER_URL = "https://cavalier.hudsonrock.com/api/json/v2/osint-tools/search-by-email"
+CAVALIER_URL = "https://cavalier.hudsonrock.com/api/json/v2/osint-tools/search-by-"
 
 
 class Stealer(Tool[StealerInput, StealerOutput]):
@@ -55,7 +56,7 @@ class Stealer(Tool[StealerInput, StealerOutput]):
     vendor = "cavalier.hudsonrock.com"
 
     def _input_value(self, inp: StealerInput) -> str:
-        return inp.email
+        return inp.email or inp.username
 
     def to_findings(self, out: StealerOutput) -> list[Finding]:
         if not out.found:
@@ -92,14 +93,15 @@ class Stealer(Tool[StealerInput, StealerOutput]):
     def _run(
         self, inp: StealerInput, log: structlog.stdlib.BoundLogger
     ) -> StealerOutput:
-        email = inp.email
+        kind = "email" if inp.email else "username"
+        value = inp.email or inp.username
 
         with client(
             timeout=httpx.Timeout(connect=5.0, read=30.0, write=30.0, pool=10.0)
         ) as http:
             resp = http.get(
-                CAVALIER_URL,
-                params={"email": email},
+                CAVALIER_URL + kind,
+                params={kind: value},
                 headers={"User-Agent": "eidolon/1.0"},
             )
         resp.raise_for_status()
@@ -107,7 +109,7 @@ class Stealer(Tool[StealerInput, StealerOutput]):
 
         if not raw_logs:
             log.info("ok", found=False)
-            return StealerOutput(query_email=email, found=False)
+            return StealerOutput(query_email=inp.email, found=False)
 
         logs: list[StealerLog] = []
         families: list[str] = []
@@ -119,7 +121,11 @@ class Stealer(Tool[StealerInput, StealerOutput]):
             if date_str:
                 dates.append(date_str)
 
-            fam_name = _infer_family(raw.get("malware_path") or "") or "Unknown"
+            named = raw.get("stealer_family") or ""
+            if named.startswith("Generic"):
+                named = ""
+            fam_name = named or _infer_family(raw.get("malware_path") or "")
+            fam_name = fam_name or "Unknown"
             if fam_name not in families:
                 families.append(fam_name)
 
@@ -140,7 +146,7 @@ class Stealer(Tool[StealerInput, StealerOutput]):
 
         dates.sort()
         output = StealerOutput(
-            query_email=email,
+            query_email=inp.email,
             found=True,
             stealer_count=len(logs),
             logs=logs,
@@ -150,6 +156,27 @@ class Stealer(Tool[StealerInput, StealerOutput]):
         )
         log.info("ok", found=True, hits=len(logs), families=families)
         return output
+
+
+class StealerUsername(Stealer):
+    """The same logs by username, which can belong to other people too."""
+
+    name = "stealer_username"
+
+    def to_findings(self, out: StealerOutput) -> list[Finding]:
+        return [
+            Finding(
+                kind="stealer_username",
+                dedup_key=(
+                    f"stealer_username:{log.computer_name}:{log.date_compromised}"
+                ),
+                title=f"{log.operating_system or 'Computer'}, {log.date_compromised}",
+                severity=Severity.HIGH,
+                confidence=Confidence.UNVERIFIED,
+                payload={"credential_count": log.credential_count},
+            )
+            for log in out.logs
+        ]
 
 
 def _infer_family(malware_path: str) -> str:

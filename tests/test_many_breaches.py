@@ -64,3 +64,37 @@ def test_stealer_keeps_a_plus_in_the_address(monkeypatch: pytest.MonkeyPatch):
     )
     assert not Stealer().run(StealerInput(email="jane+shop@example.com")).found
     assert asked == ["jane+shop@example.com"]
+
+
+def test_a_computer_with_the_username_is_not_called_yours(monkeypatch):
+    from eidolon.core.findings import InfostealerLog
+    from eidolon.core.state import ScanState
+    from eidolon.report import build_report_model
+    from eidolon.sources.stealer import StealerUsername
+
+    log = {
+        "stealer_family": "Lumma",
+        "date_compromised": "2025-03-01T00:00:00.000Z",
+        "operating_system": "Windows 11",
+        "total_user_services": 12,
+    }
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        assert request.url.path.endswith("/search-by-username")
+        assert dict(request.url.params) == {"username": "patdoe"}
+        return httpx.Response(200, json={"stealers": [log]})
+
+    monkeypatch.setenv("TEST_MODE", "false")
+    monkeypatch.setattr(
+        stealer,
+        "client",
+        lambda **_: httpx.Client(transport=httpx.MockTransport(answer)),
+    )
+    out = StealerUsername().run(StealerInput(username="patdoe"))
+    assert out.malware_families == ["Lumma"]
+    state = ScanState(raw_input="patdoe", findings=StealerUsername().to_findings(out))
+    assert not state.findings_of(InfostealerLog)
+    groups = {g.title: g.items for g in build_report_model(state).known_groups}
+    first, note = groups["Infected Computers With This Username"]
+    assert first == "Windows 11, 2025-03-01: 12 saved logins"
+    assert "can belong to another person" in note

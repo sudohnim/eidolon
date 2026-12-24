@@ -680,6 +680,25 @@ def _phone_groups(state: ScanState) -> list[KnownGroup]:
     return [KnownGroup(title=title, items=items)] if items else []
 
 
+def _malware_groups(state: ScanState) -> list[KnownGroup]:
+    logs = state.generic_findings("stealer_username")
+    if not logs:
+        return []
+    items = _first(
+        [f"{f.title}: {f.payload['credential_count']} saved logins" for f in logs],
+        MAX_ISSUES,
+        "{} more. The results file has all",
+    )
+    if len(logs) >= 5:
+        items.append("There can be more. The free service shows only 5 computers.")
+    items.append(
+        "Malware copied the saved logins of these computers, and one login has this "
+        "username. The username can belong to another person. If a computer can be "
+        "yours, clean it first. Then change your passwords from a clean device."
+    )
+    return [KnownGroup(title="Infected Computers With This Username", items=items)]
+
+
 def _org_groups(state: ScanState) -> list[KnownGroup]:
     """The companies and websites of the person, then the unconfirmed ones."""
     groups = [
@@ -956,6 +975,7 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
         + _link_groups(state)
         + _record_groups(state)
         + _phone_groups(state)
+        + _malware_groups(state)
         + _candidate_groups(state)
         + _decide_group(state)
         + _org_groups(state)

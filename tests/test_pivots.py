@@ -38,6 +38,7 @@ def test_username_pivot_searches_the_leaked_username(monkeypatch):
     assert sorted(searched) == [
         ("github", "janed92"),
         ("maigret", "janed92"),
+        ("stealer_username", "janed92"),
         ("username_apis", "janed92"),
     ]
     assert out.correlation_runs[0].value == "janed92"
