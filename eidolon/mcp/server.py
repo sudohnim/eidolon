@@ -267,12 +267,17 @@ def get_report(scan_id: str, fmt: str = "md") -> str:
     """Return a scan's report. ``fmt`` is 'md' (default) or 'json'.
 
     Both leave out the leaked-credentials details; call
-    reveal_credentials(scan_id) to see those.
+    reveal_credentials(scan_id) to see those. The JSON has no empty fields and
+    no proof data; call get_evidence(scan_id) for that.
     """
     content = repository.get_report(scan_id, fmt)
     if fmt == "md":
         return _strip_dossier(content)
-    return json.dumps(_mask_credentials(json.loads(content)), indent=2)
+    state = _mask_credentials(json.loads(content))
+    # the top level has each finding too, there merged over all sources
+    for result in state.get("results", {}).values():
+        result["findings"] = len(result.get("findings") or [])
+    return json.dumps(_compact(state), ensure_ascii=False, separators=(",", ":"))
 
 
 @mcp.tool()
@@ -353,6 +358,18 @@ def _mask_credentials(node: Any) -> Any:
         k: "********" if k in secret and v else _mask_credentials(v)
         for k, v in node.items()
     }
+
+
+def _compact(node: Any) -> Any:
+    """Drop empty fields and the proof data; False and 0 are values."""
+    if isinstance(node, list):
+        return [_compact(n) for n in node]
+    if not isinstance(node, dict):
+        return node
+    small = {
+        k: _compact(v) for k, v in node.items() if k not in ("provenance", "evidence")
+    }
+    return {k: v for k, v in small.items() if v not in (None, "", [], {})}
 
 
 def _strip_dossier(md: str) -> str:

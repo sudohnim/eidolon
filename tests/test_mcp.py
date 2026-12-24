@@ -1,5 +1,6 @@
 """Tests for the MCP server tools (Phase 1 — stateless)."""
 
+import json
 import os
 import shutil
 from pathlib import Path
@@ -14,7 +15,7 @@ os.environ.setdefault("OLLAMA_HOST", "http://localhost:11434")
 os.environ["RESULTS_OUTPUT_PATH"] = "/tmp/eidolon_mcp_test/"
 
 from eidolon.core import runner  # noqa: E402
-from eidolon.core import jobs, progress  # noqa: E402
+from eidolon.core import jobs, progress, repository  # noqa: E402
 from eidolon.core.runner import run_scan  # noqa: E402
 from eidolon.mcp import server  # noqa: E402
 
@@ -157,7 +158,7 @@ def test_strip_dossier_removes_section_and_keeps_neighbors():
 
 
 def test_get_report_redacts_dossier_but_reveal_exposes_it():
-    res = runner.run_scan(email="test@example.com")
+    res = run_scan(email="test@example.com")
 
     md = server.get_report(res.scan_id, "md")
     assert "# Privacy OSINT Report" in md
@@ -168,7 +169,7 @@ def test_get_report_redacts_dossier_but_reveal_exposes_it():
 
 
 def test_list_scans_includes_the_new_scan():
-    res = runner.run_scan(email="test@example.com")
+    res = run_scan(email="test@example.com")
     scans = server.list_scans()
     assert any(s["scan_id"] == res.scan_id for s in scans)
 
@@ -270,7 +271,7 @@ def test_single_scan_and_batch_share_the_runway():
 
 
 def test_get_evidence_returns_provenance_and_filters_by_source():
-    res = runner.run_scan(email="test@example.com")
+    res = run_scan(email="test@example.com")
     r = server.get_evidence(res.scan_id)
 
     assert r["scan_id"] == res.scan_id
@@ -380,3 +381,20 @@ def test_a_failed_source_is_not_a_clean_result():
         "fec: FAILED. The report uses its results from 2026-12-23.",
         "paste: FAILED. The result is unknown.",
     ]
+
+
+def test_the_json_report_is_small_and_has_every_finding():
+    res = run_scan(email="test@example.com")
+    saved = repository.get_report(res.scan_id, "json")
+    text = server.get_report(res.scan_id, "json")
+    full, small = json.loads(saved), json.loads(text)
+    assert len(text) < len(saved) / 3
+    assert [f["title"] for f in small["findings"]] == [
+        f["title"] for f in full["findings"]
+    ]
+    assert {n: r["status"] for n, r in small["results"].items()} == {
+        n: r["status"] for n, r in full["results"].items()
+    }
+    # "False" is an answer, an empty field is not
+    assert any(f["removable"] is False for f in small["findings"])
+    assert "provenance" not in text and '""' not in text

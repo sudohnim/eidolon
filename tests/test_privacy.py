@@ -42,7 +42,7 @@ def test_json_report_masks_leaked_values_and_reveal_shows_them():
     assert leaks and any(hashes)
     saved = json.dumps(raw)
     assert not any(h in text or h in saved for h in hashes if h)
-    assert {f["address"] for f in leaks} <= {"", "********"}
+    assert {f.get("address", "") for f in leaks} <= {"", "********"}
     assert "hunter2" in server.reveal_credentials(res.scan_id)
 
     repository._live.clear()
