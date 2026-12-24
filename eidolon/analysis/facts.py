@@ -145,6 +145,11 @@ def _state_top_risks(state: ScanState) -> list[str]:
             f"Someone could look up your name in {records[0].register_name} and get "
             f"{records[0].address}{doubt}."
         )
+    if listed_phone := state.generic_findings("phone_record"):
+        risks.append(
+            f"Someone could search your phone number and get the name "
+            f"{listed_phone[0].title}, if the number is still theirs."
+        )
     if hashed:
         risks.append(
             f"Someone could crack your password from {listed(hashed)}. It is public "
@@ -364,6 +369,11 @@ def _state_identity_summary(state: ScanState) -> str:
             f"profiles on {sites} use the same username, "
             "but they can belong to someone else"
         )
+
+    if listed := state.generic_findings("phone_record"):
+        parts.append(f"public registers show your phone number {len(listed)} time(s)")
+    for f in state.generic_findings("phone_complaints"):
+        parts.append(f"the FCC has {f.title}")
 
     records = area_records(state)
     if records:

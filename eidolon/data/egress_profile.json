@@ -20,6 +20,7 @@
   "nvd": {"logs_api_key": true, "logs_source_ip": true, "third_party": true},
   "cve_org": {"logs_api_key": false, "logs_source_ip": true, "third_party": true},
   "phone_lookup": {"logs_api_key": true, "logs_source_ip": true, "third_party": true},
+  "phone_registers": {"logs_api_key": false, "logs_source_ip": true, "third_party": true},
   "public_records": {"logs_api_key": true, "logs_source_ip": true, "third_party": true},
   "fec": {"logs_api_key": true, "logs_source_ip": true, "third_party": true},
   "github": {"logs_api_key": false, "logs_source_ip": true, "third_party": true},

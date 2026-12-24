@@ -14,7 +14,6 @@ from eidolon.core.findings import (
     ExposedHost,
     GoogleFootprint,
     InfostealerLog,
-    PhoneIntel,
     Vulnerability,
 )
 from eidolon.core.state import ScanState
@@ -31,6 +30,10 @@ def build_narrative_digest(state: ScanState) -> str:
         f"{a.platform} profile"
         for a in state.findings_of(Account)
         if a.confidence == "possible"
+    ]
+    maybe += [
+        f"{p.payload['register_name']}: phone number of {p.title}"
+        for p in state.generic_findings("phone_record")
     ]
     lines = []
     if proven:
@@ -52,7 +55,8 @@ def _build_analysis_digest(state: ScanState) -> str:
         f
         for f in known
         if f.confidence != "unverified"
-        and f.kind != "person_record"
+        # the user gave the number, so its digits are not a finding
+        and f.kind not in ("person_record", "phone_intel")
         and getattr(f, "active", None) is not False
     ]
     if not findings:
@@ -86,8 +90,6 @@ def _build_analysis_digest(state: ScanState) -> str:
             add("broker", f"{f.broker}: {', '.join(f.data_points)}")
         elif isinstance(f, InfostealerLog):
             add("infostealer", f"{f.malware_family} on {f.computer_name}")
-        elif isinstance(f, PhoneIntel):
-            add("phone", f"{f.phone}: {f.line_type}, {f.carrier}, {f.location}")
         elif isinstance(f, GoogleFootprint):
             add("google", f"{f.account_name}: {', '.join(f.services)}")
         elif isinstance(f, ExposedHost):
@@ -99,6 +101,8 @@ def _build_analysis_digest(state: ScanState) -> str:
             add("court", f"{f.case_name} ({f.court}, {f.date_filed})")
         elif isinstance(f, CorporateRecord):
             add("company", f"{f.role} at {f.company_name}")
+        elif f.kind == "phone_complaints":
+            add("phone", f.title)
         elif f.kind == "registered_domain":
             add("domain", f.title)
         elif f.kind == "web_presence":

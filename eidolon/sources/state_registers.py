@@ -92,6 +92,15 @@ REGISTERS: dict[str, list[Register]] = {
             role="Property owner",
         ),
         Register(
+            "New York attorneys",
+            _NY + "eqw2-r5nb.json",
+            ("first_name", "last_name"),
+            ("street_1", "street_2", "city", "state", "zip"),
+            "year_admitted",
+            ("company_name",),
+            role="Attorney",
+        ),
+        Register(
             "New York notaries",
             _NY + "rwbv-mz6z.json",
             ("commission_holder_name",),
