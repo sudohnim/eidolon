@@ -205,6 +205,13 @@ def test_a_bad_fact_is_refused(bad):
         build_raw_input(name="Jane Doe", **bad)
 
 
+def test_a_username_alone_is_not_a_name_match():
+    state = match(account(fullname=""), account("B", fullname="JaneDoe"))
+    assert list(groups(state)) == ["Accounts With This Username"]
+    near = match(account(fullname="", location="Queens"))
+    assert level(near) == "possible"
+
+
 SITE = account("Website", "unverified", page="Jane Doe", emails="hi@janedoe.example")
 
 

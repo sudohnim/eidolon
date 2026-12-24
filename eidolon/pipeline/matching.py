@@ -45,16 +45,18 @@ def _profile(account: Account) -> dict:
     return account.payload.get("profile") or {}
 
 
-def _shows_name(account: Account, name: str) -> bool:
-    """The profile shows the name, or its username is the name."""
+def _name_match(account: Account, name: str) -> list[str]:
+    """How the profile fits the name: it shows it, or only its username does."""
     if account.title == "Website":
-        return True  # this source keeps only pages that start with the name
+        return ["name"]  # this source keeps only pages that start with the name
     shown = str(_profile(account).get("fullname") or "")
     if len(_words(shown)) > 1:
         # some countries write the last name first
-        return same_person(name, shown) or sorted(_words(shown)) == sorted(_words(name))
+        same = sorted(_words(shown)) == sorted(_words(name))
+        return ["name"] * (same or same_person(name, shown))
     handle = "".join(_words(shown or account.selector))
-    return bool(name) and handle == "".join(_words(name))
+    fits = bool(name) and handle == "".join(_words(name))
+    return ["a username like your name"] * fits
 
 
 def _past(state: ScanState) -> list[str]:
@@ -205,11 +207,11 @@ def _account(state: ScanState, a: Account, name: str) -> Account:
         against.insert(0, f"place ({far})")
     linked = _linked(state, a)
     proof += [f"a link on your {site} profile" for site in linked]
-    named = _shows_name(a, name)
+    named = _name_match(a, name)
     # a place without the name fits millions of people
     count = len(proof) if named or linked or a.selector.lower() in given else 0
     level = _level(a, count + bool(linked), weight + bool(far))
-    payload = {**a.payload, "matches": ["name"] * named + proof, "conflicts": against}
+    payload = {**a.payload, "matches": named + proof, "conflicts": against}
     if level == Confidence.UNVERIFIED and named and (far or weight > 1):
         payload["other_person"] = f"place {far}" if far else against[-1]
     return a.model_copy(update={"confidence": level, "payload": payload})
