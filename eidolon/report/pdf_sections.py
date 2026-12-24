@@ -21,6 +21,7 @@ from eidolon.report.pdf_layout import (
     _LOGO_PATH,
     _RED,
     PdfLayout,
+    _keep,
     _register_fonts,
     _rich,
     _risk_colour,
@@ -217,8 +218,6 @@ def internet_knows(model: ReportModel, L: PdfLayout) -> list:
 
 def leaked_dossier(model: ReportModel, L: PdfLayout) -> list:
     """The leaked-credentials dossier, grouped by source breach."""
-    from reportlab.platypus import KeepTogether
-
     if not (model.dossier and model.dossier.groups):
         return []
     story = [
@@ -232,7 +231,7 @@ def leaked_dossier(model: ReportModel, L: PdfLayout) -> list:
             L.bullet(rec.display()) for rec in dgroup.records
         ]
         block.append(L.space(2))
-        story.append(KeepTogether(block))
+        story += _keep(block)
     return story
 
 
@@ -248,7 +247,7 @@ def top_risks(model: ReportModel, L: PdfLayout) -> list:
 
 def threat(model: ReportModel, L: PdfLayout) -> list:
     """Threat model (MITRE ATT&CK)."""
-    from reportlab.platypus import KeepTogether, Paragraph
+    from reportlab.platypus import Paragraph
 
     if not (model.threat and model.threat.techniques):
         return []
@@ -280,14 +279,12 @@ def threat(model: ReportModel, L: PdfLayout) -> list:
         else:
             block.append(L.body(ref))
         block.append(L.space(2))
-        story.append(KeepTogether(block))
+        story += _keep(block)
     return story
 
 
 def training_pile(model: ReportModel, L: PdfLayout) -> list:
     """AI training pile section + opt-out steps."""
-    from reportlab.platypus import KeepTogether
-
     if not (model.training_pile and model.training_pile.properties):
         return []
     tp = model.training_pile
@@ -306,7 +303,7 @@ def training_pile(model: ReportModel, L: PdfLayout) -> list:
     if tp.index_id:
         block.append(L.body(f"_Common Crawl index: {tp.index_id}_"))
     block.append(L.space(2))
-    story.append(KeepTogether(block))
+    story += _keep(block)
     opt_out = [
         L.h3(tp.opt_out_title),
         L.bullet(tp.opt_out_steps[0]) if tp.opt_out_steps else L.space(0),
@@ -315,14 +312,12 @@ def training_pile(model: ReportModel, L: PdfLayout) -> list:
         opt_out.append(L.bullet(step))
     opt_out.append(L.body(tp.opt_out_note))
     opt_out.append(L.space(2))
-    story.append(KeepTogether(opt_out))
+    story += _keep(opt_out)
     return story
 
 
 def appendices(model: ReportModel, L: PdfLayout) -> list:
     """Evidence / egress / run-health appendix (operator reference)."""
-    from reportlab.platypus import KeepTogether
-
     ap = model.appendix
     if ap is None or not (ap.evidence or ap.egress or ap.run_health):
         return []
@@ -349,7 +344,7 @@ def appendices(model: ReportModel, L: PdfLayout) -> list:
             )
             block.append(L.bullet(line))
         block.append(L.space(2))
-        story.append(KeepTogether(block))
+        story += _keep(block)
 
     if ap.egress:
         block = [L.h3("Egress Exposure")]
@@ -361,7 +356,7 @@ def appendices(model: ReportModel, L: PdfLayout) -> list:
             flags.append("proxied" if egrow.proxied else "direct")
             block.append(L.bullet(f"**{egrow.source}**: {', '.join(flags)}"))
         block.append(L.space(2))
-        story.append(KeepTogether(block))
+        story += _keep(block)
 
     if ap.run_health:
         health = ap.run_health

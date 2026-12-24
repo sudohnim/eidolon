@@ -14,6 +14,7 @@ from eidolon.report.pdf_layout import (
     _MID,
     PdfLayout,
     _hex,
+    _keep,
     _rich,
 )
 from eidolon.report.sections import ReportModel
@@ -23,8 +24,6 @@ __all__ = ["actions", "remediation", "coverage", "footer"]
 
 def actions(model: ReportModel, L: PdfLayout) -> list:
     """findings-context action items, split active / breach-only / none."""
-    from reportlab.platypus import KeepTogether
-
     if not model.actions:
         return []
     a = model.actions
@@ -37,7 +36,7 @@ def actions(model: ReportModel, L: PdfLayout) -> list:
             L.space(2),
         ]
         for aitem in a.active:
-            story.append(KeepTogether(L.action_block(aitem)))
+            story += _keep(L.action_block(aitem))
     if a.breach_only:
         story += [
             L.hr(),
@@ -46,7 +45,7 @@ def actions(model: ReportModel, L: PdfLayout) -> list:
             L.space(2),
         ]
         for aitem in a.breach_only:
-            story.append(KeepTogether(L.action_block(aitem)))
+            story += _keep(L.action_block(aitem))
     if a.no_action:
         story += [
             L.hr(),
@@ -59,13 +58,13 @@ def actions(model: ReportModel, L: PdfLayout) -> list:
             if nitem.why_it_matters:
                 block.append(L.body(nitem.why_it_matters))
             block.append(L.space(2))
-            story.append(KeepTogether(block))
+            story += _keep(block)
     return story
 
 
 def remediation(model: ReportModel, L: PdfLayout) -> list:
     """What To Do — groups, Bazzell opt-outs, no-action items."""
-    from reportlab.platypus import KeepTogether, Paragraph
+    from reportlab.platypus import Paragraph
 
     if not (model.remediation_groups or model.bazzell or model.no_action_items):
         return []
@@ -75,7 +74,7 @@ def remediation(model: ReportModel, L: PdfLayout) -> list:
         for ritem in rgroup.items:
             block.append(L.checkbox(ritem))
         block.append(L.space(2))
-        story.append(KeepTogether(block))
+        story += _keep(block)
 
     if model.bazzell and (model.bazzell.tier1 or model.bazzell.manual):
         block = [L.h3("Priority Manual Opt-Outs (Bazzell Tier 1)")]
@@ -90,7 +89,7 @@ def remediation(model: ReportModel, L: PdfLayout) -> list:
         for oitem in model.bazzell.tier1:
             block.append(L.checkbox(L.optout_line(oitem)))
         block.append(L.space(2))
-        story.append(KeepTogether(block))
+        story += _keep(block)
         if model.bazzell.manual:
             block = [L.h3("Additional Manual Opt-Outs (Not Covered by EasyOptOuts)")]
             for oitem in model.bazzell.manual:
@@ -98,14 +97,14 @@ def remediation(model: ReportModel, L: PdfLayout) -> list:
                 if oitem.notes:
                     block.append(Paragraph(_rich(f"_{oitem.notes}_"), L.S["small"]))
             block.append(L.space(2))
-            story.append(KeepTogether(block))
+            story += _keep(block)
 
     if model.no_action_items:
         block = [L.h3("No Action Available")]
         for na_item in model.no_action_items:
             block.append(L.bullet(na_item, _MID))
         block.append(L.space(2))
-        story.append(KeepTogether(block))
+        story += _keep(block)
     return story
 
 
@@ -129,7 +128,7 @@ def changes(model: ReportModel, L: PdfLayout) -> list:
 
 def coverage(model: ReportModel, L: PdfLayout) -> list:
     """Where we looked — per-source rows, skipped list, follow-up pivots."""
-    from reportlab.platypus import KeepTogether, Paragraph, Table, TableStyle
+    from reportlab.platypus import Paragraph, Table, TableStyle
 
     if not (
         model.coverage
@@ -194,7 +193,7 @@ def coverage(model: ReportModel, L: PdfLayout) -> list:
         for line in cov.follow_ups:
             block.append(L.bullet(line))
         block.append(L.space(2))
-        story.append(KeepTogether(block))
+        story += _keep(block)
     return story
 
 

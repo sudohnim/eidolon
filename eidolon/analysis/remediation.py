@@ -123,7 +123,7 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
             "password that you use on more than one site"
         )
     rem["change_passwords"] += [f"Change password for {s}" for s in sites[:10]]
-    if older := sites[10:]:
+    if older := [s.split(" (")[0] for s in sites[10:]]:
         rem["change_passwords"].append(
             f"Change the password on {len(older)} more sites, if you still use them: "
             + ", ".join(older)

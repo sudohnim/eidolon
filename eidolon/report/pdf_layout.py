@@ -166,6 +166,13 @@ def _link(url: str, tint: tuple) -> str:
     return f'<a href="{href}" color="{_hex(tint)}">{_east_asian(escape(shown))}</a>'
 
 
+def _keep(block: list) -> list:
+    """A short block stays on one page; a long one would leave a page empty."""
+    from reportlab.platypus import KeepTogether
+
+    return block if len(block) > 8 else [KeepTogether(block)]
+
+
 @dataclass
 class PdfLayout:
     """Shared PDF context: usable width, in-mm offset, reportlab colors,

@@ -10,6 +10,7 @@ from eidolon.analysis.remediation import _build_deterministic_remediation
 from eidolon.core.findings import Breach
 from eidolon.core.state import ScanState
 from eidolon.report.builders import _first
+from eidolon.report.pdf_layout import _keep
 from eidolon.sources import stealer
 from eidolon.sources.stealer import Stealer, StealerInput
 
@@ -33,9 +34,14 @@ def test_the_newest_breaches_come_first_and_the_rest_is_one_item():
     assert items[0] == "Change password for Site12 (2012)"
     assert len(items) == 11
     assert items[-1].startswith("Change the password on 3 more sites")
-    assert items[-1].endswith("Site2 (2002), Site1 (2001), Site0 (2000)")
+    assert items[-1].endswith("Site2, Site1, Site0")
     known = _state_what_is_known(_state(3))
     assert known["breach_history"][0] == "Site2 (2002): passwords"
+
+
+def test_a_long_list_flows_over_the_pages_and_a_short_one_stays_together():
+    assert _keep(["x"] * 9) == ["x"] * 9
+    assert len(_keep(["x"] * 8)) == 1
 
 
 def test_first_never_hides_a_single_item():
