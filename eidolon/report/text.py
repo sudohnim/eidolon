@@ -81,6 +81,7 @@ _REMEDIATION_GROUPS: list[tuple[str, str]] = [
     ("malware_cleanup", "Malware: Do This First"),
     ("change_passwords", "Change Passwords"),
     ("enable_2fa", "Enable 2FA"),
+    ("public_registers", "Public Registers"),
     ("identity_fraud_prevention", "Identity Fraud Prevention"),
     ("credit_freeze", "Freeze Your Credit"),
     ("sim_swap_hardening", "SIM Swap Hardening"),

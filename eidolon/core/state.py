@@ -266,6 +266,7 @@ class Remediation(BaseModel):
     account_hygiene: list[str] = []  # revoke OAuth, audit sessions, delete dormant
     # Identity fraud prevention (non-obvious high-value steps)
     credit_freeze: list[str] = []
+    public_registers: list[str] = []  # home address in a public register
     identity_fraud_prevention: list[str] = []  # IRS PIN, SSA lock, USPS
     sim_swap_hardening: list[str] = []
     # Account/data reviews
