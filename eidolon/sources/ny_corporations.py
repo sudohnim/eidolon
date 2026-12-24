@@ -71,6 +71,28 @@ def same_person(name: str, listed: str) -> bool:
     )
 
 
+#: a word after the first name that is not a middle name
+_NO_MIDDLE = frozenset(
+    "jr sr ii iii iv tr trs trust trustee trustees estate est heirs etal et etux "
+    "living revocable family life rev md phd esq".split()
+)
+
+
+def other_middle(name: str, listed: str) -> bool:
+    """Whether the entry shows a middle name that is not the one of the target."""
+    first, *middle, last = _words(name) or [""] * 2
+    if not middle:
+        return False
+    for part in re.split(r"[&/]|\band\b", listed, flags=re.I):
+        words = _words(part)
+        at = next((words.index(g) for g in given_names(first) if g in words), None)
+        after = words[at + 1 :][:1] if at is not None else []
+        if after and after[0] != last and after[0] not in _NO_MIDDLE:
+            short, long = sorted((after[0], middle[0]), key=len)
+            return not long.startswith(short)
+    return False
+
+
 def _company(row: dict, prefix: str) -> NyCompany:
     address = [f"address_{n}" for n in (1, 2)] + ["city", "state", "zip"]
     person = row.get(f"{prefix}_name", "")

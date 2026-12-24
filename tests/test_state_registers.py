@@ -10,12 +10,13 @@ from eidolon.pipeline.decisions import key_of
 from eidolon.report.builders import _record_groups
 from eidolon.sources import state_registers as sr
 from eidolon.sources.base import collect
+from eidolon.sources.ny_corporations import other_middle
 from eidolon.sources.places import in_area
 
 ROWS = {
     "e9ss-239a": [
         {
-            "flng_ent_first_name": "Jane A",
+            "flng_ent_first_name": "Jane B",
             "flng_ent_last_name": "O'Neil",
             "flng_ent_add1": "1 Oak St",
             "flng_ent_city": "Astoria",
@@ -256,3 +257,22 @@ def test_a_very_large_register_is_searched_for_recent_years(monkeypatch):
     entries, _ = sr._read(cook, sr.StateRegistersInput(name="Jane Doe", state="IL"))
     assert seen[0].startswith("year in('20")
     assert entries[0].address == "06001"
+
+
+@pytest.mark.parametrize(
+    "name, listed, other",
+    [
+        ("John A Smith", "SMITH JOHN B", True),
+        ("John A Smith", "SMITH, JOHN ALAN", False),
+        ("John Alan Smith", "John A Smith", False),
+        ("John Alan Smith", "SMITH JOHN ALBERT", True),
+        ("John A Smith", "SMITH JOHN", False),
+        ("John A Smith", "SMITH JOHN JR", False),
+        ("John A Smith", "SMITH JOHN & MARY B", False),
+        ("Mary A Smith", "SMITH JOHN C & MARY B", True),
+        ("John A Smith", "SMITH JACK B", True),
+        ("John Smith", "SMITH JOHN B", False),
+    ],
+)
+def test_another_middle_name_is_another_person(name, listed, other):
+    assert other_middle(name, listed) is other

@@ -14,7 +14,7 @@ from eidolon.core.findings import Confidence, Finding, PersonRecord, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.broker_scan import state_to_abbrev
-from eidolon.sources.ny_corporations import _words
+from eidolon.sources.ny_corporations import _words, other_middle
 from eidolon.sources.places import in_area
 from eidolon.utils import given_names
 
@@ -87,7 +87,7 @@ class Fec(Tool[FecInput, FecOutput]):
 
     def run_summary(self, out: FecOutput) -> str:
         near = sum(d.same_area for d in out.donors)
-        return f"{near} addresses in the same area, {len(out.donors) - near} elsewhere"
+        return f"{near} addresses in the same area, {len(out.donors) - near} for others"
 
     def _run(self, inp: FecInput, log: structlog.stdlib.BoundLogger) -> FecOutput:
         wanted = _words(inp.name)
@@ -139,6 +139,8 @@ class Fec(Tool[FecInput, FecOutput]):
         total = body.get("pagination", {}).get("count") or 0
         if total > PAGE:
             self.incomplete = f"read the newest {PAGE} of {total} donations"
+        for donor in donors.values():
+            donor.same_area &= not other_middle(inp.name, donor.name)
         found = sorted(donors.values(), key=lambda d: not d.same_area)
         log.info("ok", donors=len(found))
         return FecOutput(donors=found)
