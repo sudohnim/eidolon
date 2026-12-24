@@ -190,9 +190,9 @@
     "display_name": "Robinhood",
     "hq_country": "US",
     "framework": "ccpa",
-    "deletion_url": "https://robinhood.com/us/en/support/articles/ccpa-privacy-rights/",
+    "deletion_url": "https://robinhood.com/us/en/support/articles/deactivate-an-account/",
     "request_email": "dpo@robinhood.com",
-    "notes": "Submit CCPA deletion request at robinhood.com/us/en/support/articles/ccpa-privacy-rights/ or email dpo@robinhood.com"
+    "notes": "Submit CCPA deletion request at robinhood.com/us/en/support/articles/privacy-policy/ or email dpo@robinhood.com"
   },
   {
     "names": [
@@ -251,9 +251,9 @@
     "display_name": "Dropbox",
     "hq_country": "US",
     "framework": "ccpa",
-    "deletion_url": "https://help.dropbox.com/delete-restore/delete-account",
+    "deletion_url": "https://www.dropbox.com/account/delete",
     "request_email": "privacy@dropbox.com",
-    "notes": "Delete account at help.dropbox.com/delete-restore/delete-account or email privacy@dropbox.com for CCPA data deletion"
+    "notes": "Delete account at www.dropbox.com/account/delete or email privacy@dropbox.com for CCPA data deletion"
   },
   {
     "names": [
@@ -263,7 +263,7 @@
     "display_name": "Slack",
     "hq_country": "US",
     "framework": "ccpa",
-    "deletion_url": "https://slack.com/intl/en-us/help/articles/203953226-Deactivate-your-Slack-account",
+    "deletion_url": "https://slack.com/help/articles/203953146-Deactivate-your-Slack-account",
     "request_email": "privacy@slack.com",
     "notes": "Deactivate account via account settings. Submit CCPA request at https://slack.com/trust/compliance/ccpa-faq or email privacy@slack.com"
   },
@@ -275,7 +275,7 @@
     "display_name": "Uber",
     "hq_country": "US",
     "framework": "ccpa",
-    "deletion_url": "https://help.uber.com/en/riders/article/how-do-i-delete-my-uber-account",
+    "deletion_url": "https://myprivacy.uber.com/privacy/deleteyouraccount",
     "request_email": null,
     "notes": "Delete account via Uber app Settings > Privacy > Delete Account or submit CCPA request at https://privacy.uber.com/"
   },
@@ -323,9 +323,9 @@
     "display_name": "Netflix",
     "hq_country": "US",
     "framework": "ccpa",
-    "deletion_url": "https://help.netflix.com/en/node/87564",
+    "deletion_url": "https://help.netflix.com/en/node/100625",
     "request_email": null,
-    "notes": "Cancel and delete account at https://help.netflix.com/en/node/87564. Submit CCPA data request at https://www.netflix.com/account/getmyinfo"
+    "notes": "Cancel and delete account at https://help.netflix.com/en/node/100625. Submit CCPA data request at https://www.netflix.com/account/getmyinfo"
   },
   {
     "names": [
@@ -347,7 +347,7 @@
     "display_name": "Replit",
     "hq_country": "US",
     "framework": "ccpa",
-    "deletion_url": "https://docs.replit.com/teams-and-authors/deleting-your-account",
+    "deletion_url": "https://docs.replit.com/legal-and-security-info/deleting-your-data",
     "request_email": "privacy@replit.com",
     "notes": "Delete account via Account Settings > Delete Account or email privacy@replit.com for data deletion"
   },
@@ -383,7 +383,7 @@
     "display_name": "Bumble",
     "hq_country": "US",
     "framework": "ccpa",
-    "deletion_url": "https://bumble.com/en/the-buzz/how-to-delete-bumble-account",
+    "deletion_url": "https://support.bumble.com/hc/en-us/articles/28784017124381-Deleting-your-account",
     "request_email": "privacy@bumble.com",
     "notes": "Delete account via Bumble app Settings > Delete Account or email privacy@bumble.com for CCPA data deletion"
   },
@@ -420,7 +420,7 @@
     "display_name": "Match.com",
     "hq_country": "US",
     "framework": "ccpa",
-    "deletion_url": "https://www.help.match.com/hc/en-us/articles/6197029836443",
+    "deletion_url": "https://help.match.com/hc/en-us/articles/6197029836443",
     "request_email": "privacy@match.com",
     "notes": "Delete account via Account Settings > Close Account. Email privacy@match.com for CCPA data deletion"
   },
@@ -458,9 +458,9 @@
     "display_name": "Twitch",
     "hq_country": "US",
     "framework": "ccpa",
-    "deletion_url": "https://help.twitch.tv/s/article/deleting-your-account",
+    "deletion_url": "https://www.twitch.tv/user/delete-account",
     "request_email": null,
-    "notes": "Disable account via Settings > Security and Privacy. Full deletion via https://www.twitch.tv/user/delete_account"
+    "notes": "Disable account via Settings > Security and Privacy. Full deletion via https://www.twitch.tv/user/delete-account"
   },
   {
     "names": [
@@ -677,25 +677,13 @@
   },
   {
     "names": [
-      "Plaid"
-    ],
-    "domain": "plaid.com",
-    "display_name": "Plaid",
-    "hq_country": "US",
-    "framework": "ccpa",
-    "deletion_url": "https://plaid.com/legal/end-user-privacy-policy/",
-    "request_email": "privacy@plaid.com",
-    "notes": "Financial data connector. Submit CCPA deletion at my.plaid.com/privacy or email privacy@plaid.com \u2014 this disconnects your bank data from all linked apps"
-  },
-  {
-    "names": [
       "Acorns"
     ],
     "domain": "acorns.com",
     "display_name": "Acorns",
     "hq_country": "US",
     "framework": "ccpa",
-    "deletion_url": "https://help.acorns.com/s/article/How-do-I-close-my-Acorns-account",
+    "deletion_url": "https://support.acorns.com/hc/en-us/articles/How-do-I-close-each-of-my-Acorns-Accounts",
     "request_email": "privacy@acorns.com",
     "notes": "Close account via Acorns app Settings > Account Information > Close Account or email privacy@acorns.com for CCPA deletion"
   },
@@ -720,7 +708,7 @@
     "display_name": "Gravatar",
     "hq_country": "US",
     "framework": "ccpa",
-    "deletion_url": "https://en.gravatar.com/support/deleting-your-account/",
+    "deletion_url": "https://support.gravatar.com/managing-account-settings/disable-account/",
     "request_email": "privacy@automattic.com",
     "notes": "Gravatar profiles are publicly indexed. Delete account at Gravatar settings. Email privacy@automattic.com for CCPA deletion"
   },
