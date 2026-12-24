@@ -327,6 +327,7 @@ class TestHttpClientHonorsPolicy:
             "state_registers.py",
             "phone_registers.py",
             "name_search.py",
+            "websites.py",
             "username_apis.py",
             "sec.py",
             "email_apis.py",

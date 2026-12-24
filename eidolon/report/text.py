@@ -130,6 +130,7 @@ _SOURCE_LABELS: dict[str, str] = {
     "sec": "US securities filings",
     "state_registers": "State and city registers",
     "name_search": "Search by real name",
+    "websites": "Websites at the name",
     "commoncrawl": "Common Crawl",
 }
 
@@ -161,6 +162,7 @@ _SOURCE_ORDER: list[str] = [
     "sec",
     "state_registers",
     "name_search",
+    "websites",
     "commoncrawl",
 ]
 

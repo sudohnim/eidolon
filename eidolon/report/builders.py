@@ -439,6 +439,8 @@ _CLUES = (
     ("bio", "bio"),
     ("description", "bio"),
     ("website", "website"),
+    ("emails", "shows the email"),
+    ("phones", "shows the phone number"),
 )
 
 

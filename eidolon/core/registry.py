@@ -51,6 +51,7 @@ from eidolon.sources.state_registers import (
 )
 from eidolon.sources.stealer import Stealer, StealerInput, StealerUsername
 from eidolon.sources.username_apis import UsernameApis
+from eidolon.sources.websites import Websites, WebsitesInput
 from eidolon.sources.whoxy import Whoxy, WhoxyInput
 from eidolon.sources.xposedornot import XposedOrNot, XposedOrNotInput
 from eidolon.utils import clean_url
@@ -257,6 +258,15 @@ def name_search_input(state: "ScanState") -> NameSearchInput | None:
     )
 
 
+def websites_input(state: "ScanState") -> WebsitesInput | None:
+    name = resolve_name(state)
+    if not name:
+        return None
+    return WebsitesInput(
+        name=name, city=state.location_city or "", state=state.location_state or ""
+    )
+
+
 def ai_audit_input(state: "ScanState") -> AiAuditInput | None:
     """Platforms the target uses, from account findings."""
     from eidolon.core.findings import Account
@@ -365,6 +375,14 @@ REGISTRY: tuple[SourceSpec, ...] = (
         2,
         ("email", "phone", "name", "org"),
         name_search_input,
+        early_kind="name",
+    ),
+    SourceSpec(
+        "websites",
+        Websites,
+        2,
+        ("email", "phone", "name", "org"),
+        websites_input,
         early_kind="name",
     ),
     SourceSpec(
