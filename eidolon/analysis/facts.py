@@ -220,7 +220,7 @@ def _state_top_risks(state: ScanState) -> list[str]:
     if records := area_records(state):
         sure = records[0].confidence == Confidence.CONFIRMED
         doubt = "" if sure else ", if this record is yours"
-        places = {_place_key(r) for r in records if r.address}
+        places = {place_key(r) for r in records if r.address}
         risks.append(
             f"Someone could look up your name and get {len(places)} addresses in your "
             "area. Most belong to other people with your name, so check if yours is "
@@ -352,7 +352,7 @@ def _handles(state: ScanState) -> list[str]:
     return _clean_handles(leaked + confirmed_usernames(state))
 
 
-def _place_key(record: PersonRecord) -> str:
+def place_key(record: PersonRecord) -> str:
     """The house number and the zip code: "St" and "Street" are the same."""
     numbers = re.findall(r"\d+", record.address)
     return f"{numbers[0]} {numbers[-1]}" if len(numbers) > 1 else record.address
@@ -362,7 +362,7 @@ def area_records(state: ScanState) -> list[PersonRecord]:
     """Register entries with the target's name in the target's area."""
     records = state.findings_of(PersonRecord)
     known = [r for r in records if r.confidence != Confidence.UNVERIFIED]
-    seen = {(_place_key(r), r.register_name) for r in known if r.address}
+    seen = {(place_key(r), r.register_name) for r in known if r.address}
     # an address in several registers is less likely to be a stranger's
     registers = Counter(place for place, _ in seen)
     return sorted(
@@ -370,7 +370,7 @@ def area_records(state: ScanState) -> list[PersonRecord]:
         key=lambda r: (
             -confidence_rank(r.confidence),
             not r.address,
-            -registers[_place_key(r)],
+            -registers[place_key(r)],
         ),
     )
 
