@@ -52,6 +52,8 @@ class Register:
     works_in: tuple[str, ...] = ()
     #: the last place column holds the city, the state and the zip code
     one_line: bool = False
+    #: a layer of a map server, not a Socrata dataset
+    arcgis: bool = False
 
 
 _NY = "https://data.ny.gov/resource/"
@@ -687,6 +689,97 @@ REGISTERS: dict[str, list[Register]] = {
 }
 
 
+#: one map with all parcels of a state: label, layer, owner, address, year, one line
+_PARCEL_MAPS: dict[str, tuple[str, str, str, tuple[str, ...], str, bool]] = {
+    "ar": (
+        "Arkansas",
+        "https://gis.arkansas.gov/arcgis/rest/services/"
+        "FEATURESERVICES/Planning_Cadastre/FeatureServer/0",
+        "ownername",
+        (
+            "adrlabel",
+            "adrcity",
+            "",
+            "adrzip5",
+        ),
+        "",
+        False,
+    ),
+    "fl": (
+        "Florida",
+        "https://services9.arcgis.com/Gh9awoU677aKree0/arcgis/rest/services/"
+        "Florida_Statewide_Parcel_Centroid_Version/FeatureServer/0",
+        "OWN_NAME",
+        (
+            "OWN_ADDR1",
+            "OWN_ADDR2",
+            "OWN_CITY",
+            "OWN_STATE",
+            "OWN_ZIPCD",
+        ),
+        "ASMNT_YR",
+        False,
+    ),
+    "mn": (
+        "Minnesota",
+        "https://enterprise.gisdata.mn.gov/aghost/rest/services/"
+        "us_mn_state_mngeo/plan_parcels_open/FeatureServer/0",
+        "owner_name",
+        (
+            "own_add_l1",
+            "own_add_l3",
+        ),
+        "",
+        True,
+    ),
+    "nc": (
+        "North Carolina",
+        "https://services.nconemap.gov/secure/rest/services/NC1Map_Parcels/MapServer/0",
+        "ownname",
+        (
+            "mailadd",
+            "mcity",
+            "mstate",
+            "mzip",
+        ),
+        "",
+        False,
+    ),
+    "vt": (
+        "Vermont",
+        "https://services1.arcgis.com/BkFxaEFNwHqX3tAw/arcgis/rest/services/"
+        "FS_VCGI_OPENDATA_Cadastral_VTPARCELS_poly_standardized_parcels_SP_v1"
+        "/FeatureServer/0",
+        "OWNER1",
+        (
+            "ADDRGL1",
+            "CITYGL",
+            "STGL",
+            "ZIPGL",
+        ),
+        "YEAR",
+        False,
+    ),
+}
+
+for _state, (_label, _url, _owner, _place, _year, _one_line) in _PARCEL_MAPS.items():
+    # the owner is "SMITH JOHN" in one county and "John Smith" in the next one
+    REGISTERS.setdefault(_state, []).extend(
+        Register(
+            f"{_label} property owners",
+            _url,
+            (_owner,),
+            _place,
+            _year,
+            role="Property owner",
+            last_first=_last_first,
+            one_line=_one_line,
+            arcgis=True,
+        )
+        for _last_first in (True, False)
+    )
+
+
 class StateRegistersInput(BaseModel):
     name: str
     city: str = ""
@@ -759,6 +852,28 @@ def _job(text: str) -> str:
     return string.capwords(re.sub(r"(?<=[a-z])(?=[A-Z])", " ", text))
 
 
+def _arcgis_query(reg: Register, inp: StateRegistersInput, where: str) -> dict:
+    """The query for a map server, only for the area that the user gave."""
+    city, zip_code = (reg.place[-1], "") if reg.one_line else reg.place[-3::2]
+    near = []
+    if inp.city:
+        name = inp.city.upper().replace("'", "''")
+        near.append(f"upper({city}) LIKE '{name}%'")
+    if inp.zip_code and zip_code:
+        near.append(f"{zip_code} LIKE '{inp.zip_code[:5]}%'")
+    where = f"({where})" + (f" AND ({' OR '.join(near)})" if near else "")
+    if ".arcgis.com/" in reg.url:
+        # this host ignores the case, and upper() makes it read each row
+        where = re.sub(r"upper\((\w+)\)", r"\1", where)
+    return {
+        "where": where,
+        "outFields": ",".join(filter(None, (*reg.names, *reg.place, reg.date))),
+        "returnGeometry": "false",
+        "resultRecordCount": PAGE,
+        "f": "json",
+    }
+
+
 def _read(reg: Register, inp: StateRegistersInput) -> tuple[list[RegisterEntry], bool]:
     """The entries, and whether the register has more than one page of them."""
     first, *_, last = fold(inp.name).split()
@@ -773,11 +888,20 @@ def _read(reg: Register, inp: StateRegistersInput) -> tuple[list[RegisterEntry],
         )
     if reg.date:
         params["$order"] = f"{reg.date} DESC"
+    url = reg.url
+    if reg.arcgis:
+        url, params = f"{url}/query", _arcgis_query(reg, inp, _where(reg, first, last))
     # a query on a cold dataset takes up to 30 seconds
     with client(timeout=httpx.Timeout(10.0, read=60.0)) as http:
-        resp = http.get(reg.url, params=params)
+        resp = http.get(url, params=params)
     resp.raise_for_status()
     rows = resp.json()
+    if reg.arcgis:
+        # an error has the status 200 and no "features"
+        rows = [
+            {k: str(v) for k, v in f["attributes"].items() if v is not None}
+            for f in rows["features"]
+        ]
     entries: dict[str, RegisterEntry] = {}
     for row in rows:
         person = " ".join(row.get(n) or "" for n in reg.names).strip()

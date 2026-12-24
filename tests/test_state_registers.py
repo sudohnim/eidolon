@@ -130,6 +130,35 @@ def test_a_place_in_one_line_gives_its_parts(place, parts):
     assert sr._split_place(place) == parts.split("|")
 
 
+@pytest.mark.parametrize("state, upper", [("FL", False), ("NC", True)])
+def test_a_parcel_map_is_searched_in_the_given_area(monkeypatch, state, upper):
+    [reg] = [r for r in sr.REGISTERS[state.lower()] if r.arcgis and r.last_first]
+    values = ["O'NEIL JANE & BOB", "1 Elm St", *[""] * (len(reg.place) - 4)]
+    row = dict(zip((*reg.names, *reg.place), [*values, "Reno", state, 33101.0]))
+    asked = []
+
+    def answer(request):
+        asked.append(request.url.params["where"])
+        return httpx.Response(200, json={"features": [{"attributes": row}]})
+
+    transport = httpx.MockTransport(answer)
+    monkeypatch.setattr(sr, "client", lambda **_: httpx.Client(transport=transport))
+    inp = sr.StateRegistersInput(name="Jane O'Neil", city="Reno", state=state)
+    [entry], more = sr._read(reg, inp)
+    assert entry.address == f"1 Elm St, Reno, {state} 33101"
+    assert entry.same_area and not more
+    assert "O''NEIL JANE%" in asked[0] and "LIKE 'RENO%'" in asked[0]
+    assert ("upper(" in asked[0]) is upper
+
+
+def test_an_error_of_a_parcel_map_is_not_an_empty_result(monkeypatch):
+    transport = httpx.MockTransport(lambda _: httpx.Response(200, json={"error": {}}))
+    monkeypatch.setattr(sr, "client", lambda **_: httpx.Client(transport=transport))
+    inp = sr.StateRegistersInput(name="Jane Doe", city="Reno", state="FL")
+    with pytest.raises(KeyError):
+        sr._read(sr.REGISTERS["fl"][0], inp)
+
+
 def test_a_failed_register_is_not_a_clean_result(scan):
     assert "notaries failed" in scan(broken=("rwbv-mz6z",)).detail
     assert scan(broken=("all",)).status == "error"
@@ -152,14 +181,14 @@ def test_a_state_without_an_open_register_uses_the_national_one(scan):
             {
                 "address_1": "2 Elm St",
                 "city": "QUEENS",
-                "state": "FL",
+                "state": "GA",
                 "postal_code": "331010000",
             }
         ],
     }
-    result = scan(providers=[provider], state="FL")
+    result = scan(providers=[provider], state="GA")
     [found] = result.findings
-    assert found.address == "2 Elm St, QUEENS, FL 33101"
+    assert found.address == "2 Elm St, QUEENS, GA 33101"
     assert (found.jobs, found.years) == (["Physical Therapist"], "2010-2024")
     assert "no open register for this state" in result.detail
 
