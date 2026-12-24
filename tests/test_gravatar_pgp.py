@@ -11,7 +11,7 @@ from eidolon.pipeline.classify import intake_node
 from eidolon.pipeline.correlate import _extract_deterministic_pivots
 from eidolon.sources.base import collect
 from eidolon.sources.gravatar import Gravatar, GravatarInput
-from eidolon.sources.pgp import Pgp, PgpInput
+from eidolon.sources.pgp import Pgp, PgpInput, PgpOutput
 
 
 def _serve(monkeypatch, status, body):
@@ -154,3 +154,16 @@ def test_common_crawl_checks_no_guessed_profiles():
     own = account("https://b.com/jane", Confidence.CONFIRMED)
     state = ScanState(raw_input="x", findings=[guess, own])
     assert commoncrawl_input(state).targets == ["https://b.com/jane"]
+
+
+@pytest.mark.parametrize(
+    "names, chosen",
+    [
+        (["Jane Doe", "JANE A DOE"], "Jane Doe"),
+        (["John Doe", "Test Key"], None),
+        (["jane"], None),
+    ],
+)
+def test_names_that_disagree_are_not_searched(names, chosen):
+    findings = Pgp().to_findings(PgpOutput(names=names))
+    assert resolve_name(ScanState(raw_input="x", findings=findings)) == chosen

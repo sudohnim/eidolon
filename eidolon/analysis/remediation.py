@@ -300,6 +300,11 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
             "Scan again with --email. Without an email this scan cannot find leaked "
             "passwords"
         )
+    if not any(c.type in ("name", "scope", "org") for c in state.classifications):
+        rem["monitoring"].append(
+            "Scan again with --name and --state. Without them this scan can miss "
+            "public records and data brokers"
+        )
 
     # No action available
     if not any(rem.values()):
