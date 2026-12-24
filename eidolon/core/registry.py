@@ -41,6 +41,7 @@ from eidolon.sources.name_search import NameSearch, NameSearchInput
 from eidolon.sources.paste import Paste, PasteInput
 from eidolon.sources.pgp import Pgp, PgpInput
 from eidolon.sources.phone import PhoneInput, PhoneLookup
+from eidolon.sources.phone_registers import PhoneRegisters
 from eidolon.sources.public_records import PublicRecords, PublicRecordsInput
 from eidolon.sources.state_registers import (
     StateRegisters,
@@ -166,7 +167,7 @@ def resolve_name(state: "ScanState") -> str | None:
     Priority:
     1. Explicit --name input from the user
     2. GHunt display name (most reliable — pulled from Google account)
-    3. The name on a Gravatar profile, then on a PGP key
+    3. The name on a Gravatar profile, a PGP key or a register of the phone
     """
     name_classification = _classification(state, "name")
     if name_classification:
@@ -302,6 +303,7 @@ REGISTRY: tuple[SourceSpec, ...] = (
     SourceSpec("paste", Paste, 1, ("email",), paste_input),
     SourceSpec("stealer", Stealer, 1, ("email",), stealer_input),
     SourceSpec("phone_lookup", PhoneLookup, 1, ("phone",), phone_lookup_input),
+    SourceSpec("phone_registers", PhoneRegisters, 1, ("phone",), phone_lookup_input),
     SourceSpec("gravatar", Gravatar, 1, ("email",), gravatar_input),
     SourceSpec("github", Github, 1, ("email", "username"), github_input),
     SourceSpec("pgp", Pgp, 1, ("email",), pgp_input),

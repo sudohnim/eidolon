@@ -557,6 +557,24 @@ def _record_groups(state: ScanState) -> list[KnownGroup]:
     return [KnownGroup(title=title, items=items)]
 
 
+def _phone_groups(state: ScanState) -> list[KnownGroup]:
+    items = [
+        ". ".join(filter(None, (f.title, f.payload["address"])))
+        + f" ({f.payload['register_name']}, {f.payload['year'] or 'no date'})"
+        for f in state.generic_findings("phone_record")
+    ]
+    if items:
+        items = _first(items, MAX_ISSUES, "{} more. The results file has all")
+        items.append("A number can go to a new person, so these can be old owners.")
+    items += [
+        f"{f.title} (FCC, the last one in {f.payload['last']}). Callers often fake "
+        "the number that they show."
+        for f in state.generic_findings("phone_complaints")
+    ]
+    title = "Public Records With Your Phone Number"
+    return [KnownGroup(title=title, items=items)] if items else []
+
+
 def _org_groups(state: ScanState) -> list[KnownGroup]:
     """The companies and websites of the person, then the unconfirmed ones."""
     groups = [
@@ -830,6 +848,7 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
         ]
         + _link_groups(state)
         + _record_groups(state)
+        + _phone_groups(state)
         + _candidate_groups(state)
         + _org_groups(state)
         + _search_group(state),

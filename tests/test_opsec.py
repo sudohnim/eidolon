@@ -325,6 +325,7 @@ class TestHttpClientHonorsPolicy:
             "github.py",
             "fec.py",
             "state_registers.py",
+            "phone_registers.py",
             "name_search.py",
             "username_apis.py",
             "pgp.py",

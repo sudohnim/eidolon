@@ -184,6 +184,12 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
     if phones or logs:
         rem["sim_swap_hardening"].append("Add SIM PIN / port freeze with carrier")
 
+    if state.generic_findings("phone_complaints"):
+        rem["sim_swap_hardening"].append(
+            "People complain about calls from your number. If you did not make them, "
+            "someone fakes it: tell your carrier and https://consumercomplaints.fcc.gov"
+        )
+
     # Account reviews
     if active:
         rem["account_reviews"].append("Review active accounts for unauthorized changes")
