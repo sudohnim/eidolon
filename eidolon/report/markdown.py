@@ -36,6 +36,8 @@ def render_markdown(model: ReportModel) -> str:
         )
     if h.score_basis:
         lines.append(f"**Score made of:** {_i(h.score_basis)}")
+    if h.score_warning:
+        lines.append(f"**The score can be too low:** {_i(h.score_warning)}")
     if h.authorized_by:
         lines.append(
             f"**Authorized by:** {_i(h.authorized_by)} — {_i(h.authorization_reason)}"

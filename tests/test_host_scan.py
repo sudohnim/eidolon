@@ -101,7 +101,10 @@ def test_a_failed_lookup_never_reads_as_clean(scan, monkeypatch):
     monkeypatch.setattr(cves, "collect", collect)
     md = scan()
     assert "apache http_server 2.4.7: NOT CHECKED, the CVE lookup failed" in md
-    assert "**NVD apache http_server 2.4.7:** FAILED. The result is unknown." in md
+    assert (
+        "**NVD apache http_server 2.4.7:** FAILED. The result is unknown. Reason: down"
+        in md
+    )
 
 
 @pytest.mark.parametrize(

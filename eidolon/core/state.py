@@ -224,16 +224,21 @@ class ScanState(BaseModel):
             if r.status == "skipped" and not r.locked_keys
         ]
 
+    def failure(self, name: str) -> str:
+        """What the failure of a source means, and why it failed."""
+        meaning = "The result is unknown."
+        if date := self.carried.get(name):
+            meaning = f"This report uses its results from {date}."
+        result = self.results[name]
+        reason = str(result.detail or "").removeprefix(f"{result.name} error: ")
+        reason = reason.partition("\n")[0][:150]
+        return f"FAILED. {meaning}" + (f" Reason: {reason}" if reason else "")
+
     def failed_sources(self) -> list[str]:
         """One line per source that failed, so its result is unknown."""
         return [
-            f"{r.name}: FAILED. "
-            + (
-                f"The report uses its results from {self.carried[r.name]}."
-                if r.name in self.carried
-                else "The result is unknown."
-            )
-            for r in self.results.values()
+            f"{name}: {self.failure(name)}"
+            for name, r in self.results.items()
             if r.status == "error"
         ]
 
