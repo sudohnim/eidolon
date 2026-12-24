@@ -24,8 +24,9 @@ from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
-from eidolon.core import jobs, repository
+from eidolon.core import jobs, progress, repository
 from eidolon.core.authorization import Authorization
+from eidolon.core.runner import result_of
 from eidolon.core.scope import Scope
 
 
@@ -84,10 +85,11 @@ def scan_target(
     Only one scan runs at a time. Provide at least one of email / phone / name /
     username (name works best with a city/state). ``orgs`` lists companies and websites
     that the USER confirmed as the target's own; a report names the candidates.
-    Never add one yourself. ``mine`` and ``not_mine`` list profile links and
-    addresses from a report that the USER said are the target's, or are not;
-    later scans of the same target remember them. Leaked credentials are never in the
-    headline result — use reveal_credentials(scan_id) for those.
+    Never add one yourself. ``mine`` and ``not_mine`` list profile links,
+    addresses and employers from a report that the USER said are the target's,
+    or are not; later scans of the same target remember them. Leaked
+    credentials are never in the headline result: use
+    reveal_credentials(scan_id) for those.
     """
     auth = _authorization(authorized_by, reason)
     if auth is None:
@@ -120,10 +122,11 @@ def scan_batch(
     ``authorized_by`` (operator) and ``reason`` are REQUIRED and cover the whole
     batch; each target's scan is audit-logged individually.
 
-    Each target is a dict with keys email / phone / name / city / state /
-    zip_code (at least one of email/phone/name; name needs a city/state/zip).
+    Each target is a dict with keys email / phone / name / username / city /
+    state / zip_code. It needs an email, phone, name or username, and a name
+    works best with a city/state.
     Only one scan OR batch runs at a time — poll scan_status(batch_id) until it
-    reports "done" (aggregate: total / done / report paths per child), then read
+    reports "done" (total / done, then the report path of each child), then read
     each child with get_report(scan_id).
     """
     auth = _authorization(authorized_by, reason)
@@ -161,14 +164,15 @@ def scan_scope(authorized_by: str, reason: str, scope_file: str) -> dict:
 @mcp.tool()
 def scan_status(scan_id: str) -> dict:
     """Check a scan or batch started by a scan_* tool: status is
-    running | done | error.
+    running | done | error. While a scan runs, ``progress`` tells its stage and
+    the sources that still run.
 
     For a single target scan: when done, includes the headline result (risk,
     summary, top risks, report paths) and ``skipped_sources``: what did not run
     and which subscription or key turns it on. ALWAYS show that list to the user,
     because a skipped source is unknown, not clean. Do the same with
     ``failed_sources`` in the result. For a batch id, aggregates
-    child scans: total / done / error counts plus each child's scan_id and
+    child scans: total / done counts plus each child's scan_id and
     report path when done.
     Then call get_report(scan_id).
     """
@@ -182,6 +186,7 @@ def scan_status(scan_id: str) -> dict:
             return {
                 "scan_id": scan_id,
                 "status": "done",
+                "result": _saved_result(scan_id),
                 "skipped_sources": _skipped_sources(scan_id),
                 "note": "recovered from a saved report (not tracked in memory)",
             }
@@ -191,7 +196,9 @@ def scan_status(scan_id: str) -> dict:
             "error": "no such scan in this server",
         }
     out: dict = {"scan_id": scan_id, "status": job["status"]}
-    if job["status"] == "done":
+    if job["status"] == "running":
+        out["progress"] = progress.get(scan_id)
+    elif job["status"] == "done":
         out["result"] = job["result"]
         out["skipped_sources"] = _skipped_sources(scan_id)
     elif job["status"] == "error":
@@ -204,8 +211,7 @@ def _batch_status(batch: jobs.BatchJob) -> dict:
     out: dict = {"batch_id": batch["batch_id"], "status": batch["status"]}
     if batch["status"] == "running":
         out["total"] = batch["total"]
-        out["done"] = 0
-        out["error"] = "still running"
+        out["done"] = batch["done"]
     elif batch["status"] == "error":
         out["error"] = batch["error"]
     elif batch["status"] == "done":
@@ -213,10 +219,19 @@ def _batch_status(batch: jobs.BatchJob) -> dict:
         reports = batch["reports"] or []
         out["total"] = batch["total"]
         out["done"] = len(scans)
-        out["error"] = 0
         out["scan_ids"] = scans
         out["reports"] = reports
     return out
+
+
+def _saved_result(scan_id: str) -> dict | None:
+    from eidolon.core.state import ScanState
+
+    try:
+        state = ScanState.model_validate(repository.load_scan_state(scan_id))
+    except Exception:
+        return None  # a report of an old version
+    return result_of(state).model_dump()
 
 
 def _skipped_sources(scan_id: str) -> list[str]:

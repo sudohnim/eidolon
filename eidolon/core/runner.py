@@ -214,7 +214,7 @@ def run_scan(
     scan_state = (
         final if isinstance(final, ScanState) else ScanState.model_validate(final)
     )
-    return _to_result(scan_state)
+    return result_of(scan_state)
 
 
 def run_scope_scan(
@@ -228,10 +228,11 @@ def run_scope_scan(
     active = f" (active: {', '.join(scope.active)})" if scope.active else ""
     target = f"{scope.name}: {', '.join(scope.hosts)}{active}"
     record_authorization(authorization, scan_id=run_id, target=target)
-    return _to_result(scan_hosts(scope, authorization, run_id))
+    return result_of(scan_hosts(scope, authorization, run_id))
 
 
-def _to_result(scan_state: ScanState) -> ScanResult:
+def result_of(scan_state: ScanState) -> ScanResult:
+    """The headline result of a finished scan."""
     from eidolon.core.repository import report_paths
 
     analysis = scan_state.analysis_result or {}

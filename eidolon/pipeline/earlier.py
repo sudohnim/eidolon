@@ -56,7 +56,9 @@ def carry_node(state: ScanState) -> ScanState:
             continue
         if date >= oldest:
             kept.append(f)
-            carried[source] = min(carried.get(source, "9"), date.strftime("%Y-%m-%d"))
+            # the local date, as on the report
+            day = date.astimezone().strftime("%Y-%m-%d")
+            carried[source] = min(carried.get(source, "9"), day)
     logger.info("carry: %d results of %d failed sources", len(kept), len(failed))
     return state.model_copy(
         update={

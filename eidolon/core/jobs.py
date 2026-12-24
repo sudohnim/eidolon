@@ -18,10 +18,11 @@ from __future__ import annotations
 import threading
 import uuid
 from functools import partial
-from typing import Callable, Literal, TypedDict, cast
+from typing import Any, Callable, Literal, TypedDict, cast
 
+from eidolon.core import progress
 from eidolon.core.authorization import Authorization
-from eidolon.core.runner import ScanResult, run_scan, run_scope_scan
+from eidolon.core.runner import ScanResult, build_raw_input, run_scan, run_scope_scan
 from eidolon.core.scope import Scope
 
 JobStatus = Literal["running", "done", "error"]
@@ -38,6 +39,7 @@ class BatchJob(TypedDict):
     batch_id: str
     status: JobStatus
     total: int
+    done: int
     scan_ids: list[str] | None  # child run_ids, in submission order, when done
     reports: list[dict] | None  # [{scan_id, report}] when done
     error: str | None
@@ -78,22 +80,23 @@ def start_scan(
     not_mine: list[str] | None = None,
     authorization: Authorization | None = None,
 ) -> dict:
-    return _start(
-        partial(
-            run_scan,
-            email=email,
-            phone=phone,
-            name=name,
-            city=city,
-            state=state,
-            zip_code=zip_code,
-            orgs=orgs,
-            username=username,
-            mine=mine,
-            not_mine=not_mine,
-            authorization=authorization,
-        )
-    )
+    target: dict[str, Any] = {
+        "email": email,
+        "phone": phone,
+        "name": name,
+        "city": city,
+        "state": state,
+        "zip_code": zip_code,
+        "orgs": orgs,
+        "username": username,
+        "mine": mine,
+        "not_mine": not_mine,
+    }
+    try:
+        build_raw_input(**target)
+    except ValueError as exc:
+        return {"status": "error", "error": str(exc)}
+    return _start(partial(run_scan, **target, authorization=authorization))
 
 
 def start_scope_scan(scope: Scope, authorization: Authorization) -> dict:
@@ -126,6 +129,7 @@ def _start(scan: Callable[..., ScanResult]) -> dict:
             with _LOCK:
                 _JOBS[scan_id]["status"] = "error"
                 _JOBS[scan_id]["error"] = str(exc)
+        progress.forget(scan_id)
 
     threading.Thread(target=_work, daemon=True, name=f"scan-{scan_id}").start()
     return {"scan_id": scan_id, "status": "running"}
@@ -144,9 +148,21 @@ def start_batch(
     ``scan_status`` for aggregate progress. ``_runner`` is a test seam defaulting
     to ``core.batch.run_batch``. ``authorization`` covers the whole batch.
     """
+    from eidolon.core.batch import check_targets
     from eidolon.core.batch import run_batch as _default_runner
 
-    run_each = _runner or partial(_default_runner, authorization=authorization)
+    try:
+        check_targets(targets)
+    except ValueError as exc:
+        return {"status": "error", "error": str(exc)}
+
+    def _count(state: object) -> None:
+        with _LOCK:
+            _BATCHES[batch_id]["done"] += 1
+
+    run_each = _runner or partial(
+        _default_runner, authorization=authorization, on_done=_count
+    )
     with _LOCK:
         if any(j["status"] == "running" for j in _JOBS.values()) or any(
             b["status"] == "running" for b in _BATCHES.values()
@@ -157,6 +173,7 @@ def start_batch(
             "batch_id": batch_id,
             "status": "running",
             "total": len(targets),
+            "done": 0,
             "scan_ids": None,
             "reports": None,
             "error": None,

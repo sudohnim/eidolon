@@ -108,10 +108,10 @@ def write_report(state: PipelineState) -> str:
 
     try:
         render_pdf(model, pdf_path)
-        logger.info("PDF written to %s", pdf_path)
+        logger.info("PDF written")
     except Exception as exc:
         logger.warning("PDF generation failed: %s", exc)
         pdf_path = None
 
-    logger.info("report written to %s", md_path)
+    logger.info("report written")
     return str(md_path)
