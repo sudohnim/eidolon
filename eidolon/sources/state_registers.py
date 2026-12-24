@@ -134,6 +134,92 @@ REGISTERS: dict[str, list[Register]] = {
             ("license_type", "business_name"),
         ),
         Register(
+            "New York City building permits",
+            _NYC + "ipu4-2q9a.json",
+            ("owner_s_first_name", "owner_s_last_name"),
+            (
+                "owner_s_house__",
+                "owner_s_house_street_name",
+                "city",
+                "state",
+                "owner_s_zip_code",
+            ),
+            "issuance_date",
+            role="Owner on a building permit",
+        ),
+        # most permits have only the address of the building
+        Register(
+            "New York City building permits",
+            _NYC + "ipu4-2q9a.json",
+            ("owner_s_first_name", "owner_s_last_name"),
+            ("house__", "street_name", "borough", "", "zip_code"),
+            "issuance_date",
+            role="Owner of this building on a permit",
+        ),
+        Register(
+            "New York City property lots",
+            _NYC + "64uk-42ks.json",
+            ("ownername",),
+            ("address", "", "borough", "zipcode"),
+            "",
+            role="Property owner",
+        ),
+        Register(
+            "New York City property lots",
+            _NYC + "64uk-42ks.json",
+            ("ownername",),
+            ("address", "", "borough", "zipcode"),
+            "",
+            role="Property owner",
+            last_first=False,
+        ),
+        Register(
+            "New York City building code tickets",
+            _NYC + "6bgk-3dad.json",
+            ("respondent_name",),
+            (
+                "respondent_house_number",
+                "respondent_street",
+                "respondent_city",
+                "",
+                "respondent_zip",
+            ),
+            "issue_date",
+            role="Got a building code ticket",
+        ),
+        Register(
+            "New York City landlords",
+            _NYC + "feu5-w2e2.json",
+            ("firstname", "lastname"),
+            (
+                "businesshousenumber",
+                "businessstreetname",
+                "businessapartment",
+                "businesscity",
+                "businessstate",
+                "businesszip",
+            ),
+            "",
+            ("type", "corporationname"),
+        ),
+        Register(
+            "New York City civil service lists",
+            _NYC + "vx8i-nprf.json",
+            ("first_name", "last_name"),
+            (),
+            "established_date",
+            ("list_title_desc",),
+            works_in=_NEW_YORK,
+        ),
+        Register(
+            "New York tax preparers",
+            _NY + "b7jj-bh4g.json",
+            ("first_name", "last_name"),
+            ("city", "state", "zip"),
+            "",
+            role="Tax preparer",
+        ),
+        Register(
             "New York City payroll",
             _NYC + "k397-673e.json",
             ("first_name", "last_name"),
@@ -494,7 +580,9 @@ def _is_person(reg: Register, listed: str, first: str, last: str) -> bool:
 
 def _job(text: str) -> str:
     # a short code is a license type, such as "RN"
-    return string.capwords(text) if len(text) > 3 else text
+    if len(text) <= 3:
+        return text
+    return string.capwords(re.sub(r"(?<=[a-z])(?=[A-Z])", " ", text))
 
 
 def _read(reg: Register, inp: StateRegistersInput) -> tuple[list[RegisterEntry], bool]:
@@ -541,7 +629,10 @@ def _read(reg: Register, inp: StateRegistersInput) -> tuple[list[RegisterEntry],
                 register_name=reg.label, person=person, address=address, last_year=year
             ),
         )
-        entry.first_year = year
+        years = [y for y in (entry.first_year, entry.last_year, year) if y]
+        entry.first_year, entry.last_year = (
+            (min(years), max(years)) if years else ("", "")
+        )
         entry.same_area = in_area(city, zip_code, inp.city, inp.zip_code) or any(
             in_area(c, "", inp.city) for c in reg.works_in
         )

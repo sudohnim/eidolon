@@ -100,6 +100,22 @@ def test_entries_group_by_address_and_other_names_are_dropped(scan):
     assert not result.detail
 
 
+def test_the_new_york_city_registers_show_homes_and_buildings(scan, monkeypatch):
+    who = {"owner_s_first_name": "JANE", "owner_s_last_name": "O'NEIL"}
+    building = {"house__": "5", "street_name": "ASH ST", "borough": "QUEENS"}
+    dates = ("2019-01-02", "03/04/1999")
+    permits = [{**who, **building, "issuance_date": d} for d in dates]
+    lot = {"address": "7 FIR ST", "borough": "QN", "zipcode": "11102"}
+    landlord = {"firstname": "Jane", "lastname": "O'Neil", "type": "HeadOfficer"}
+    monkeypatch.setitem(ROWS, "ipu4-2q9a", permits)
+    monkeypatch.setitem(ROWS, "64uk-42ks", [{**lot, "ownername": "JANE O'NEIL"}])
+    monkeypatch.setitem(ROWS, "feu5-w2e2", [{**landlord, "businesscity": "QUEENS"}])
+    near = {f.address: f for f in scan().findings if f.confidence.value == "possible"}
+    assert near["5 ASH ST, QUEENS"].years == "1999-2019"
+    assert near["7 FIR ST, QN 11102"].jobs == ["Property owner"]
+    assert near["QUEENS"].jobs == ["Head Officer"]
+
+
 def test_a_failed_register_is_not_a_clean_result(scan):
     assert "notaries failed" in scan(broken=("rwbv-mz6z",)).detail
     assert scan(broken=("all",)).status == "error"
