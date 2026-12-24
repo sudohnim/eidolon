@@ -64,6 +64,7 @@ def test_the_summary_does_not_call_a_guess_yours(text, wrong):
 
 
 def test_the_pdf_has_a_font_for_east_asian_text():
-    assert _rich("bio 見るだけ") == 'bio <font name="STSong-Light">見るだけ</font>'
+    assert _rich("bio 見るだけ") == 'bio <font name="HeiseiKakuGo-W5">見るだけ</font>'
+    assert 'name="STSong-Light">你好' in _rich("你好")
     assert 'name="HYSMyeongJo-Medium">안녕' in _rich("안녕 https://a.com/안녕")
     assert "<font" not in _rich("Алексей Nguyễn")

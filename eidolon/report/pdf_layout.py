@@ -136,18 +136,18 @@ def _rich(text: str, tint: tuple = _ACCENT) -> str:
     return re.sub(r"\x00(\d+)\x00", lambda m: _link(links[int(m[1])], tint), t)
 
 
-#: Nunito has no East Asian letters; each PDF reader has these two fonts
-_EAST_ASIAN = {
-    "STSong-Light": r"[\u2e80-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]+",
-    "HYSMyeongJo-Medium": r"[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]+",
-}
+#: Nunito has no East Asian letters; each PDF reader has fonts for them
+_HAN = r"[\u2e80-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]+"
+_HANGUL = r"[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]+"
 
 
 def _east_asian(markup: str) -> str:
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 
-    for font, letters in _EAST_ASIAN.items():
+    # the Chinese font lacks some Japanese letters; only Japanese has kana
+    han = "HeiseiKakuGo-W5" if re.search(r"[\u3040-\u30ff]", markup) else "STSong-Light"
+    for font, letters in ((han, _HAN), ("HYSMyeongJo-Medium", _HANGUL)):
         if not re.search(letters, markup):
             continue
         if font not in pdfmetrics.getRegisteredFontNames():
