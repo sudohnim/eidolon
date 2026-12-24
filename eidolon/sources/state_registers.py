@@ -50,6 +50,8 @@ class Register:
     recent_only: bool = False
     #: the cities of an employer, in a register without addresses
     works_in: tuple[str, ...] = ()
+    #: the last place column holds the city, the state and the zip code
+    one_line: bool = False
 
 
 _NY = "https://data.ny.gov/resource/"
@@ -326,6 +328,28 @@ REGISTERS: dict[str, list[Register]] = {
     ],
     "de": [
         Register(
+            "Delaware well permits",
+            "https://data.delaware.gov/resource/2655-qn8j.json",
+            ("owner",),
+            ("owneraddressfull",),
+            "permitapprovaldate",
+            role="Owner on a well permit",
+            one_line=True,
+        ),
+        Register(
+            "Delaware notaries",
+            "https://data.delaware.gov/resource/q8dr-mj6p.json",
+            ("full_name",),
+            (
+                "city",
+                "",
+                "",
+            ),
+            "",
+            role="Notary",
+            last_first=False,
+        ),
+        Register(
             "Delaware professional licenses",
             "https://data.delaware.gov/resource/pjnv-eaih.json",
             (
@@ -361,6 +385,21 @@ REGISTERS: dict[str, list[Register]] = {
         ),
     ],
     "il": [
+        Register(
+            "Chicago business owners",
+            "https://data.cityofchicago.org/resource/ezma-pppn.json",
+            (
+                "owner_first_name",
+                "owner_last_name",
+            ),
+            (),
+            "",
+            job=(
+                "owner_title",
+                "doing_business_as_name",
+            ),
+            works_in=("chicago",),
+        ),
         Register(
             "Cook County property owners",
             "https://datacatalog.cookcountyil.gov/resource/3723-97qp.json",
@@ -412,6 +451,32 @@ REGISTERS: dict[str, list[Register]] = {
     ],
     "la": [
         Register(
+            "Baton Rouge property owners",
+            "https://data.brla.gov/resource/ei2c-krsr.json",
+            ("owner",),
+            (
+                "owner_address",
+                "owner_city_state_zip",
+            ),
+            "sale_year",
+            role="Property owner",
+            one_line=True,
+        ),
+        Register(
+            "New Orleans business owners",
+            "https://data.nola.gov/resource/hjcd-grvu.json",
+            ("ownername",),
+            (
+                "mailaddress",
+                "mailcity",
+                "mailstate",
+                "mailzip",
+            ),
+            "businessstartdate",
+            job=("businessname",),
+            last_first=False,
+        ),
+        Register(
             "Baton Rouge payroll",
             "https://data.brla.gov/resource/g9vh-zeiw.json",
             ("first_name", "last_name"),
@@ -422,6 +487,20 @@ REGISTERS: dict[str, list[Register]] = {
         ),
     ],
     "nj": [
+        Register(
+            "New Jersey state payroll",
+            "https://data.nj.gov/resource/iqwc-r2w7.json",
+            (
+                "first_name",
+                "last_name",
+            ),
+            (),
+            "calendar_year",
+            job=(
+                "master_title_desc",
+                "master_department_agency_desc",
+            ),
+        ),
         Register(
             "New Jersey public pension members",
             "https://data.nj.gov/resource/44xg-bswk.json",
@@ -471,6 +550,18 @@ REGISTERS: dict[str, list[Register]] = {
     ],
     "tx": [
         Register(
+            "Texas notaries",
+            "https://data.texas.gov/resource/gmd3-bnrd.json",
+            (
+                "first_name",
+                "last_name",
+            ),
+            ("address",),
+            "effective_date",
+            role="Notary",
+            one_line=True,
+        ),
+        Register(
             "Collin County property owners",
             "https://data.texas.gov/resource/vffy-snc6.json",
             ("ownername",),
@@ -502,7 +593,83 @@ REGISTERS: dict[str, list[Register]] = {
             role="Property owner",
         ),
     ],
+    "ma": [
+        Register(
+            "Cambridge property owners",
+            "https://data.cambridgema.gov/resource/eey2-rv59.json",
+            ("owner_name",),
+            (
+                "owner_address",
+                "owner_city",
+                "owner_state",
+                "owner_zip",
+            ),
+            "yearofassessment",
+            role="Property owner",
+        ),
+    ],
+    "ri": [
+        Register(
+            "Providence property owners",
+            "https://data.providenceri.gov/resource/xvti-7dtw.json",
+            (
+                "first_name",
+                "last_name",
+            ),
+            (
+                "formated_address",
+                "city",
+                "state",
+                "zip_postal",
+            ),
+            "",
+            role="Property owner",
+        ),
+    ],
+    "va": [
+        Register(
+            "Norfolk property owners",
+            "https://data.norfolk.gov/resource/yvpm-8aid.json",
+            ("owner",),
+            (
+                "property_street_number",
+                "property_street_name",
+                "property_street_type",
+                "property_city",
+                "",
+                "property_zip",
+            ),
+            "transfer_date",
+            role="Property owner",
+        ),
+    ],
     "wa": [
+        Register(
+            "Seattle payroll",
+            "https://cos-data.seattle.gov/resource/2khk-5ukd.json",
+            (
+                "first_name",
+                "last_name",
+            ),
+            (),
+            "",
+            job=(
+                "job_title",
+                "department",
+            ),
+            works_in=("seattle",),
+        ),
+        Register(
+            "Washington health care licenses",
+            "https://data.wa.gov/resource/qxh8-f4bd.json",
+            (
+                "firstname",
+                "lastname",
+            ),
+            (),
+            "lastissuedate",
+            job=("credentialtype",),
+        ),
         Register(
             "Washington State campaign donations",
             _WA + "kv7h-kjye.json",
@@ -578,6 +745,13 @@ def _is_person(reg: Register, listed: str, first: str, last: str) -> bool:
     return False
 
 
+def _split_place(place: list[str]) -> list[str]:
+    """The street, city, state and zip code: "1 Elm St, Reno, NV 89501-1234"."""
+    text = ", ".join(" ".join(p.split()) for p in "\n".join(place).splitlines() if p)
+    found = re.search(r"^(?:(.*), )?([^,]+),? ([A-Z]{2}) (\d{5})[-\d]*(?: US)?$", text)
+    return [part or "" for part in found.groups()] if found else [text, "", "", ""]
+
+
 def _job(text: str) -> str:
     # a short code is a license type, such as "RN"
     if len(text) <= 3:
@@ -609,9 +783,10 @@ def _read(reg: Register, inp: StateRegistersInput) -> tuple[list[RegisterEntry],
         person = " ".join(row.get(n) or "" for n in reg.names).strip()
         if not _is_person(reg, person, first, last):
             continue
-        *street, city, state, zip_code = (
-            [row.get(c) or "" for c in reg.place] if reg.place else [""] * 3
-        )
+        place = [row.get(c) or "" for c in reg.place] if reg.place else [""] * 3
+        if reg.one_line:
+            place = _split_place(place)
+        *street, city, state, zip_code = place
         # some registers hold a zip code as a number: "6001.0"
         zip_code = zip_code.removesuffix(".0").zfill(5)[:5] if zip_code else ""
         # and a city as "AVON  CT"
