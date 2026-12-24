@@ -432,6 +432,8 @@ _CLUES = (
     ("location", "location"),
     ("city", "city"),
     ("country", "country"),
+    ("company", "worked at"),
+    ("school", "studied at"),
     ("bio", "bio"),
     ("description", "bio"),
     ("website", "website"),
