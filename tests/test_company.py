@@ -143,9 +143,9 @@ def test_the_owner_of_an_address_needs_a_proof(world):
     md = text(result)
     assert "names Example, Inc. as the owner" in md
     # a weak point on a shared address belongs to the provider
-    assert f"Possible Issues on {OWN}" in md and f"Possible Issues on {RENTED}" in md
-    assert f"Possible Issues on {CDN}" not in md
-    assert f"Possible Issues on {CROWDED}" not in md
+    assert f"Weak Point (high): {OWN} (vpn.example.com)" in md
+    assert f"Weak Point (high): {RENTED} (example.com)" in md
+    assert f": {CDN} (" not in md and f": {CROWDED} (" not in md
 
 
 def test_the_name_on_a_rented_address_is_the_second_sign(world):
@@ -191,6 +191,43 @@ def test_the_same_server_is_the_second_sign(world):
     assert "it is on the same server as example.com" in text(result)
     # everybody can be on the same CDN address
     assert assets["stranger.org"]["owner"] == "unclear"
+
+
+def test_an_unproven_domain_is_no_stranger_on_the_company_server(world):
+    siblings = ["a.org", "b.org", "c.org"]
+    world.shared = dict.fromkeys(siblings, 1)
+    world.hostnames[RENTED] = ["example.com", *siblings]
+    world.names["a.org"] = {"db.a.org": LATER}
+    world.dns["db.a.org"] = (CDN, "")
+    result, assets = scan()
+    assert {assets[v]["owner"] for v in [RENTED, *siblings]} == {"company"}
+    # the search goes on from a domain that the address proved
+    assert "db.a.org" in assets
+    assert "Shodan saw it on the same server as example.com" in text(result)
+
+
+def test_the_same_weak_point_is_shown_once(world):
+    world.dmarc = ""
+    world.shared, world.issued = {"example.net": 1}, {"example.net": 1}
+    result, _ = scan()
+    assert text(result).count("has no DMARC rule") == 1
+    assert "Where: example.com, example.net" in text(result)
+    assert "irst seen" not in text(result)
+
+
+def test_the_limit_of_cert_spotter_makes_one_row(world, monkeypatch):
+    def collect(tool, inp):
+        if tool.name == "certspotter":
+            detail = "Client error '429 Too Many Requests'"
+            return SourceResult(name=tool.name, status="error", detail=detail)
+        return world.collect(tool, inp)
+
+    scan_ = company._Scan("Example Inc", ["a.com", "b.com", "c.com"], set())
+    monkeypatch.setattr(company, "collect", collect)
+    for domain in scan_.domains:
+        scan_.valid_certificates(domain)
+    rows = [r.detail for r in scan_.results.values() if r.status == "skipped"]
+    assert len(rows) == 1 and "not checked for b.com, c.com" in rows[0]
 
 
 def test_names_without_a_certificate(world):
@@ -245,8 +282,8 @@ def test_the_exposures(world):
     assert "points to old-shop.herokuapp.com, which does not exist" in md
     assert "The last public certificate for this name ended on 2020-01-01" in md
     # vpn has a newer certificate, and alias points to the company itself
-    assert "Possible Issues on vpn.example.com" not in md
-    assert "Possible Issues on alias.example.com" not in md
+    assert "Weak Point (medium): old.example.com" in md
+    assert ": vpn.example.com\n" not in md and ": alias.example.com\n" not in md
     assert any(OWN in r and "vpn.example.com" in r for r in result.top_risks)
 
 
@@ -283,6 +320,7 @@ def test_the_next_scan_continues_the_inventory(world):
     assert assets["vpn.example.com"]["state"] == "gone"
     assert assets["example.com"]["first_seen"] == first["example.com"]["first_seen"]
     assert "Not Online Any More" in text(result)
+    assert "new.example.com: it is under example.com. NEW, first seen" in text(result)
 
 
 def test_a_source_that_is_down_removes_nothing(world):

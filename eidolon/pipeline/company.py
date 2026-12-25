@@ -132,12 +132,17 @@ class _Scan:
         self.last_expiry: dict[str, str] = {}
         self.valid: set[str] = set()
         self.certified: set[str] = set()
+        #: the other addresses in the networks of the company
+        self.neighbors: dict[str, SourceResult] = {}
         self.spotter_limit = False
+        self.not_in_spotter: set[str] = set()
         #: names and domains that this scan could not check
         self.unknown: set[str] = set()
         self.no_register = False
 
     def run(self, label: str, tool: Tool, inp: Any) -> list[Any]:
+        if label in self.results:  # a second round over the same addresses
+            return self.results[label].findings
         result = collect(tool, inp)
         for _ in range(2):
             if tool.vendor != "crt.sh" or "Server error" not in (result.detail or ""):
@@ -211,7 +216,10 @@ class _Scan:
         """The findings of Cert Spotter, and whether they are the full list."""
         label = f"Cert Spotter {domain}"
         if self.spotter_limit:
-            detail = "not checked - the free limit for this hour is used"
+            self.not_in_spotter.add(domain)
+            domains = ", ".join(sorted(self.not_in_spotter))
+            detail = f"not checked for {domains} - the free limit for this hour is used"
+            label = "Cert Spotter"
             self.results[label] = skipped(label, detail)
             return [], False
         found = self.run(label, CertSpotter(), CertSpotterInput(domain=domain))
@@ -274,29 +282,32 @@ class _Scan:
                 proven.append(domain)
         return proven
 
-    def find_domains(self) -> None:
-        todo = list(self.domains)
-        self.by_company_name()
+    def find_domains(self, todo: list[str]) -> None:
         while todo:
             logger.info("company: %d domains to read", len(todo))
             with ThreadPoolExecutor(4) as pool:
                 list(pool.map(self.read_certificates, todo))
                 list(pool.map(self.read_dns, todo))
-            todo = []
-            for domain in self.judge():
-                if len(self.domains) >= MAX_DOMAINS:
-                    label = f"Certificates of {domain}"
-                    detail = f"not checked - the limit is {MAX_DOMAINS} domains"
-                    self.results[label] = skipped(label, detail)
-                    self.unknown.add(domain)
-                    continue
-                self.domains[domain] = Asset(
-                    kind="domain",
-                    value=domain,
-                    owner="company",
-                    evidence=list(self.signs[domain].values()),
-                )
-                todo.append(domain)
+            todo = self.adopt()
+
+    def adopt(self) -> list[str]:
+        """Add the candidates that are now proven, and return them."""
+        new = []
+        for domain in self.judge():
+            if len(self.domains) >= MAX_DOMAINS:
+                label = f"Certificates of {domain}"
+                detail = f"not checked - the limit is {MAX_DOMAINS} domains"
+                self.results[label] = skipped(label, detail)
+                self.unknown.add(domain)
+                continue
+            self.domains[domain] = Asset(
+                kind="domain",
+                value=domain,
+                owner="company",
+                evidence=list(self.signs[domain].values()),
+            )
+            new.append(domain)
+        return new
 
     def candidates(self) -> list[Asset]:
         return [
@@ -362,7 +373,8 @@ class _Scan:
         found = self.run(f"Shodan {ip}", Shodan(), ShodanInput(ip=ip))
         host = next((f for f in found if f.ip == ip), None)
         seen = {d for h in (host.hostnames if host else []) if (d := registrable(h))}
-        strangers = seen - self.owned()
+        # a candidate is no stranger: a certificate already ties it to the company
+        strangers = seen - self.owned() - set(self.signs)
         asset.evidence = [f"{asset.names[0]} points to it"]
         if same_company(self.company, owner):
             asset.owner = "company"
@@ -377,7 +389,16 @@ class _Scan:
             if ours := sorted(seen & self.owned()):
                 asset.owner = "company"
                 asset.evidence.append(f"Shodan saw {ours[0]} on it")
+        if asset.owner == "company":
+            for domain in seen & set(self.signs):
+                text = f"Shodan saw it on the same server as {asset.names[0]}"
+                self.add_sign(domain, "address", text)
         return host
+
+    def look_up_neighbor(self, ip: str) -> SourceResult:
+        if ip not in self.neighbors:
+            self.neighbors[ip] = collect(Shodan(), ShodanInput(ip=ip))
+        return self.neighbors[ip]
 
     def read_networks(self, addresses: dict[str, Asset]) -> list[ExposedHost]:
         """The other addresses in each network that the company owns."""
@@ -398,9 +419,7 @@ class _Scan:
                 continue
             ips = [str(ip) for ip in network if str(ip) not in addresses]
             with ThreadPoolExecutor(4) as pool:
-                lookups = list(
-                    pool.map(lambda ip: collect(Shodan(), ShodanInput(ip=ip)), ips)
-                )
+                lookups = list(pool.map(self.look_up_neighbor, ips))
             failed = [sr for sr in lookups if sr.status != "ok"]
             by_ip = {
                 f.ip: f
@@ -471,8 +490,12 @@ def scan_company(
             scan.domains.setdefault(asset.value, kept)
         elif asset.kind == "name":
             scan.names.setdefault(registrable(asset.value), set()).add(asset.value)
-    scan.find_domains()
+    scan.by_company_name()
+    scan.find_domains(list(scan.domains))
     addresses, hosts = scan.find_addresses()
+    if new := scan.adopt():  # the addresses can prove more domains
+        scan.find_domains(new)
+        addresses, hosts = scan.find_addresses()
     issues: list[Finding] = []
     if scope:
         targets, _ = scope.targets()

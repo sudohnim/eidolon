@@ -391,7 +391,7 @@ def _build_locked(state: ScanState) -> LockedSources | None:
 MAX_ISSUES = 25
 
 
-def _host_groups(state: ScanState) -> list[KnownGroup]:
+def _host_groups(state: ScanState, issues_by_host: bool = True) -> list[KnownGroup]:
     """One group per host, then one group per product with its worst CVEs."""
     hosts = {h.ip: h for h in state.findings_of(ExposedHost)}
     groups: list[KnownGroup] = []
@@ -421,7 +421,7 @@ def _host_groups(state: ScanState) -> list[KnownGroup]:
 
     by_host: dict[str, list[HostIssue]] = {}
     for issue in sorted(
-        state.findings_of(HostIssue),
+        state.findings_of(HostIssue) if issues_by_host else [],
         key=lambda i: (list(Severity).index(i.severity), -(i.cvss or 0)),
     ):
         by_host.setdefault(issue.ip, []).append(issue)
@@ -873,10 +873,40 @@ def _scope_group(state: ScanState) -> list[KnownGroup]:
     return [KnownGroup(title="Test Your Own Hosts", items=items)]
 
 
-def _asset_line(asset: Asset) -> str:
+def _weak_points(state: ScanState) -> list[KnownGroup]:
+    """One group per weak point, with every place that has it, the worst first."""
+    names = {a.value: a.names for a in state.assets if a.kind == "address"}
+    same: dict[tuple[str, str], list[HostIssue]] = {}
+    for i in state.findings_of(HostIssue):
+        same.setdefault((i.title, i.solution), []).append(i)
+    order = list(Severity)
+    return [
+        KnownGroup(
+            title=f"Weak Point ({issues[0].severity.value}): {', '.join(where[:3])}"
+            + (f" and {len(where) - 3} more" if len(where) > 3 else ""),
+            items=[
+                f"{title.rstrip('.')}.",
+                *([f"What to do: {solution}"] if solution else []),
+                f"Where: {', '.join(where)}",
+                f"How we know: {', '.join(sorted({i.location for i in issues}))}",
+            ],
+        )
+        for (title, solution), issues in sorted(
+            same.items(), key=lambda x: order.index(x[1][0].severity)
+        )
+        for where in [
+            [f"{i.ip} ({names[i.ip][0]})" if names.get(i.ip) else i.ip for i in issues]
+        ]
+    ]
+
+
+def _asset_line(asset: Asset, compared: bool) -> str:
     line = f"{asset.value}: {'; '.join(asset.evidence)}"
+    if asset.state == "active" and not compared:
+        return line
     if asset.state == "active":
-        return f"{line}. First seen {asset.first_seen:%Y-%m-%d}"
+        new = "NEW, " if asset.first_seen == asset.last_seen else ""
+        return f"{line}. {new}first seen {asset.first_seen:%Y-%m-%d}"
     seen = f"last seen {asset.last_seen:%Y-%m-%d}" if asset.last_seen else "never seen"
     why = "" if asset.state == "gone" else ", and this scan could not check it"
     return f"{line}. It was {seen}{why}"
@@ -884,6 +914,7 @@ def _asset_line(asset: Asset) -> str:
 
 def _asset_groups(state: ScanState) -> list[KnownGroup]:
     """The inventory of a company, with the proof for each asset."""
+    compared = bool(state.diff and state.diff.compared)
     here = [a for a in state.assets if a.state != "gone"]
     mine = [a for a in here if a.owner == "company"]
     unclear = [a for a in here if a.owner == "unclear"]
@@ -917,7 +948,9 @@ def _asset_groups(state: ScanState) -> list[KnownGroup]:
             items=[
                 *([intro] if intro else []),
                 *_first(
-                    map(_asset_line, assets), MAX_ISSUES, "The JSON file lists {} more."
+                    [_asset_line(a, compared) for a in assets],
+                    MAX_ISSUES,
+                    "The JSON file lists {} more.",
                 ),
             ],
         )
@@ -1214,14 +1247,18 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
     if primary and primary.type == "company":
         online = [a for a in state.assets if a.state == "active"]
         count = Counter(a.kind for a in online if a.owner == "company")
-        issues = len(state.findings_of(HostIssue))
+        issues = len(_weak_points(state))
         model.header.title = "Company Exposure Report"
         model.known_title = "What You Have Online"
         model.summary_narrative = (
             f"We found {count['domain']} domain(s), {count['name']} host name(s) and "
             f"{count['address']} address(es) that belong to {primary.value}, and "
-            f"{issues} weak point(s). {_traffic(state)} {HOSTS_INTRO}"
+            f"{issues} kind(s) of weak point. {_traffic(state)} {HOSTS_INTRO}"
         )
         model.next_scan = _scope_group(state)
-        model.known_groups = _asset_groups(state) + _host_groups(state)
+        model.known_groups = (
+            _weak_points(state)
+            + _asset_groups(state)
+            + _host_groups(state, issues_by_host=False)
+        )
     return model
