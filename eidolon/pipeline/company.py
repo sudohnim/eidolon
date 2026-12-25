@@ -311,7 +311,7 @@ class _Scan:
 
     def candidates(self) -> list[Asset]:
         return [
-            Asset(kind="domain", value=d, evidence=list(signs.values()))
+            Asset(kind="domain", value=d, evidence=list(signs.values()), signs=signs)
             for d, signs in sorted(self.signs.items())
             if d not in self.domains
         ]
@@ -488,6 +488,8 @@ def scan_company(
         if asset.kind == "domain" and asset.owner == "company":
             kept = asset.model_copy(update={"state": "active"})
             scan.domains.setdefault(asset.value, kept)
+        elif asset.kind == "domain":
+            scan.signs[asset.value] = dict(asset.signs)
         elif asset.kind == "name":
             scan.names.setdefault(registrable(asset.value), set()).add(asset.value)
     scan.by_company_name()
@@ -546,16 +548,9 @@ def scan_company(
         for name in sorted(scan.hosts)
         if name not in scan.domains
     ]
-    # an absent candidate is not gone: its sign can be missing for one day only.
-    # Without the IP register, the networks of the company are not known.
-    scan.unknown |= {
-        a.value
-        for a in before
-        if a.owner == "unclear"
-        and a.kind == "domain"
-        or scan.no_register
-        and not a.names
-    }
+    # without the IP register, the networks of the company are not known
+    if scan.no_register:
+        scan.unknown |= {a.value for a in before if not a.names}
     current = [*scan.domains.values(), *scan.candidates(), *names, *addresses]
     now = datetime.now(timezone.utc)
     state = ScanState(

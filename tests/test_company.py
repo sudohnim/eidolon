@@ -206,6 +206,16 @@ def test_an_unproven_domain_is_no_stranger_on_the_company_server(world):
     assert "Shodan saw it on the same server as example.com" in text(result)
 
 
+def test_the_signs_of_the_last_scan_still_count(world):
+    world.shared = {"a.org": 1, "b.org": 1, "c.org": 1}
+    _, assets = scan()
+    assert assets["a.org"]["owner"] == "unclear"
+    world.broken = {"certspotter"}
+    world.hostnames[RENTED] = ["example.com", "a.org", "b.org", "c.org"]
+    _, assets = scan()
+    assert assets[RENTED]["owner"] == assets["a.org"]["owner"] == "company"
+
+
 def test_the_same_weak_point_is_shown_once(world):
     world.dmarc = ""
     world.shared, world.issued = {"example.net": 1}, {"example.net": 1}
@@ -320,7 +330,7 @@ def test_the_next_scan_continues_the_inventory(world):
     assert assets["vpn.example.com"]["state"] == "gone"
     assert assets["example.com"]["first_seen"] == first["example.com"]["first_seen"]
     assert "Not Online Any More" in text(result)
-    assert "new.example.com: it is under example.com. NEW, first seen" in text(result)
+    assert "new.example.com: it is under example.com. NEW. First seen" in text(result)
 
 
 def test_a_source_that_is_down_removes_nothing(world):
@@ -329,7 +339,9 @@ def test_a_source_that_is_down_removes_nothing(world):
     scan()
     world.broken = {"dns", "certspotter", "crtsh", "crtsh_org"}
     result, assets = scan()
-    assert {a["state"] for a in assets.values()} == {"unknown"}
+    owners = {v: a["owner"] for v, a in assets.items()}
+    assert owners.pop("stranger.org") == "unclear"
+    assert {assets[v]["state"] for v in owners} == {"unknown"}
     assert {"example.net", "stranger.org", "vpn.example.com", OWN} <= set(assets)
     world.broken = set()
     result, assets = scan()

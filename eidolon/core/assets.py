@@ -17,6 +17,8 @@ class Asset(BaseModel):
     owner: Literal["company", "provider", "unclear"] = "unclear"
     #: why the owner is this one
     evidence: list[str] = []
+    #: the kind of each sign -> the sign, for a domain without a proof
+    signs: dict[str, str] = {}
     #: the domain of a name, or the names that point to an address
     names: list[str] = []
     #: "unknown" = this scan could not check it

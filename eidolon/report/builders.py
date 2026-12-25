@@ -905,8 +905,8 @@ def _asset_line(asset: Asset, compared: bool) -> str:
     if asset.state == "active" and not compared:
         return line
     if asset.state == "active":
-        new = "NEW, " if asset.first_seen == asset.last_seen else ""
-        return f"{line}. {new}first seen {asset.first_seen:%Y-%m-%d}"
+        new = "NEW. " if asset.first_seen == asset.last_seen else ""
+        return f"{line}. {new}First seen {asset.first_seen:%Y-%m-%d}"
     seen = f"last seen {asset.last_seen:%Y-%m-%d}" if asset.last_seen else "never seen"
     why = "" if asset.state == "gone" else ", and this scan could not check it"
     return f"{line}. It was {seen}{why}"
