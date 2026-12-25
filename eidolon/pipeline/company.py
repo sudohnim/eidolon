@@ -35,11 +35,11 @@ from eidolon.pipeline.cves import look_up_cves, skipped
 from eidolon.pipeline.graph import monitoring_node, report_node
 from eidolon.pipeline.hosts import active_scan
 from eidolon.sources.base import Tool, collect
-from eidolon.sources.certspotter import CertSpotter, CertSpotterInput
+from eidolon.sources.certspotter import CertSpotter
 from eidolon.sources.crtsh import Crtsh, CrtshInput, CrtshOrg, CrtshOrgInput
 from eidolon.sources.dns_records import DnsInput, DnsRecords
 from eidolon.sources.domains import registrable
-from eidolon.sources.hostsearch import HostSearch, HostSearchInput
+from eidolon.sources.hostsearch import HostSearch
 from eidolon.sources.rdap import Rdap, RdapInput
 from eidolon.sources.shodan import Shodan, ShodanInput
 from eidolon.sources.whoxy import Whoxy, WhoxyInput
@@ -74,6 +74,10 @@ COMMON_NAMES = (
     "mail monitor mx mysql new nas ns1 ns2 old owa phpmyadmin portal rdp remote "
     "server shop smtp sql sso staging status stage support test uat vpn webmail wiki"
 ).split()
+
+_FREE_LIMIT = re.compile("429|API count exceeded")
+#: crt.sh also answers 404 when it is busy
+_BUSY = re.compile("Server error|404")
 
 _LEGAL_FORM = {"inc", "llc", "ltd", "corp", "corporation", "co", "company", "limited"}
 _LEGAL_FORM |= {"gmbh", "ag", "sa", "bv", "plc", "lp", "llp", "the"}
@@ -134,8 +138,8 @@ class _Scan:
         self.certified: set[str] = set()
         #: the other addresses in the networks of the company
         self.neighbors: dict[str, SourceResult] = {}
-        self.spotter_limit = False
-        self.not_in_spotter: set[str] = set()
+        #: source -> the domains that its free limit left out
+        self.over_limit: dict[str, set[str]] = {}
         #: names and domains that this scan could not check
         self.unknown: set[str] = set()
         self.no_register = False
@@ -145,12 +149,31 @@ class _Scan:
             return self.results[label].findings
         result = collect(tool, inp)
         for _ in range(2):
-            if tool.vendor != "crt.sh" or "Server error" not in (result.detail or ""):
+            if tool.vendor != "crt.sh" or not _BUSY.search(result.detail or ""):
                 break
             time.sleep(RETRY_WAIT_S)
             result = collect(tool, inp)
         self.results[label] = result
         return result.findings
+
+    def run_free(self, source: str, tool: Tool, domain: str) -> list[Any]:
+        """Run a source with a small free limit, until it says that the limit is
+        used. All the domains that are left out share one row in the report."""
+        label = f"{source} {domain}"
+        if source not in self.over_limit:
+            found = self.run(label, tool, tool.input_schema(domain=domain))
+            if not _FREE_LIMIT.search(self.results[label].detail or ""):
+                return found
+            del self.results[label]
+        left_out = self.over_limit.setdefault(source, set())
+        left_out.add(domain)
+        detail = (
+            f"not checked for {', '.join(sorted(left_out))} - the free limit is used, "
+            "so scan again later"
+        )
+        # the name of the tool tells the comparison that this source did not finish
+        self.results[source] = skipped(tool.name, detail)
+        return []
 
     def owned(self) -> set[str]:
         return {d for d, a in self.domains.items() if a.owner == "company"}
@@ -183,12 +206,7 @@ class _Scan:
                 self.run, f"crt.sh {domain}", Crtsh(), CrtshInput(domain=domain)
             )
             valid = pool.submit(self.valid_certificates, domain)
-            listed = pool.submit(
-                self.run,
-                f"Host search {domain}",
-                HostSearch(),
-                HostSearchInput(domain=domain),
-            )
+            listed = pool.submit(self.run_free, "Host search", HostSearch(), domain)
         expiry = {f.title: str(f.payload["last_expiry"]) for f in old.result()}
         found, complete = valid.result()
         current = {f.title for f in found if f.kind == "subdomain"}
@@ -214,18 +232,9 @@ class _Scan:
 
     def valid_certificates(self, domain: str) -> tuple[list[Any], bool]:
         """The findings of Cert Spotter, and whether they are the full list."""
-        label = f"Cert Spotter {domain}"
-        if self.spotter_limit:
-            self.not_in_spotter.add(domain)
-            domains = ", ".join(sorted(self.not_in_spotter))
-            detail = f"not checked for {domains} - the free limit for this hour is used"
-            label = "Cert Spotter"
-            self.results[label] = skipped(label, detail)
-            return [], False
-        found = self.run(label, CertSpotter(), CertSpotterInput(domain=domain))
-        result = self.results[label]
-        self.spotter_limit |= "429" in (result.detail or "")
-        return found, result.status == "ok" and not result.detail
+        found = self.run_free("Cert Spotter", CertSpotter(), domain)
+        result = self.results.get(f"Cert Spotter {domain}")
+        return found, bool(result and result.status == "ok" and not result.detail)
 
     def read_dns(self, domain: str) -> None:
         names = {n for n in self.names[domain] if not n.startswith("*.")}
@@ -458,12 +467,17 @@ def _top_risks(findings: list[Finding], names: dict[str, list[str]]) -> list[str
         f"{', '.join([f.ip, *names.get(f.ip, [])[:1]])}: {f.title}. {f.solution}"
         for f in issues
     ]
-    exploited = [f for f in findings if isinstance(f, Vulnerability) and f.exploited]
-    exploited.sort(key=lambda f: -(f.cvss or 0))
+    exploited: dict[tuple[str, str], list[str]] = {}
+    for f in findings:
+        if isinstance(f, Vulnerability) and f.exploited:
+            for ip in f.hosts:
+                exploited.setdefault((ip, f.product), []).append(f.cve_id)
     return risks + [
-        f"{f.title} on {', '.join(f.hosts)}: attackers use this flaw now. "
-        "Confirm the version, then update."
-        for f in exploited
+        f"{', '.join([ip, *names.get(ip, [])[:1]])}: attackers use "
+        f"{'a flaw' if len(cves) == 1 else f'{len(cves)} flaws'} in "
+        f"{product or 'its software'} now ({', '.join(cves[:5])}). Confirm the "
+        "version, then update."
+        for (ip, product), cves in exploited.items()
     ]
 
 

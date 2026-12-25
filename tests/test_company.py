@@ -8,6 +8,7 @@ import pytest
 from eidolon import main as cli
 from eidolon.core import runner
 from eidolon.core.authorization import Authorization
+from eidolon.core.findings import Vulnerability
 from eidolon.core.repository import load_scan_state
 from eidolon.core.scope import Scope
 from eidolon.core.state import SourceResult
@@ -143,9 +144,9 @@ def test_the_owner_of_an_address_needs_a_proof(world):
     md = text(result)
     assert "names Example, Inc. as the owner" in md
     # a weak point on a shared address belongs to the provider
-    assert f"Weak Point (high): {OWN} (vpn.example.com)" in md
-    assert f"Weak Point (high): {RENTED} (example.com)" in md
-    assert f": {CDN} (" not in md and f": {CROWDED} (" not in md
+    assert f"Where: {OWN} (vpn.example.com)" in md
+    assert f"Where: {RENTED} (example.com)" in md
+    assert f"Where: {CDN}" not in md and f"Where: {CROWDED}" not in md
 
 
 def test_the_name_on_a_rented_address_is_the_second_sign(world):
@@ -222,7 +223,7 @@ def test_the_same_weak_point_is_shown_once(world):
     result, _ = scan()
     assert text(result).count("has no DMARC rule") == 1
     assert "Where: example.com, example.net" in text(result)
-    assert "irst seen" not in text(result)
+    assert "last seen" not in text(result) and "NEW" not in text(result)
 
 
 def test_the_limit_of_cert_spotter_makes_one_row(world, monkeypatch):
@@ -235,9 +236,9 @@ def test_the_limit_of_cert_spotter_makes_one_row(world, monkeypatch):
     scan_ = company._Scan("Example Inc", ["a.com", "b.com", "c.com"], set())
     monkeypatch.setattr(company, "collect", collect)
     for domain in scan_.domains:
-        scan_.valid_certificates(domain)
+        assert scan_.valid_certificates(domain) == ([], False)
     rows = [r.detail for r in scan_.results.values() if r.status == "skipped"]
-    assert len(rows) == 1 and "not checked for b.com, c.com" in rows[0]
+    assert len(rows) == 1 and "not checked for a.com, b.com, c.com" in rows[0]
 
 
 def test_names_without_a_certificate(world):
@@ -292,8 +293,8 @@ def test_the_exposures(world):
     assert "points to old-shop.herokuapp.com, which does not exist" in md
     assert "The last public certificate for this name ended on 2020-01-01" in md
     # vpn has a newer certificate, and alias points to the company itself
-    assert "Weak Point (medium): old.example.com" in md
-    assert ": vpn.example.com\n" not in md and ": alias.example.com\n" not in md
+    assert "Where: old.example.com" in md
+    assert "Where: vpn" not in md and "Where: alias" not in md
     assert any(OWN in r and "vpn.example.com" in r for r in result.top_risks)
 
 
@@ -330,7 +331,7 @@ def test_the_next_scan_continues_the_inventory(world):
     assert assets["vpn.example.com"]["state"] == "gone"
     assert assets["example.com"]["first_seen"] == first["example.com"]["first_seen"]
     assert "Not Online Any More" in text(result)
-    assert "new.example.com: it is under example.com. NEW. First seen" in text(result)
+    assert "Under example.com: new.example.com (NEW)" in text(result)
 
 
 def test_a_source_that_is_down_removes_nothing(world):
@@ -411,6 +412,15 @@ def test_the_proxy_stops_a_company_scan(world, monkeypatch):
     monkeypatch.setenv("EIDOLON_PROXY", "http://127.0.0.1:9")
     with pytest.raises(ValueError, match="DNS does not use the proxy"):
         scan()
+
+
+def test_the_exploited_flaws_of_a_product_are_one_risk():
+    flaws = [
+        Vulnerability(cve_id=c, product="httpd 2.4", hosts=[OWN], exploited=True)
+        for c in ("CVE-1", "CVE-2")
+    ]
+    (risk,) = company._top_risks(flaws, {OWN: ["www.example.com"]})
+    assert risk.startswith(f"{OWN}, www.example.com: attackers use 2 flaws in httpd")
 
 
 def test_same_company():

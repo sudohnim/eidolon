@@ -81,7 +81,7 @@ def dangling_names(names: dict[str, str], owned: set[str]) -> list[HostIssue]:
             severity=Severity.HIGH,
             sources=["dns"],
             ip=name,
-            location="DNS",
+            location="the DNS record of the name",
             solution="Delete the DNS record, or register the missing name again.",
         )
         for name, target in names.items()
@@ -104,7 +104,7 @@ def forged_email(dmarc: dict[str, str | None]) -> list[HostIssue]:
                 severity=Severity.MEDIUM,
                 sources=["dns"],
                 ip=domain,
-                location="email",
+                location="the DMARC record of the domain",
                 solution="Set a DMARC record with p=quarantine or p=reject.",
             )
         )
@@ -123,7 +123,7 @@ def expired_certificates(
             severity=Severity.MEDIUM,
             sources=["crtsh", "certspotter"],
             ip=name,
-            location="certificate",
+            location="the public certificate logs",
             solution="Renew the certificate, or delete the name if you do not use it.",
         )
         for name, expiry in sorted(last_expiry.items())
