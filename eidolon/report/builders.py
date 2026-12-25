@@ -921,7 +921,9 @@ def _asset_lines(assets: list[Asset], compared: bool) -> list[str]:
         age = _age(a, compared)
         lines.setdefault(why, []).append(f"{a.value} ({age})" if age else a.value)
     return [
-        f"{why.capitalize()[:1]}{why[1:]}: {', '.join(values)}"
+        # a host name keeps its small letter
+        f"{why if '.' in why.split()[0] else why[0].upper() + why[1:]}: "
+        f"{', '.join(values)}"
         for why, values in lines.items()
     ]
 
@@ -1272,7 +1274,7 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
         model.known_title = "What You Have Online"
         model.summary_narrative = (
             f"{primary.value} has {counts[0]}, {counts[1]} and {counts[2]} online, "
-            f"with {_count(len(points), 'type')} of weak points. {_traffic(state)} "
+            f"with {_count(len(points), 'type')} of weak point. {_traffic(state)} "
             f"{HOSTS_INTRO}"
         )
         model.next_scan = _scope_group(state)

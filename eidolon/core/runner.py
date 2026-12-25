@@ -16,6 +16,7 @@ import logging
 import re
 import uuid
 from datetime import date
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -320,15 +321,26 @@ def run_company_scan(
 
 
 def _alerts(state: ScanState) -> list[str]:
+    if not (state.assets and state.diff and state.diff.compared):
+        return []
+    findings: list[Any] = state.findings
+    new = [f for f in findings if f.first_seen == f.last_seen]
     risks = [
-        f"New risk: {f.title} ({f.ip if isinstance(f, HostIssue) else f.hosts[0]})"
-        for f in state.findings
-        if isinstance(f, (HostIssue, Vulnerability))
-        and f.severity in (Severity.CRITICAL, Severity.HIGH)
-        and f.first_seen == f.last_seen
+        f"New risk: {f.title} ({f.ip})"
+        for f in new
+        if isinstance(f, HostIssue) and f.severity in (Severity.CRITICAL, Severity.HIGH)
     ]
-    assets = [f"New {a.kind}: {a.value}" for a in new_assets(state.assets)]
-    return risks + assets if state.assets and state.diff and state.diff.compared else []
+    # an old product has 100 CVEs, so only those that attackers use make an alert
+    flaws: dict[str, list[str]] = {}
+    for f in new:
+        if isinstance(f, Vulnerability) and f.exploited:
+            place = f"{f.product or 'a product'} on {', '.join(f.hosts)}"
+            flaws.setdefault(place, []).append(f.cve_id)
+    risks += [
+        f"New risk: attackers use a flaw in {place} ({', '.join(cves)})"
+        for place, cves in flaws.items()
+    ]
+    return risks + [f"New {a.kind}: {a.value}" for a in new_assets(state.assets)]
 
 
 def result_of(scan_state: ScanState) -> ScanResult:

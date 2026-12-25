@@ -2,16 +2,18 @@
 
 import json
 import sys
+from datetime import datetime, timezone
 
 import pytest
 
 from eidolon import main as cli
 from eidolon.core import runner
+from eidolon.core.assets import Asset
 from eidolon.core.authorization import Authorization
 from eidolon.core.findings import Vulnerability
 from eidolon.core.repository import load_scan_state
 from eidolon.core.scope import Scope
-from eidolon.core.state import SourceResult
+from eidolon.core.state import ScanDiff, ScanState, SourceResult
 from eidolon.pipeline import company, exposures
 from eidolon.sources.certspotter import CertSpotter, CertSpotterOutput
 from eidolon.sources.crtsh import Crtsh, CrtshOrg, CrtshOrgOutput, CrtshOutput
@@ -421,6 +423,31 @@ def test_the_exploited_flaws_of_a_product_are_one_risk():
     ]
     (risk,) = company._top_risks(flaws, {OWN: ["www.example.com"]})
     assert risk.startswith(f"{OWN}, www.example.com: attackers use 2 flaws in httpd")
+
+
+def test_only_the_flaws_that_attackers_use_make_an_alert():
+    now = datetime.now(timezone.utc)
+    flaws = [
+        Vulnerability(
+            cve_id=f"CVE-{n}",
+            product="httpd 2.4",
+            hosts=[OWN],
+            severity="critical",
+            exploited=n < 2,
+            first_seen=now,
+            last_seen=now,
+        )
+        for n in range(9)
+    ]
+    state = ScanState(
+        raw_input="x",
+        findings=flaws,
+        diff=ScanDiff(compared=True),
+        assets=[Asset(kind="domain", value="example.com", state="gone")],
+    )
+    assert runner._alerts(state) == [
+        f"New risk: attackers use a flaw in httpd 2.4 on {OWN} (CVE-0, CVE-1)"
+    ]
 
 
 def test_same_company():
