@@ -7,3 +7,7 @@ exclude = ["198.51.100.5"]
 # An empty list is a passive scan. OpenVAS can take hours.
 # The company that runs the servers must permit the test too.
 active = []
+# Scan as a forged source IP (red-team / IDS testing). Needs nmap in active and
+# root; replies go to that address, so this reads no open ports back here.
+# spoof_ip = "203.0.113.9"
+# interface = "en0"

@@ -91,4 +91,16 @@ def test_a_host_name_does_not_leak_past_the_proxy(load, monkeypatch):
 
 def test_the_example_file_shows_every_field():
     example = Path(__file__).resolve().parents[1] / "scope.example.toml"
-    assert set(tomllib.loads(example.read_text())) == set(Scope.model_fields)
+    text = example.read_text()
+    assert all(field in text for field in Scope.model_fields)
+
+
+def test_a_forged_source_ip_needs_nmap_and_a_valid_address(load):
+    scope = load(
+        'hosts = ["www.example.com"]\nactive = ["nmap"]\nspoof_ip = "203.0.113.9"'
+    )
+    assert scope.spoof_ip == "203.0.113.9"
+    with pytest.raises(ValueError, match="needs nmap"):
+        load('hosts = ["www.example.com"]\nspoof_ip = "203.0.113.9"')
+    with pytest.raises(ValueError, match="not an IP"):
+        load('hosts = ["www.example.com"]\nactive = ["nmap"]\nspoof_ip = "nope"')

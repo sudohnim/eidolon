@@ -91,7 +91,10 @@ def active_scan(
         for label, v6 in (("Nmap", False), ("Nmap IPv6", True)):
             ips = [ip for ip in targets if (":" in ip) == v6]
             if ips:
-                results[label] = _probe(Nmap(), NmapInput(ips=ips))
+                inp = NmapInput(
+                    ips=ips, spoof_ip=scope.spoof_ip, interface=scope.interface
+                )
+                results[label] = _probe(Nmap(), inp)
 
     if "openvas" in scope.active and targets:
         results["OpenVAS"] = _probe(OpenVas(), OpenVasInput(ips=list(targets)))

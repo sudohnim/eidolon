@@ -28,7 +28,7 @@ def run(monkeypatch):
     monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.setattr(nmap.shutil, "which", lambda name: name)
 
-    def _run(ips, xml=XML, code=0):
+    def _run(ips, xml=XML, code=0, **extra):
         calls = []
 
         def fake(command, **kwargs):
@@ -36,7 +36,7 @@ def run(monkeypatch):
             return subprocess.CompletedProcess(command, code, stdout=xml, stderr="")
 
         monkeypatch.setattr(nmap.subprocess, "run", fake)
-        return collect(Nmap(), NmapInput(ips=ips)), calls[0]
+        return collect(Nmap(), NmapInput(ips=ips, **extra)), calls[0]
 
     return _run
 
@@ -54,6 +54,14 @@ def test_it_reads_open_ports_and_names_the_unfinished_hosts(run):
 def test_ipv6_and_large_scopes_change_the_command(run):
     _, (command, _) = run([f"2001:db8::{n}" for n in range(1, 20)])
     assert "-6" in command and "-Pn" not in command
+
+
+def test_a_forged_source_ip_changes_the_command(run):
+    sr, (command, _) = run(["192.0.2.1"], spoof_ip="203.0.113.9", interface="en0")
+    assert command[:5] == ["nmap", "-sS", "-S", "203.0.113.9", "-Pn"]
+    assert command[-2:] == ["-e", "en0"] or ("-e" in command and "en0" in command)
+    assert "--unprivileged" not in command and "-sT" not in command
+    assert "replies go to that address" in sr.detail
 
 
 @pytest.mark.parametrize("bad", [{"code": 1}, {"xml": "<nmaprun></nmaprun>"}])

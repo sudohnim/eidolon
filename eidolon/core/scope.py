@@ -10,7 +10,14 @@ from datetime import date
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 from eidolon.core.egress import resolve_policy
 
@@ -50,6 +57,10 @@ class Scope(BaseModel):
     exclude: list[str] = []
     #: the tools that may send traffic to the hosts; none by default
     active: list[Literal["nmap", "nikto", "openvas"]] = []
+    #: forge this source IP on the Nmap scan; reads no ports back
+    spoof_ip: str | None = None
+    #: the interface that a spoofed scan sends from
+    interface: str | None = None
 
     @field_validator("expires")
     @classmethod
@@ -64,6 +75,17 @@ class Scope(BaseModel):
         if "nikto" in v and "nmap" not in v:
             raise ValueError("nikto needs nmap, which finds the web servers")
         return v
+
+    @model_validator(mode="after")
+    def _spoof_needs_nmap(self) -> Scope:
+        if self.spoof_ip is not None:
+            try:
+                ipaddress.ip_address(self.spoof_ip)
+            except ValueError:
+                raise ValueError(f"spoof_ip {self.spoof_ip} is not an IP address")
+            if "nmap" not in self.active:
+                raise ValueError("spoof_ip needs nmap in active")
+        return self
 
     @field_validator("hosts", "exclude")
     @classmethod

@@ -22,6 +22,10 @@ MAX_SCAN_ALL = 16
 class NmapInput(BaseModel):
     #: all IPv4 or all IPv6
     ips: list[str]
+    #: forge this source address (red-team/IDS testing); reads no ports back
+    spoof_ip: str | None = None
+    #: the interface that a spoofed scan sends from
+    interface: str | None = None
 
 
 class NmapService(BaseModel):
@@ -127,11 +131,26 @@ class Nmap(Tool[NmapInput, NmapOutput]):
         return f"open ports: {ports}, hosts: {len(out.hosts)}"
 
     def _run(self, inp: NmapInput, log: structlog.stdlib.BoundLogger) -> NmapOutput:
-        command = ["nmap", "--unprivileged", "-sT", "-sV", "-n", "-oX", "-"]
+        if inp.spoof_ip:
+            command = [
+                "nmap",
+                "-sS",
+                "-S",
+                inp.spoof_ip,
+                "-Pn",
+                "-sV",
+                "-n",
+                "-oX",
+                "-",
+            ]
+            if inp.interface:
+                command += ["-e", inp.interface]
+        else:
+            command = ["nmap", "--unprivileged", "-sT", "-sV", "-n", "-oX", "-"]
         command += ["--host-timeout", "15m", "-iL", "-"]
         if ":" in inp.ips[0]:
             command.append("-6")
-        if len(inp.ips) <= MAX_SCAN_ALL:
+        if not inp.spoof_ip and len(inp.ips) <= MAX_SCAN_ALL:
             command.append("-Pn")
         proc = subprocess.run(
             command,
@@ -145,5 +164,10 @@ class Nmap(Tool[NmapInput, NmapOutput]):
         out = parse(proc.stdout)
         if out.timed_out:
             self.incomplete = f"no result in time for {', '.join(out.timed_out)}"
+        if inp.spoof_ip:
+            self.incomplete = (
+                f"scanned as {inp.spoof_ip}; replies go to that address, so open "
+                "ports cannot be read from here"
+            )
         log.info("ok", hosts=len(out.hosts))
         return out
