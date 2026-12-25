@@ -1,5 +1,7 @@
 """Gravatar and PGP parse the live response shape and feed later steps."""
 
+import time
+
 import httpx
 import pytest
 
@@ -7,8 +9,9 @@ from eidolon.core.findings import Account, Confidence, Finding
 from eidolon.core.registry import resolve_name
 from eidolon.core.state import ScanState, SourceResult
 from eidolon.pipeline import collect as mod
+from eidolon.pipeline import schedule
 from eidolon.pipeline.classify import intake_node
-from eidolon.pipeline.correlate import _extract_deterministic_pivots
+from eidolon.pipeline.correlate import new_pivots
 from eidolon.sources.base import collect
 from eidolon.sources.gravatar import Gravatar, GravatarInput
 from eidolon.sources.pgp import Pgp, PgpInput, PgpOutput
@@ -54,7 +57,7 @@ def test_gravatar_gives_a_name_and_usernames_to_search(monkeypatch):
     assert [a.platform for a in accounts] == ["Gravatar", "GitHub"]
     assert all(a.confidence == Confidence.CONFIRMED for a in accounts)
     assert resolve_name(state) == "Jane Doe"
-    pivots = [p["value"] for p in _extract_deterministic_pivots(state)]
+    pivots = [p.value for p in new_pivots(state, set())]
     assert pivots == ["janed92", "janecodes"]
 
 
@@ -92,20 +95,29 @@ def test_no_profile_and_no_key_are_clean_results(monkeypatch):
         assert (sr.status, sr.findings) == ("ok", [])
 
 
-def test_brokers_start_in_wave_1_only_when_the_user_gave_a_name(monkeypatch):
-    ran = {}
+@pytest.mark.parametrize(
+    "raw, waits", [("email:a@b.com", True), ("name:Jane Doe\nstate:NY", False)]
+)
+def test_brokers_wait_for_a_name_only_when_the_user_gave_none(monkeypatch, raw, waits):
+    order = []
 
-    def fake_run(state, node_slots, *, per_tool_timeout_s):
-        ran[wave] = {slot for _, slots in node_slots for slot in slots}
-        return state
+    def fake_collect(tool, inp):
+        order.append(tool.name)
+        if tool.name != "gravatar":
+            return SourceResult(name=tool.name)
+        time.sleep(0.1)
+        payload = {"element_type": "HUMAN_NAME", "value": "Jane Doe"}
+        found = Finding(
+            kind="footprint_element", dedup_key="n", title="Jane Doe", payload=payload
+        )
+        order.append("the name")
+        return SourceResult(name=tool.name, findings=[found])
 
-    monkeypatch.setattr(mod, "_run_concurrent", fake_run)
-    late = {"broker_scan", "public_records", "fec", "state_registers", "websites"}
-    for raw, where in (("email:a@b.com", 2), ("name:Jane Doe\nstate:NY", 1)):
-        state = intake_node(ScanState(raw_input=raw))
-        for wave in (1, 2):
-            mod.wave_scan_node(state, wave)
-            assert late.isdisjoint(ran[wave]) == (wave != where)
+    monkeypatch.setattr(schedule, "collect", fake_collect)
+    schedule.scan_node(intake_node(ScanState(raw_input=raw + "\nemail:a@b.com")))
+    late = {"broker_scan", "public_records", "fec", "sec", "websites"}
+    assert late.isdisjoint(order[: order.index("the name")]) == waits
+    assert late < set(order)
 
 
 def test_a_pgp_name_is_a_weaker_lead_than_a_gravatar_name():

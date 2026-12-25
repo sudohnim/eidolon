@@ -33,6 +33,7 @@ class Ghunt(Tool[GHuntInput, GHuntOutput]):
     name = "ghunt"
     input_schema = GHuntInput
     output_schema = GHuntOutput
+    timeout_s = 45
     vendor = "google.com"
 
     def available(self) -> bool:

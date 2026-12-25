@@ -9,6 +9,7 @@ from __future__ import annotations
 import html
 import ipaddress
 import re
+from concurrent.futures import Future
 from contextvars import copy_context
 
 import httpx
@@ -123,6 +124,7 @@ class Websites(Tool[WebsitesInput, WebsitesOutput]):
     input_type = "name"
     input_schema = WebsitesInput
     output_schema = WebsitesOutput
+    timeout_s = 45
     #: each candidate has its own host
     vendor = ""
 
@@ -159,7 +161,11 @@ class Websites(Tool[WebsitesInput, WebsitesOutput]):
         domains = _domains(inp.name)
         futures = [daemon_future(copy_context().run, _read, d) for d in domains]
         found: dict[str, Website] = {}
-        for future in futures:
+        self._settle(futures)
+        late = sum(not f.done() for f in futures)
+        if late:
+            self.incomplete = f"{late} addresses gave no answer"
+        for future in filter(Future.done, futures):
             url, page = future.result()
             if not url:
                 continue
@@ -169,4 +175,6 @@ class Websites(Tool[WebsitesInput, WebsitesOutput]):
                 # several domains can lead to one website
                 found.setdefault(httpx.URL(url).host.removeprefix("www."), site)
         log.info("ok", checked=len(domains), found=len(found))
-        return WebsitesOutput(checked=len(domains), websites=list(found.values()))
+        return WebsitesOutput(
+            checked=len(domains) - late, websites=list(found.values())
+        )

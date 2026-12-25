@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 def _extract_attack_signals(state: ScanState) -> list[MitreSignal]:
-    """Map findings to MITRE ATT&CK signals for the correlation planner."""
+    """Map findings to MITRE ATT&CK signals."""
     # the report names the first ones, so the worst breaches come first
     findings = [
         *worst_breaches(state),

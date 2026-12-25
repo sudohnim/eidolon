@@ -37,6 +37,8 @@ from __future__ import annotations
 
 import json
 import time
+from concurrent.futures import wait
+from contextvars import copy_context
 from typing import Literal
 
 import httpx
@@ -46,6 +48,7 @@ from pydantic import BaseModel
 from eidolon.core.findings import Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
+from eidolon.utils import daemon_future
 
 COLLINFO_URL = "https://index.commoncrawl.org/collinfo.json"
 
@@ -192,6 +195,7 @@ class CommonCrawl(Tool[CommonCrawlInput, CommonCrawlOutput]):
     input_type = "name"
     input_schema = CommonCrawlInput
     output_schema = CommonCrawlOutput
+    timeout_s = 45
     vendor = "index.commoncrawl.org"
 
     def available(self) -> bool:
@@ -237,6 +241,7 @@ class CommonCrawl(Tool[CommonCrawlInput, CommonCrawlOutput]):
             log.info("commoncrawl: no targets, returning empty")
             return CommonCrawlOutput()
 
+        deadline = time.monotonic() + 0.9 * self.limit_s()
         try:
             latest = _latest_index()
         except httpx.RequestError as exc:
@@ -251,13 +256,23 @@ class CommonCrawl(Tool[CommonCrawlInput, CommonCrawlOutput]):
 
         matched: list[MatchedProperty] = []
         errored: list[str] = []
+        # one after the other, because the index has a rate limit
         for target in targets:
-            status, prop = _query_target(cdx_api, target, log)
+            query = daemon_future(
+                copy_context().run, _query_target, cdx_api, target, log
+            )
+            wait([query], max(0, deadline - time.monotonic()))
+            if not query.done():
+                errored += targets[targets.index(target) :]
+                break
+            status, prop = query.result()
             if status == "matched" and prop is not None:
                 matched.append(prop)
             elif status == "error":
                 errored.append(target)
 
+        if errored:
+            self.incomplete = f"{len(errored)} of {len(targets)} sites not checked"
         total = sum(m.capture_count for m in matched)
         output = CommonCrawlOutput(
             present=bool(matched),

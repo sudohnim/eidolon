@@ -1,4 +1,4 @@
-# LLM prompts for analysis and correlation
+# LLM prompts for the summary
 
 ANALYSIS_PROMPT = """\
 You are a privacy investigator. Tell the person who was scanned, as "you", what
@@ -35,40 +35,3 @@ MALWARE_PROMPT = """
 The INFOSTEALER entries matter most: malware on a device of theirs copied every
 saved password.
 """
-
-CORRELATION_PROMPT = (
-    "You are an OSINT analyst reviewing the results of a privacy scan.\n\n"
-    "Your task: identify the most valuable FOLLOW-UP pivots that would reveal "
-    "additional exposure not yet investigated.\n\n"
-    "PIVOT TYPES available:\n"
-    '  "name"     — search data brokers + public records for a real name '
-    "discovered in the scan\n"
-    '  "ip"       — check Shodan/InternetDB for an IP address found in the '
-    "scan\n"
-    '  "username" — search 300+ platforms for a username or handle found in '
-    "the scan\n"
-    '  "phone"    — look up carrier, line type, and location for a phone '
-    "number found in the scan\n"
-    '  "email"    — check breaches + account registrations for an alternate '
-    "email found in the scan\n\n"
-    "RULES:\n"
-    "- Only pivot on values actually present in the scan results below — do "
-    "NOT invent values\n"
-    "- Do NOT pivot on the original search target (already covered)\n"
-    "- Maximum 5 pivots — prioritise by expected information gain\n"
-    "- If nothing useful was found, return an empty pivots list\n"
-    "- Each pivot must have a concise, specific reason (one sentence)\n\n"
-    "OUTPUT: JSON only — no markdown, no explanation.\n\n"
-    "{\n"
-    '  "pivots": [\n'
-    "    {\n"
-    '      "type": "name|ip|username|phone|email",\n'
-    '      "value": "<exact value to search>",\n'
-    '      "source": "<tool that surfaced this value>",\n'
-    '      "reason": "<one sentence: what new information this pivot would '
-    'reveal>"\n'
-    "    }\n"
-    "  ]\n"
-    "}\n\n"
-    "SCAN RESULTS:\n"
-)

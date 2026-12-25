@@ -274,11 +274,9 @@ class TestCommonCrawlNode:
                 )
             ],
         )
-        from eidolon.core.registry import REGISTRY
-        from eidolon.pipeline.collect import _default_source_node
+        from eidolon.pipeline.schedule import scan_node
 
-        spec = next(s for s in REGISTRY if s.name == "commoncrawl")
-        out = _default_source_node(spec)(state)
+        out = scan_node(state)
         assert "commoncrawl" in out.results
         assert out.results["commoncrawl"].status == "ok"
         assert out.results["commoncrawl"].summary.startswith(

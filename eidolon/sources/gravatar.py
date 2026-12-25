@@ -36,6 +36,7 @@ class Gravatar(Tool[GravatarInput, GravatarOutput]):
     name = "gravatar"
     input_schema = GravatarInput
     output_schema = GravatarOutput
+    timeout_s = 45
     vendor = "gravatar.com"
 
     def to_findings(self, out: GravatarOutput) -> list[Finding]:

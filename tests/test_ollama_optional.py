@@ -7,7 +7,6 @@ import pytest
 from eidolon.analysis import narrative
 from eidolon.core.findings import Credential
 from eidolon.core.state import InputClassification, ScanState
-from eidolon.pipeline.correlate import correlation_planner_node
 
 
 @pytest.fixture
@@ -69,18 +68,3 @@ def test_the_model_writes_no_summary_unless_asked(llm, monkeypatch):
     llm["answer"] = "82 of your accounts show your phone number."
     out = narrative.analysis_node(_state("jane.doe@b.com")).analysis_result
     assert "82" not in out["identity_summary"]
-
-
-def test_planner_keeps_deterministic_pivots_without_ollama(llm):
-    plan = correlation_planner_node(_state("jane.doe+x@b.com")).correlation_plan
-    assert [p["value"] for p in plan] == ["jane.doe+x@b.com"]
-
-
-def test_planner_ignores_the_scan_target_and_ungrounded_pivots(llm):
-    assert correlation_planner_node(_state("Jane.Doe@b.com")).correlation_plan == []
-
-    llm["answer"] = json.dumps(
-        {"pivots": [{"type": "email", "value": "stranger@c.com"}, "junk"]}
-    )
-    plan = correlation_planner_node(_state("jane.doe+x@b.com")).correlation_plan
-    assert [p["value"] for p in plan] == ["jane.doe+x@b.com"]

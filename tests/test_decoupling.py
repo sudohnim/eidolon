@@ -27,7 +27,7 @@ import structlog  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
 import eidolon.analysis.risk as risk  # noqa: E402
-import eidolon.pipeline.collect as nodes  # noqa: E402
+import eidolon.pipeline.schedule as nodes  # noqa: E402
 from eidolon.core.findings import (  # noqa: E402
     Breach,
     Finding,
@@ -97,7 +97,7 @@ class TestDecouplingProof:
             nodes,
             "REGISTRY",
             REGISTRY
-            + (SourceSpec("fakecorp", FakeCorpTool, 1, ("email",), fakecorp_input),),
+            + (SourceSpec("fakecorp", FakeCorpTool, ("email",), fakecorp_input),),
         )
 
         from eidolon.pipeline.graph import build_graph

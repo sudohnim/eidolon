@@ -26,7 +26,7 @@ import tempfile  # noqa: E402
 from eidolon.core import batch  # noqa: E402
 from eidolon.core import egress  # noqa: E402
 from eidolon.core.registry import SourceSpec  # noqa: E402
-from eidolon.pipeline import collect as collect_mod  # noqa: E402
+from eidolon.pipeline import schedule  # noqa: E402
 from eidolon.sources.base import Tool  # noqa: E402
 
 OUT = tempfile.mkdtemp(prefix="eidolon-batch-")
@@ -135,9 +135,9 @@ class TestBatchPacingSharedAcrossTargets:
         monkeypatch.setenv("EIDOLON_PACING_PACED", "0.4,0.0")
         _PacedTool.timestamps = []
         monkeypatch.setattr(
-            collect_mod,
+            schedule,
             "REGISTRY",
-            (SourceSpec("paced", _PacedTool, 1, ("email",), lambda s: _FakeInput()),),
+            (SourceSpec("paced", _PacedTool, ("email",), lambda s: _FakeInput()),),
         )
         monkeypatch.setenv("RESULTS_OUTPUT_PATH", OUT)
         yield

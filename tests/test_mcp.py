@@ -3,6 +3,8 @@
 import json
 import os
 import shutil
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -249,14 +251,15 @@ def test_a_running_scan_tells_its_progress():
         "error": None,
     }
     try:
-        progress.stage("busy1", "search the sources, part 1 of 2")
-        progress.started("busy1", ["hibp", "pgp", "maigret"])
-        progress.finished("busy1", ["pgp"])
+        progress.stage("busy1", "search the sources")
+        for source in ("hibp", "pgp", "maigret"):
+            progress.started("busy1", source)
+        progress.finished("busy1", "pgp")
         assert server.scan_status("busy1") == {
             "scan_id": "busy1",
             "status": "running",
             "progress": {
-                "stage": "search the sources, part 1 of 2",
+                "stage": "search the sources",
                 "sources_done": 1,
                 "sources_running": ["hibp", "maigret"],
             },
@@ -272,21 +275,18 @@ def test_a_restarted_server_still_has_the_result():
     assert status["result"] == scan.model_dump()
 
 
-def test_single_scan_and_batch_share_the_runway():
-    """Single-flight: a batch id must not start while a scan job runs (and vice
-    versa), or concurrent scans would double the vendor call rate."""
-    import time
-
-    single = server.scan_target(
-        authorized_by="op", reason="test", email="a@example.com"
-    )
-    assert not server.scan_batch(
-        authorized_by="op", reason="test", targets=[{"phone": "+14155550100"}]
-    ).get("batch_id"), "batch must be rejected while a single scan runs"
-    for _ in range(200):
-        if server.scan_status(single["scan_id"])["status"] in ("done", "error"):
-            break
-        time.sleep(0.05)
+def test_only_three_scans_run_at_the_same_time(monkeypatch):
+    release = threading.Event()
+    monkeypatch.setattr(jobs, "run_scan", lambda **_: release.wait(10))
+    who = {"authorized_by": "op", "reason": "test"}
+    started = [server.scan_target(**who, email=f"a{n}@example.com") for n in range(3)]
+    assert all(s["status"] == "running" for s in started)
+    batch = server.scan_batch(**who, targets=[{"phone": "+14155550100"}])
+    assert "3 scans are already running" in batch["error"]
+    release.set()
+    for s in started:
+        while server.scan_status(s["scan_id"])["status"] == "running":
+            time.sleep(0.01)
 
 
 def test_get_evidence_returns_provenance_and_filters_by_source():

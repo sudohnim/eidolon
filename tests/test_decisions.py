@@ -9,7 +9,7 @@ from eidolon.core.findings import Account, Confidence, PersonRecord
 from eidolon.core.runner import build_raw_input
 from eidolon.core.state import ScanState, Selector
 from eidolon.pipeline.classify import intake_node
-from eidolon.pipeline.correlate import _extract_deterministic_pivots
+from eidolon.pipeline.correlate import new_pivots
 from eidolon.pipeline.decisions import decision_node
 from eidolon.report.builders import build_report_model
 
@@ -60,8 +60,8 @@ def test_a_profile_that_the_scan_did_not_find_is_added():
     state = scan(mine=["https://www.linkedin.com/in/janed92"])
     added = state.findings[-1]
     assert (added.platform, added.confidence.value) == ("linkedin.com", "confirmed")
-    [pivot] = _extract_deterministic_pivots(state)
-    assert (pivot["type"], pivot["value"]) == ("username", "janed92")
+    [pivot] = new_pivots(state, set())
+    assert (pivot.type, pivot.value) == ("username", "janed92")
 
 
 def test_later_scans_of_the_same_person_remember(output):
@@ -116,7 +116,7 @@ def test_a_confirmed_profile_raises_the_same_username_on_other_sites():
         "b.com": "possible",
         "c.com": "unverified",
     }
-    pivots = {(p["type"], p["value"]) for p in _extract_deterministic_pivots(out)}
+    pivots = {(p.type, p.value) for p in new_pivots(out, set())}
     assert pivots == {("email", "jane@b.com"), ("username", "janed92")}
 
 

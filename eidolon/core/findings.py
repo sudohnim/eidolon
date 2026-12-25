@@ -358,6 +358,20 @@ class HostIssue(Finding):
     references: list[str] = Field(default_factory=list)
 
 
+class StaffLeak(Finding):
+    """A stolen login of a person at the company, or a breach that has the person."""
+
+    kind: Literal["staff_leak"] = "staff_leak"
+    login: str = ""
+    #: the name of the breach, "" for a login that malware stole
+    breach: str = ""
+    computer_name: str = ""
+    malware_family: str = ""
+    date: str = ""
+    #: the hosts that the stolen login is for
+    sites: list[str] = Field(default_factory=list)
+
+
 class AiTrainingHit(Finding):
     """A platform that trains on consumer data the target uses (AI audit)."""
 
@@ -401,6 +415,7 @@ FINDING_TYPES: tuple[type[Finding], ...] = (
     ExposedHost,
     Vulnerability,
     HostIssue,
+    StaffLeak,
     AiTrainingHit,
     GoogleFootprint,
 )
@@ -529,7 +544,7 @@ def merge_findings(existing: list[Finding], incoming: list[Finding]) -> list[Fin
     """Merge two finding lists into one deduplicated list.
 
     The domain's core promise — one normalized fact per ``dedup_key`` — applied
-    at every write into ``ScanState.findings`` (wave merges, correlation
+    at every write into ``ScanState.findings`` (source results,
     pivots, re-runs). The returned order is first-seen; callers that need a
     canonical order sort the result.
     """

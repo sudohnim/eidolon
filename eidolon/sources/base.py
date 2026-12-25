@@ -20,6 +20,8 @@ from __future__ import annotations
 import hashlib
 import time
 from abc import ABC, abstractmethod
+from collections.abc import Iterable
+from concurrent.futures import Future, wait
 from contextvars import copy_context
 from datetime import datetime, timezone
 from typing import Any, ClassVar, Generic, TypeVar, cast
@@ -74,6 +76,8 @@ class Tool(ABC, Generic[TIn, TOut]):
     #: out across many vendors. Host only — never the full URL, so no target
     #: value ever leaks into evidence.
     vendor: ClassVar[str] = ""
+    #: seconds that a scan waits for this source
+    timeout_s: ClassVar[float] = 120
 
     def __init__(self) -> None:
         #: keys that locked this run or one of its vendors
@@ -85,6 +89,13 @@ class Tool(ABC, Generic[TIn, TOut]):
         """Whether the tool is configured to run. Default: every var in
         ``requires`` is set. Override for custom logic (e.g. multiple keys)."""
         return all(config.get(k) for k in self.requires)
+
+    def limit_s(self) -> float:
+        return min(self.timeout_s, float(config.get("PER_TOOL_TIMEOUT_S") or 120))
+
+    def _settle(self, futures: Iterable[Future]) -> None:
+        """Wait for the parts, but stop before the scan drops the whole source."""
+        wait(futures, timeout=0.9 * self.limit_s())
 
     def missing_keys(self) -> dict[str, str]:
         return {k: "missing" for k in self.requires if not config.get(k)}
@@ -117,7 +128,11 @@ class Tool(ABC, Generic[TIn, TOut]):
             daemon_future(copy_context().run, run_to_result, vendor, inp)
             for vendor, inp in calls
         ]
-        results = [f.result() for f in futures]
+        self._settle(futures)
+        results = [
+            f.result() if f.done() else _no_answer(vendor, inp)
+            for f, (vendor, inp) in zip(futures, calls)
+        ]
         for r in results:
             self.locked_keys.update(r.locked_keys)
         failed = [r.error or r.tool for r in results if r.status == "error"]
@@ -166,6 +181,19 @@ class Tool(ABC, Generic[TIn, TOut]):
         coverage section verbatim. Empty string = nothing worth a row.
         """
         return ""
+
+
+def _no_answer(tool: Tool, inp: BaseModel) -> ToolResult:
+    return ToolResult(
+        success=False,
+        status="error",
+        tool=tool.name,
+        input_type=tool._input_type(inp),
+        input_value=tool._input_value(inp),
+        timestamp=datetime.now(timezone.utc),
+        data={},
+        error=f"{tool.name} error: no answer in time",
+    )
 
 
 def _rejected_keys(tool: Tool, exc: Exception) -> dict[str, str]:

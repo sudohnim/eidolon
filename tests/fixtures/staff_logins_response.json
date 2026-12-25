@@ -1,0 +1,23 @@
+{
+  "logins": [
+    {
+      "login": "jane@example.com",
+      "computer_name": "DESKTOP-1",
+      "malware_family": "RedLine",
+      "date_compromised": "2025-03-04",
+      "sites": [
+        "vpn.example.com",
+        "mail.example.com"
+      ]
+    },
+    {
+      "login": "bob@example.com",
+      "computer_name": "",
+      "malware_family": "",
+      "date_compromised": "",
+      "sites": [
+        "crm.other.com"
+      ]
+    }
+  ]
+}

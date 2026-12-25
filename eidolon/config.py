@@ -17,6 +17,11 @@ SOURCE_KEYS: dict[str, tuple[str, str, str]] = {
         "Paid subscription",
         "https://haveibeenpwned.com/API/Key",
     ),
+    "HUDSONROCK_API_KEY": (
+        "Hudson Rock (stolen logins of the staff of a company)",
+        "Paid subscription",
+        "https://www.hudsonrock.com",
+    ),
     "DEHASHED_API_KEY": (
         "DeHashed (leaked passwords)",
         "Paid subscription",
@@ -85,10 +90,11 @@ OPTIONAL_VARS_WITH_DEFAULTS = {
     "OLLAMA_HOST": "http://localhost:11434",  # local LLM; narrative skipped if down
     "OLLAMA_MODEL": "llama3.1:8b",
     "AI_SUMMARY": "false",  # small models state wrong facts
-    "OLLAMA_TIMEOUT": "180",  # seconds for each of the two LLM calls
+    "OLLAMA_TIMEOUT": "180",  # seconds for the summary
     "MAIGRET_TOP_SITES": "500",  # most popular sites; all 3000+ take minutes
-    "PER_TOOL_TIMEOUT_S": "120",  # soft per-tool cap in the wave runner (RESILIENCE.1)
+    "PER_TOOL_TIMEOUT_S": "120",  # the most that a scan waits for one source
     "HIBP_API_KEY": "",  # haveibeenpwned.com/API/Key (paid)
+    "HUDSONROCK_API_KEY": "",  # hudsonrock.com - staff logins that malware stole
     "APIFY_API_TOKEN": "",  # apify.com — broker scanning
     "APIFY_SEND_SCRAPFLY_KEY": "false",  # true: the actor's author gets your key
     "APIFY_ACTOR_ID": "",  # the Apify actor used for broker lookups

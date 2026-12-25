@@ -22,7 +22,7 @@ from pydantic import BaseModel
 
 from eidolon.core.assets import new_assets
 from eidolon.core.authorization import Authorization
-from eidolon.core.findings import HostIssue, Severity, Vulnerability
+from eidolon.core.findings import HostIssue, Severity, StaffLeak, Vulnerability
 from eidolon.core.scope import Scope
 from eidolon.core.state import ScanState
 
@@ -31,9 +31,13 @@ logger = logging.getLogger(__name__)
 _EMAIL_RE = re.compile(r"^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$")
 
 
+def is_email(value: str) -> bool:
+    return bool(_EMAIL_RE.match(value))
+
+
 def normalize_email(value: str) -> str:
     v = (value or "").strip().lower()
-    if not _EMAIL_RE.match(v):
+    if not is_email(v):
         raise ValueError(f"invalid email address: {value!r}")
     return v
 
@@ -312,8 +316,10 @@ def run_company_scan(
     rejected = [normalize_domain(d) for d in not_mine or []]
     run_id = run_id or uuid.uuid4().hex[:8]
     target = f"{company}: {', '.join(domains)}"
-    if scope:
+    if scope and scope.active:
         target += f" (active: {', '.join(scope.active)} on {', '.join(scope.hosts)})"
+    if scope and scope.staff:
+        target += f" (staff: {', '.join(scope.staff)})"
     record_authorization(authorization, scan_id=run_id, target=target)
     return result_of(
         scan_company(company, domains, rejected, authorization, run_id, scope)
@@ -330,6 +336,8 @@ def _alerts(state: ScanState) -> list[str]:
         for f in new
         if isinstance(f, HostIssue) and f.severity in (Severity.CRITICAL, Severity.HIGH)
     ]
+    if staff := sorted({f.login for f in new if isinstance(f, StaffLeak)}):
+        risks.append(f"New leaked data of the staff: {', '.join(staff)}")
     # an old product has 100 CVEs, so only those that attackers use make an alert
     flaws: dict[str, list[str]] = {}
     for f in new:

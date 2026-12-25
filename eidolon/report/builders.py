@@ -33,6 +33,7 @@ from eidolon.core.findings import (
     Paste,
     PersonRecord,
     Severity,
+    StaffLeak,
     Vulnerability,
     confidence_rank,
 )
@@ -496,6 +497,23 @@ def _reason(matches: list[str], conflicts: list[str]) -> str:
     return f" Matches you: {same}." * bool(same) + f" Differs: {other}." * bool(other)
 
 
+def _ties(*findings: Finding, but: Iterable[str] = ()) -> list[str]:
+    """The other results of the same person, and what ties them together."""
+    ties: dict[str, set[str]] = {}
+    for f in findings:
+        for kind, labels in f.payload.get("same_as", {}).items():
+            ties.setdefault(kind, set()).update(set(labels) - set(but))
+    return [
+        (
+            f"a link with {', '.join(sorted(labels))}"
+            if kind == "link"
+            else f"the same {kind} as {', '.join(sorted(labels))}"
+        )
+        for kind, labels in ties.items()
+        if labels
+    ]
+
+
 def _name_only(a: Account) -> bool:
     return (
         a.confidence == Confidence.UNVERIFIED
@@ -515,10 +533,7 @@ def _clues(a: Account) -> str:
         and str(profile[key]).lower() != a.selector.lower()
     ]
     year = re.search(r"\b(19|20)\d\d\b", str(profile.get("created_at")))
-    if twins := a.payload.get("same_picture"):
-        clues.append(f"the same picture as {', '.join(twins)}")
-    if same := a.payload.get("same_employer_as"):
-        clues.append(f"the same employer as {', '.join(same)}")
+    clues += _ties(a)
     if not clues:
         return ""
     shown = " and ".join(filter(None, (", ".join(clues[:-1]), clues[-1])))
@@ -731,6 +746,12 @@ def _more_reasons(records: list[PersonRecord]) -> str:
     return _reason(same, every("conflicts"))
 
 
+def _rough(number: int) -> str:
+    """1234 -> 1,200"""
+    size = 10 ** max(len(str(number)) - 2, 0)
+    return f"{number // size * size:,}"
+
+
 def _record_groups(state: ScanState) -> list[KnownGroup]:
     records = area_records(state)
     if not records:
@@ -749,21 +770,20 @@ def _record_groups(state: ScanState) -> list[KnownGroup]:
         )
         sure = any(r.confidence == Confidence.CONFIRMED for r in same)
         # an entry of the same home says nothing new
-        twins = sorted(
-            {t for r in same for t in r.payload.get("same_employer_as", [])}
-            - {r.register_name for r in same}
-        )
+        twins = _ties(*same, but={r.register_name for r in same})
         items.append(
             ". ".join(dict.fromkeys(filter(None, (plain_case(same[0].shows), jobs))))
             + f" ({shown})"
             + (" Confirmed by you." if sure else _more_reasons(same))
-            + (f" Same employer as on {', '.join(twins)}." if twins else "")
+            + (f" It has {' and '.join(twins)}." if twins else "")
         )
     items = _first(items, MAX_ISSUES, "{} more. The results file has all")
     if any(r.confidence != Confidence.CONFIRMED for r in records):
+        many = max(r.payload.get("strangers", 0) for r in records)
         items.append(
             "The name and the area match yours, but this can be another person with "
             "the same name."
+            + (f" About {_rough(many)} others can fit as well." if many > 1 else "")
         )
     full = any(
         c.type == "name" and c.value.count(" ") > 1 for c in state.classifications
@@ -851,6 +871,50 @@ def _traffic(state: ScanState) -> str:
     if active := _active_tools(state):
         return f"Active scan: {', '.join(active)} sent traffic to the hosts."
     return "Passive lookup: this scan sent no traffic to the hosts."
+
+
+def _staff_groups(state: ScanState) -> list[KnownGroup]:
+    """What is leaked of each person, and the result of the personal scan."""
+    address = {n: a.value for a in state.assets if a.kind == "address" for n in a.names}
+    online = {a.value for a in state.assets if a.state == "active"}
+    people: dict[str, list[StaffLeak]] = {}
+    for leak in sorted(state.findings_of(StaffLeak), key=lambda f: bool(f.breach)):
+        people.setdefault(leak.login, []).append(leak)
+    scans = {s.email: s for s in state.staff}
+    groups, others = [], []
+    for login, leaks in people.items():
+        items = []
+        for f in leaks:
+            if f.breach:
+                continue
+            ours = [s for s in f.sites if s in online or s in address]
+            where = [f"{s} ({address[s]})" if s in address else s for s in ours]
+            sites = ", ".join(where + [s for s in f.sites if s not in ours])
+            computer = f"the computer {f.computer_name}"
+            facts = [
+                f"{f.malware_family or 'Malware'} on "
+                f"{computer if f.computer_name else 'a computer'} stole the login",
+                f"for {sites}" if sites else "",
+                f"on {f.date}" if f.date else "",
+            ]
+            items.append(" ".join(x for x in facts if x))
+        if breaches := sorted({f.breach for f in leaks if f.breach}):
+            items.append(f"In {_count(len(breaches), 'breach', 'breaches')}: ")
+            items[-1] += ", ".join(_first(breaches, 10, "{} more"))
+        if scan := scans.get(login):
+            score = f"{scan.risk_score}/100 {scan.risk_level}".strip()
+            items.append(f"Personal scan {scan.scan_id}: risk {score}")
+            items += [
+                f"The personal report says: {risk}" for risk in scan.top_risks[:3]
+            ]
+        if scan or not leaks[0].breach:
+            groups.append(KnownGroup(title=f"Staff: {login}", items=items))
+        else:
+            others.append(f"{login}: {items[0]}")
+    if others:
+        items = _first(others, MAX_ISSUES, "The JSON file lists {} more.")
+        groups.append(KnownGroup(title="Other Staff in Breaches", items=items))
+    return groups
 
 
 def _scope_group(state: ScanState) -> list[KnownGroup]:
@@ -1017,7 +1081,8 @@ def _broker_line(b: BrokerExposure) -> str:
             facts.append(f"relatives: {', '.join(r.relatives)}")
         people.append(", ".join(f for f in facts if f))
     note = f" ({len(b.records)} different records)" if len(b.records) > 1 else ""
-    return f"{b.broker}{note}: {' | '.join(people) or ', '.join(b.data_points)}"
+    ties = f" ({', '.join(_ties(b))})" if _ties(b) else ""
+    return f"{b.broker}{note}: {' | '.join(people) or ', '.join(b.data_points)}{ties}"
 
 
 def _coverage_subitems(name: str, findings: list[Finding]) -> list[str]:
@@ -1270,15 +1335,21 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
             _count(kinds["address"], "address", "addresses"),
         ]
         points = _weak_points(state)
+        leaked = {f.login for f in state.findings_of(StaffLeak)}
         model.header.title = "Company Exposure Report"
         model.known_title = "What You Have Online"
         model.summary_narrative = (
             f"{primary.value} has {counts[0]}, {counts[1]} and {counts[2]} online, "
-            f"with {_count(len(points), 'type')} of weak point. {_traffic(state)} "
+            f"with {_count(len(points), 'type')} of weak point. "
+            + (f"The leaked data has {len(leaked)} of your staff. " if leaked else "")
+            + f"{_traffic(state)} "
             f"{HOSTS_INTRO}"
         )
         model.next_scan = _scope_group(state)
         model.known_groups = (
-            points + _asset_groups(state) + _host_groups(state, issues_by_host=False)
+            points
+            + _staff_groups(state)
+            + _asset_groups(state)
+            + _host_groups(state, issues_by_host=False)
         )
     return model

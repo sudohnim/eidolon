@@ -7,6 +7,10 @@ exclude = ["198.51.100.5"]
 # An empty list is a passive scan. OpenVAS can take hours.
 # The company that runs the servers must permit the test too.
 active = []
+# Email domains, for --company only. The scan looks up the leaked data of the staff,
+# and does a personal scan of each person in it, up to 20.
+# List a domain only when the staff agreed to it, or a contract or a law permits it.
+staff = []
 # Scan as a forged source IP (red-team / IDS testing). Needs nmap in active and
 # root; replies go to that address, so this reads no open ports back here.
 # spoof_ip = "203.0.113.9"

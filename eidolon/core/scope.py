@@ -57,6 +57,8 @@ class Scope(BaseModel):
     exclude: list[str] = []
     #: the tools that may send traffic to the hosts; none by default
     active: list[Literal["nmap", "nikto", "openvas"]] = []
+    #: email domains: a company scan may look up and scan the people in them
+    staff: list[str] = []
     #: forge this source IP on the Nmap scan; reads no ports back
     spoof_ip: str | None = None
     #: the interface that a spoofed scan sends from
@@ -94,6 +96,15 @@ class Scope(BaseModel):
         for entry in entries:
             _network(entry)
         return entries
+
+    @field_validator("staff")
+    @classmethod
+    def _domains_only(cls, v: list[str]) -> list[str]:
+        domains = [domain.strip().lower() for domain in v]
+        for domain in domains:
+            if not _HOSTNAME_RE.fullmatch(domain):
+                raise ValueError(f"{domain} is not an email domain")
+        return domains
 
     @field_validator("hosts")
     @classmethod

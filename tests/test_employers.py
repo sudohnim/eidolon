@@ -4,7 +4,7 @@ import pytest
 
 from eidolon.core.findings import Account, Confidence, PersonRecord
 from eidolon.core.state import ScanState
-from eidolon.pipeline.employers import employer_node
+from eidolon.pipeline.people import group_results
 from eidolon.report import build_report_model
 
 
@@ -29,7 +29,8 @@ def _account(confidence="unverified", **profile) -> Account:
 
 
 def _run(*findings) -> list:
-    return employer_node(ScanState(raw_input="x", findings=list(findings))).findings
+    state = ScanState(raw_input="x", findings=list(findings))
+    return group_results(state, "", {})
 
 
 @pytest.mark.parametrize(
@@ -63,7 +64,7 @@ def test_the_proof_for_one_counts_for_the_other(record, account, expected):
 def test_a_common_or_different_employer_links_nothing(job, bio):
     record, account = _run(_record(job, "confirmed"), _account(bio=bio))
     assert account.confidence == Confidence.UNVERIFIED
-    assert "same_employer_as" not in record.payload
+    assert "same_as" not in record.payload
 
 
 def test_two_homes_with_the_same_employer_are_one_person():
@@ -90,5 +91,5 @@ def test_the_report_shows_the_link():
     )
     model = build_report_model(ScanState(raw_input="x", findings=findings))
     text = str([g.items for g in model.known_groups])
-    assert "Same employer as on GitHub." in text
+    assert "It has the same employer as GitHub." in text
     assert "the same employer as US election donations" in text

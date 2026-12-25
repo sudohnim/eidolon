@@ -199,6 +199,7 @@ class NameSearch(Tool[NameSearchInput, NameSearchOutput]):
     input_type = "name"
     input_schema = NameSearchInput
     output_schema = NameSearchOutput
+    timeout_s = 45
     #: one API per site
     vendor = ""
 
@@ -228,11 +229,12 @@ class NameSearch(Tool[NameSearchInput, NameSearchOutput]):
             site: daemon_future(copy_context().run, search, inp)
             for site, search in sites.items()
         }
+        self._settle(futures.values())
         accounts: list[NamedAccount] = []
         notes, failed = [], 0
         for site, future in futures.items():
             try:
-                found, note = future.result()
+                found, note = future.result(timeout=0)
             except Exception as e:
                 log.warning("site failed", site=site, error=type(e).__name__)
                 found, note, failed = [], f"{site} failed", failed + 1

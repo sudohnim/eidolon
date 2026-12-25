@@ -381,7 +381,7 @@ class TestPipelinePopulation:
             kinds[f.kind] = kinds.get(f.kind, 0) + 1
         assert kinds["breach"] == 3
         assert kinds["credential"] == 4
-        assert kinds["account"] == 11  # union across the account sources
+        assert kinds["account"] == 13  # union across the account sources
         assert kinds["broker_exposure"] == 4
         assert kinds["infostealer_log"] == 2
         assert kinds["google_footprint"] == 1
@@ -402,10 +402,10 @@ class TestPipelinePopulation:
         assert accounts["account:twitter"].provenance.source == "blackbird"
         # the email is registered there, but the profile can be a stranger's
         (guess,) = (a for key, a in accounts.items() if "account:twitter:" in key)
-        assert guess.url and not guess.active and guess.confidence == "unverified"
+        assert guess.url and not guess.active and guess.confidence == "possible"
 
     def test_findings_deterministic_across_runs(self):
-        """Same fixture input -> identical finding sequence (wave merge sorts)."""
+        """Same fixture input -> identical finding sequence (each merge sorts)."""
         a = self._run()
         b = self._run()
         assert [(f.kind, f.dedup_key) for f in a.findings] == [

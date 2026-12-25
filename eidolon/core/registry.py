@@ -1,17 +1,17 @@
 """The source registry (REFACTOR.5): every source the scan can run.
 
-One ``SourceSpec`` per source: the Tool factory, its wave (concurrency group -
-wave N runs after wave N-1, its members in parallel), the input kinds it
-consumes, and the ``input_for`` builder that derives the tool's input from the
-scan state (None = not applicable to this scan, so the source is absent from
-coverage).
+One ``SourceSpec`` per source: the Tool factory, the input kinds it consumes,
+the ``input_for`` builder that derives the tool's input from the scan state
+(None = not applicable to this scan, so the source is absent from coverage), and
+the sources whose results that input needs (``after``). Everything else starts
+at once.
 
 Adding a source = one SourceSpec here + the tool (with ``to_findings`` /
 ``run_summary``). No consumer (analysis, report, state) changes — pinned by
 the decoupling test.
 
-The input builders are pure functions of the scan state; they may read wave
-N-1 findings (that is what waves are for). The company and website sources run
+The input builders are pure functions of the scan state; they may read the
+findings of the sources in ``after``. The company and website sources run
 later, in ``eidolon.pipeline.orgs``.
 """
 
@@ -67,11 +67,12 @@ class SourceSpec:
 
     name: str
     factory: Callable[[], Tool]
-    wave: int
     input_kinds: tuple[str, ...]
     #: derives the tool input from the scan state; None = not applicable
     input_for: InputBuilder | None = None
-    #: run in wave 1 when the user gave this input kind
+    #: wait for these sources, because the input comes from their results
+    after: tuple[str, ...] = ()
+    #: do not wait when the user gave this input kind
     early_kind: str = ""
 
 
@@ -313,91 +314,114 @@ def commoncrawl_input(state: "ScanState") -> CommonCrawlInput | None:
     return CommonCrawlInput(targets=targets[:5])
 
 
-#: The complete source registry. Wave 1 = input-only sources; wave 2 = sources
-#: that derive their input from wave-1 findings.
+#: the sources that can give the name of the target
+NAMING = ("gravatar", "github", "pgp", "phone_registers", "ghunt")
+
+#: the sources that find accounts
+ACCOUNTS = (
+    "gravatar",
+    "github",
+    "holehe",
+    "email_apis",
+    "blackbird",
+    "maigret",
+    "username_apis",
+    "name_search",
+    "websites",
+)
+
+#: The complete source registry. A source comes after the ones that it waits for.
 REGISTRY: tuple[SourceSpec, ...] = (
-    SourceSpec("hibp", Hibp, 1, ("email",), hibp_input),
-    SourceSpec("xposedornot", XposedOrNot, 1, ("email",), xposedornot_input),
-    SourceSpec("dehashed", Dehashed, 1, ("email",), email_input),
-    SourceSpec("whoxy", Whoxy, 1, ("email",), whoxy_input),
-    SourceSpec("paste", Paste, 1, ("email",), paste_input),
-    SourceSpec("stealer", Stealer, 1, ("email",), stealer_input),
+    SourceSpec("hibp", Hibp, ("email",), hibp_input),
+    SourceSpec("xposedornot", XposedOrNot, ("email",), xposedornot_input),
+    SourceSpec("dehashed", Dehashed, ("email",), email_input),
+    SourceSpec("whoxy", Whoxy, ("email",), whoxy_input),
+    SourceSpec("paste", Paste, ("email",), paste_input),
+    SourceSpec("stealer", Stealer, ("email",), stealer_input),
     SourceSpec(
-        "stealer_username", StealerUsername, 1, ("username",), stealer_username_input
+        "stealer_username", StealerUsername, ("username",), stealer_username_input
     ),
-    SourceSpec("phone_lookup", PhoneLookup, 1, ("phone",), phone_lookup_input),
-    SourceSpec("phone_registers", PhoneRegisters, 1, ("phone",), phone_lookup_input),
-    SourceSpec("gravatar", Gravatar, 1, ("email",), gravatar_input),
-    SourceSpec("github", Github, 1, ("email", "username"), github_input),
-    SourceSpec("pgp", Pgp, 1, ("email",), pgp_input),
-    SourceSpec("holehe", Holehe, 1, ("email",), holehe_input),
-    SourceSpec("email_apis", EmailApis, 1, ("email",), holehe_input),
-    SourceSpec("blackbird", Blackbird, 1, ("email",), blackbird_input),
-    SourceSpec("maigret", Maigret, 1, ("email", "name", "username"), maigret_input),
+    SourceSpec("phone_lookup", PhoneLookup, ("phone",), phone_lookup_input),
+    SourceSpec("phone_registers", PhoneRegisters, ("phone",), phone_lookup_input),
+    SourceSpec("gravatar", Gravatar, ("email",), gravatar_input),
+    SourceSpec("github", Github, ("email", "username"), github_input),
+    SourceSpec("pgp", Pgp, ("email",), pgp_input),
+    SourceSpec("holehe", Holehe, ("email",), holehe_input),
+    SourceSpec("email_apis", EmailApis, ("email",), holehe_input),
+    SourceSpec("blackbird", Blackbird, ("email",), blackbird_input),
+    SourceSpec("maigret", Maigret, ("email", "name", "username"), maigret_input),
     SourceSpec(
-        "username_apis", UsernameApis, 1, ("email", "name", "username"), maigret_input
+        "username_apis", UsernameApis, ("email", "name", "username"), maigret_input
     ),
-    SourceSpec("ghunt", Ghunt, 1, ("email",), ghunt_input),
-    # wave 2: derive their input from wave-1 findings
+    SourceSpec("ghunt", Ghunt, ("email",), ghunt_input),
     SourceSpec(
         "broker_scan",
         BrokerScan,
-        2,
         ("email", "phone", "name", "org"),
         broker_scan_input,
+        after=NAMING,
         early_kind="name",
     ),
     SourceSpec(
         "public_records",
         PublicRecords,
-        2,
         ("email", "phone", "name", "org"),
         public_records_input,
+        after=NAMING,
         early_kind="name",
     ),
     SourceSpec(
-        "fec", Fec, 2, ("email", "phone", "name", "org"), fec_input, early_kind="name"
+        "fec",
+        Fec,
+        ("email", "phone", "name", "org"),
+        fec_input,
+        after=NAMING,
+        early_kind="name",
     ),
     SourceSpec(
-        "sec", Sec, 2, ("email", "phone", "name", "org"), fec_input, early_kind="name"
+        "sec",
+        Sec,
+        ("email", "phone", "name", "org"),
+        fec_input,
+        after=NAMING,
+        early_kind="name",
     ),
     SourceSpec(
         "state_registers",
         StateRegisters,
-        2,
         ("email", "phone", "name", "org"),
         state_registers_input,
+        after=NAMING,
         early_kind="name",
     ),
     SourceSpec(
         "name_search",
         NameSearch,
-        2,
         ("email", "phone", "name", "org"),
         name_search_input,
+        after=NAMING,
         early_kind="name",
     ),
     SourceSpec(
         "websites",
         Websites,
-        2,
         ("email", "phone", "name", "org"),
         websites_input,
+        after=NAMING,
         early_kind="name",
     ),
     SourceSpec(
-        "ai_audit", AiAudit, 2, ("email", "phone", "name", "org"), ai_audit_input
+        "ai_audit",
+        AiAudit,
+        ("email", "phone", "name", "org"),
+        ai_audit_input,
+        after=ACCOUNTS,
     ),
     SourceSpec(
         "commoncrawl",
         CommonCrawl,
-        2,
         ("email", "phone", "name", "org"),
         commoncrawl_input,
+        after=("whoxy", *ACCOUNTS),
     ),
 )
-
-
-def waves() -> list[int]:
-    """The distinct wave numbers present in the registry, in run order."""
-    return sorted({spec.wave for spec in REGISTRY})

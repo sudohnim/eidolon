@@ -2,8 +2,9 @@
 
 from eidolon.core.findings import Account, Confidence, Credential
 from eidolon.core.state import ScanState, SourceResult
-from eidolon.pipeline import correlate
+from eidolon.pipeline import schedule
 from eidolon.pipeline.classify import intake_node
+from eidolon.pipeline.correlate import new_pivots, pivot_selector
 
 
 def _scan(*credentials: Credential) -> ScanState:
@@ -28,12 +29,9 @@ def test_username_pivot_searches_the_leaked_username(monkeypatch):
         )
         return SourceResult(name=tool.name, findings=[hit])
 
-    monkeypatch.setattr(correlate, "collect", fake_collect)
-    state = _scan(_leak(username="janed92"))
-    plan = correlate._extract_deterministic_pivots(state)
-    out = correlate.correlation_execute_node(
-        state.model_copy(update={"correlation_plan": plan})
-    )
+    monkeypatch.setattr(schedule, "collect", fake_collect)
+    monkeypatch.setattr(schedule._Schedule, "start_ready", lambda self: None)
+    out = schedule.scan_node(_scan(_leak(username="janed92")))
 
     assert sorted(searched) == [
         ("github", "janed92"),
@@ -50,5 +48,14 @@ def test_phone_pivots_come_from_the_targets_records_only():
     state = _scan(
         _leak(phone="+14155550123"), _leak(email="other@b.com", phone="+14155550199")
     )
-    plan = correlate._extract_deterministic_pivots(state)
-    assert [(p["type"], p["value"]) for p in plan] == [("phone", "+14155550123")]
+    assert [(p.type, p.value) for p in new_pivots(state, set())] == [
+        ("phone", "+14155550123")
+    ]
+
+
+def test_a_scan_follows_at_most_three_usernames():
+    state = _scan(*(_leak(username=f"janed{n}") for n in range(5)))
+    first = new_pivots(state, {"janed0"})
+    assert [p.value for p in first] == ["janed1", "janed2", "janed3"]
+    selectors = [*state.selectors, *map(pivot_selector, first)]
+    assert new_pivots(state.model_copy(update={"selectors": selectors}), set()) == []

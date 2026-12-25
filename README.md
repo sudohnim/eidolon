@@ -30,7 +30,7 @@ Tools: `scan_target`, `scan_scope`, `scan_company`, `scan_status`, `list_scans`,
 Everything below is **optional** — Eidolon runs with whatever you give it and tells you, per source, what it couldn't check (no token) versus what it checked and found nothing.
 
 - Python 3.11+ and [uv](https://docs.astral.sh/uv/) (required)
-- [Ollama](https://ollama.com) for the local LLM: `ollama pull llama3.1:8b` — if it's down, the report is still produced deterministically (with fewer follow-up searches).
+- [Ollama](https://ollama.com) for the local LLM: `ollama pull llama3.1:8b` - if it's down, the report is still produced deterministically.
 - API keys - see [`.env.example`](.env.example). Each unlocks one data source and **skips cleanly** if absent or rejected (the report opens with a list of every skipped source and the plan or key it needs). A scan with no keys is sparse but still runs.
 
 **New here? Start with the [Setup & Configuration guide](docs/SETUP_CHECKLIST.md)** — which keys to get, what each one costs, and what it unlocks.
@@ -66,6 +66,9 @@ uv run eidolon --company "Example Inc" --domain example.com --every 24 --authori
 
 # the same, and test the hosts in your scope file with Nmap and Nikto
 uv run eidolon --company "Example Inc" --domain example.com --scope scope.toml --authorized-by "you" --reason "own company"
+
+# "staff" in the scope file adds the leaked data of the people in an email domain,
+# and a personal scan of each one. Use it only with their consent or a contract.
 
 # or run the MCP server (stdio)
 uv run eidolon-mcp
@@ -127,7 +130,7 @@ Add only the keys you have — the rest skip cleanly. Then ask Claude to "scan m
 
 ## How it works
 
-A LangGraph pipeline: `intake → wave 1 scans → wave 2 scans → MITRE mapping → correlation → analysis → report`. Both the CLI and the MCP server call the same `run_scan()` core; reads go through a small repository layer. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the architecture and where it's headed (stateful history, continuous monitoring).
+A LangGraph pipeline: `intake → scan → matching → MITRE mapping → analysis → monitoring → report`. Each source starts as soon as its input is ready. Both the CLI and the MCP server call the same `run_scan()` core; reads go through a small repository layer. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the architecture and where it's headed (stateful history, continuous monitoring).
 
 ## Intended use
 

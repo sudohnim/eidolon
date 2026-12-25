@@ -217,6 +217,7 @@ class UsernameApis(Tool[MaigretInput, NameSearchOutput]):
     input_type = "name"
     input_schema = MaigretInput
     output_schema = NameSearchOutput
+    timeout_s = 45
     #: one API per site
     vendor = ""
 
@@ -249,10 +250,11 @@ class UsernameApis(Tool[MaigretInput, NameSearchOutput]):
             )
             for site in SITES
         }
+        self._settle(futures.values())
         accounts, failed = [], []
         for platform, future in futures.items():
             try:
-                if account := future.result():
+                if account := future.result(timeout=0):
                     accounts.append(account)
             except Exception as e:
                 log.warning("site failed", site=platform, error=type(e).__name__)

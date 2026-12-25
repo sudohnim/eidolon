@@ -1,6 +1,5 @@
 """LLM narrative analysis: the identity summary."""
 
-import json
 import logging
 import re
 from pathlib import Path
@@ -37,40 +36,10 @@ from eidolon.core.state import AnalysisResult, ScanState
 logger = logging.getLogger(__name__)
 
 
-def _parse_json_tolerant(text: str) -> dict | list:
-    """Parse JSON with tolerance for common LLM errors."""
-    text = text.strip()
-    # Remove markdown code fences
-    if text.startswith("```"):
-        text = re.sub(r"^```\w*\n", "", text)
-        text = re.sub(r"\n```$", "", text)
-    # Find first { or [
-    start = min((text.find(c) for c in "{[" if text.find(c) != -1), default=0)
-    end = max(text.rfind("}"), text.rfind("]"))
-    if start >= 0 and end > start:
-        text = text[start : end + 1]
-    try:
-        value = json.loads(text)
-    except json.JSONDecodeError:
-        # Try to fix common issues
-        text = re.sub(r",\s*([}\]])", r"\1", text)  # trailing commas
-        text = re.sub(
-            r"([{\[,])\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*:", r'\1 "\2":', text
-        )  # unquoted keys
-        try:
-            value = json.loads(text)
-        except json.JSONDecodeError as e:
-            logger.warning("JSON parse failed: %s", e)
-            return {}
-    # A scalar JSON value (0, "x", null, true) is not an analysis document —
-    # forcing it into a dict here would crash the caller's .get() chains.
-    return value if isinstance(value, (dict, list)) else {}
-
-
 def _ask_text(prompt: str) -> str:
     """One paragraph from the local LLM; "" when it is down or slow."""
     try:
-        content = _chat(prompt, num_predict=300)
+        content = _chat(prompt)
     except Exception as exc:
         logger.error("Ollama gave no answer (%s); continuing without it", exc)
         return ""
@@ -79,28 +48,17 @@ def _ask_text(prompt: str) -> str:
     return " ".join(dict.fromkeys(s.strip() for s in sentences[:5]))
 
 
-def _chat(prompt: str, num_predict: int, json_only: bool = False) -> str:
+def _chat(prompt: str) -> str:
     llm = ChatOllama(
         model=config.get("OLLAMA_MODEL"),
         base_url=config.get("OLLAMA_HOST"),
         temperature=0,
-        format="json" if json_only else "",
         num_ctx=8192,  # the default cuts the scan data off the prompt
-        num_predict=num_predict,
+        num_predict=300,
         client_kwargs={"timeout": float(config.get("OLLAMA_TIMEOUT"))},
     )
     content = llm.invoke(prompt).content
     return content if isinstance(content, str) else str(content)
-
-
-def _ask_llm(prompt: str) -> dict:
-    """Parsed JSON from the local LLM; {} when it is down, slow or off-format."""
-    try:
-        parsed = _parse_json_tolerant(_chat(prompt, num_predict=1024, json_only=True))
-    except Exception as exc:
-        logger.error("Ollama gave no answer (%s); continuing without it", exc)
-        return {}
-    return parsed if isinstance(parsed, dict) else {}
 
 
 def _severity(state: ScanState, *kinds: type[Finding]) -> str:

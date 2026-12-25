@@ -1,6 +1,6 @@
-"""Tie profiles together that show the same picture.
+"""A small hash of each profile picture, to find copies of one picture.
 
-It compares small image hashes, not faces: only copies of one picture match.
+It does not compare faces: only copies of one picture match.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import httpx
 from PIL import Image, ImageStat
 
 from eidolon.config import is_test_mode
-from eidolon.core.findings import Account, Confidence, confidence_rank
+from eidolon.core.findings import Account
 from eidolon.core.state import ScanState
 from eidolon.sources._http import client
 from eidolon.utils import daemon_future
@@ -25,8 +25,6 @@ logger = logging.getLogger(__name__)
 
 MAX_PICTURES = 40
 MAX_BYTES = 5_000_000
-#: two different pictures differ in 12 bits or more, a copy in 0 to 4
-SAME = 6
 
 
 def picture_hash(data: bytes) -> int | None:
@@ -74,8 +72,7 @@ def _fetch(url: str) -> int | None:
 
 
 def picture_node(state: ScanState) -> ScanState:
-    """Mark the accounts that share a picture. The proof for one of them counts
-    for the others, up to "probable"."""
+    """Add the hash of the profile picture to each account."""
     if is_test_mode():
         return state
     others = [a for a in state.rejected if isinstance(a, Account) and _url(a)]
@@ -84,35 +81,16 @@ def picture_node(state: ScanState) -> ScanState:
     if len(accounts) < 2:
         return state
     futures = [daemon_future(copy_context().run, _fetch, _url(a)) for a in accounts]
-    hashed = [(a, h) for a, f in zip(accounts, futures) if (h := f.result())]
-
-    updates: dict[int, Account] = {}
-    for account, own in hashed:
-        twins = [
-            a for a, h in hashed if a is not account and (h ^ own).bit_count() <= SAME
-        ]
-        if not twins:
-            continue
-        # by identity: a copy of the finding can be equal
-        if any(t is o for t in twins for o in others):
-            if account.confidence != Confidence.CONFIRMED:
-                sign = "same picture as a result that you rejected"
-                payload = {**account.payload, "other_person": sign}
-                updates[id(account)] = account.model_copy(
-                    update={"confidence": Confidence.UNVERIFIED, "payload": payload}
-                )
-            continue
-        best = max((t.confidence for t in twins), key=confidence_rank)
-        lifted = min(best, Confidence.PROBABLE, key=confidence_rank)
-        updates[id(account)] = account.model_copy(
-            update={
-                "confidence": max(account.confidence, lifted, key=confidence_rank),
-                "payload": {
-                    **account.payload,
-                    "same_picture": sorted(t.platform for t in twins),
-                },
-            }
-        )
-    logger.info("pictures: %d compared, %d shared", len(hashed), len(updates))
-    findings = [updates.get(id(f), f) for f in state.findings]
-    return state.model_copy(update={"findings": findings})
+    # by identity: a copy of the finding can be equal
+    updates = {
+        id(a): a.model_copy(update={"payload": {**a.payload, "picture": f"{h:x}"}})
+        for a, f in zip(accounts, futures)
+        if (h := f.result()) is not None
+    }
+    logger.info("pictures: %d compared", len(updates))
+    return state.model_copy(
+        update={
+            "findings": [updates.get(id(f), f) for f in state.findings],
+            "rejected": [updates.get(id(f), f) for f in state.rejected],
+        }
+    )

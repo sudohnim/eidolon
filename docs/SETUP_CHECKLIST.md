@@ -26,6 +26,7 @@ erroring. Add only what you want.
 | Key | Cost | Where to get it | What it unlocks |
 |---|---|---|---|
 | `HIBP_API_KEY` | Paid (low monthly fee) | <https://haveibeenpwned.com/API/Key> | Which breaches your email turns up in |
+| `HUDSONROCK_API_KEY` | Paid | <https://www.hudsonrock.com> | Company scan: the staff logins that malware stole |
 | `DEHASHED_API_KEY` + `DEHASHED_EMAIL` | Paid (~$5/mo) | dehashed.com | **Actual leaked records — plaintext and hashed passwords (the "Your Actual Leaked Data" dossier).** Highest-impact add-on. |
 | `APIFY_API_TOKEN` + `APIFY_ACTOR_ID` | Free tier | apify.com → Settings → Integrations → API tokens | Data-broker / people-search scanning |
 | `SCRAPFLY_API_KEY` | Free tier | <https://scrapfly.io> | Scraping backend for people-search sources |

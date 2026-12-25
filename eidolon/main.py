@@ -178,7 +178,8 @@ targets.txt format: one target per line, "key:value" tokens separated by ';'
         "--scope",
         metavar="FILE",
         help="Scope file (see scope.example.toml): look up its hosts and their CVEs. "
-        "With --company, its active tools test its hosts too",
+        "With --company, its active tools test its hosts too, and the scan covers the "
+        "people in its staff domains",
     )
     company = p.add_argument_group("company scan")
     company.add_argument(

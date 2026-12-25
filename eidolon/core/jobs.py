@@ -9,8 +9,7 @@ MCP server stops, in-flight scans die — acceptable for a local stdio server.
 Durable jobs (survive restart) need the Postgres/state layer + a worker; that's
 the documented upgrade path.
 
-Single-flight: a scan hammers Ollama, so only one scan or batch
-runs at a time (TASKING.2 — a batch owns the same runway a single scan does).
+At most MAX_RUNNING scans and batches run at the same time.
 """
 
 from __future__ import annotations
@@ -65,22 +64,21 @@ class BatchJob(TypedDict):
 _JOBS: dict[str, Job] = {}
 _BATCHES: dict[str, BatchJob] = {}
 _LOCK = threading.Lock()
+MAX_RUNNING = 3
 
 
-def _busy_error() -> dict:
-    if any(j["status"] == "running" for j in _JOBS.values()):
-        running = next(j["scan_id"] for j in _JOBS.values() if j["status"] == "running")
-        return {
-            "error": f"a scan is already running (scan_id={running}); "
-            "one at a time — poll scan_status until it finishes."
-        }
-    batch = next((b for b in _BATCHES.values() if b["status"] == "running"), None)
-    if batch is not None:
-        return {
-            "error": f"a batch is already running (batch_id={batch['batch_id']}); "
-            "one at a time — poll scan_status until it finishes."
-        }
-    return {"error": "runway busy; poll scan_status and retry"}
+def _busy_error() -> dict | None:
+    """Why no scan can start now, or None. Call it with the lock."""
+    running = [
+        *(j["scan_id"] for j in _JOBS.values() if j["status"] == "running"),
+        *(b["batch_id"] for b in _BATCHES.values() if b["status"] == "running"),
+    ]
+    if len(running) < MAX_RUNNING:
+        return None
+    return {
+        "error": f"{len(running)} scans are already running ({', '.join(running)}). "
+        "Poll scan_status until one finishes."
+    }
 
 
 def start_scan(
@@ -157,12 +155,10 @@ def start_company_scan(
 
 def _start(scan: Callable[..., ScanResult]) -> dict:
     """Kick off a scan on a background thread. Returns immediately with the
-    scan_id, or an error dict if a scan/batch is already running."""
+    scan_id, or an error dict if too many scans are already running."""
     with _LOCK:
-        if any(j["status"] == "running" for j in _JOBS.values()) or any(
-            b["status"] == "running" for b in _BATCHES.values()
-        ):
-            return _busy_error()
+        if busy := _busy_error():
+            return busy
         scan_id = uuid.uuid4().hex[:8]
         _JOBS[scan_id] = {
             "scan_id": scan_id,
@@ -220,10 +216,8 @@ def start_batch(
             progress.forget(run_id)
 
     with _LOCK:
-        if any(j["status"] == "running" for j in _JOBS.values()) or any(
-            b["status"] == "running" for b in _BATCHES.values()
-        ):
-            return _busy_error()
+        if busy := _busy_error():
+            return busy
         batch_id = uuid.uuid4().hex[:8]
         _BATCHES[batch_id] = {
             "batch_id": batch_id,

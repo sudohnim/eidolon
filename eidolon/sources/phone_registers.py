@@ -247,6 +247,7 @@ class PhoneRegisters(Tool[PhoneInput, PhoneRegistersOutput]):
     input_type = "phone"
     input_schema = PhoneInput
     output_schema = PhoneRegistersOutput
+    timeout_s = 45
     #: one open-data host per state or city
     vendor = ""
 
@@ -314,15 +315,16 @@ class PhoneRegisters(Tool[PhoneInput, PhoneRegistersOutput]):
             for r in REGISTERS
         ]
         calls = daemon_future(copy_context().run, _complaints, phone)
+        self._settle([calls, *(f for _, f in futures)])
         out, failed = PhoneRegistersOutput(), []
         for label, future in futures:
             try:
-                out.entries += future.result()
+                out.entries += future.result(timeout=0)
             except Exception as e:
                 log.warning("register failed", register=label, error=type(e).__name__)
                 failed.append(label)
         try:
-            out.complaints, out.last_complaint = calls.result()
+            out.complaints, out.last_complaint = calls.result(timeout=0)
         except Exception as e:
             log.warning("complaints failed", error=type(e).__name__)
             failed.append(COMPLAINTS_LABEL)

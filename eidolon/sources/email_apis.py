@@ -94,6 +94,7 @@ class EmailApis(Tool[HoleheInput, HoleheOutput]):
     name = "email_apis"
     input_schema = HoleheInput
     output_schema = HoleheOutput
+    timeout_s = 45
     #: one API per site
     vendor = ""
 
@@ -121,10 +122,11 @@ class EmailApis(Tool[HoleheInput, HoleheOutput]):
             site: daemon_future(copy_context().run, _has_account, site, inp.email)
             for site in SITES
         }
+        self._settle(futures.values())
         found, failed = [], []
         for site, future in futures.items():
             try:
-                if future.result():
+                if future.result(timeout=0):
                     found.append(HoleheMatch(platform=site, exists=True))
             except Exception as e:
                 log.warning("site failed", site=site, error=type(e).__name__)

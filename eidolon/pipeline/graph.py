@@ -3,6 +3,7 @@
 import logging
 from collections.abc import Callable
 from functools import partial
+from typing import Any
 
 from langgraph.graph import END, StateGraph
 from langgraph.graph.state import CompiledStateGraph
@@ -10,20 +11,14 @@ from langgraph.graph.state import CompiledStateGraph
 from eidolon.analysis.narrative import analysis_node
 from eidolon.analysis.threat import mitre_node
 from eidolon.core import progress
-from eidolon.core.registry import waves
 from eidolon.core.state import ScanState
 from eidolon.pipeline.classify import intake_node
-from eidolon.pipeline.collect import wave_scan_node
-from eidolon.pipeline.correlate import (
-    correlation_execute_node,
-    correlation_planner_node,
-)
 from eidolon.pipeline.decisions import decision_node, rejected
 from eidolon.pipeline.earlier import carry_node
-from eidolon.pipeline.employers import employer_node
 from eidolon.pipeline.matching import match_node
 from eidolon.pipeline.orgs import org_node
 from eidolon.pipeline.pictures import picture_node
+from eidolon.pipeline.schedule import scan_node
 from eidolon.report import write_report
 
 logger = logging.getLogger(__name__)
@@ -67,74 +62,26 @@ def _staged(
     return node(state)
 
 
-def _wave(wave: int, state: ScanState) -> ScanState:
-    progress.stage(state.run_id, f"search the sources, part {wave} of {len(waves())}")
-    return wave_scan_node(state, wave)
-
-
 def build_graph() -> CompiledStateGraph:
-    """Build the scan pipeline graph from the source registry."""
+    """Build the scan pipeline graph."""
+    steps: list[tuple[str, Any]] = [
+        ("intake", intake_node),
+        ("scan", partial(_staged, "search the sources", scan_node)),
+        ("carry", carry_node),
+        ("decisions", decision_node),
+        ("pictures", partial(_staged, "compare the profile pictures", picture_node)),
+        ("matching", match_node),
+        ("orgs", org_node),
+        ("mitre", mitre_node),
+        ("analysis", partial(_staged, "write the summary", analysis_node)),
+        ("monitoring", monitoring_node),
+        ("report", report_node),
+    ]
     builder = StateGraph(ScanState)
-
-    # Entry
-    builder.add_node("intake", intake_node)
-    builder.set_entry_point("intake")
-
-    # Wave scans (waves derived from REGISTRY)
-    for w in waves():
-        builder.add_node(f"wave_{w}", partial(_wave, w))
-
-    # Chain waves sequentially
-    wave_list = waves()
-    for i, w in enumerate(wave_list):
-        src = "intake" if i == 0 else f"wave_{wave_list[i - 1]}"
-        builder.add_edge(src, f"wave_{w}")
-
-    # Post-wave: MITRE
-    builder.add_node("mitre", mitre_node)
-    builder.add_node("decisions", decision_node)
-    builder.add_node("carry", carry_node)
-    builder.add_edge(f"wave_{wave_list[-1]}", "carry")
-    builder.add_edge("carry", "decisions")
-    builder.add_edge("decisions", "mitre")
-
-    # Correlation
-    builder.add_node(
-        "correlation_plan",
-        partial(_staged, "plan more searches", correlation_planner_node),
-    )
-    builder.add_node(
-        "correlation_execute",
-        partial(_staged, "follow new leads", correlation_execute_node),
-    )
-    builder.add_edge("mitre", "correlation_plan")
-    builder.add_edge("correlation_plan", "correlation_execute")
-
-    # Analysis
-    builder.add_node("analysis", partial(_staged, "write the summary", analysis_node))
-    builder.add_node("orgs", org_node)
-    builder.add_node(
-        "pictures", partial(_staged, "compare the profile pictures", picture_node)
-    )
-    # the correlation can find a rejected result again
-    builder.add_node("decisions_again", decision_node)
-    builder.add_edge("correlation_execute", "decisions_again")
-    # a picture or an employer passes on the level that the facts give
-    builder.add_node("matching", match_node)
-    builder.add_edge("decisions_again", "matching")
-    builder.add_edge("matching", "pictures")
-    builder.add_node("employers", employer_node)
-    builder.add_edge("pictures", "employers")
-    builder.add_node("matching_again", match_node)
-    builder.add_edge("employers", "matching_again")
-    builder.add_edge("matching_again", "orgs")
-    builder.add_edge("orgs", "analysis")
-
-    # Report
-    builder.add_node("monitoring", monitoring_node)
-    builder.add_edge("analysis", "monitoring")
-    builder.add_node("report", report_node)
-    builder.add_edge("monitoring", "report")
-    builder.add_edge("report", END)
-
+    for name, node in steps:
+        builder.add_node(name, node)
+    names = [name for name, _ in steps]
+    builder.set_entry_point(names[0])
+    for name, following in zip(names, [*names[1:], END]):
+        builder.add_edge(name, following)
     return builder.compile()

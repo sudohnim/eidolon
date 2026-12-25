@@ -87,7 +87,7 @@ def scan_target(
 
     The scan runs in the background and takes several minutes. Poll
     scan_status(scan_id) until it reports "done", then call get_report(scan_id).
-    Only one scan runs at a time. Provide at least one of email / phone / name /
+    At most 3 scans run at a time. Provide at least one of email / phone / name /
     username (name works best with a city/state). ``orgs`` lists companies and websites
     that the USER confirmed as the target's own; a report names the candidates.
     Never add one yourself. ``mine`` and ``not_mine`` list profile links,
@@ -138,7 +138,7 @@ def scan_batch(
     Each target is a dict with keys email / phone / name / username / city /
     state / zip_code. It needs an email, phone, name or username, and a name
     works best with a city/state.
-    Only one scan OR batch runs at a time. scan_status(batch_id) shows each
+    At most 3 scans or batches run at a time. scan_status(batch_id) shows each
     target with its score or its error; read a target that is done with
     get_report(scan_id), also while the others still run.
     """
@@ -161,7 +161,7 @@ def scan_scope(authorized_by: str, reason: str, scope_file: str) -> dict:
     ``active`` in the file. Every CVE is possible, not confirmed, because it
     comes from the version number only.
     ``authorized_by`` (operator) and ``reason`` are REQUIRED and audit-logged.
-    Only one scan runs at a time. Poll scan_status(scan_id) until it reports
+    At most 3 scans run at a time. Poll scan_status(scan_id) until it reports
     "done", then call get_report(scan_id).
     """
     auth = _authorization(authorized_by, reason)
@@ -193,10 +193,12 @@ def scan_company(
     ask the user. The scan sends no traffic to the hosts, unless ``scope_file``
     is the path of a scope file that the USER wrote (see scan_scope): then its
     active tools test the hosts in that file. NEVER create or change that file.
+    When it has ``staff`` email domains, the scan also looks up the leaked data of
+    those people, and does a personal scan of each one (at most 20).
 
     A second scan of the same company continues its inventory, and ``alerts`` in
     the result lists what is new. ``authorized_by`` (operator) and ``reason`` are
-    REQUIRED and audit-logged. Only one scan runs at a time. Poll
+    REQUIRED and audit-logged. At most 3 scans run at a time. Poll
     scan_status(scan_id) until it reports "done", then call get_report(scan_id).
     """
     auth = _authorization(authorized_by, reason)

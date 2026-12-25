@@ -484,30 +484,29 @@ class TestDeterministicPivots:
         )
 
     def test_plus_alias_detected(self):
-        from eidolon.pipeline.correlate import _extract_deterministic_pivots
+        from eidolon.pipeline.correlate import new_pivots
 
         state = self._make_state(
             "user@gmail.com",
             [{"email": "user+amazon@gmail.com", "database_name": "SomeSite"}],
         )
-        pivots = _extract_deterministic_pivots(state)
+        pivots = new_pivots(state, set())
         assert len(pivots) == 1
-        assert pivots[0]["type"] == "email"
-        assert pivots[0]["value"] == "user+amazon@gmail.com"
-        assert "alias" in pivots[0]["reason"].lower()
+        assert pivots[0].type == "email"
+        assert pivots[0].value == "user+amazon@gmail.com"
 
     def test_alternate_domain_dropped(self):
-        from eidolon.pipeline.correlate import _extract_deterministic_pivots
+        from eidolon.pipeline.correlate import new_pivots
 
         # Same local-part, different domain — NOT evidence it's the same person.
         state = self._make_state(
             "user@gmail.com",
             [{"email": "user@comcast.net", "database_name": "SomeSite"}],
         )
-        assert _extract_deterministic_pivots(state) == []
+        assert new_pivots(state, set()) == []
 
     def test_gmail_dot_variant_pivots(self):
-        from eidolon.pipeline.correlate import _extract_deterministic_pivots
+        from eidolon.pipeline.correlate import new_pivots
 
         # nichole.lopez is the same mailbox as nicholelopez, but HIBP treats the
         # string as distinct — so it's a grounded, worth-searching alternate.
@@ -515,22 +514,22 @@ class TestDeterministicPivots:
             "nicholelopez@gmail.com",
             [{"email": "nichole.lopez@gmail.com", "database_name": "SomeSite"}],
         )
-        pivots = _extract_deterministic_pivots(state)
+        pivots = new_pivots(state, set())
         assert len(pivots) == 1
-        assert pivots[0]["value"] == "nichole.lopez@gmail.com"
+        assert pivots[0].value == "nichole.lopez@gmail.com"
 
     def test_original_email_not_duplicated(self):
-        from eidolon.pipeline.correlate import _extract_deterministic_pivots
+        from eidolon.pipeline.correlate import new_pivots
 
         state = self._make_state(
             "user@gmail.com",
             [{"email": "user@gmail.com", "database_name": "SomeSite"}],
         )
-        pivots = _extract_deterministic_pivots(state)
+        pivots = new_pivots(state, set())
         assert pivots == []
 
     def test_dedup_across_entries(self):
-        from eidolon.pipeline.correlate import _extract_deterministic_pivots
+        from eidolon.pipeline.correlate import new_pivots
 
         state = self._make_state(
             "user@gmail.com",
@@ -539,11 +538,11 @@ class TestDeterministicPivots:
                 {"email": "user+a@gmail.com", "database_name": "Site2"},
             ],
         )
-        pivots = _extract_deterministic_pivots(state)
+        pivots = new_pivots(state, set())
         assert len(pivots) == 1
 
     def test_capped_at_three(self):
-        from eidolon.pipeline.correlate import _extract_deterministic_pivots
+        from eidolon.pipeline.correlate import new_pivots
 
         # Only same-mailbox (+alias) variants qualify, so use four of those.
         state = self._make_state(
@@ -555,12 +554,12 @@ class TestDeterministicPivots:
                 {"email": "user+4@gmail.com"},
             ],
         )
-        pivots = _extract_deterministic_pivots(state)
+        pivots = new_pivots(state, set())
         assert len(pivots) == 3
 
     def test_no_dehashed_result_returns_empty(self):
         from eidolon.core.state import InputClassification, PipelineState
-        from eidolon.pipeline.correlate import _extract_deterministic_pivots
+        from eidolon.pipeline.correlate import new_pivots
 
         state = PipelineState(
             raw_input="user@gmail.com",
@@ -570,7 +569,7 @@ class TestDeterministicPivots:
                 )
             ],
         )
-        assert _extract_deterministic_pivots(state) == []
+        assert new_pivots(state, set()) == []
 
 
 class TestPivotValueValidation:

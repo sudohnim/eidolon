@@ -1,0 +1,11 @@
+{
+  "breaches": {
+    "jane@example.com": [
+      "Adobe",
+      "LinkedIn"
+    ],
+    "sam@example.com": [
+      "Adobe"
+    ]
+  }
+}

@@ -110,6 +110,7 @@ SCRAPFLY_API_KEY=    # scrapfly.io (used by Holehe internals)
 
 ### Optional — tools skip gracefully when not set
 ```
+HUDSONROCK_API_KEY=         # hudsonrock.com - stolen logins of the staff (company scan)
 NUMVERIFY_API_KEY=          # numverify.com — real-time carrier/line-type (free: 100/month)
 SHODAN_API_KEY=             # shodan.io — infrastructure scan on IPs found by SpiderFoot
 COURTLISTENER_API_TOKEN=    # courtlistener.com → profile → API (free)
@@ -135,34 +136,29 @@ OLLAMA_HOST=http://ollama:11434
 ## Pipeline
 
 ```
-intake_node
-
-Wave 1 (parallel, input-only — no inter-tool dependencies):
-  → breach_check_node     # HIBP — breach metadata
-  → dehashed_node         # DeHashed — actual breach record contents (passwords, addresses)
-  → whoxy_node            # Whoxy — reverse WHOIS, all domains registered to email
-  → phone_pivot_node      # phonenumbers (offline) + optional Numverify (real-time)
-  → surface_map_node      # SpiderFoot — broad OSINT across 8 modules
-  → holehe_node           # 121 platforms via password-reset probing
-  → blackbird_node        # 600+ platforms via email
-  → maigret_node          # 3155 platforms via username (derived from email prefix)
-  → ghunt_node            # Google account intel (skipped if no creds)
-
-Wave 2 (parallel, needs Wave 1 results):
-  → broker_scan_node      # Apify TruePeopleSearch (name inputs only; uses GHunt/SpiderFoot name)
-  → shodan_node           # IPs extracted from SpiderFoot elements
-  → public_records_node   # CourtListener + OpenCorporates (needs resolved name)
-  → ai_audit_node         # platform list from Holehe/Blackbird/SpiderFoot → policy DB lookup
-
-  → correlation_planner_node  # Ollama (llama3.1:8b) plans up to 5 follow-up pivots
-  → correlation_execute_node  # executes pivots: username/email/IP/phone/name
-  → analysis_node             # Ollama synthesizes all findings into risk profile
-  → report_node               # writes .md + .json to output/
+intake
+scan          # pipeline/schedule.py: starts each source of core/registry.py when its input is ready
+carry         # uses the earlier results of a source that failed
+decisions     # removes the results that the user rejected
+pictures      # hashes of the profile pictures
+matching      # pipeline/matching.py + people.py: how likely each result is about the target
+orgs
+mitre
+analysis      # deterministic; Ollama writes the summary only with AI_SUMMARY=true
+monitoring    # what is new since the last scan
+report        # .md, .pdf, .json and a technical .txt in output/
 ```
 
-**Ollama is used twice:** `correlation_planner_node` (plans pivots, `num_ctx=4096`) and
-`analysis_node` (full synthesis, `num_ctx=8192 num_predict=4096`). All other nodes are
-deterministic Python with no LLM involvement.
+**Scheduler:** a `SourceSpec` names the sources that it waits for in `after`, and `early_kind` is the input that makes the wait unnecessary.
+Each source has its own time limit (`Tool.timeout_s`), and a source with many vendors keeps each answer that arrives.
+Follow-up searches (at most 5) start as soon as a result gives a lead; `pipeline/correlate.py` chooses them without a model.
+At the end, all results are applied again in a fixed order, so the order of arrival does not change how results merge.
+
+**Matching:** each fact that two results share has a weight (`people.WEIGHTS`), and the number of people with the name (`data/surnames.json`, US Census 2000) lowers the total.
+Results that share enough are one person. A group that holds a proven result lifts the others.
+
+**Staff of a company:** `staff` in a scope file permits `pipeline/staff.py` to look up the leaked data of an email domain, and to do a personal scan of each person in it (at most 20).
+The scan ignores a domain that it cannot prove to be the company's.
 
 ---
 
@@ -288,7 +284,6 @@ Model: `llama3.1:8b`, `temperature=0`, `timeout=300`, `num_ctx=8192`, `num_predi
 
 Response handling:
 - Strip markdown code fences before `json.loads()` — model often wraps output in ` ```json `
-- `_parse_json_tolerant()` repairs trailing commas and extracts first `{...}` block before failing
 - Raise explicit error on empty response (blank = timeout was hit)
 - `JSONDecodeError` and all other exceptions caught — returns error fallback dict
 - Fallback result has `overall_risk_score: 0` and empty sections (pipeline always completes)
@@ -308,13 +303,6 @@ the model's output before it reaches the report:
   sections no longer matters. Advice from the model is not used. Unit-tested in
   `tests/test_analysis_postprocess.py` (the TEST_MODE pipeline path returns the fixture
   and bypasses post-processing, so the helpers are covered directly).
-
-## Correlation Planner Node
-
-Also uses Ollama (`num_ctx=4096`, `num_predict=512`).
-Sends same digest, asks for up to 5 follow-up pivots as JSON.
-`_is_real_value()` validates pivots — rejects placeholder phones (sequential digits, all-same),
-private IPs (10.x, 192.168.x, 127.x), and placeholder names (`<name>`, `unknown`, etc.).
 
 ---
 
@@ -374,13 +362,13 @@ TEST_MODE=true uv run pytest -x -q
 ```
 
 `TEST_MODE=true` makes all tools return fixtures (validated as the output schema).
-Full pipeline must pass in TEST_MODE. Currently: **177 tests**.
+Full pipeline must pass in TEST_MODE. Currently: **869 tests**.
 
 Build order (follow strictly for new tools):
 1. Fixture (`tests/fixtures/<tool>_response.json`) — the **output-schema payload**
 2. `Tool` subclass in `eidolon/tools/<tool>.py` — colocated input/output schemas + `_run`
 3. Unit tests (`run_to_result(Tool(), inp)`) — all pass before proceeding
-4. Wire into `eidolon/agent/nodes.py`: node uses `run_to_result(...)` → wave → digest → report row
+4. Wire into `eidolon/agent/nodes.py`: node uses `run_to_result(...)` → registry → digest → report row
 5. Integration test (full pipeline in TEST_MODE)
 6. Real endpoints only after everything is green
 
@@ -415,7 +403,7 @@ so each clone enables it via `bin/setup.sh` (or the `git config` line above).
 - Ollama: `http://ollama:11434` (Docker internal) only
 - SpiderFoot: `http://spiderfoot:5001` (Docker internal) only
 - Results never logged to stdout or log files
-- Only `correlation_planner_node` and `analysis_node` send data to Ollama
+- Only `analysis_node` sends data to Ollama
 - No telemetry, no analytics, no external error reporting
 - No facial recognition — PimEyes/FaceCheck.ID explicitly excluded
 
@@ -494,8 +482,7 @@ Each tool colocates its input/output pydantic schemas with the `Tool` subclass
 - **CourtListener wrong endpoint** — `/api/rest/v4/dockets/` fetches by docket ID; use `/api/rest/v4/search/?type=r` for name search. Search API returns camelCase fields (`caseName`, `dateFiled`, `suitNature`).
 - **CourtListener requires a free API token** — returns 401 without auth. Register at courtlistener.com → profile → API token. Tool skips gracefully if missing.
 - **OpenCorporates requires a free API key** — returns 401 without auth. Register at opencorporates.com/api_access. Tool skips gracefully if missing.
-- **Correlation planner LLM JSON** — llama3.1:8b sometimes outputs trailing commas or surrounding prose. `_parse_json_tolerant()` in `nodes.py` repairs trailing commas and extracts the first `{...}` block before falling back to the raw error.
-- **Hallucinated pivots** — `_is_real_value()` rejects fake phones (sequential digits, all-same digit), private IPs (10.x, 192.168.x), and placeholder names (`unknown`, `<name>`, etc.).
+- **Bad pivots** - `_valid_pivot_value()` rejects fake phones (sequential digits, all-same digit) and private IPs (10.x, 192.168.x).
 - **Maigret result field** — stored in `state.sherlock_result` for historical reasons. Do not rename — tests and digest both reference this field.
 - **8B model drops remediation sections** — asked for a 13-section nested JSON in one shot, llama3.1:8b silently omits most of `remediation` (monitoring, broker opt-outs, SIM-swap all went missing), producing a sparse report. Fix: don't ask the model for remediation at all — `_build_deterministic_remediation()` generates it from scan state. The model only writes narrative.
 - **Model returns objects where strings are required** — `what_is_known` / remediation items came back as `{"PlatformName":..}` / `{"action":..,"platforms":[]}` and the report rendered raw dict reprs (and empty `■` bullets for the object shapes `_rem_item` didn't recognise). Fix: both sections come from the findings only; the output of the model for them is not used.

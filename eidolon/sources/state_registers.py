@@ -1101,6 +1101,7 @@ class StateRegisters(Tool[StateRegistersInput, StateRegistersOutput]):
     output_schema = StateRegistersOutput
     #: one open-data host per state or city
     vendor = ""
+    timeout_s = 45
 
     def to_findings(self, out: StateRegistersOutput) -> list[Finding]:
         return [
@@ -1143,11 +1144,12 @@ class StateRegisters(Tool[StateRegistersInput, StateRegistersOutput]):
         futures.append(
             (PROVIDERS_LABEL, daemon_future(copy_context().run, _providers, inp))
         )
+        self._settle(f for _, f in futures)
         entries: list[RegisterEntry] = []
         notes = []
         for label, future in futures:
             try:
-                found, more = future.result()
+                found, more = future.result(timeout=0)
             except Exception as e:
                 log.warning("register failed", register=label, error=type(e).__name__)
                 notes.append(f"{label} failed")

@@ -26,14 +26,22 @@ from eidolon.core.findings import (
     Finding,
     HostIssue,
     Severity,
+    StaffLeak,
     Vulnerability,
 )
 from eidolon.core.scope import Scope
-from eidolon.core.state import InputClassification, ScanState, Selector, SourceResult
+from eidolon.core.state import (
+    InputClassification,
+    ScanState,
+    Selector,
+    SourceResult,
+    StaffScan,
+)
 from eidolon.pipeline import exposures
 from eidolon.pipeline.cves import look_up_cves, skipped
 from eidolon.pipeline.graph import monitoring_node, report_node
 from eidolon.pipeline.hosts import active_scan
+from eidolon.pipeline.staff import scan_people, staff_leaks
 from eidolon.sources.base import Tool, collect
 from eidolon.sources.certspotter import CertSpotter
 from eidolon.sources.crtsh import Crtsh, CrtshInput, CrtshOrg, CrtshOrgInput
@@ -455,6 +463,23 @@ class _Scan:
         return hosts
 
 
+def _stolen_logins(findings: list[Finding], owned: set[str]) -> list[str]:
+    """One risk per company host that a stolen login opens."""
+    logins: dict[str, set[str]] = {}
+    for f in findings:
+        if isinstance(f, StaffLeak):
+            for site in f.sites:
+                if registrable(site) in owned:
+                    logins.setdefault(site, set()).add(f.login)
+    ranked = sorted(logins.items(), key=lambda x: (-len(x[1]), x[0]))
+    return [
+        f"{site}: malware stole the login of {', '.join(sorted(who)[:5])}"
+        + (f" and {len(who) - 5} more" if len(who) > 5 else "")
+        + ". Change each password, end the open sessions and clean the computer."
+        for site, who in ranked
+    ]
+
+
 def _top_risks(findings: list[Finding], names: dict[str, list[str]]) -> list[str]:
     """The exposures that need work first, then the CVEs that attackers use."""
     issues = [
@@ -513,12 +538,19 @@ def scan_company(
         scan.find_domains(new)
         addresses, hosts = scan.find_addresses()
     issues: list[Finding] = []
+    staff: list[StaffScan] = []
+    if scope and scope.staff:
+        results, leaks = staff_leaks(scope.staff, scan.owned())
+        scan.results |= results
+        results, staff = scan_people(leaks, scope.staff, authorization)
+        scan.results |= results
+        issues += leaks
     if scope:
         targets, _ = scope.targets()
         results, seen = active_scan(scope, targets, list(hosts))
         scan.results |= results
         hosts = [f for f in seen if isinstance(f, ExposedHost)]
-        issues = [f for f in seen if not isinstance(f, ExposedHost)]
+        issues += [f for f in seen if not isinstance(f, ExposedHost)]
         known = {a.value for a in addresses}
         addresses += [
             Asset(
@@ -586,7 +618,9 @@ def scan_company(
         results=scan.results | cve_results,
         assets=continue_inventory(before, current, scan.unknown, now),
         analysis_result={
-            "top_risks": _top_risks(findings, {a.value: a.names for a in addresses})
+            "top_risks": _stolen_logins(findings, scan.owned())
+            + _top_risks(findings, {a.value: a.names for a in addresses})
         },
+        staff=staff,
     )
     return report_node(monitoring_node(state))

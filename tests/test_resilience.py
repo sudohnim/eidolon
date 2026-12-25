@@ -19,7 +19,7 @@ os.environ.setdefault("TEST_MODE", "true")
 
 from eidolon.core.registry import SourceSpec  # noqa: E402
 from eidolon.core.state import InputClassification, ScanState  # noqa: E402
-from eidolon.pipeline import collect as collect_mod  # noqa: E402
+from eidolon.pipeline import schedule as schedule  # noqa: E402
 from eidolon.sources.base import Tool  # noqa: E402
 
 
@@ -80,17 +80,13 @@ class TestPerToolTimeout:
         monkeypatch.setenv("PER_TOOL_TIMEOUT_S", "0.3")
         _WAKE.clear()
         monkeypatch.setattr(
-            collect_mod,
+            schedule,
             "REGISTRY",
-            (
-                SourceSpec(
-                    "sleeper", _SleeperTool, 1, ("email",), lambda s: _FakeInput()
-                ),
-            ),
+            (SourceSpec("sleeper", _SleeperTool, ("email",), lambda s: _FakeInput()),),
         )
 
         t0 = time.monotonic()
-        out = collect_mod.wave_scan_node(_base_state(), 1)
+        out = schedule.scan_node(_base_state())
         elapsed = time.monotonic() - t0
         _WAKE.set()  # release the orphan so the worker thread drains
 
@@ -114,27 +110,24 @@ class TestPerToolTimeout:
                 return _FakeOutput()
 
         monkeypatch.setattr(
-            collect_mod,
+            schedule,
             "REGISTRY",
-            (SourceSpec("quick", _QuickTool, 1, ("email",), lambda s: _FakeInput()),),
+            (SourceSpec("quick", _QuickTool, ("email",), lambda s: _FakeInput()),),
         )
-        out = collect_mod.wave_scan_node(_base_state(), 1)
+        out = schedule.scan_node(_base_state())
         assert out.results["quick"].status == "ok"
 
 
 class TestNodeRaiseIsVisible:
-    def test_run_concurrent_records_error_for_raising_node(self):
-        def bad_node(state):  # type: ignore[no-untyped-def]
-            raise RuntimeError("node kaboom")
+    def test_a_source_that_raises_gets_an_error(self, monkeypatch):
+        def bad(tool, inp):
+            raise RuntimeError("kaboom")
 
-        bad_node.__name__ = "hibp_node"
-        out = collect_mod._run_concurrent(
-            _base_state(), [(bad_node, ["hibp"])], per_tool_timeout_s=5.0
-        )
-        sr = out.results["hibp"]
-        assert sr.status == "error"
-        assert "node kaboom" in (sr.detail or "")
-        # digest/report see it as failed, not absent
+        monkeypatch.setattr(schedule, "collect", bad)
+        spec = SourceSpec("hibp", _BoomTool, ("email",), lambda s: _FakeInput())
+        monkeypatch.setattr(schedule, "REGISTRY", (spec,))
+        out = schedule.scan_node(_base_state())
+        assert out.results["hibp"].status == "error"
         assert {c.name for c in out.coverage()} == {"hibp"}
 
     def test_raising_tool_results_in_error_slot(self, monkeypatch):
@@ -142,11 +135,11 @@ class TestNodeRaiseIsVisible:
         monkeypatch.setenv("TEST_MODE", "false")
         monkeypatch.setenv("PER_TOOL_TIMEOUT_S", "5")
         monkeypatch.setattr(
-            collect_mod,
+            schedule,
             "REGISTRY",
-            (SourceSpec("boomer", _BoomTool, 1, ("email",), lambda s: _FakeInput()),),
+            (SourceSpec("boomer", _BoomTool, ("email",), lambda s: _FakeInput()),),
         )
-        out = collect_mod.wave_scan_node(_base_state(), 1)
+        out = schedule.scan_node(_base_state())
         assert out.results["boomer"].status == "error"
         assert "kaboom" in (out.results["boomer"].detail or "")
 
@@ -193,3 +186,56 @@ class TestHttpToolTimeout:
         assert sr.status == "error"
         assert sr.findings == []
         assert "timeout" in (sr.detail or "").lower()
+
+
+def test_a_hung_register_does_not_lose_the_others(monkeypatch):
+    from eidolon.sources import state_registers
+    from eidolon.sources.state_registers import RegisterEntry, StateRegisters
+
+    monkeypatch.setenv("TEST_MODE", "false")
+    monkeypatch.setenv("PER_TOOL_TIMEOUT_S", "0.5")
+    hung = state_registers.REGISTERS["ny"][0]
+    release = threading.Event()
+
+    def read(register, inp):
+        if register is hung:
+            release.wait(10)
+        entry = RegisterEntry(register_name=register.label, person="Jane Doe")
+        return [entry], False
+
+    monkeypatch.setattr(state_registers, "_read", read)
+    monkeypatch.setattr(state_registers, "_providers", lambda inp: ([], False))
+    spec = SourceSpec(
+        "state_registers",
+        StateRegisters,
+        ("name",),
+        lambda s: StateRegisters.input_schema(name="Jane Doe", state="NY"),
+    )
+    monkeypatch.setattr(schedule, "REGISTRY", (spec,))
+    out = schedule.scan_node(ScanState(raw_input="x"))
+    release.set()
+    result = out.results["state_registers"]
+    labels = {r.label for r in state_registers.REGISTERS["ny"]}
+    assert {f.register_name for f in out.findings} == labels - {hung.label}
+    assert result.status == "ok" and f"{hung.label} failed" in result.detail
+
+
+def test_the_order_of_arrival_changes_nothing(monkeypatch, tmp_path):
+    from eidolon.pipeline.classify import intake_node
+
+    monkeypatch.setenv("TEST_MODE", "true")
+    monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
+    raw = "email:jane.doe@gmail.com\nname:Jane Doe\nstate:NY"
+    collect, runs = schedule.collect, []
+    for slow_first in (True, False):
+
+        def late(tool, inp, slow_first=slow_first):
+            time.sleep(0.15 if (tool.name < "m") == slow_first else 0)
+            return collect(tool, inp)
+
+        monkeypatch.setattr(schedule, "collect", late)
+        state = schedule.scan_node(intake_node(ScanState(raw_input=raw)))
+        runs.append(
+            [(f.dedup_key, f.confidence, f.selector, f.payload) for f in state.findings]
+        )
+    assert runs[0] == runs[1]

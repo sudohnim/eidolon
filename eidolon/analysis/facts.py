@@ -388,8 +388,19 @@ def area_records(state: ScanState) -> list[PersonRecord]:
     )
 
 
+def too_common(finding: Finding) -> bool:
+    """More than 100 other people have the same name and fit as well."""
+    return (
+        finding.confidence == Confidence.POSSIBLE
+        and finding.payload.get("strangers", 0) > 100
+    )
+
+
 def _has_address(state: ScanState) -> bool:
-    return bool(_addresses(state) or any(r.address for r in area_records(state)))
+    return bool(
+        _addresses(state)
+        or any(r.address and not too_common(r) for r in area_records(state))
+    )
 
 
 def _state_what_is_known(state: ScanState) -> dict[str, list[str]]:
@@ -444,8 +455,9 @@ def score_parts(state: ScanState) -> list[tuple[str, int]]:
     plain = sum(c.password is not None for c in creds)
     hashed = sum(bool(c.password_hash) and c.password is None for c in creds)
     accounts = of(Account)
-    maybe = sum(a.confidence == Confidence.POSSIBLE for a in accounts)
-    sure = len(accounts) - maybe
+    possible = [a for a in accounts if a.confidence == Confidence.POSSIBLE]
+    maybe = sum(not too_common(a) for a in possible)
+    sure = len(accounts) - len(possible)
     # a footprint alone can never reach HIGH
     sure_points = min(sure * 2, 20)
     home = any(

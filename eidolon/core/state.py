@@ -160,6 +160,16 @@ class KnownFacts(BaseModel):
     birth_year: int | None = None
 
 
+class StaffScan(BaseModel):
+    """The result of the personal scan of one person at the company."""
+
+    email: str
+    scan_id: str
+    risk_score: int | None = None
+    risk_level: str = ""
+    top_risks: list[str] = []
+
+
 class ScanState(BaseModel):
     """The scan's state: classifications in, the Finding domain out.
 
@@ -183,11 +193,12 @@ class ScanState(BaseModel):
     location_city: str | None = None
     location_state: str | None = None
     location_zip: str | None = None
-    correlation_plan: list[dict] = []
     correlation_runs: list[CorrelationRun] = []
     org_leads: list[OrgLead] = []
     #: the inventory of a company scan
     assets: list[Asset] = []
+    #: the personal scans that a company scan started
+    staff: list[StaffScan] = []
     findings: list[FindingUnion] = []
     #: run-to-run monitoring result (what appeared/disappeared since last scan)
     diff: ScanDiff | None = None

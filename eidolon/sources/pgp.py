@@ -29,6 +29,7 @@ class Pgp(Tool[PgpInput, PgpOutput]):
     name = "pgp"
     input_schema = PgpInput
     output_schema = PgpOutput
+    timeout_s = 45
     vendor = "keyserver.ubuntu.com"
 
     def to_findings(self, out: PgpOutput) -> list[Finding]:

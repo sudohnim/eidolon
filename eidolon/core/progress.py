@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from copy import deepcopy
 from typing import TypedDict
 
 
@@ -26,23 +27,23 @@ def stage(run_id: str, name: str) -> None:
         _of(run_id)["stage"] = name
 
 
-def started(run_id: str, sources: list[str]) -> None:
-    with _LOCK:
-        _of(run_id)["sources_running"] = sorted(sources)
-
-
-def finished(run_id: str, sources: list[str]) -> None:
+def started(run_id: str, source: str) -> None:
     with _LOCK:
         scan = _of(run_id)
-        scan["sources_done"] += len(sources)
-        scan["sources_running"] = [
-            s for s in scan["sources_running"] if s not in sources
-        ]
+        scan["sources_running"] = sorted([*scan["sources_running"], source])
+
+
+def finished(run_id: str, source: str) -> None:
+    with _LOCK:
+        scan = _of(run_id)
+        scan["sources_done"] += 1
+        # a source can run a second time, for another username
+        scan["sources_running"].remove(source)
 
 
 def get(run_id: str) -> Progress:
     with _LOCK:
-        return _of(run_id).copy()
+        return deepcopy(_of(run_id))
 
 
 def forget(run_id: str) -> None:
