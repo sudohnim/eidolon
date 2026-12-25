@@ -56,6 +56,11 @@ def test_ipv6_and_large_scopes_change_the_command(run):
     assert "-6" in command and "-Pn" not in command
 
 
+def test_the_timing_flags_are_always_set(run):
+    _, (command, _) = run(["192.0.2.1"])
+    assert "-T4" in command and command[command.index("--max-retries") + 1] == "2"
+
+
 def test_a_forged_source_ip_changes_the_command(run):
     sr, (command, _) = run(["192.0.2.1"], spoof_ip="203.0.113.9", interface="en0")
     assert command[:5] == ["nmap", "-sS", "-S", "203.0.113.9", "-Pn"]

@@ -147,7 +147,8 @@ class Nmap(Tool[NmapInput, NmapOutput]):
                 command += ["-e", inp.interface]
         else:
             command = ["nmap", "--unprivileged", "-sT", "-sV", "-n", "-oX", "-"]
-        command += ["--host-timeout", "15m", "-iL", "-"]
+        # -T4 and few retries: a filtered host else runs past the host timeout
+        command += ["-T4", "--max-retries", "2", "--host-timeout", "15m", "-iL", "-"]
         if ":" in inp.ips[0]:
             command.append("-6")
         if not inp.spoof_ip and len(inp.ips) <= MAX_SCAN_ALL:
