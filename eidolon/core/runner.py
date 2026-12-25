@@ -19,7 +19,9 @@ from datetime import date
 
 from pydantic import BaseModel
 
+from eidolon.core.assets import new_assets
 from eidolon.core.authorization import Authorization
+from eidolon.core.findings import HostIssue, Severity, Vulnerability
 from eidolon.core.scope import Scope
 from eidolon.core.state import ScanState
 
@@ -130,6 +132,8 @@ class ScanResult(BaseModel):
     risk_level: str | None = None
     summary: str = ""
     top_risks: list[str] = []
+    #: company scan: the assets and the serious risks that the last scan did not have
+    alerts: list[str] = []
     skipped_sources: list[str] = []
     failed_sources: list[str] = []
     report_json: str | None = None
@@ -277,6 +281,51 @@ def run_scope_scan(
     return result_of(scan_hosts(scope, authorization, run_id))
 
 
+def normalize_domain(value: str) -> str:
+    """The registered domain of a domain name or a URL."""
+    from eidolon.pipeline.orgs import domain_of
+    from eidolon.sources.domains import registrable
+
+    if not (domain := registrable(domain_of(value or ""))):
+        raise ValueError(f"invalid domain: {value!r}")
+    return domain
+
+
+def run_company_scan(
+    company: str,
+    domains: list[str],
+    not_mine: list[str] | None = None,
+    *,
+    authorization: Authorization,
+    run_id: str | None = None,
+) -> ScanResult:
+    """Find what a company has online. Raises ValueError on a bad input."""
+    from eidolon.core.authorization import record_authorization
+    from eidolon.pipeline.company import scan_company
+
+    company = normalize_fact(company)
+    domains = list(dict.fromkeys(map(normalize_domain, domains)))
+    if not domains:
+        raise ValueError("a company scan needs at least one domain")
+    rejected = [normalize_domain(d) for d in not_mine or []]
+    run_id = run_id or uuid.uuid4().hex[:8]
+    target = f"{company}: {', '.join(domains)}"
+    record_authorization(authorization, scan_id=run_id, target=target)
+    return result_of(scan_company(company, domains, rejected, authorization, run_id))
+
+
+def _alerts(state: ScanState) -> list[str]:
+    risks = [
+        f"New risk: {f.title} ({f.ip if isinstance(f, HostIssue) else f.hosts[0]})"
+        for f in state.findings
+        if isinstance(f, (HostIssue, Vulnerability))
+        and f.severity in (Severity.CRITICAL, Severity.HIGH)
+        and f.first_seen == f.last_seen
+    ]
+    assets = [f"New {a.kind}: {a.value}" for a in new_assets(state.assets)]
+    return risks + assets if state.assets and state.diff and state.diff.compared else []
+
+
 def result_of(scan_state: ScanState) -> ScanResult:
     """The headline result of a finished scan."""
     from eidolon.core.repository import report_paths
@@ -290,6 +339,7 @@ def result_of(scan_state: ScanState) -> ScanResult:
         risk_level=analysis.get("overall_risk_level"),
         summary=analysis.get("identity_summary", ""),
         top_risks=analysis.get("top_risks") or [],
+        alerts=_alerts(scan_state),
         skipped_sources=scan_state.skipped_sources(),
         failed_sources=scan_state.failed_sources(),
         report_json=paths.get("json"),

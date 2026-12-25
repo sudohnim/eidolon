@@ -41,6 +41,7 @@ def test_all_tools_registered():
         "scan_target",
         "scan_batch",
         "scan_scope",
+        "scan_company",
         "scan_status",
         "list_scans",
         "get_report",
@@ -112,6 +113,16 @@ def test_tool_schemas_pinned():
         ("authorized_by", "reason", "scope_file"), "string"
     )
     assert required("scan_scope") == ["authorized_by", "reason", "scope_file"]
+
+    # company scan: only the list of rejected domains is optional
+    assert set(props("scan_company")) == {
+        "authorized_by",
+        "reason",
+        "company",
+        "domains",
+        "not_mine",
+    }
+    assert required("scan_company") == ["authorized_by", "reason", "company", "domains"]
 
     # poll/read surfaces: scan_id is required wherever it appears
     for name in ("scan_status", "get_report", "reveal_credentials", "get_evidence"):

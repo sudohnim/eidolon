@@ -20,7 +20,7 @@ from eidolon import config
 from eidolon.core.state import ScanState
 
 # Identifier preference, mirrors report._build_identifier (email > phone > name > org).
-_IDENTIFIER_PRIORITY = ("email", "phone", "name", "username", "org", "scope")
+_IDENTIFIER_PRIORITY = ("email", "phone", "name", "username", "org", "scope", "company")
 
 
 class ScanRef(BaseModel):

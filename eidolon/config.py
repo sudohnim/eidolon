@@ -104,6 +104,7 @@ OPTIONAL_VARS_WITH_DEFAULTS = {
     "OPENCORPORATES_API_KEY": "",  # free tier at opencorporates.com/api_access
     "DEHASHED_EMAIL": "",  # account email for HTTP Basic auth at dehashed.com
     "DEHASHED_API_KEY": "",  # API key from dehashed.com profile (~$5/month)
+    "EIDOLON_ALERT_COMMAND": "",  # gets the alerts of a company scan on stdin
     "WHOXY_API_KEY": "",  # whoxy.com — reverse WHOIS by email/name/company
 }
 

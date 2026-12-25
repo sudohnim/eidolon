@@ -23,7 +23,7 @@ Eidolon is a privacy-first approach to finding and understanding your digital fo
 
 Eidolon runs as an [MCP](https://modelcontextprotocol.io) server, so you can drive it from any MCP client (Claude Desktop, Claude Code) — scan a target, list past scans, and read reports conversationally. It runs locally over stdio, and the results stay on your machine unless your MCP client sends them to its own model.
 
-Tools: `scan_target`, `scan_scope`, `scan_status`, `list_scans`, `get_report`, `reveal_credentials`. A scan takes minutes, so `scan_target` returns a `scan_id` immediately and runs in the background — poll `scan_status(scan_id)` until it reports `done`, then `get_report(scan_id)`. The leaked-credential dossier (plaintext passwords from breach dumps) is **redacted by default** and only returned when you explicitly call `reveal_credentials`.
+Tools: `scan_target`, `scan_scope`, `scan_company`, `scan_status`, `list_scans`, `get_report`, `reveal_credentials`. A scan takes minutes, so `scan_target` returns a `scan_id` immediately and runs in the background — poll `scan_status(scan_id)` until it reports `done`, then `get_report(scan_id)`. The leaked-credential dossier (plaintext passwords from breach dumps) is **redacted by default** and only returned when you explicitly call `reveal_credentials`.
 
 ## Requirements
 
@@ -60,6 +60,9 @@ uv run eidolon --name "Your Name" --state NY --org yoursite.com --authorized-by 
 # look up the open ports and possible CVEs of the hosts in a scope file
 cp scope.example.toml scope.toml        # list your hosts, and the active tools
 uv run eidolon --scope scope.toml --authorized-by "you" --reason "own hosts"
+
+# find what a company has online, then look for changes each day
+uv run eidolon --company "Example Inc" --domain example.com --every 24 --authorized-by "you" --reason "own company"
 
 # or run the MCP server (stdio)
 uv run eidolon-mcp

@@ -1,0 +1,526 @@
+"""Company scan: from one domain to everything that the company has online.
+
+It is passive. It reads certificate logs, DNS, the IP registers and Shodan, and
+sends no traffic to a host of the company. Each new domain starts the search
+again. One sign is not a proof: a domain or an address belongs to the company
+only when the user says so, when the IP register names the company, or when two
+different signs agree.
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import logging
+import re
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from typing import Any
+
+from eidolon.core.assets import Asset, continue_inventory, previous_assets
+from eidolon.core.authorization import Authorization
+from eidolon.core.egress import resolve_policy
+from eidolon.core.findings import (
+    Confidence,
+    ExposedHost,
+    Finding,
+    HostIssue,
+    Severity,
+    Vulnerability,
+)
+from eidolon.core.state import InputClassification, ScanState, Selector, SourceResult
+from eidolon.pipeline import exposures
+from eidolon.pipeline.cves import look_up_cves, skipped
+from eidolon.pipeline.graph import monitoring_node, report_node
+from eidolon.sources.base import Tool, collect
+from eidolon.sources.certspotter import CertSpotter, CertSpotterInput
+from eidolon.sources.crtsh import Crtsh, CrtshInput, CrtshOrg, CrtshOrgInput
+from eidolon.sources.dns_records import DnsInput, DnsRecords
+from eidolon.sources.domains import registrable
+from eidolon.sources.hostsearch import HostSearch, HostSearchInput
+from eidolon.sources.rdap import Rdap, RdapInput
+from eidolon.sources.shodan import Shodan, ShodanInput
+from eidolon.sources.whoxy import Whoxy, WhoxyInput
+
+logger = logging.getLogger(__name__)
+
+MAX_DOMAINS = 20
+MAX_CANDIDATES = 40
+MAX_ADDRESSES = 50
+MAX_NETWORK = 256
+MAX_PRODUCTS = 20
+#: a certificate with more other domains than this is from a shared service
+MAX_SHARED = 40
+#: crt.sh often fails, and then works some seconds later
+RETRY_WAIT_S = 8.0
+#: an address with this many domains of strangers is shared hosting
+MAX_STRANGERS = 3
+
+#: networks where many customers share one address
+_SHARED_NETWORK = re.compile(
+    r"cloudflare|akamai|fastly|cloudfront|edgecast|incapsula|imperva|sucuri|"
+    r"stackpath|bunny|squarespace|shopify|wix|automattic|weebly|netlify|vercel|"
+    r"github|godaddy|unified ?layer|newfold|bluehost|hostgator|wpengine",
+    re.I,
+)
+#: servers for rent, from a company that also has a shared network
+_RENTED_NETWORK = re.compile(r"linode|connected cloud", re.I)
+#: names that small companies often use, and that can have no certificate
+COMMON_NAMES = (
+    "admin api app autodiscover backup beta blog cloud cpanel crm db demo dev docs "
+    "erp extranet files ftp git gitlab grafana help intranet jenkins jira login m "
+    "mail monitor mx mysql new nas ns1 ns2 old owa phpmyadmin portal rdp remote "
+    "server shop smtp sql sso staging status stage support test uat vpn webmail wiki"
+).split()
+
+_LEGAL_FORM = {"inc", "llc", "ltd", "corp", "corporation", "co", "company", "limited"}
+_LEGAL_FORM |= {"gmbh", "ag", "sa", "bv", "plc", "lp", "llp", "the"}
+
+
+def _company_words(text: str) -> list[str]:
+    words = re.findall(r"[a-z0-9]+", text.lower().replace("'", ""))
+    return [w for w in words if w not in _LEGAL_FORM]
+
+
+def same_company(name: str, other: str) -> bool:
+    """The same words, without "Inc" or "LLC"."""
+    return bool(_company_words(name)) and _company_words(name) == _company_words(other)
+
+
+def is_shared_network(as_name: str) -> bool:
+    return bool(_SHARED_NETWORK.search(as_name)) and not _RENTED_NETWORK.search(as_name)
+
+
+def _dns_signs(apex: dict[str, Any], owned: set[str]) -> dict[str, str]:
+    """A domain that the company's own servers run. A name server and a mail
+    server count once, because one provider often runs both."""
+    for label, hosts in (
+        ("name server", apex["ns"]),
+        ("DNS contact", [apex["soa"]]),
+        ("mail server", [mx.split()[-1] for mx in apex["mx"]]),
+    ):
+        for host in hosts:
+            if (domain := registrable(host)) in owned:
+                return {"dns": f"its {label} is under {domain}"}
+    return {}
+
+
+def _own_ips(host: dict[str, Any]) -> set[str]:
+    """The addresses of a host, without those that strangers share."""
+    return {i["ip"] for i in host["ips"] if not is_shared_network(i["as_name"])}
+
+
+class _Scan:
+    """The state of the search while it goes from domain to domain."""
+
+    def __init__(self, company: str, given: list[str], rejected: set[str]) -> None:
+        self.company = company
+        self.rejected = rejected
+        self.results: dict[str, SourceResult] = {}
+        self.domains = {
+            d: Asset(kind="domain", value=d, owner="company", evidence=["you gave it"])
+            for d in given
+        }
+        #: domain -> kind of sign -> the sign
+        self.signs: dict[str, dict[str, str]] = {}
+        self.apex: dict[str, dict[str, Any]] = {}
+        self.hosts: dict[str, dict[str, Any]] = {}
+        self.candidate_ips: dict[str, set[str]] = {}
+        self.names: dict[str, set[str]] = {}
+        self.last_expiry: dict[str, str] = {}
+        self.valid: set[str] = set()
+        self.spotter_limit = False
+        #: names and domains that this scan could not check
+        self.unknown: set[str] = set()
+        self.no_register = False
+
+    def run(self, label: str, tool: Tool, inp: Any) -> list[Any]:
+        result = collect(tool, inp)
+        for _ in range(2):
+            if tool.vendor != "crt.sh" or result.status != "error":
+                break
+            time.sleep(RETRY_WAIT_S)
+            result = collect(tool, inp)
+        self.results[label] = result
+        return result.findings
+
+    def owned(self) -> set[str]:
+        return {d for d, a in self.domains.items() if a.owner == "company"}
+
+    def add_sign(self, domain: str, kind: str, text: str) -> None:
+        if domain not in self.rejected and domain not in self.owned():
+            self.signs.setdefault(domain, {}).setdefault(kind, text)
+
+    # ── domains ──────────────────────────────────────────────────────────────
+
+    def by_company_name(self) -> None:
+        for f in self.run(
+            f"crt.sh company {self.company}",
+            CrtshOrg(),
+            CrtshOrgInput(company=self.company),
+        ):
+            text = f"a certificate authority issued its certificate to {self.company}"
+            self.add_sign(f.title, "certificate name", text)
+        for f in self.run(
+            f"Whoxy {self.company}", Whoxy(), WhoxyInput(company=self.company)
+        ):
+            company = str(f.payload.get("company") or "")
+            if f.payload.get("active") and same_company(self.company, company):
+                text = f"its registration names {company}"
+                self.add_sign(registrable(f.title), "registration", text)
+
+    def read_certificates(self, domain: str) -> None:
+        names = self.names.setdefault(domain, set())
+        for f in self.run(f"crt.sh {domain}", Crtsh(), CrtshInput(domain=domain)):
+            names.add(f.title)
+            self.last_expiry[f.title] = str(f.payload["last_expiry"])
+        label = f"Cert Spotter {domain}"
+        found: list[Any] = []
+        if self.spotter_limit:
+            detail = "not checked - the free limit for this hour is used"
+            self.results[label] = skipped(label, detail)
+        else:
+            found = self.run(label, CertSpotter(), CertSpotterInput(domain=domain))
+            self.spotter_limit |= "429" in (self.results[label].detail or "")
+        current = {f.title for f in found if f.kind == "subdomain"}
+        names |= current
+        self.valid |= current
+        if self.results[label].status != "ok" or self.results[label].detail:
+            # without the full list, no certificate can be called expired
+            for name in names:
+                self.last_expiry.pop(name, None)
+        related = [f.title for f in found if f.kind == "related_domain"]
+        if len(related) > MAX_SHARED:
+            label = f"Shared certificates of {domain}"
+            detail = (
+                f"not used - {len(related)} other domains share them, so they come "
+                "from a shared service"
+            )
+            self.results[label] = skipped(label, detail)
+            return
+        for other in related:
+            text = f"one certificate covers it and {domain}"
+            self.add_sign(other, "shared certificate", text)
+        known = self.run(
+            f"Host search {domain}", HostSearch(), HostSearchInput(domain=domain)
+        )
+        names |= {f.title for f in known}
+
+    def read_dns(self, domain: str) -> None:
+        names = {n for n in self.names[domain] if not n.startswith("*.")}
+        guesses = {f"{word}.{domain}" for word in ("www", *COMMON_NAMES)} - names
+        inp = DnsInput(domain=domain, hosts=[*sorted(names), *sorted(guesses)])
+        label = f"DNS {domain}"
+        found = self.run(label, DnsRecords(), inp)
+        if self.results[label].status != "ok":
+            self.unknown |= {domain, *names}
+            self.domains[domain].state = "unknown"
+        for f in found:
+            if f.kind == "dns_apex":
+                self.apex[domain] = f.payload
+                self.unknown |= set(f.payload["unanswered"])
+        # with a wildcard record, every guess seems to exist
+        anywhere = set(self.apex.get(domain, {}).get("wildcard", []))
+        certain = {domain, *self.last_expiry, *self.valid}
+        for f in found:
+            if f.kind == "dns_host" and registrable(f.title) == domain:
+                ips = {i["ip"] for i in f.payload["ips"] if ":" not in i["ip"]}
+                if f.title in certain or not (ips and ips <= anywhere):
+                    self.hosts[f.title] = f.payload
+
+    def judge(self) -> list[str]:
+        """The candidates that now have two signs."""
+        waiting = [d for d in self.signs if d not in self.domains]
+        new = [d for d in waiting if d not in self.apex][:MAX_CANDIDATES]
+        with ThreadPoolExecutor(5) as pool:
+            found = pool.map(
+                lambda d: list(collect(DnsRecords(), DnsInput(domain=d)).findings), new
+            )
+            findings: list[Any]
+            for domain, findings in zip(new, found):
+                for f in findings:
+                    if f.kind == "dns_apex":
+                        self.apex[domain] = f.payload
+                    elif f.title == domain:
+                        self.candidate_ips[domain] = _own_ips(f.payload)
+                self.apex.setdefault(domain, {})
+        ours = {
+            ip: name
+            for name, host in sorted(self.hosts.items(), reverse=True)
+            for ip in _own_ips(host)
+        }
+        proven = []
+        for domain in waiting:
+            signs = self.signs[domain]
+            if apex := self.apex.get(domain):
+                signs |= _dns_signs(apex, self.owned())
+            if same := self.candidate_ips.get(domain, set()) & set(ours):
+                name = ours[sorted(same)[0]]
+                signs.setdefault("address", f"it is on the same server as {name}")
+            if len(signs) >= 2:
+                proven.append(domain)
+        return proven
+
+    def find_domains(self) -> None:
+        todo = list(self.domains)
+        self.by_company_name()
+        while todo:
+            logger.info("company: %d domains to read", len(todo))
+            with ThreadPoolExecutor(4) as pool:
+                list(pool.map(self.read_certificates, todo))
+                list(pool.map(self.read_dns, todo))
+            todo = []
+            for domain in self.judge():
+                if len(self.domains) >= MAX_DOMAINS:
+                    label = f"Certificates of {domain}"
+                    detail = f"not checked - the limit is {MAX_DOMAINS} domains"
+                    self.results[label] = skipped(label, detail)
+                    self.unknown.add(domain)
+                    continue
+                self.domains[domain] = Asset(
+                    kind="domain",
+                    value=domain,
+                    owner="company",
+                    evidence=list(self.signs[domain].values()),
+                )
+                todo.append(domain)
+
+    def candidates(self) -> list[Asset]:
+        return [
+            Asset(kind="domain", value=d, evidence=list(signs.values()))
+            for d, signs in sorted(self.signs.items())
+            if d not in self.domains
+        ]
+
+    # ── addresses ────────────────────────────────────────────────────────────
+
+    def find_addresses(self) -> tuple[list[Asset], list[ExposedHost]]:
+        addresses: dict[str, Asset] = {}
+        networks: dict[str, str] = {}
+        old_ips = False
+        for name, host in sorted(self.hosts.items()):
+            for info in host["ips"]:
+                ip = info["ip"]
+                if ":" in ip:
+                    old_ips = True
+                    continue
+                asset = addresses.setdefault(ip, Asset(kind="address", value=ip))
+                asset.names.append(name)
+                networks[ip] = info["as_name"]
+        if old_ips:
+            detail = "not checked - the free data of Shodan has only IPv4 addresses"
+            self.results["IPv6 addresses"] = skipped("IPv6 addresses", detail)
+
+        to_check: list[Asset] = []
+        for ip, asset in addresses.items():
+            outside = {
+                target
+                for name in asset.names
+                if (target := self.hosts[name]["cname"])
+                and registrable(target) not in self.owned()
+            }
+            if is_shared_network(networks[ip]):
+                asset.owner = "provider"
+                asset.evidence = [f"many customers share the network {networks[ip]}"]
+            elif len(outside) and all(self.hosts[n]["cname"] for n in asset.names):
+                asset.owner = "provider"
+                asset.evidence = [f"the name points to {sorted(outside)[0]}"]
+            elif len(to_check) < MAX_ADDRESSES:
+                to_check.append(asset)
+            else:
+                label = f"Shodan {ip}"
+                detail = f"not checked - the limit is {MAX_ADDRESSES} addresses"
+                self.results[label] = skipped(label, detail)
+        with ThreadPoolExecutor(4) as pool:
+            found = list(pool.map(self.check_address, to_check))
+        hosts = [h for h in found if h]
+        hosts += self.read_networks(addresses)
+        self.no_register = any(
+            r.name == "rdap" and r.status != "ok" for r in self.results.values()
+        )
+        return list(addresses.values()), hosts
+
+    def check_address(self, asset: Asset) -> ExposedHost | None:
+        """Decide who runs an address, and return its open ports if it can be
+        the company."""
+        ip = asset.value
+        register = self.run(f"IP register {ip}", Rdap(), RdapInput(ip=ip))
+        owner = register[0].payload["owner"] if register else ""
+        found = self.run(f"Shodan {ip}", Shodan(), ShodanInput(ip=ip))
+        host = next((f for f in found if f.ip == ip), None)
+        seen = {d for h in (host.hostnames if host else []) if (d := registrable(h))}
+        strangers = seen - self.owned()
+        asset.evidence = [f"{asset.names[0]} points to it"]
+        if same_company(self.company, owner):
+            asset.owner = "company"
+            asset.evidence.append(f"the IP register names {owner} as the owner")
+        elif len(strangers) >= MAX_STRANGERS:
+            asset.owner = "provider"
+            asset.evidence = [f"Shodan saw {len(strangers)} domains of others on it"]
+            return None
+        else:
+            if owner:
+                asset.evidence.append(f"it is rented from {owner}")
+            if ours := sorted(seen & self.owned()):
+                asset.owner = "company"
+                asset.evidence.append(f"Shodan saw {ours[0]} on it")
+        return host
+
+    def read_networks(self, addresses: dict[str, Asset]) -> list[ExposedHost]:
+        """The other addresses in each network that the company owns."""
+        blocks: dict[str, str] = {}
+        for ip in addresses:
+            register = self.results.get(f"IP register {ip}")
+            networks: list[Any] = register.findings if register else []
+            for data in (f.payload for f in networks):
+                if same_company(self.company, data["owner"]):
+                    blocks |= dict.fromkeys(data["networks"], data["owner"])
+        hosts: list[ExposedHost] = []
+        for block, owner in blocks.items():
+            network = ipaddress.ip_network(block, strict=False)
+            label = f"Shodan network {block}"
+            if network.version != 4 or network.num_addresses > MAX_NETWORK:
+                detail = f"not checked - it has more than {MAX_NETWORK} addresses"
+                self.results[label] = skipped(label, detail)
+                continue
+            ips = [str(ip) for ip in network if str(ip) not in addresses]
+            with ThreadPoolExecutor(4) as pool:
+                lookups = list(
+                    pool.map(lambda ip: collect(Shodan(), ShodanInput(ip=ip)), ips)
+                )
+            failed = [sr for sr in lookups if sr.status != "ok"]
+            by_ip = {
+                f.ip: f
+                for sr in lookups
+                for f in sr.findings
+                if isinstance(f, ExposedHost) and f.ip in ips
+            }
+            self.results[label] = SourceResult(
+                name="shodan",
+                status="error" if failed else "ok",
+                detail=f"{len(failed)} addresses gave no answer" if failed else None,
+                summary=f"{len(ips)} addresses / {len(by_ip)} with open ports",
+            )
+            for ip, host in by_ip.items():
+                addresses[ip] = Asset(
+                    kind="address",
+                    value=ip,
+                    owner="company",
+                    evidence=[f"it is in {block}, and the IP register names {owner}"],
+                )
+                hosts.append(host)
+            if failed:
+                self.unknown |= set(ips) - set(by_ip)
+        return hosts
+
+
+def _top_risks(findings: list[Finding], names: dict[str, list[str]]) -> list[str]:
+    """The exposures that need work first, then the CVEs that attackers use."""
+    issues = [
+        f
+        for f in findings
+        if isinstance(f, HostIssue) and f.severity in (Severity.CRITICAL, Severity.HIGH)
+    ]
+    issues.sort(key=lambda f: f.severity != Severity.CRITICAL)
+    risks = [
+        f"{', '.join([f.ip, *names.get(f.ip, [])[:1]])}: {f.title}. {f.solution}"
+        for f in issues
+    ]
+    exploited = [f for f in findings if isinstance(f, Vulnerability) and f.exploited]
+    exploited.sort(key=lambda f: -(f.cvss or 0))
+    return risks + [
+        f"{f.title} on {', '.join(f.hosts)}: attackers use this flaw now. "
+        "Confirm the version, then update."
+        for f in exploited
+    ]
+
+
+def scan_company(
+    company: str,
+    domains: list[str],
+    not_mine: list[str],
+    authorization: Authorization,
+    run_id: str,
+) -> ScanState:
+    if resolve_policy("dns").proxy:
+        raise ValueError("a company scan needs DNS, and DNS does not use the proxy")
+    before = [
+        a
+        for a in previous_assets(company, run_id)
+        if not {a.value, registrable(a.value)} & set(not_mine)
+    ]
+    scan = _Scan(company, domains, set(not_mine))
+    for asset in before:
+        # a proven domain stays proven when a source does not answer today
+        if asset.kind == "domain" and asset.owner == "company":
+            kept = asset.model_copy(update={"state": "active"})
+            scan.domains.setdefault(asset.value, kept)
+        elif asset.kind == "name":
+            scan.names.setdefault(registrable(asset.value), set()).add(asset.value)
+    scan.find_domains()
+    addresses, hosts = scan.find_addresses()
+
+    owner_of = {a.value: a.owner for a in addresses}
+    for host in hosts:
+        proven = owner_of[host.ip] == "company"
+        host.confidence = Confidence.PROBABLE if proven else Confidence.POSSIBLE
+    cve_results, cves = look_up_cves(hosts, limit=MAX_PRODUCTS)
+    dangling = {n: h["cname"] for n, h in scan.hosts.items() if h["dangling"]}
+    findings: list[Finding] = [
+        *hosts,
+        *exposures.open_services(hosts),
+        *exposures.dangling_names(dangling, scan.owned()),
+        *exposures.forged_email(
+            {d: scan.apex.get(d, {}).get("dmarc") for d in sorted(scan.owned())}
+        ),
+        *exposures.expired_certificates(
+            {n for n, h in scan.hosts.items() if h["ips"]}, scan.last_expiry, scan.valid
+        ),
+        *cves,
+    ]
+    names = [
+        Asset(
+            kind="name",
+            value=name,
+            owner="company",
+            evidence=[f"it is under {registrable(name)}"],
+            names=[registrable(name)],
+        )
+        for name in sorted(scan.hosts)
+        if name not in scan.domains
+    ]
+    # an absent candidate is not gone: its sign can be missing for one day only.
+    # Without the IP register, the networks of the company are not known.
+    scan.unknown |= {
+        a.value
+        for a in before
+        if a.owner == "unclear"
+        and a.kind == "domain"
+        or scan.no_register
+        and not a.names
+    }
+    current = [*scan.domains.values(), *scan.candidates(), *names, *addresses]
+    now = datetime.now(timezone.utc)
+    state = ScanState(
+        raw_input=f"{company}: {', '.join(domains)}",
+        run_id=run_id,
+        authorization=authorization,
+        classifications=[InputClassification(type="company", value=company, raw="")],
+        selectors=[
+            Selector(
+                kind="ip",
+                value=a.value,
+                derivation=", ".join(a.names),
+                confidence=Confidence.PROBABLE,
+            )
+            for a in addresses
+            if a.owner != "provider"
+        ],
+        findings=findings,
+        results=scan.results | cve_results,
+        assets=continue_inventory(before, current, scan.unknown, now),
+        analysis_result={
+            "top_risks": _top_risks(findings, {a.value: a.names for a in addresses})
+        },
+    )
+    return report_node(monitoring_node(state))

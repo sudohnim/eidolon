@@ -1,7 +1,10 @@
 import argparse
 import os
+import shlex
+import subprocess
 import sys
 import textwrap
+import time
 
 from eidolon import config
 from eidolon.core import batch, repository, runner
@@ -52,6 +55,16 @@ def _validate_concurrency(value: str) -> int:
     return n
 
 
+def _validate_hours(value: str) -> float:
+    try:
+        hours = float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("--every must be a number of hours")
+    if not 1 <= hours <= 24 * 31:
+        raise argparse.ArgumentTypeError("--every must be 1 to 744 hours")
+    return hours
+
+
 # ── CLI ───────────────────────────────────────────────────────────────────────
 
 
@@ -68,6 +81,7 @@ Examples (add --authorized-by and --reason to each one):
   eidolon --name "John Smith" --state CA --mine https://github.com/jsmith
   eidolon --targets-file targets.txt --max-concurrency 3
   eidolon --scope scope.toml
+  eidolon --company "Example Inc" --domain example.com --every 24
 
 targets.txt format: one target per line, "key:value" tokens separated by ';'
 (values may contain spaces). Unknown keys are dropped with a warning.
@@ -164,6 +178,24 @@ targets.txt format: one target per line, "key:value" tokens separated by ';'
         "--scope",
         metavar="FILE",
         help="Scope file (see scope.example.toml): look up its hosts and their CVEs",
+    )
+    company = p.add_argument_group("company scan")
+    company.add_argument(
+        "--company", metavar="NAME", help="Find what this company has online"
+    )
+    company.add_argument(
+        "--domain",
+        metavar="DOMAIN",
+        action="append",
+        help="A domain that the company owns (repeatable). To remove a wrong domain "
+        "from the report, use --not-mine",
+    )
+    company.add_argument(
+        "--every",
+        metavar="HOURS",
+        type=_validate_hours,
+        help="Scan again every HOURS hours, and tell you only what is new. The program "
+        "in EIDOLON_ALERT_COMMAND gets the alert as text on stdin",
     )
     p.add_argument(
         "--max-concurrency",
@@ -270,6 +302,45 @@ def _run_batch(args: argparse.Namespace) -> None:
         sys.exit(f"{len(targets) - len(states)} of {len(targets)} scans failed")
 
 
+def _alert(result: runner.ScanResult) -> None:
+    """The count goes to the screen; the details go to the user's own program."""
+    logger.info("%d new assets and risks: %s", len(result.alerts), result.report_md)
+    command = config.get("EIDOLON_ALERT_COMMAND")
+    if command and result.alerts:
+        text = "\n".join([*result.alerts, f"Report: {result.report_md}"])
+        done = subprocess.run(shlex.split(command), input=text, text=True)
+        if done.returncode:
+            logger.error("the alert command failed (exit %d)", done.returncode)
+
+
+def _run_company(args: argparse.Namespace) -> None:
+    def scan() -> runner.ScanResult:
+        return runner.run_company_scan(
+            args.company,
+            args.domain or [],
+            args.not_mine,
+            authorization=Authorization(
+                operator=args.authorized_by, reason=args.reason
+            ),
+        )
+
+    try:
+        result = scan()
+    except ValueError as e:
+        sys.exit(f"Error: {e}")
+    _print_report(result.scan_id)
+    _print_failed(result.failed_sources)
+    _print_skipped(result.skipped_sources)
+    _alert(result)
+    while args.every:
+        logger.info("next scan in %g hours", args.every)
+        time.sleep(args.every * 3600)
+        try:
+            _alert(scan())
+        except Exception as e:  # one bad scan must not end the schedule
+            logger.error("the scan failed: %s", config.scrub(str(e)))
+
+
 def main():
     os.umask(0o077)  # reports hold personal data
     config.validate()
@@ -294,6 +365,15 @@ def main():
         args.middle_name,
         args.birth_year,
     ]
+    if args.company or args.domain or args.every:
+        others = [v for v in input_flags if v and v is not args.not_mine]
+        if not (args.company and args.domain):
+            sys.exit("Error: a company scan needs --company and --domain.")
+        if args.scope or args.targets_file or others:
+            sys.exit("Error: --company cannot be combined with other targets.")
+        _run_company(args)
+        return
+
     if args.scope:
         if args.targets_file or any(input_flags):
             sys.exit("Error: --scope cannot be combined with other targets.")
@@ -324,7 +404,9 @@ def main():
         parser.print_help()
         print("\nError: --email, --phone, --name or --username is required.")
         if args.org:
-            print("--org adds a company to a person. For a company only, use --scope.")
+            print(
+                "--org adds a company to a person. For a company only, use --company."
+            )
         sys.exit(1)
 
     # --name requires at least one location flag for broker searches to be useful

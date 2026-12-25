@@ -17,6 +17,7 @@ from typing import Iterable, cast
 from urllib.parse import quote, urlencode
 
 from eidolon.analysis.facts import area_records, place_key, plain_case, score_parts
+from eidolon.core.assets import Asset
 from eidolon.core.findings import (
     Account,
     BrokerExposure,
@@ -689,7 +690,7 @@ def _decide_group(state: ScanState) -> list[KnownGroup]:
         return []
     parts = ["uv", "run", "eidolon"]
     for c in state.classifications:
-        if c.type == "scope":  # the path of the scope file is not known here
+        if c.type in ("scope", "company"):  # this is a question about a person
             return []
         parts += [f"--{c.type}", c.value]
     for flag, value in (
@@ -835,6 +836,59 @@ def _org_groups(state: ScanState) -> list[KnownGroup]:
         title = "Possible Companies and Websites, Not Confirmed"
         groups.append(KnownGroup(title=title, items=items))
     return groups
+
+
+def _asset_line(asset: Asset) -> str:
+    line = f"{asset.value}: {'; '.join(asset.evidence)}"
+    if asset.state == "active":
+        return f"{line}. First seen {asset.first_seen:%Y-%m-%d}"
+    seen = f"last seen {asset.last_seen:%Y-%m-%d}" if asset.last_seen else "never seen"
+    why = "" if asset.state == "gone" else ", and this scan could not check it"
+    return f"{line}. It was {seen}{why}"
+
+
+def _asset_groups(state: ScanState) -> list[KnownGroup]:
+    """The inventory of a company, with the proof for each asset."""
+    here = [a for a in state.assets if a.state != "gone"]
+    mine = [a for a in here if a.owner == "company"]
+    unclear = [a for a in here if a.owner == "unclear"]
+    groups = [
+        ("Your Domains", [a for a in mine if a.kind == "domain"], ""),
+        ("Your Host Names", [a for a in mine if a.kind == "name"], ""),
+        ("Your Addresses", [a for a in mine if a.kind == "address"], ""),
+        (
+            "Is This Domain Yours?",
+            [a for a in unclear if a.kind == "domain"],
+            "One sign is not a proof, so the scan did not search these. Add a domain "
+            "that is yours with --domain, and remove the others with --not-mine.",
+        ),
+        (
+            "Addresses That You Use, Owner Not Proven",
+            [a for a in unclear if a.kind == "address"],
+            "Your names point to these. We checked them, but only you know if you "
+            "run the server.",
+        ),
+        (
+            "Addresses of Your Providers",
+            [a for a in here if a.owner == "provider"],
+            "You share these with other customers, so we did not look for weak points "
+            "on them.",
+        ),
+        ("Not Online Any More", [a for a in state.assets if a.state == "gone"], ""),
+    ]
+    return [
+        KnownGroup(
+            title=title,
+            items=[
+                *([intro] if intro else []),
+                *_first(
+                    map(_asset_line, assets), MAX_ISSUES, "The JSON file lists {} more."
+                ),
+            ],
+        )
+        for title, assets, intro in groups
+        if assets
+    ]
 
 
 def _build_coverage(state: ScanState, findings: list[Finding]) -> Coverage | None:
@@ -1132,4 +1186,18 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
         model.summary_narrative = f"{traffic} {HOSTS_INTRO}"
         model.next_scan = []
         model.known_groups = _host_groups(state)
+    if primary and primary.type == "company":
+        online = [a for a in state.assets if a.state == "active"]
+        count = Counter(a.kind for a in online if a.owner == "company")
+        issues = len(state.findings_of(HostIssue))
+        model.header.title = "Company Exposure Report"
+        model.known_title = "What You Have Online"
+        model.summary_narrative = (
+            f"We found {count['domain']} domain(s), {count['name']} host name(s) and "
+            f"{count['address']} address(es) that belong to {primary.value}, and "
+            f"{issues} weak point(s). This scan sent no traffic to your hosts. "
+            f"{HOSTS_INTRO}"
+        )
+        model.next_scan = []
+        model.known_groups = _asset_groups(state) + _host_groups(state)
     return model

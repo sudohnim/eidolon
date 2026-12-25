@@ -302,7 +302,9 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
             "Add your email address to the next scan (--email). Without it, we cannot "
             "find leaked passwords"
         )
-    if not any(c.type in ("name", "scope", "org") for c in state.classifications):
+    if not any(
+        c.type in ("name", "scope", "org", "company") for c in state.classifications
+    ):
         rem["monitoring"].append(
             "Add your name and state to the next scan (--name, --state). Without them, "
             "we can miss public records and people-search sites"

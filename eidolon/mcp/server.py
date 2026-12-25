@@ -175,6 +175,35 @@ def scan_scope(authorized_by: str, reason: str, scope_file: str) -> dict:
 
 
 @mcp.tool()
+def scan_company(
+    authorized_by: str,
+    reason: str,
+    company: str,
+    domains: list[str],
+    not_mine: list[str] | None = None,
+) -> dict:
+    """Find what a company has online: domains, host names, addresses, open
+    services, possible CVEs, and names that a stranger can take over. Returns
+    immediately with a scan_id.
+
+    ``domains`` lists the domains that the USER said the company owns, at least
+    one. ``not_mine`` lists domains from a report that the USER said are not the
+    company's. Never add a domain yourself: the report shows the unclear ones, so
+    ask the user. The scan sends no traffic to the hosts. To test a host actively,
+    the user must write it in a scope file (see scan_scope).
+
+    A second scan of the same company continues its inventory, and ``alerts`` in
+    the result lists what is new. ``authorized_by`` (operator) and ``reason`` are
+    REQUIRED and audit-logged. Only one scan runs at a time. Poll
+    scan_status(scan_id) until it reports "done", then call get_report(scan_id).
+    """
+    auth = _authorization(authorized_by, reason)
+    if auth is None:
+        return _authorization_error()
+    return jobs.start_company_scan(company, domains, not_mine, auth)
+
+
+@mcp.tool()
 def scan_status(scan_id: str) -> dict:
     """Check a scan or batch started by a scan_* tool: status is
     running | done | error. While a scan runs, ``progress`` tells its stage and

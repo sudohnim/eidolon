@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from eidolon.core.findings import Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
+from eidolon.sources.domains import registrable
 
 MAX_SUBDOMAINS = 500
 
@@ -93,3 +94,57 @@ class Crtsh(Tool[CrtshInput, CrtshOutput]):
             cert_count=len(certs),
             names=sorted(names.values(), key=lambda n: n.name)[:MAX_SUBDOMAINS],
         )
+
+
+class CrtshOrgInput(BaseModel):
+    company: str
+
+
+class CrtshOrgOutput(BaseModel):
+    #: domain -> number of certificates
+    domains: dict[str, int] = {}
+
+
+class CrtshOrg(Tool[CrtshOrgInput, CrtshOrgOutput]):
+    """The domains on certificates that were issued to a company name. The
+    certificate authority checks that name, but two companies can share it."""
+
+    name = "crtsh_org"
+    input_schema = CrtshOrgInput
+    output_schema = CrtshOrgOutput
+    input_type = "org"
+    vendor = "crt.sh"
+
+    def _input_value(self, inp: CrtshOrgInput) -> str:
+        return inp.company
+
+    def to_findings(self, out: CrtshOrgOutput) -> list[Finding]:
+        return [
+            Finding(
+                kind="related_domain",
+                dedup_key=f"related_domain:{domain}",
+                title=domain,
+                severity=Severity.INFO,
+                payload={"certificates": count},
+            )
+            for domain, count in out.domains.items()
+        ]
+
+    def run_summary(self, out: CrtshOrgOutput) -> str:
+        return f"{len(out.domains)} domains"
+
+    def _run(
+        self, inp: CrtshOrgInput, log: structlog.stdlib.BoundLogger
+    ) -> CrtshOrgOutput:
+        timeout = httpx.Timeout(connect=10.0, read=90.0, write=10.0, pool=10.0)
+        with client(timeout=timeout) as http:
+            resp = http.get(
+                "https://crt.sh/", params={"O": inp.company, "output": "json"}
+            )
+        resp.raise_for_status()
+        domains: dict[str, int] = {}
+        for cert in resp.json() or []:
+            if domain := registrable(str(cert.get("common_name") or "")):
+                domains[domain] = domains.get(domain, 0) + 1
+        log.info("ok", domains=len(domains))
+        return CrtshOrgOutput(domains=domains)

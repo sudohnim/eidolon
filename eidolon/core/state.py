@@ -4,6 +4,7 @@ from typing import Literal, TypeVar
 from pydantic import BaseModel
 
 from eidolon.config import SOURCE_KEYS
+from eidolon.core.assets import Asset
 from eidolon.core.authorization import Authorization
 from eidolon.core.findings import Confidence, Finding, FindingUnion, Provenance
 
@@ -29,7 +30,7 @@ class ToolResult(BaseModel):
 
 
 class InputClassification(BaseModel):
-    type: Literal["email", "phone", "name", "org", "scope", "username"]
+    type: Literal["email", "phone", "name", "org", "scope", "username", "company"]
     value: str
     raw: str
 
@@ -185,6 +186,8 @@ class ScanState(BaseModel):
     correlation_plan: list[dict] = []
     correlation_runs: list[CorrelationRun] = []
     org_leads: list[OrgLead] = []
+    #: the inventory of a company scan
+    assets: list[Asset] = []
     findings: list[FindingUnion] = []
     #: run-to-run monitoring result (what appeared/disappeared since last scan)
     diff: ScanDiff | None = None

@@ -27,7 +27,10 @@ from eidolon.core.authorization import Authorization
 from eidolon.core.runner import (
     ScanResult,
     build_raw_input,
+    normalize_domain,
+    normalize_fact,
     result_of,
+    run_company_scan,
     run_scan,
     run_scope_scan,
 )
@@ -125,6 +128,25 @@ def start_scan(
 
 def start_scope_scan(scope: Scope, authorization: Authorization) -> dict:
     return _start(partial(run_scope_scan, scope, authorization))
+
+
+def start_company_scan(
+    company: str,
+    domains: list[str],
+    not_mine: list[str] | None,
+    authorization: Authorization,
+) -> dict:
+    try:
+        for domain in [*domains, *(not_mine or [])]:
+            normalize_domain(domain)
+        normalize_fact(company)
+    except ValueError as exc:
+        return {"status": "error", "error": str(exc)}
+    return _start(
+        partial(
+            run_company_scan, company, domains, not_mine, authorization=authorization
+        )
+    )
 
 
 def _start(scan: Callable[..., ScanResult]) -> dict:
