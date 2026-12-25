@@ -1,10 +1,10 @@
 """Company scan: from one domain to everything that the company has online.
 
-It is passive. It reads certificate logs, DNS, the IP registers and Shodan, and
-sends no traffic to a host of the company. Each new domain starts the search
-again. One sign is not a proof: a domain or an address belongs to the company
-only when the user says so, when the IP register names the company, or when two
-different signs agree.
+It reads certificate logs, DNS, the IP registers and Shodan, and sends no traffic
+to a host of the company. A scope file that the user wrote adds the active tools,
+on its hosts only. Each new domain starts the search again. One sign is not a
+proof: a domain or an address belongs to the company only when the user says so,
+when the IP register names the company, or when two different signs agree.
 """
 
 from __future__ import annotations
@@ -28,10 +28,12 @@ from eidolon.core.findings import (
     Severity,
     Vulnerability,
 )
+from eidolon.core.scope import Scope
 from eidolon.core.state import InputClassification, ScanState, Selector, SourceResult
 from eidolon.pipeline import exposures
 from eidolon.pipeline.cves import look_up_cves, skipped
 from eidolon.pipeline.graph import monitoring_node, report_node
+from eidolon.pipeline.hosts import active_scan
 from eidolon.sources.base import Tool, collect
 from eidolon.sources.certspotter import CertSpotter, CertSpotterInput
 from eidolon.sources.crtsh import Crtsh, CrtshInput, CrtshOrg, CrtshOrgInput
@@ -129,6 +131,7 @@ class _Scan:
         self.names: dict[str, set[str]] = {}
         self.last_expiry: dict[str, str] = {}
         self.valid: set[str] = set()
+        self.certified: set[str] = set()
         self.spotter_limit = False
         #: names and domains that this scan could not check
         self.unknown: set[str] = set()
@@ -137,7 +140,7 @@ class _Scan:
     def run(self, label: str, tool: Tool, inp: Any) -> list[Any]:
         result = collect(tool, inp)
         for _ in range(2):
-            if tool.vendor != "crt.sh" or result.status != "error":
+            if tool.vendor != "crt.sh" or "Server error" not in (result.detail or ""):
                 break
             time.sleep(RETRY_WAIT_S)
             result = collect(tool, inp)
@@ -170,25 +173,27 @@ class _Scan:
                 self.add_sign(registrable(f.title), "registration", text)
 
     def read_certificates(self, domain: str) -> None:
-        names = self.names.setdefault(domain, set())
-        for f in self.run(f"crt.sh {domain}", Crtsh(), CrtshInput(domain=domain)):
-            names.add(f.title)
-            self.last_expiry[f.title] = str(f.payload["last_expiry"])
-        label = f"Cert Spotter {domain}"
-        found: list[Any] = []
-        if self.spotter_limit:
-            detail = "not checked - the free limit for this hour is used"
-            self.results[label] = skipped(label, detail)
-        else:
-            found = self.run(label, CertSpotter(), CertSpotterInput(domain=domain))
-            self.spotter_limit |= "429" in (self.results[label].detail or "")
+        with ThreadPoolExecutor(3) as pool:
+            old = pool.submit(
+                self.run, f"crt.sh {domain}", Crtsh(), CrtshInput(domain=domain)
+            )
+            valid = pool.submit(self.valid_certificates, domain)
+            listed = pool.submit(
+                self.run,
+                f"Host search {domain}",
+                HostSearch(),
+                HostSearchInput(domain=domain),
+            )
+        expiry = {f.title: str(f.payload["last_expiry"]) for f in old.result()}
+        found, complete = valid.result()
         current = {f.title for f in found if f.kind == "subdomain"}
-        names |= current
+        self.names.setdefault(domain, set()).update(
+            expiry, current, (f.title for f in listed.result())
+        )
+        self.certified |= {*expiry, *current}
         self.valid |= current
-        if self.results[label].status != "ok" or self.results[label].detail:
-            # without the full list, no certificate can be called expired
-            for name in names:
-                self.last_expiry.pop(name, None)
+        if complete:  # else no certificate can be called expired
+            self.last_expiry |= expiry
         related = [f.title for f in found if f.kind == "related_domain"]
         if len(related) > MAX_SHARED:
             label = f"Shared certificates of {domain}"
@@ -201,10 +206,18 @@ class _Scan:
         for other in related:
             text = f"one certificate covers it and {domain}"
             self.add_sign(other, "shared certificate", text)
-        known = self.run(
-            f"Host search {domain}", HostSearch(), HostSearchInput(domain=domain)
-        )
-        names |= {f.title for f in known}
+
+    def valid_certificates(self, domain: str) -> tuple[list[Any], bool]:
+        """The findings of Cert Spotter, and whether they are the full list."""
+        label = f"Cert Spotter {domain}"
+        if self.spotter_limit:
+            detail = "not checked - the free limit for this hour is used"
+            self.results[label] = skipped(label, detail)
+            return [], False
+        found = self.run(label, CertSpotter(), CertSpotterInput(domain=domain))
+        result = self.results[label]
+        self.spotter_limit |= "429" in (result.detail or "")
+        return found, result.status == "ok" and not result.detail
 
     def read_dns(self, domain: str) -> None:
         names = {n for n in self.names[domain] if not n.startswith("*.")}
@@ -221,7 +234,7 @@ class _Scan:
                 self.unknown |= set(f.payload["unanswered"])
         # with a wildcard record, every guess seems to exist
         anywhere = set(self.apex.get(domain, {}).get("wildcard", []))
-        certain = {domain, *self.last_expiry, *self.valid}
+        certain = {domain, *self.certified}
         for f in found:
             if f.kind == "dns_host" and registrable(f.title) == domain:
                 ips = {i["ip"] for i in f.payload["ips"] if ":" not in i["ip"]}
@@ -441,6 +454,7 @@ def scan_company(
     not_mine: list[str],
     authorization: Authorization,
     run_id: str,
+    scope: Scope | None = None,
 ) -> ScanState:
     if resolve_policy("dns").proxy:
         raise ValueError("a company scan needs DNS, and DNS does not use the proxy")
@@ -459,6 +473,25 @@ def scan_company(
             scan.names.setdefault(registrable(asset.value), set()).add(asset.value)
     scan.find_domains()
     addresses, hosts = scan.find_addresses()
+    issues: list[Finding] = []
+    if scope:
+        targets, _ = scope.targets()
+        results, seen = active_scan(scope, targets, list(hosts))
+        scan.results |= results
+        hosts = [f for f in seen if isinstance(f, ExposedHost)]
+        issues = [f for f in seen if not isinstance(f, ExposedHost)]
+        known = {a.value for a in addresses}
+        addresses += [
+            Asset(
+                kind="address",
+                value=ip,
+                owner="company",
+                evidence=["your scope file lists it"],
+                names=names,
+            )
+            for ip, names in targets.items()
+            if ip not in known
+        ]
 
     owner_of = {a.value: a.owner for a in addresses}
     for host in hosts:
@@ -468,6 +501,7 @@ def scan_company(
     dangling = {n: h["cname"] for n, h in scan.hosts.items() if h["dangling"]}
     findings: list[Finding] = [
         *hosts,
+        *issues,
         *exposures.open_services(hosts),
         *exposures.dangling_names(dangling, scan.owned()),
         *exposures.forged_email(

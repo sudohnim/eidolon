@@ -9,6 +9,7 @@ from eidolon import main as cli
 from eidolon.core import runner
 from eidolon.core.authorization import Authorization
 from eidolon.core.repository import load_scan_state
+from eidolon.core.scope import Scope
 from eidolon.core.state import SourceResult
 from eidolon.pipeline import company, exposures
 from eidolon.sources.certspotter import CertSpotter, CertSpotterOutput
@@ -112,10 +113,10 @@ def world(tmp_path, monkeypatch):
     return world
 
 
-def scan(*not_mine):
+def scan(*not_mine, scope=None):
     auth = Authorization(operator="op", reason="test")
     result = runner.run_company_scan(
-        "Example Inc", ["example.com"], list(not_mine), authorization=auth
+        "Example Inc", ["example.com"], list(not_mine), authorization=auth, scope=scope
     )
     assets = load_scan_state(result.scan_id)["assets"]
     return result, {a["value"]: a for a in assets}
@@ -296,6 +297,29 @@ def test_a_source_that_is_down_removes_nothing(world):
     result, assets = scan()
     assert {a["state"] for a in assets.values()} == {"active"}
     assert result.alerts == []
+
+
+def test_the_scope_file_adds_the_active_tools(world, tmp_path):
+    ip = "93.184.216.34"  # the host in the Nmap fixture
+    world.dns["vpn.example.com"] = (ip, "")
+    world.ports[ip] = [443, 3389]
+    result, _ = scan()
+    md = text(result)
+    assert "Passive lookup: this scan sent no traffic" in md
+    assert 'hosts = ["example.com", "vpn.example.com"]' in md
+    assert "port 3389, seen by Shodan" in md
+
+    path = tmp_path / "scope.toml"
+    path.write_text(
+        f'name = "x"\nexpires = 2999-01-01\nhosts = ["{ip}", "10.0.0.5"]\n'
+        'active = ["nmap", "nikto"]'
+    )
+    result, assets = scan(scope=Scope.load(path))
+    md = text(result)
+    assert "Active scan: Nmap, Nikto sent traffic to the hosts." in md
+    assert "port 3389, Nmap did not find it open now" in md
+    assert "backup file found" in md and "Test Your Own Hosts" not in md
+    assert assets["10.0.0.5"]["evidence"] == ["your scope file lists it"]
 
 
 def test_the_cli_runs_every_source_and_the_alert_command(tmp_path, monkeypatch):

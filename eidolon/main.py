@@ -177,7 +177,8 @@ targets.txt format: one target per line, "key:value" tokens separated by ';'
     p.add_argument(
         "--scope",
         metavar="FILE",
-        help="Scope file (see scope.example.toml): look up its hosts and their CVEs",
+        help="Scope file (see scope.example.toml): look up its hosts and their CVEs. "
+        "With --company, its active tools test its hosts too",
     )
     company = p.add_argument_group("company scan")
     company.add_argument(
@@ -319,6 +320,7 @@ def _run_company(args: argparse.Namespace) -> None:
             args.company,
             args.domain or [],
             args.not_mine,
+            scope=Scope.load(args.scope) if args.scope else None,
             authorization=Authorization(
                 operator=args.authorized_by, reason=args.reason
             ),
@@ -369,7 +371,7 @@ def main():
         others = [v for v in input_flags if v and v is not args.not_mine]
         if not (args.company and args.domain):
             sys.exit("Error: a company scan needs --company and --domain.")
-        if args.scope or args.targets_file or others:
+        if args.targets_file or others:
             sys.exit("Error: --company cannot be combined with other targets.")
         _run_company(args)
         return

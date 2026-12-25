@@ -81,6 +81,31 @@ def _scan_sites(
         return results | dict(zip(labels, run))
 
 
+def active_scan(
+    scope: Scope, targets: dict[str, list[str]], findings: list[Finding]
+) -> tuple[dict[str, SourceResult], list[Finding]]:
+    """Run the active tools of the scope file, and add what they see to
+    ``findings``."""
+    results: dict[str, SourceResult] = {}
+    if "nmap" in scope.active:
+        for label, v6 in (("Nmap", False), ("Nmap IPv6", True)):
+            ips = [ip for ip in targets if (":" in ip) == v6]
+            if ips:
+                results[label] = _probe(Nmap(), NmapInput(ips=ips))
+
+    if "openvas" in scope.active and targets:
+        results["OpenVAS"] = _probe(OpenVas(), OpenVasInput(ips=list(targets)))
+
+    seen = [f for sr in results.values() for f in sr.findings]
+    findings = _join_hosts([*findings, *seen])
+    if "nikto" in scope.active:
+        hosts = [f for f in findings if isinstance(f, ExposedHost)]
+        sites = _scan_sites(scope, targets, hosts)
+        results |= sites or {"Nikto": skipped("Nikto", "Nmap found no web server")}
+        findings += [f for sr in sites.values() for f in sr.findings]
+    return results, findings
+
+
 def scan_hosts(scope: Scope, authorization: Authorization, run_id: str) -> ScanState:
     targets, unresolved = scope.targets()
     results = {
@@ -99,21 +124,10 @@ def scan_hosts(scope: Scope, authorization: Authorization, run_id: str) -> ScanS
         lookups = pool.map(lambda ip: collect(Shodan(), ShodanInput(ip=ip)), public)
         results |= {f"Shodan {ip}": sr for ip, sr in zip(public, lookups)}
 
-    if "nmap" in scope.active:
-        for label, v6 in (("Nmap", False), ("Nmap IPv6", True)):
-            ips = [ip for ip in targets if (":" in ip) == v6]
-            if ips:
-                results[label] = _probe(Nmap(), NmapInput(ips=ips))
-
-    if "openvas" in scope.active and targets:
-        results["OpenVAS"] = _probe(OpenVas(), OpenVasInput(ips=list(targets)))
-
-    findings = _join_hosts([f for sr in results.values() for f in sr.findings])
+    passive = [f for sr in results.values() for f in sr.findings]
+    active_results, findings = active_scan(scope, targets, passive)
+    results |= active_results
     hosts = [f for f in findings if isinstance(f, ExposedHost)]
-    if "nikto" in scope.active:
-        sites = _scan_sites(scope, targets, hosts)
-        results |= sites or {"Nikto": skipped("Nikto", "Nmap found no web server")}
-        findings += [f for sr in sites.values() for f in sr.findings]
     cve_results, cves = look_up_cves(hosts)
     results |= cve_results
     findings += cves

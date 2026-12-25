@@ -8,6 +8,7 @@ renderers only lay the model out; neither may invent or drop content.
 
 from __future__ import annotations
 
+import json
 import re
 import shlex
 from collections import Counter
@@ -838,6 +839,40 @@ def _org_groups(state: ScanState) -> list[KnownGroup]:
     return groups
 
 
+def _active_tools(state: ScanState) -> list[str]:
+    return [
+        n
+        for n in ("Nmap", "Nikto", "OpenVAS")
+        if any(r.startswith(n) for r in state.results)
+    ]
+
+
+def _traffic(state: ScanState) -> str:
+    if active := _active_tools(state):
+        return f"Active scan: {', '.join(active)} sent traffic to the hosts."
+    return "Passive lookup: this scan sent no traffic to the hosts."
+
+
+def _scope_group(state: ScanState) -> list[KnownGroup]:
+    """The hosts that the user can approve for an active test."""
+    hosts = [
+        a.names[0] if a.names else a.value
+        for a in state.assets
+        if a.kind == "address" and a.owner != "provider" and a.state == "active"
+    ]
+    if not hosts or _active_tools(state):
+        return []
+    items = [
+        "This scan read public records only. To prove a weak point, let Nmap and "
+        "Nikto test the hosts. Copy scope.example.toml to scope.toml, and write in it "
+        "only the hosts that you have permission to test. The company that rents you "
+        "the server must permit it too.",
+        f"The hosts that this scan found: hosts = {json.dumps(hosts[:MAX_ISSUES])}",
+        "Then add to the same command: --scope scope.toml",
+    ]
+    return [KnownGroup(title="Test Your Own Hosts", items=items)]
+
+
 def _asset_line(asset: Asset) -> str:
     line = f"{asset.value}: {'; '.join(asset.evidence)}"
     if asset.state == "active":
@@ -1173,17 +1208,7 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
     if primary and primary.type == "scope":
         model.header.title = "Host Exposure Report"
         model.known_title = "Hosts and Possible Vulnerabilities"
-        active = [
-            n
-            for n in ("Nmap", "Nikto", "OpenVAS")
-            if any(r.startswith(n) for r in state.results)
-        ]
-        traffic = (
-            f"Active scan: {', '.join(active)} sent traffic to the hosts."
-            if active
-            else "Passive lookup: this scan sent no traffic to the hosts."
-        )
-        model.summary_narrative = f"{traffic} {HOSTS_INTRO}"
+        model.summary_narrative = f"{_traffic(state)} {HOSTS_INTRO}"
         model.next_scan = []
         model.known_groups = _host_groups(state)
     if primary and primary.type == "company":
@@ -1195,9 +1220,8 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
         model.summary_narrative = (
             f"We found {count['domain']} domain(s), {count['name']} host name(s) and "
             f"{count['address']} address(es) that belong to {primary.value}, and "
-            f"{issues} weak point(s). This scan sent no traffic to your hosts. "
-            f"{HOSTS_INTRO}"
+            f"{issues} weak point(s). {_traffic(state)} {HOSTS_INTRO}"
         )
-        model.next_scan = []
+        model.next_scan = _scope_group(state)
         model.known_groups = _asset_groups(state) + _host_groups(state)
     return model

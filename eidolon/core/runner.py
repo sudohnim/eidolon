@@ -297,6 +297,7 @@ def run_company_scan(
     not_mine: list[str] | None = None,
     *,
     authorization: Authorization,
+    scope: Scope | None = None,
     run_id: str | None = None,
 ) -> ScanResult:
     """Find what a company has online. Raises ValueError on a bad input."""
@@ -310,8 +311,12 @@ def run_company_scan(
     rejected = [normalize_domain(d) for d in not_mine or []]
     run_id = run_id or uuid.uuid4().hex[:8]
     target = f"{company}: {', '.join(domains)}"
+    if scope:
+        target += f" (active: {', '.join(scope.active)} on {', '.join(scope.hosts)})"
     record_authorization(authorization, scan_id=run_id, target=target)
-    return result_of(scan_company(company, domains, rejected, authorization, run_id))
+    return result_of(
+        scan_company(company, domains, rejected, authorization, run_id, scope)
+    )
 
 
 def _alerts(state: ScanState) -> list[str]:

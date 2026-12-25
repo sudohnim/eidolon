@@ -42,6 +42,15 @@ RISKY_PORTS: dict[int, tuple[str, Severity, str]] = {
 }
 
 
+def _check(host: ExposedHost, port: int) -> str:
+    """What an active scan says about a port that Shodan saw some days ago."""
+    if "nmap" not in host.sources:
+        return f"port {port}, seen by Shodan"
+    if any(s.startswith(f"{port}/") for s in host.services):
+        return f"port {port}, confirmed by Nmap"
+    return f"port {port}, Nmap did not find it open now"
+
+
 def open_services(hosts: list[ExposedHost]) -> list[HostIssue]:
     return [
         HostIssue(
@@ -49,10 +58,10 @@ def open_services(hosts: list[ExposedHost]) -> list[HostIssue]:
             title=f"Port {port} is open to the internet. It is usually {what}",
             severity=severity,
             confidence=host.confidence,
-            sources=["shodan"],
+            sources=list(host.sources),
             ip=host.ip,
             port=str(port),
-            location=f"port {port}",
+            location=_check(host, port),
             solution=fix,
         )
         for host in hosts

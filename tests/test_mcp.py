@@ -114,13 +114,14 @@ def test_tool_schemas_pinned():
     )
     assert required("scan_scope") == ["authorized_by", "reason", "scope_file"]
 
-    # company scan: only the list of rejected domains is optional
+    # company scan: the rejected domains and the scope are optional
     assert set(props("scan_company")) == {
         "authorized_by",
         "reason",
         "company",
         "domains",
         "not_mine",
+        "scope_file",
     }
     assert required("scan_company") == ["authorized_by", "reason", "company", "domains"]
 

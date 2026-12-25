@@ -135,6 +135,7 @@ def start_company_scan(
     domains: list[str],
     not_mine: list[str] | None,
     authorization: Authorization,
+    scope: Scope | None = None,
 ) -> dict:
     try:
         for domain in [*domains, *(not_mine or [])]:
@@ -144,7 +145,12 @@ def start_company_scan(
         return {"status": "error", "error": str(exc)}
     return _start(
         partial(
-            run_company_scan, company, domains, not_mine, authorization=authorization
+            run_company_scan,
+            company,
+            domains,
+            not_mine,
+            authorization=authorization,
+            scope=scope,
         )
     )
 

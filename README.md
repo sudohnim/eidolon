@@ -64,6 +64,9 @@ uv run eidolon --scope scope.toml --authorized-by "you" --reason "own hosts"
 # find what a company has online, then look for changes each day
 uv run eidolon --company "Example Inc" --domain example.com --every 24 --authorized-by "you" --reason "own company"
 
+# the same, and test the hosts in your scope file with Nmap and Nikto
+uv run eidolon --company "Example Inc" --domain example.com --scope scope.toml --authorized-by "you" --reason "own company"
+
 # or run the MCP server (stdio)
 uv run eidolon-mcp
 ```
