@@ -205,7 +205,7 @@ The user does each login and each CAPTCHA.
 |---|---|---|---|---|---|---|
 | WHO-01 | done | read | `sources/dehashed.py`, `pipeline/people.py` | The name in a leaked record is not used to compare people | Add it to the facts | A leak with another name does not lift a stranger |
 | WHO-02 | done | read | `core/findings.py:471` | Two sources that copy one list count as two proofs | Give each source its origin, and count an origin one time | HIBP and XposedOrNot count as one |
-| WHO-03 | open | read | `tests/` | No number says how often the matching is right | A test set of invented people with known answers, and a lower limit for precision and recall | The test prints both numbers |
+| WHO-03 | done | read | `tests/` | No number says how often the matching is right | A test set of invented people with known answers, and a lower limit for precision and recall | The test prints both numbers |
 | WHO-04 | done | measured | `pipeline/closing.py:311` | The scan of the user has 77 pages that are not sure, in no useful order | Ask first about the pages that open the most paths | The first question has the most effect |
 
 ## 12. PERF - speed
