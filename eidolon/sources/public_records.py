@@ -93,7 +93,8 @@ class PublicRecords(Tool[NameInput, PublicRecordsOutput]):
                 dedup_key=f"corp:{r.company_name}:{r.company_number}",
                 title=r.company_name,
                 severity=Severity.INFO,
-                **r.model_dump(),
+                **r.model_dump(exclude={"person"}),
+                payload={"person": r.person},
             )
             for r in out.corporate_records
             if r.company_name

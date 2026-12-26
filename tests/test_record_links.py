@@ -37,18 +37,23 @@ def test_the_report_links_the_court_case():
     assert "1:23-cv-00123" in case
 
 
-def test_the_link_of_a_company_role_is_not_changed(vendor, monkeypatch):
+def test_a_company_role_has_the_name_the_state_and_the_link(vendor, monkeypatch):
     monkeypatch.setenv("OPENCORPORATES_API_KEY", "x")
     url = "https://opencorporates.com/officers/1"
-    officer = {
-        "name": "John Doe",
-        "opencorporates_url": url,
-        "company": {"name": "Acme"},
-    }
-    body = {"results": {"officers": [{"officer": officer}]}}
-    vendor["reply"] = httpx.Response(200, json=body)
+
+    def reply(request):
+        assert request.url.params["jurisdiction_code"] == "us_ny"
+        names = ("JOHN P. DOE", "John Doeman", "Doe Johnson")
+        company = {"name": "Acme"}
+        officers = [
+            {"officer": {"name": n, "opencorporates_url": url, "company": company}}
+            for n in names
+        ]
+        return httpx.Response(200, json={"results": {"officers": officers}})
+
+    vendor["reply"] = reply
     [record] = OpenCorporates().run(NAME).records
-    assert record.url == url
+    assert (record.person, record.url) == ("JOHN P. DOE", url)
 
 
 def test_a_phone_record_links_to_the_entry(vendor):

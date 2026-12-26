@@ -5,11 +5,11 @@ OPENCORPORATES_API_KEY. Returns company name, role, jurisdiction, and status
 for a person's name.
 """
 
-import httpx
 import structlog
 from pydantic import BaseModel
 
 from eidolon import config
+from eidolon.core.names import same_person
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.inputs import NameInput
@@ -19,6 +19,7 @@ OPENCORPORATES_OFFICERS_URL = "https://api.opencorporates.com/v0.4/officers/sear
 
 class CorporateRecord(BaseModel):
     company_name: str
+    person: str = ""
     role: str
     company_number: str = ""
     jurisdiction: str = ""
@@ -43,13 +44,11 @@ class OpenCorporates(Tool[NameInput, OpenCorporatesOutput]):
     ) -> OpenCorporatesOutput:
         api_key = config.get("OPENCORPORATES_API_KEY")
 
-        with client(
-            timeout=httpx.Timeout(connect=5.0, read=30.0, write=30.0, pool=10.0)
-        ) as http:
-            resp = http.get(
-                OPENCORPORATES_OFFICERS_URL,
-                params={"q": inp.name, "per_page": "10", "api_token": api_key},
-            )
+        params = {"q": inp.name, "per_page": "100", "api_token": api_key}
+        if inp.us_state:
+            params["jurisdiction_code"] = f"us_{inp.us_state}"
+        with client() as http:
+            resp = http.get(OPENCORPORATES_OFFICERS_URL, params=params)
         resp.raise_for_status()
         data = resp.json()
         items = data.get("results", {}).get("officers") or data.get("officers") or []
@@ -60,6 +59,10 @@ class OpenCorporates(Tool[NameInput, OpenCorporatesOutput]):
         records = []
         for item in items:
             officer = item.get("officer", item)
+            person = officer.get("name") or ""
+            # the search also finds "John Smith Doe" and "Doe Johnson"
+            if not same_person(inp.name, person):
+                continue
             company = officer.get("company") or {}
             raw_jur = (
                 company.get("jurisdiction_code")
@@ -71,6 +74,7 @@ class OpenCorporates(Tool[NameInput, OpenCorporatesOutput]):
                     company_name=(
                         company.get("name") or officer.get("company_name") or ""
                     ),
+                    person=person,
                     role=officer.get("position") or officer.get("role") or "",
                     company_number=company.get("company_number") or "",
                     jurisdiction=raw_jur.upper().replace("_", "/") if raw_jur else "",

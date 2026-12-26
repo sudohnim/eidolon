@@ -2,6 +2,7 @@
   "records": [
     {
       "company_name": "Acme Technologies Inc",
+      "person": "John P. Doe",
       "role": "director",
       "company_number": "C1234567",
       "jurisdiction": "US/DE",

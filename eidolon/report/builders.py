@@ -1127,7 +1127,8 @@ def _coverage_subitems(name: str, findings: list[Finding]) -> list[str]:
             for c in courts
         ][:3]
         out += [
-            f"{r.role.capitalize() or 'Officer'} at {_linked(r.company_name, r.url)} "
+            f"{_joined(str(r.payload.get('person') or ''), r.role or 'officer')} at "
+            f"{_linked(r.company_name, r.url)} "
             f"({_joined(r.jurisdiction, r.status)})"
             for r in corps
         ][:3]
