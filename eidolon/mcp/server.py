@@ -91,8 +91,9 @@ def scan_target(authorized_by: str, reason: str, target: ScanRequest) -> dict:
     ``authorized_by`` (the operator) and ``reason`` (why this person is scanned)
     are REQUIRED: a scan is about a real person, so each one is in the audit log.
 
-    The scan runs in the background and takes several minutes. Poll
-    scan_status(scan_id) until it reports "done", then call get_report(scan_id).
+    The scan runs in the background and usually takes less than a
+    minute. Poll
+    scan_status(scan_id) until it reports "done", then call get_plan(scan_id).
     At most 3 scans run at a time. Leaked credentials are never in the result:
     use reveal_credentials(scan_id) for those.
     """

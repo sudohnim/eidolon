@@ -179,7 +179,7 @@ Proof: `run` = a run on 2026-12-26 shows the problem, `read` = the code shows it
 | LEAK-10 | done | `mcp/server.py:48` | Add instructions for the server and annotations for the tools (read only, network, destructive) | A client can see which tool changes something |
 | LEAK-11 | done | `mcp/server.py:337`, `mcp/server.py:521` | `scan_status` returns the skipped sources two times, and the passwords are cut out by a heading text | Hide the passwords in the data, not in the text | A new heading cannot show a password |
 | LEAK-12 | done | `core/jobs.py` | Add a cancel tool, and forget old jobs | A scan can stop, and memory does not grow |
-| LEAK-13 | open | `mcp/server.py:98` | The texts say "several minutes", but a scan takes about 25 seconds | The texts are correct |
+| LEAK-13 | done | `mcp/server.py:98` | The texts say "several minutes", but a scan takes about 25 seconds | The texts are correct |
 
 ## 10. SKILL - skills and plugin
 
