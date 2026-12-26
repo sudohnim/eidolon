@@ -33,7 +33,7 @@ class Authorization(BaseModel):
     def _non_empty(cls, v: str) -> str:
         v = (v or "").strip()
         if not v:
-            raise ValueError("authorization requires a non-empty operator and reason")
+            raise ValueError("say who authorizes the scan, and why")
         return v
 
     @classmethod

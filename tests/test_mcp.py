@@ -295,9 +295,11 @@ def test_only_three_scans_run_at_the_same_time(monkeypatch):
     request = ScanRequest(email="a@example.com")
     started = [server.scan_target(**WHO, target=request) for _ in range(3)]
     assert all(s["status"] == "running" for s in started)
-    batch = call("scan_batch", targets=[{"phone": "+14155550100"}], **WHO)
-    assert "3 scans are already running" in batch["error"]
-    release.set()
+    try:
+        with pytest.raises(ToolError, match="3 scans are already running"):
+            call("scan_batch", targets=[{"phone": "+14155550100"}], **WHO)
+    finally:
+        release.set()
     for s in started:
         while server.scan_status(s["scan_id"])["status"] == "running":
             time.sleep(0.01)
@@ -342,11 +344,42 @@ def test_scan_scope_refuses_a_bad_request_before_it_starts(tmp_path, monkeypatch
         server.jobs, "start_scope_scan", lambda *a: pytest.fail("a scan started")
     )
     good = _scope_file(tmp_path, '["8.8.8.8"]')
-    assert "authorization required" in server.scan_scope("", "test", good)["error"]
-    missing = server.scan_scope("op", "test", str(tmp_path / "none.toml"))
-    assert missing["status"] == "error" and "No such file" in missing["error"]
-    large = server.scan_scope("op", "test", _scope_file(tmp_path, '["10.0.0.0/8"]'))
-    assert large["status"] == "error" and "the limit is 256" in large["error"]
+    large = _scope_file(tmp_path, '["10.0.0.0/8"]')
+    for who, path, error in [
+        ("", good, "say who authorizes the scan"),
+        ("op", str(tmp_path / "none.toml"), "No such file"),
+        ("op", large, "the limit is 256"),
+    ]:
+        with pytest.raises(ToolError, match=error):
+            call("scan_scope", authorized_by=who, reason="test", scope_file=path)
+
+
+OF_ONE_SCAN = ["scan_status", "get_plan", "update_plan", "get_report", "get_evidence"]
+OF_ONE_SCAN += ["reveal_credentials"]
+
+
+@pytest.mark.parametrize("tool", OF_ONE_SCAN)
+def test_a_scan_of_an_old_version_gives_a_clear_error(tool, tmp_path, monkeypatch):
+    monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
+    old = {"run_id": "0ld", "scanned_at": "2026-01-01T00:00:00Z", "findings": 1}
+    (tmp_path / "a_0ld.json").write_text(json.dumps(old))
+    with pytest.raises(ToolError) as caught:
+        call(tool, scan_id="0ld")
+    text = "the scan '0ld' is from an old version of eidolon: scan again"
+    assert str(caught.value) == text
+    with pytest.raises(ToolError, match="^no scan 'none'$"):
+        call(tool, scan_id="none")
+
+
+def test_an_error_of_a_tool_shows_no_key(monkeypatch):
+    def fail(_):
+        raise RuntimeError("https://x.test/?key=s3cret-key")
+
+    monkeypatch.setenv("SHODAN_API_KEY", "s3cret-key")
+    monkeypatch.setattr(repository, "load", fail)
+    with pytest.raises(ToolError) as caught:
+        call("get_plan", scan_id="a")
+    assert "s3cret-key" not in str(caught.value)
 
 
 def test_scan_scope_over_stdio_keeps_the_protocol_clean(tmp_path):

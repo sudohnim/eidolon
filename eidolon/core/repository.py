@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from eidolon import config
 from eidolon.core.state import ScanState
@@ -31,6 +31,15 @@ class ScanRef(BaseModel):
 _live: dict[str, ScanState] = {}
 
 
+#: "found" has the findings of all sources
+_COPIES = {"results": {"__all__": {"findings"}}}
+
+
+def as_dict(state: ScanState) -> dict:
+    """The scan as in its file, without what the sources gave at first."""
+    return state.model_dump(mode="json", exclude=_COPIES | {"found": True})
+
+
 def output_dir() -> Path:
     return Path(config.get("RESULTS_OUTPUT_PATH"))
 
@@ -44,9 +53,7 @@ def save(state: ScanState) -> Path:
     date = state.scanned_at.astimezone()
     name = f"{_file_label(state)}_{date:%Y-%m-%d}_{state.run_id}.json"
     path = scan_path(state.run_id) or output_dir() / name
-    # "found" has the findings of all sources
-    copies = {"results": {"__all__": {"findings"}}}
-    return write(path, state.model_dump_json(indent=2, exclude=copies))
+    return write(path, state.model_dump_json(indent=2, exclude=_COPIES))
 
 
 def write(path: Path, text: str) -> Path:
@@ -69,8 +76,15 @@ def live_state(scan_id: str) -> ScanState | None:
 
 
 def load(scan_id: str) -> ScanState:
-    """A finished scan. Raises FileNotFoundError if there is none."""
-    return live_state(scan_id) or ScanState.model_validate(load_scan_state(scan_id))
+    """A finished scan. Raises an error that the user can read."""
+    if state := live_state(scan_id):
+        return state
+    try:
+        return ScanState.model_validate(load_scan_state(scan_id))
+    except ValidationError:
+        raise ValueError(
+            f"the scan {scan_id!r} is from an old version of eidolon: scan again"
+        ) from None
 
 
 def scan_path(scan_id: str) -> Path | None:

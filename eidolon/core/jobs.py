@@ -67,18 +67,17 @@ _LOCK = threading.Lock()
 MAX_RUNNING = 3
 
 
-def _busy_error() -> dict | None:
-    """Why no scan can start now, or None. Call it with the lock."""
+def _check_capacity() -> None:
+    """Raise if no scan can start now. Call it with the lock."""
     running = [
         *(j["scan_id"] for j in _JOBS.values() if j["status"] == "running"),
         *(b["batch_id"] for b in _BATCHES.values() if b["status"] == "running"),
     ]
-    if len(running) < MAX_RUNNING:
-        return None
-    return {
-        "error": f"{len(running)} scans are already running ({', '.join(running)}). "
-        "Poll scan_status until one finishes."
-    }
+    if len(running) >= MAX_RUNNING:
+        raise RuntimeError(
+            f"{len(running)} scans are already running ({', '.join(running)}). "
+            "Poll scan_status until one finishes."
+        )
 
 
 def start_scan(request: ScanRequest, authorization: Authorization) -> dict:
@@ -100,12 +99,9 @@ def start_company_scan(
     authorization: Authorization,
     scope: Scope | None = None,
 ) -> dict:
-    try:
-        for domain in [*domains, *(not_mine or [])]:
-            normalize_domain(domain)
-        normalize_fact(company)
-    except ValueError as exc:
-        return {"status": "error", "error": str(exc)}
+    for domain in [*domains, *(not_mine or [])]:
+        normalize_domain(domain)
+    normalize_fact(company)
     return _start(
         partial(
             run_company_scan,
@@ -119,11 +115,9 @@ def start_company_scan(
 
 
 def _start(scan: Callable[..., ScanResult]) -> dict:
-    """Kick off a scan on a background thread. Returns immediately with the
-    scan_id, or an error dict if too many scans are already running."""
+    """Start a scan on a background thread, and return its scan_id at once."""
     with _LOCK:
-        if busy := _busy_error():
-            return busy
+        _check_capacity()
         scan_id = uuid.uuid4().hex[:8]
         _JOBS[scan_id] = {
             "scan_id": scan_id,
@@ -167,8 +161,7 @@ def start_batch(
             progress.forget(run_id)
 
     with _LOCK:
-        if busy := _busy_error():
-            return busy
+        _check_capacity()
         batch_id = uuid.uuid4().hex[:8]
         _BATCHES[batch_id] = {
             "batch_id": batch_id,

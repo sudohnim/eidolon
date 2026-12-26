@@ -15,6 +15,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from pydantic import ValidationError
 
+from eidolon import config
 from eidolon.core import jobs, progress, repository
 from eidolon.core.authorization import Authorization
 from eidolon.core.request import ScanRequest, normalize_decision, problems
@@ -33,34 +34,17 @@ async def _protocol_only_stdout(_: FastMCP) -> AsyncIterator[None]:
 
 class _Server(FastMCP):
     async def call_tool(self, name: str, arguments: dict[str, Any]) -> Any:
+        """The only place that makes an error for the client: a tool raises."""
         try:
             return await super().call_tool(name, arguments)
         except ToolError as exc:
-            if isinstance(exc.__cause__, ValidationError):
-                raise ToolError(problems(exc.__cause__)) from None
-            raise
+            cause = exc.__cause__
+            if isinstance(cause, ValidationError):
+                raise ToolError(problems(cause)) from None
+            raise ToolError(config.scrub(str(cause or exc))) from None
 
 
 mcp = _Server("eidolon", lifespan=_protocol_only_stdout)
-
-
-def _authorization(authorized_by: str, reason: str) -> Authorization | None:
-    """Build an Authorization from the required MCP args, or None if either is
-    empty (the caller returns _authorization_error)."""
-    try:
-        return Authorization(operator=authorized_by, reason=reason)
-    except ValueError:
-        return None
-
-
-def _authorization_error() -> dict:
-    return {
-        "status": "error",
-        "error": (
-            "authorization required: pass a non-empty authorized_by (operator) "
-            "and reason. Every scan is written to the audit log."
-        ),
-    }
 
 
 @mcp.tool()
@@ -75,9 +59,7 @@ def scan_target(authorized_by: str, reason: str, target: ScanRequest) -> dict:
     At most 3 scans run at a time. Leaked credentials are never in the result:
     use reveal_credentials(scan_id) for those.
     """
-    auth = _authorization(authorized_by, reason)
-    if auth is None:
-        return _authorization_error()
+    auth = Authorization(operator=authorized_by, reason=reason)
     return jobs.start_scan(target, auth)
 
 
@@ -88,10 +70,7 @@ def get_plan(scan_id: str) -> dict:
     another person: ask the USER, then call update_plan. You cannot do a change
     yourself: give the user its link.
     """
-    try:
-        return _plan_of(repository.load(scan_id))
-    except FileNotFoundError as exc:
-        return {"status": "error", "error": str(exc)}
+    return _plan_of(repository.load(scan_id))
 
 
 @mcp.tool()
@@ -108,17 +87,14 @@ def update_plan(
     want: the plan then finds another way. ``mine`` and ``not_mine`` list values
     from ``decide``. Never answer for the user. Sends nothing to any source.
     """
-    try:
-        state = repository.load(scan_id)
-        if mine or not_mine:
-            values = [normalize_decision(x) for x in [*(mine or []), *(not_mine or [])]]
-            cut = len(mine or [])
-            state = decide(state, values[:cut], values[cut:])
-        for status, ids in (("done", done), ("skipped", skipped)):
-            for action_id in ids or []:
-                state = mark_action(state, action_id, status)
-    except (FileNotFoundError, ValueError) as exc:
-        return {"status": "error", "error": str(exc)}
+    state = repository.load(scan_id)
+    if mine or not_mine:
+        values = [normalize_decision(x) for x in [*(mine or []), *(not_mine or [])]]
+        cut = len(mine or [])
+        state = decide(state, values[:cut], values[cut:])
+    for status, ids in (("done", done), ("skipped", skipped)):
+        for action_id in ids or []:
+            state = mark_action(state, action_id, status)
     return _plan_of(state)
 
 
@@ -128,14 +104,9 @@ def verify_plan(authorized_by: str, reason: str, scan_id: str) -> dict:
     Returns a new scan_id at once: poll scan_status, then call get_plan with it.
     ``authorized_by`` and ``reason`` are REQUIRED and audit-logged.
     """
-    auth = _authorization(authorized_by, reason)
-    if auth is None:
-        return _authorization_error()
-    try:
-        if not repository.load(scan_id).hide:
-            return {"status": "error", "error": "this scan has no plan"}
-    except FileNotFoundError as exc:
-        return {"status": "error", "error": str(exc)}
+    auth = Authorization(operator=authorized_by, reason=reason)
+    if not repository.load(scan_id).hide:
+        raise ValueError("this scan has no plan")
     return jobs.start_verify(scan_id, auth)
 
 
@@ -171,9 +142,7 @@ def scan_batch(
     target with its score or its error; read a target that is done with
     get_report(scan_id), also while the others still run.
     """
-    auth = _authorization(authorized_by, reason)
-    if auth is None:
-        return _authorization_error()
+    auth = Authorization(operator=authorized_by, reason=reason)
     return jobs.start_batch(targets, max_concurrency, auth)
 
 
@@ -193,14 +162,8 @@ def scan_scope(authorized_by: str, reason: str, scope_file: str) -> dict:
     At most 3 scans run at a time. Poll scan_status(scan_id) until it reports
     "done", then call get_report(scan_id).
     """
-    auth = _authorization(authorized_by, reason)
-    if auth is None:
-        return _authorization_error()
-    try:
-        scope = Scope.load(scope_file)
-    except ValueError as exc:
-        return {"status": "error", "error": str(exc)}
-    return jobs.start_scope_scan(scope, auth)
+    auth = Authorization(operator=authorized_by, reason=reason)
+    return jobs.start_scope_scan(Scope.load(scope_file), auth)
 
 
 @mcp.tool()
@@ -230,13 +193,8 @@ def scan_company(
     REQUIRED and audit-logged. At most 3 scans run at a time. Poll
     scan_status(scan_id) until it reports "done", then call get_report(scan_id).
     """
-    auth = _authorization(authorized_by, reason)
-    if auth is None:
-        return _authorization_error()
-    try:
-        scope = Scope.load(scope_file) if scope_file else None
-    except ValueError as exc:
-        return {"status": "error", "error": str(exc)}
+    auth = Authorization(operator=authorized_by, reason=reason)
+    scope = Scope.load(scope_file) if scope_file else None
     return jobs.start_company_scan(company, domains, not_mine, auth, scope)
 
 
@@ -259,26 +217,20 @@ def scan_status(scan_id: str) -> dict:
         return _batch_status(batch)
     job = jobs.get_job(scan_id)
     if job is None:
-        # Unknown to this process (e.g. the server restarted) — recover from disk.
-        if repository.scan_path(scan_id):
-            return {
-                "scan_id": scan_id,
-                "status": "done",
-                "result": _saved_result(scan_id),
-                "skipped_sources": _skipped_sources(scan_id),
-                "note": "recovered from a saved report (not tracked in memory)",
-            }
+        # the server started again after the scan
+        state = repository.load(scan_id)
         return {
             "scan_id": scan_id,
-            "status": "unknown",
-            "error": "no such scan in this server",
+            "status": "done",
+            "result": result_of(state).model_dump(),
+            "skipped_sources": state.skipped_sources(),
         }
     out: dict = {"scan_id": scan_id, "status": job["status"]}
     if job["status"] == "running":
         out["progress"] = progress.get(scan_id)
     elif job["status"] == "done":
         out["result"] = job["result"]
-        out["skipped_sources"] = _skipped_sources(scan_id)
+        out["skipped_sources"] = repository.load(scan_id).skipped_sources()
     elif job["status"] == "error":
         out["error"] = job["error"]
     return out
@@ -314,21 +266,6 @@ def _batch_status(batch: jobs.BatchJob) -> dict:
     return out
 
 
-def _saved_result(scan_id: str) -> dict | None:
-    try:
-        return result_of(repository.load(scan_id)).model_dump()
-    except Exception:
-        return None  # a scan of an old version
-
-
-def _skipped_sources(scan_id: str) -> list[str]:
-    """Sources that were not checked, from the saved scan."""
-    try:
-        return repository.load(scan_id).skipped_sources()
-    except Exception:
-        return []  # a scan of an old version
-
-
 @mcp.tool()
 def list_scans() -> list[dict]:
     """List previously run scans (newest first): scan_id, identifier, date, paths."""
@@ -346,11 +283,11 @@ def get_report(scan_id: str, fmt: Literal["md", "technical", "json"] = "md") -> 
     """
     from eidolon.report import render
 
+    state = repository.load(scan_id)
     if fmt != "json":
-        return _strip_dossier(render(repository.load(scan_id), fmt))
-    state = _mask_credentials(repository.load_scan_state(scan_id))
-    state.pop("found", None)
-    return json.dumps(_compact(state), ensure_ascii=False, separators=(",", ":"))
+        return _strip_dossier(render(state, fmt))
+    small = _compact(_mask_credentials(repository.as_dict(state)))
+    return json.dumps(small, ensure_ascii=False, separators=(",", ":"))
 
 
 @mcp.tool()
@@ -385,13 +322,8 @@ def get_evidence(scan_id: str, source: str | None = None) -> dict:
     filters to one source name. Never contains the target's harvested data —
     provenance only.
     """
-    try:
-        state = repository.load(scan_id)
-    except Exception as exc:
-        return {"scan_id": scan_id, "error": f"cannot load scan state: {exc}"}
-
     rows = []
-    for name, sr in state.results.items():
+    for name, sr in repository.load(scan_id).results.items():
         if source and name != source:
             continue
         ev = sr.evidence

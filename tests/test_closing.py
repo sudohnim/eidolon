@@ -299,7 +299,9 @@ def test_the_mcp_tools_show_and_change_the_plan():
     change = plan["changes"][0]["id"]
     after = server.update_plan("abcd1234", done=[change])
     assert after["changes"][0]["status"] == "done"
-    assert server.update_plan("abcd1234", done=["nope"])["status"] == "error"
+    with pytest.raises(ValueError, match="no change 'nope'"):
+        server.update_plan("abcd1234", done=["nope"])
     after = server.update_plan("abcd1234", not_mine=[HOME])
     assert after["paths"] == []
-    assert server.get_plan("missing")["status"] == "error"
+    with pytest.raises(FileNotFoundError):
+        server.get_plan("missing")

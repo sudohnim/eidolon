@@ -60,14 +60,11 @@ def test_record_writes_append_only_audit_without_secrets(tmp_path, monkeypatch):
 
 def test_mcp_scan_target_refuses_without_authorization():
     request = ScanRequest(email="test@example.com")
-    out = server.scan_target(authorized_by="", reason="", target=request)
-    assert out["status"] == "error"
-    assert "authorization required" in out["error"]
+    with pytest.raises(ValueError, match="say who authorizes"):
+        server.scan_target(authorized_by="", reason="", target=request)
 
 
 def test_mcp_scan_batch_refuses_without_authorization():
-    out = server.scan_batch(
-        authorized_by="op", reason="   ", targets=[ScanRequest(email="a@b.com")]
-    )
-    assert out["status"] == "error"
-    assert "authorization required" in out["error"]
+    targets = [ScanRequest(email="a@b.com")]
+    with pytest.raises(ValueError, match="say who authorizes"):
+        server.scan_batch(authorized_by="op", reason="   ", targets=targets)
