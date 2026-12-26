@@ -177,8 +177,10 @@ class CommonCrawl(Tool[CommonCrawlInput, CommonCrawlOutput]):
 
         if len(errored) == len(targets):
             raise RuntimeError("the index did not answer")
-        if errored:
-            self.incomplete = f"{len(errored)} of {len(targets)} sites not checked"
+        notes = [f"{len(errored)} of {len(targets)} sites not checked"] * bool(errored)
+        if any(m.capture_count == _PER_TARGET_LIMIT for m in matched):
+            notes.append(f"it counts only {_PER_TARGET_LIMIT} saved pages of a site")
+        self.incomplete = "; ".join(notes)
         total = sum(m.capture_count for m in matched)
         output = CommonCrawlOutput(
             present=bool(matched),

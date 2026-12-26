@@ -82,6 +82,11 @@ class Tool(ABC, Generic[TIn, TOut]):
         """Wait for the parts, but stop before the scan drops the whole source."""
         wait(futures, timeout=0.9 * self.limit_s())
 
+    def _note_missing(self, total: int, read: int, things: str) -> None:
+        """Say how many results the answer leaves out."""
+        if total > read:
+            self.incomplete = f"{total - read} more {things}, not read"
+
     def missing_keys(self) -> dict[str, str]:
         return {k: "missing" for k in self.requires if not config.get(k)}
 

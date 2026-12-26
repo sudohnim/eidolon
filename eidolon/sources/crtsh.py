@@ -77,6 +77,7 @@ class Crtsh(Tool[DomainInput, CrtshOutput]):
                 if issuer and issuer not in n.issuers:
                     n.issuers.append(issuer)
 
+        self._note_missing(len(names), MAX_SUBDOMAINS, "names")
         log.info("ok", cert_count=len(certs), name_count=len(names))
         return CrtshOutput(
             domain=domain,

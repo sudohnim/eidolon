@@ -97,7 +97,7 @@ class Whoxy(Tool[EmailInput | CompanyInput, WhoxyOutput]):
     ) -> WhoxyOutput:
         api_key = config.get("WHOXY_API_KEY")
         all_domains: list[WhoxyDomain] = []
-        page = 1
+        page, total = 1, 0
 
         with client(
             timeout=httpx.Timeout(connect=5.0, read=30.0, write=30.0, pool=10.0)
@@ -143,12 +143,13 @@ class Whoxy(Tool[EmailInput | CompanyInput, WhoxyOutput]):
                         )
                     )
 
-                total = data.get("total_results", 0)
+                total = data.get("total_results") or 0
                 per_page = data.get("per_page", 100)
                 if page * per_page >= total:
                     break
                 page += 1
 
+        self._note_missing(total, len(all_domains), "domains")
         today = datetime.now(timezone.utc).date().isoformat()
 
         active_count = 0

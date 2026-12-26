@@ -113,6 +113,7 @@ class CourtListener(Tool[NameInput, CourtListenerOutput]):
             )
         resp.raise_for_status()
         results = resp.json().get("results", [])
+        self._note_missing(resp.json().get("count") or 0, len(results), "court cases")
 
         cases = [
             case

@@ -71,7 +71,7 @@ class TruePeopleSearch(Tool[NameInput, BrokerProfilesOutput]):
             page,
             re.DOTALL,
         )
-        for card in cards[:10]:
+        for card in cards:
             name_m = re.search(
                 r'class="h4[^"]*"[^>]*>(.*?)</(?:span|div)>', card, re.DOTALL
             )

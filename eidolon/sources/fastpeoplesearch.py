@@ -62,7 +62,7 @@ class FastPeopleSearch(Tool[NameInput, BrokerProfilesOutput]):
         cards = re.findall(
             r'<div class="card-block">(.*?)</div>\s*</div>\s*</div>', page, re.DOTALL
         )
-        for card in cards[:10]:
+        for card in cards:
             name_m = re.search(r'<span class="larger">(.*?)</span>', card)
             if not name_m:
                 continue
@@ -73,7 +73,7 @@ class FastPeopleSearch(Tool[NameInput, BrokerProfilesOutput]):
             addresses = re.findall(
                 r'title="Property Details[^"]*?for the address ([^"]+)"', card
             )
-            addresses = list(dict.fromkeys(addresses))[:3]
+            addresses = list(dict.fromkeys(addresses))
             href_m = re.search(r'href="(/[^"]+)"', card)
             profile_url = (
                 f"https://www.fastpeoplesearch.com{href_m.group(1)}" if href_m else url

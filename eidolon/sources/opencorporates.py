@@ -54,6 +54,9 @@ class OpenCorporates(Tool[NameInput, OpenCorporatesOutput]):
         data = resp.json()
         items = data.get("results", {}).get("officers") or data.get("officers") or []
 
+        total = (data.get("results") or {}).get("total_count") or 0
+        self._note_missing(total, len(items), "company roles")
+
         records = []
         for item in items:
             officer = item.get("officer", item)

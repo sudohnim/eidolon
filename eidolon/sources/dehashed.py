@@ -197,5 +197,7 @@ class Dehashed(Tool[EmailInput, DehashedOutput]):
                     )
                 )
 
+        read = len(raw.get("entries") or [])
+        self._note_missing(raw.get("total") or 0, read, "records")
         log.info("ok", total=len(entries), dropped_other_mailbox=dropped)
         return DehashedOutput(entries=entries)
