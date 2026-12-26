@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import threading
 from concurrent.futures import Future
+from contextvars import copy_context
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import urlsplit
@@ -58,10 +59,11 @@ def clean_url(url: str) -> str:
 def daemon_future(fn: Callable[..., Any], *args: Any) -> Future:
     """Run ``fn`` on a daemon thread, so a hung vendor cannot delay the exit."""
     future: Future = Future()
+    context = copy_context()
 
     def work() -> None:
         try:
-            future.set_result(fn(*args))
+            future.set_result(context.run(fn, *args))
         except BaseException as exc:
             future.set_exception(exc)
 

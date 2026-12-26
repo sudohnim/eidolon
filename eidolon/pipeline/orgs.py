@@ -12,10 +12,10 @@ import ipaddress
 import logging
 import re
 import socket
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Literal
 
 from eidolon import config
+from eidolon.core.cancel import Pool
 from eidolon.core.domains import DOMAIN_RE, domain_of
 from eidolon.core.egress import resolve_policy
 from eidolon.core.findings import (
@@ -141,7 +141,7 @@ def _addresses(names: list[str]) -> dict[str, list[str]]:
             return ""
 
     out: dict[str, list[str]] = {}
-    with ThreadPoolExecutor(10) as pool:
+    with Pool(10) as pool:
         for name, ip in zip(names, pool.map(resolve, names)):
             if ip and ipaddress.ip_address(ip).is_global:
                 out.setdefault(ip, []).append(name)
@@ -154,7 +154,7 @@ def _look_up_domains(
     """Certificate logs, DNS, Shodan and the CVE lookup for each domain."""
     results: dict[str, SourceResult] = {}
     findings: list[Finding] = []
-    with ThreadPoolExecutor(MAX_DOMAINS) as pool:
+    with Pool(MAX_DOMAINS) as pool:
         logs = pool.map(lambda x: collect(Crtsh(), DomainInput(domain=x.value)), leads)
         certificates = dict(zip([lead.value for lead in leads], logs))
     names_of: dict[str, list[str]] = {}

@@ -6,12 +6,12 @@ It sends traffic to the hosts, so only a scope file can turn it on.
 from __future__ import annotations
 
 import shutil
-import subprocess
 import xml.etree.ElementTree as ET
 
 import structlog
 from pydantic import BaseModel
 
+from eidolon.core.cancel import run_program
 from eidolon.core.egress import subprocess_env
 from eidolon.core.findings import ExposedHost, Finding, Severity
 from eidolon.sources.base import Tool
@@ -149,12 +149,10 @@ class Nmap(Tool[NmapInput, NmapOutput]):
             command.append("-6")
         if not inp.spoof_ip and len(inp.ips) <= MAX_SCAN_ALL:
             command.append("-Pn")
-        proc = subprocess.run(
+        proc = run_program(
             command,
             env=subprocess_env(),
             input="\n".join(inp.ips),
-            capture_output=True,
-            text=True,
             timeout=4 * 3600,
         )
         if proc.returncode:

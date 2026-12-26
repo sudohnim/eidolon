@@ -264,8 +264,8 @@ def scan_company(
 @mcp.tool(annotations=READS)
 def scan_status(scan_id: str) -> dict:
     """Check a scan or batch started by a scan_* tool: status is
-    running | done | error. While a scan runs, ``progress`` tells its stage and
-    the sources that still run.
+    running | done | error | cancelled. While a scan runs, ``progress`` tells its
+    stage and the sources that still run.
 
     For a single target scan: when done, includes the headline result (risk,
     summary, top risks). ``skipped_sources`` in it has what did not run and which
@@ -294,6 +294,15 @@ def scan_status(scan_id: str) -> dict:
     elif job["status"] == "error":
         out["error"] = job["error"]
     return out
+
+
+@mcp.tool(annotations=WRITES)
+def cancel_scan(scan_id: str) -> dict:
+    """Stop a scan or a batch that runs. Its results are not kept, except for the
+    targets of a batch that are done."""
+    if not jobs.cancel(scan_id):
+        raise ValueError(f"no scan {scan_id!r} runs now")
+    return {"scan_id": scan_id, "status": "cancelling"}
 
 
 def _batch_status(batch: jobs.BatchJob) -> dict:

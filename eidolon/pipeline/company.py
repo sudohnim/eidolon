@@ -14,13 +14,13 @@ import logging
 import re
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Any, cast
 
 from eidolon.core import subjects
 from eidolon.core.assets import Asset, continue_inventory
 from eidolon.core.authorization import Authorization
+from eidolon.core.cancel import Pool
 from eidolon.core.domains import registrable
 from eidolon.core.egress import resolve_policy
 from eidolon.core.findings import (
@@ -215,15 +215,16 @@ class _Scan:
                 self.add_sign(registrable(f.title), "registration", text)
 
     def read_certificates(self, domain: str) -> None:
-        with ThreadPoolExecutor(3) as pool:
+        with Pool(3) as pool:
             old = pool.submit(
                 self.run, f"crt.sh {domain}", Crtsh(), DomainInput(domain=domain)
             )
             valid = pool.submit(self.valid_certificates, domain)
             listed = pool.submit(self.run_free, "Host search", HostSearch(), domain)
+        found, complete = valid.result()
         with self.lock:
             self.add_certificates(
-                domain, old.result(), *valid.result(), listed.result()
+                domain, old.result(), found, complete, listed.result()
             )
 
     def add_certificates(
@@ -287,7 +288,7 @@ class _Scan:
         """The candidates that now have two signs."""
         waiting = [d for d in self.signs if d not in self.domains]
         new = [d for d in waiting if d not in self.apex][:MAX_CANDIDATES]
-        with ThreadPoolExecutor(5) as pool:
+        with Pool(5) as pool:
             found = pool.map(
                 lambda d: list(collect(DnsRecords(), DnsInput(domain=d)).findings), new
             )
@@ -319,7 +320,7 @@ class _Scan:
     def find_domains(self, todo: list[str]) -> None:
         while todo:
             logger.info("company: %d domains to read", len(todo))
-            with ThreadPoolExecutor(4) as pool:
+            with Pool(4) as pool:
                 list(pool.map(self.read_certificates, todo))
                 list(pool.map(self.read_dns, todo))
             todo = self.adopt()
@@ -389,7 +390,7 @@ class _Scan:
                 label = f"Shodan {ip}"
                 detail = f"not checked - the limit is {MAX_ADDRESSES} addresses"
                 self.results[label] = skipped(label, detail)
-        with ThreadPoolExecutor(4) as pool:
+        with Pool(4) as pool:
             found = list(pool.map(self.check_address, to_check))
         hosts = [h for h in found if h]
         hosts += self.read_networks(addresses)
@@ -452,7 +453,7 @@ class _Scan:
                 self.results[label] = skipped(label, detail)
                 continue
             ips = [str(ip) for ip in network if str(ip) not in addresses]
-            with ThreadPoolExecutor(4) as pool:
+            with Pool(4) as pool:
                 lookups = list(pool.map(self.look_up_neighbor, ips))
             failed = [sr for sr in lookups if sr.status != "ok"]
             by_ip = {

@@ -9,13 +9,13 @@ from __future__ import annotations
 import logging
 import uuid
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from pydantic import ValidationError
 
 from eidolon import config
 from eidolon.core.authorization import Authorization
+from eidolon.core.cancel import Cancelled, Pool, check
 from eidolon.core.request import ScanRequest, problems
 from eidolon.core.runner import scan_person
 from eidolon.core.state import ScanState
@@ -64,10 +64,13 @@ def run_batch(
 
     def _one(number: int) -> ScanState | Exception:
         run_id = uuid.uuid4().hex[:8]
-        on_change(number, run_id, None)
         outcome: ScanState | Exception
         try:
+            check()
+            on_change(number, run_id, None)
             outcome = scan_person(targets[number], authorization, run_id)
+        except Cancelled as exc:
+            outcome = exc
         except Exception as exc:
             logger.error("target %d failed: %s", number + 1, config.scrub(str(exc)))
             outcome = exc
@@ -75,7 +78,7 @@ def run_batch(
         return outcome
 
     logger.info("batch: %d targets, %d at a time", len(targets), max_concurrency)
-    with ThreadPoolExecutor(max_workers=max_concurrency) as pool:
+    with Pool(max_workers=max_concurrency) as pool:
         outcomes = list(pool.map(_one, range(len(targets))))
     states = [x for x in outcomes if isinstance(x, ScanState)]
     if not states:

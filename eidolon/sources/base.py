@@ -20,6 +20,7 @@ import structlog
 from pydantic import BaseModel
 
 from eidolon import __version__, config
+from eidolon.core.cancel import check
 from eidolon.core.egress import (
     bind_policy,
     enforce_pacing_for_run,
@@ -216,7 +217,8 @@ def ask(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
 
 
 def collect(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
-    """Run one source and give its findings. It never raises."""
+    """Run one source and give its findings. It raises only if the scan is cancelled."""
+    check()
     policy = resolve_policy(tool.name)
     if policy.require_proxy and not policy.proxy:
         return SourceResult(

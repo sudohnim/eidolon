@@ -1,6 +1,7 @@
 """The egress policy: proxy, pauses and User-Agent."""
 
 import os
+import re
 import time
 from pathlib import Path
 
@@ -429,7 +430,9 @@ class TestSubprocessEgress:
     def test_each_child_process_gets_these_variables_only(self):
         for path in Path("eidolon/sources").glob("*.py"):
             text = path.read_text()
-            assert text.count("subprocess.run(") == text.count("subprocess_env("), path
+            assert len(
+                re.findall(r"subprocess\.run\(|run_program\(", text)
+            ) == text.count("subprocess_env("), path
 
     def test_require_proxy_without_proxy_skips(self, monkeypatch):
         """Boundary returns 'skipped' — never egresses in the clear, and never

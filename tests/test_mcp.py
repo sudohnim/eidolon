@@ -53,6 +53,7 @@ def test_all_tools_registered():
         "get_plan",
         "update_plan",
         "add_page",
+        "cancel_scan",
         "verify_plan",
     }
 

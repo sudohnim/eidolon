@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import ipaddress
 import logging
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from eidolon.core.authorization import Authorization
+from eidolon.core.cancel import Pool
 from eidolon.core.egress import resolve_policy
 from eidolon.core.findings import Confidence, ExposedHost, Finding
 from eidolon.core.scope import Scope
@@ -84,7 +84,7 @@ def _scan_sites(
     labels = list(sites)
     detail = f"not checked - the limit is {MAX_SITES} sites in one scan"
     results = {label: skipped(label, detail) for label in labels[MAX_SITES:]}
-    with ThreadPoolExecutor(4) as pool:
+    with Pool(4) as pool:
         run = pool.map(lambda s: _probe(Nikto(), sites[s]), labels[:MAX_SITES])
         return results | dict(zip(labels, run))
 
@@ -131,7 +131,7 @@ def scan_hosts(scope: Scope, authorization: Authorization, run_id: str) -> ScanS
             detail = "a private address, so Shodan cannot see it"
             results[f"Shodan {ip}"] = skipped(f"Shodan {ip}", detail)
 
-    with ThreadPoolExecutor(4) as pool:
+    with Pool(4) as pool:
         lookups = pool.map(lambda ip: collect(Shodan(), IpInput(ip=ip)), public)
         results |= {f"Shodan {ip}": sr for ip, sr in zip(public, lookups)}
 

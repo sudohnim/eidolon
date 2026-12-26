@@ -35,7 +35,7 @@ def run(monkeypatch):
             calls.append((command, kwargs["input"]))
             return subprocess.CompletedProcess(command, code, stdout=xml, stderr="")
 
-        monkeypatch.setattr(nmap.subprocess, "run", fake)
+        monkeypatch.setattr("subprocess.run", fake)
         return collect(Nmap(), NmapInput(ips=ips, **extra)), calls[0]
 
     return _run

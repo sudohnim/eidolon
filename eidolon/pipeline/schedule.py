@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pydantic import BaseModel
 
 from eidolon.core import progress
+from eidolon.core.cancel import check
 from eidolon.core.logging import keep_private
 from eidolon.core.merge import merge_findings
 from eidolon.core.registry import REGISTRY, SourceSpec
@@ -99,10 +100,12 @@ class _Schedule:
                     self._start(spec, inp, pivot)
 
     def wait(self) -> None:
+        check()
         first = min(c.deadline for c in self.running.values())
         wait(
             self.running,
-            timeout=max(0, first - time.monotonic()),
+            # often enough to see that the user cancelled the scan
+            timeout=min(1, max(0, first - time.monotonic())),
             return_when=FIRST_COMPLETED,
         )
         now = time.monotonic()

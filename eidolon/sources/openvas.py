@@ -16,6 +16,7 @@ import structlog
 from pydantic import BaseModel
 
 from eidolon import config
+from eidolon.core.cancel import Cancelled, check
 from eidolon.core.findings import Finding, HostIssue, Severity
 from eidolon.sources.base import SourceLocked, Tool
 
@@ -178,6 +179,11 @@ class OpenVas(Tool[OpenVasInput, OpenVasOutput]):
                     gmp.ask(f'<stop_task task_id="{task}"/>')
                     self.incomplete = f"stopped after {MAX_HOURS} hours"
                     break
+                try:
+                    check()
+                except Cancelled:
+                    gmp.ask(f'<stop_task task_id="{task}"/>')
+                    raise
                 time.sleep(POLL_SECONDS)
                 reply = gmp.ask(f'<get_tasks task_id="{task}"/>')
                 status = reply.findtext("task/status") or ""
