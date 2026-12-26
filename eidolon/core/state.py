@@ -213,11 +213,8 @@ class Remediation(BaseModel):
     credit_freeze: list[str] = Field(default=[], title="Freeze Your Credit")
     sim_swap_hardening: list[str] = Field(default=[], title="Protect Your Phone Number")
     account_hygiene: list[str] = Field(default=[], title="Your Accounts")
-    ccpa_removals: list[str] = Field(
-        default=[], title="Ask US Companies to Delete Your Data"
-    )
-    gdpr_removals: list[str] = Field(
-        default=[], title="Ask EU and UK Companies to Delete Your Data"
+    data_removals: list[str] = Field(
+        default=[], title="Ask Companies to Delete Your Data"
     )
     broker_optouts: list[str] = Field(
         default=[], title="Remove Yourself From People-Search Sites"

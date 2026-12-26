@@ -9,6 +9,8 @@ os.environ.setdefault("APIFY_ACTOR_ID", "test")
 os.environ.setdefault("SCRAPFLY_API_KEY", "test")
 
 
+import pytest
+
 from eidolon.analysis.facts import _state_risk_floor  # noqa: E402
 from eidolon.analysis.normalize import _clean_addresses, _clean_handles  # noqa: E402
 from eidolon.analysis.remediation import _build_deterministic_remediation  # noqa: E402
@@ -236,9 +238,29 @@ def test_a_us_scan_without_broker_results_gives_the_removal_pages():
 
 
 def test_only_california_gets_the_state_deletion_platform():
-    ca = _advice(name="Jane Doe", city="Fresno", state="CA").ccpa_removals
+    ca = _advice(name="Jane Doe", city="Fresno", state="CA").data_removals
     assert "https://privacy.ca.gov/drop/" in ca[0]
-    assert "ccpa_removals" not in _advice(name="Jane Doe", city="Queens", state="NY")
+    assert not _advice(name="Jane Doe", city="Queens", state="NY").data_removals
+
+
+@pytest.mark.parametrize(
+    "place, says",
+    [
+        ("CA", "CCPA"),
+        ("TX", "law of your state"),
+        ("NY", "has no such law"),
+        ("Bavaria", "GDPR"),
+        ("", "--state"),
+    ],
+)
+def test_the_advice_names_the_law_of_the_place(place, says):
+    record = Credential(dedup_key="c", address="1 Elm St, Reno, NV 89501")
+    state = ScanState(location_state=place, findings=[record])
+    advice = _build_deterministic_remediation(state)
+    assert says in advice.data_removals[0]
+    laws = [w for w in ("CCPA", "GDPR") if w in str(advice)]
+    assert laws == [w for w in ("CCPA", "GDPR") if w == says]
+    assert bool(advice.credit_freeze) is (place != "Bavaria")
 
 
 def test_a_scan_without_an_email_says_what_it_cannot_find():

@@ -41,6 +41,25 @@ _COMMON_BROKERS = (
 )
 
 
+#: states whose law gives a right to delete data from any source; not only the
+#: data that the person gave
+_DELETION_STATES = frozenset(
+    "co ct de ky md mn mt ne nh nj or ri tn tx va".split(),
+)
+
+
+def _deletion_right(place: str, code: str) -> str:
+    if code == "ca":
+        return "The law of California (CCPA) gives you this right"
+    if code in _DELETION_STATES:
+        return "The law of your state gives you this right"
+    if code:
+        return "Your state has no such law, but many sites do it when you ask"
+    if place:
+        return "In the EU, the EEA and the UK, the law (GDPR) gives you this right"
+    return "Your rights depend on your place: add it to the next scan (--state)"
+
+
 def _register_steps(state: ScanState) -> list[str]:
     """What a person can do about an entry that the law keeps public."""
     records = area_records(state)
@@ -87,6 +106,7 @@ def _build_deterministic_remediation(state: ScanState) -> Remediation:
 
     code = state_code(state.location_state or "")
     in_us = bool(code)
+    abroad = bool(state.location_state) and not in_us
 
     # A new password on an infected computer leaks again, so clean it first
     logs = state.findings_of(InfostealerLog)
@@ -189,7 +209,7 @@ def _build_deterministic_remediation(state: ScanState) -> Remediation:
 
     # Credit freeze
     lost_ids = breaches_that_lost(state, _ID_NUMBERS)
-    if lost_ids or _has_address(state) or broker_pages(state):
+    if not abroad and (lost_ids or _has_address(state) or broker_pages(state)):
         rem.credit_freeze += [
             "Freeze credit with Equifax, free: https://www.equifax.com/personal/"
             "credit-report-services/credit-freeze/",
@@ -200,7 +220,7 @@ def _build_deterministic_remediation(state: ScanState) -> Remediation:
         ]
 
     # Identity fraud prevention
-    if _has_address(state):
+    if _has_address(state) and not abroad:
         rem.identity_fraud_prevention.append(
             "An address is public with your name. Read your free credit reports for "
             "accounts that you did not open: https://www.annualcreditreport.com"
@@ -227,20 +247,12 @@ def _build_deterministic_remediation(state: ScanState) -> Remediation:
             "someone fakes it: tell your carrier and https://consumercomplaints.fcc.gov"
         )
 
-    # GDPR removals
-    if _addresses(state) and not in_us:
-        rem.gdpr_removals.append(
-            "Write to each site that shows your address and ask it to delete your "
-            "data. The law (GDPR) gives you this right"
-        )
-
     rem.public_registers += _register_steps(state)
 
-    # CCPA removals
     if _addresses(state):
-        rem.ccpa_removals.append(
+        rem.data_removals.append(
             "Write to each site that shows your address and ask it to delete your "
-            "data. Many states give you this right"
+            f"data. {_deletion_right(state.location_state or '', code)}"
         )
 
     # Broker opt-outs
@@ -266,7 +278,7 @@ def _build_deterministic_remediation(state: ScanState) -> Remediation:
             "https://myactivity.google.com/results-about-you"
         )
     if code == "ca":
-        rem.ccpa_removals.append(
+        rem.data_removals.append(
             "California residents: send one deletion request to all registered data "
             "brokers: https://privacy.ca.gov/drop/"
         )
