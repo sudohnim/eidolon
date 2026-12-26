@@ -29,3 +29,11 @@ def test_the_dependencies_are_the_imports():
     owners = packages_distributions()
     found = {owners[name][0].lower().replace("_", "-") for name in _imports()}
     assert listed == found | PROGRAMS
+
+
+def test_each_tool_uses_the_python_of_the_package():
+    text = (ROOT / "pyproject.toml").read_text() + (ROOT / "tox.ini").read_text()
+    assert tomllib.loads((ROOT / "pyproject.toml").read_text())["project"][
+        "requires-python"
+    ].startswith(">=3.12")
+    assert "3.11" not in text and "py311" not in text

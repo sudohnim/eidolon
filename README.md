@@ -30,7 +30,7 @@ Tools: `scan_target`, `scan_scope`, `scan_company`, `scan_status`, `list_scans`,
 
 Everything below is **optional** — Eidolon runs with whatever you give it and tells you, per source, what it couldn't check (no token) versus what it checked and found nothing.
 
-- Python 3.11+ and [uv](https://docs.astral.sh/uv/) (required)
+- Python 3.12+ and [uv](https://docs.astral.sh/uv/) (required)
 - [Ollama](https://ollama.com) for the local LLM: `ollama pull llama3.1:8b` - if it's down, the report is still produced deterministically.
 - API keys - see [`.env.example`](.env.example). Each unlocks one data source and **skips cleanly** if absent or rejected (the report opens with a list of every skipped source and the plan or key it needs). A scan with no keys is sparse but still runs.
 

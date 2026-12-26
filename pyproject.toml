@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Local, privacy-first, MCP-native OSINT exposure scanner."
 readme = "README.md"
 license = { file = "LICENSE" }
-requires-python = ">=3.11.5,<3.14"
+requires-python = ">=3.12,<3.14"
 dependencies = [
     "pydantic>=2.0.0",
     "python-dotenv>=1.0.0",
@@ -61,7 +61,7 @@ testpaths = ["tests"]
 
 [tool.black]
 line-length = 88
-target-version = ["py311"]
+target-version = ["py312"]
 exclude = '''
 /(
     \.venv
@@ -77,7 +77,7 @@ line_length = 88
 skip = [".venv", ".git", "__pycache__", "output"]
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.12"
 strict_optional = false
 disallow_any_decorated = false
 disallow_any_generics = false
