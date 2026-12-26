@@ -306,6 +306,12 @@ def _state_what_is_known(state: ScanState) -> WhatIsKnown:
     return WhatIsKnown(
         handles_and_usernames=_handles(state),
         platforms_with_accounts=_active_accounts(state),
+        recovery_hints=[
+            f"{a.platform} shows {' and '.join(a.payload['recovery'])} to each person "
+            "who types your email in its form for a lost password"
+            for a in state.findings_of(Account)
+            if a.payload.get("recovery")
+        ],
         physical_data=_addresses(state),
         credentials_exposed=[
             f"{breach or 'Unknown source'}: {n} leaked password(s)"

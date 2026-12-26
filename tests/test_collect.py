@@ -123,6 +123,8 @@ class TestPerSourceMapping:
 
     def test_holehe_accounts_active(self):
         sr = collect(Holehe(), EmailInput(email=EMAIL))
+        hints = {f.title: f.payload.get("recovery") for f in sr.findings}
+        assert hints == {"Twitter": ["te**@example.com"], "GitHub": None}
         self._check_provenance(sr)
         assert len(sr.findings) == 2
         assert all(f.kind == "account" and f.active for f in sr.findings)

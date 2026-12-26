@@ -192,6 +192,9 @@ class WhatIsKnown(BaseModel):
 
     handles_and_usernames: list[str] = Field(default=[], title="Your Usernames")
     platforms_with_accounts: list[str] = Field(default=[], title="Accounts Found")
+    recovery_hints: list[str] = Field(
+        default=[], title="What a Site Shows Before the Login"
+    )
     physical_data: list[str] = Field(default=[], title="Addresses and Phone Numbers")
     credentials_exposed: list[str] = Field(
         default=[], title="Passwords That Have Leaked"

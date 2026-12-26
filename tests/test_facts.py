@@ -226,3 +226,11 @@ def test_the_number_that_the_user_typed_is_no_risk():
     assert _phone_points(intel("+14155550100")) == 0
     assert _phone_points(intel("+14155550123")) == 5
     assert _phone_points(intel("+14155550100"), record) == 5
+
+
+def test_the_report_names_what_a_site_shows_before_the_login():
+    account = Account(
+        dedup_key="a", platform="Twitter", payload={"recovery": ["te**@example.com"]}
+    )
+    [line] = _state_what_is_known(ScanState(findings=[account])).recovery_hints
+    assert line.startswith("Twitter shows te**@example.com to each person")

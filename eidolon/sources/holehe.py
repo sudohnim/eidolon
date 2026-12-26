@@ -70,10 +70,12 @@ class Holehe(Tool[EmailInput, HoleheOutput]):
                 confidence=(Confidence.CONFIRMED if m.proven else Confidence.PROBABLE),
                 platform=name,
                 active=True,
+                payload={"recovery": hints} if hints else {},
             )
             for m in out.platforms_found
             if m.platform and m.exists
             for name in [_NAMES.get(m.platform, m.platform.capitalize())]
+            for hints in [[h for h in (m.email_recovery, m.phone_number) if h]]
         ]
 
     def run_summary(self, out: HoleheOutput) -> str:
