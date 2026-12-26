@@ -25,7 +25,7 @@ from eidolon.core.findings import (  # noqa: E402
 )
 from eidolon.core.merge import merge_findings  # noqa: E402
 from eidolon.core.request import ScanRequest
-from eidolon.core.state import ScanState  # noqa: E402
+from eidolon.core.state import AnalysisResult, ScanState  # noqa: E402
 from eidolon.pipeline.intake import intake
 from eidolon.sources.inputs import EmailInput  # noqa: E402
 
@@ -246,7 +246,7 @@ class TestScoreReasons:
             (75, ""),  # another formula made this score
         ):
             scored = state.model_copy(
-                update={"analysis_result": {"overall_risk_score": score}}
+                update={"analysis_result": AnalysisResult(overall_risk_score=score)}
             )
             assert build_report_model(scored).header.score_basis == basis
 

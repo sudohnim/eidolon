@@ -22,7 +22,7 @@ from eidolon.core.findings import (
     PhoneIntel,
 )
 from eidolon.core.places import STATES, state_code
-from eidolon.core.state import ScanState
+from eidolon.core.state import Remediation, ScanState
 from eidolon.sources.privacy_url_lookup import deletion_url
 from eidolon.utils import load_data
 
@@ -39,22 +39,6 @@ _COMMON_BROKERS = (
     "FastPeopleSearch",
     "TruePeopleSearch",
 )
-
-_REMEDIATION_KEYS = [
-    "malware_cleanup",
-    "change_passwords",
-    "enable_2fa",
-    "account_hygiene",
-    "credit_freeze",
-    "public_registers",
-    "identity_fraud_prevention",
-    "sim_swap_hardening",
-    "gdpr_removals",
-    "ccpa_removals",
-    "broker_optouts",
-    "monitoring",
-    "no_action_available",
-]
 
 
 def _register_steps(state: ScanState) -> list[str]:
@@ -98,9 +82,8 @@ def _common_optouts() -> list[str]:
     return [f"{', '.join(sites)}: {url}" for url, sites in names.items()]
 
 
-def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
-    """Build the deterministic remediation dict from findings."""
-    rem: dict[str, list[str]] = {k: [] for k in _REMEDIATION_KEYS}
+def _build_deterministic_remediation(state: ScanState) -> Remediation:
+    rem = Remediation()
 
     code = state_code(state.location_state or "")
     in_us = code in STATES.values()
@@ -112,7 +95,7 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
             f"{log.computer_name or 'unknown name'}, {log.date_compromised[:10]}"
             for log in logs
         )
-        rem["malware_cleanup"] = [
+        rem.malware_cleanup = [
             "Malware copied the saved passwords and logins of these computers: "
             f"{machines}. Do not type a new password on them",
             "If you still use one of them, save your files and reinstall the system",
@@ -126,12 +109,12 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
     clear = {c.source_breach for c in state.findings_of(Credential) if c.password}
     hashed = {c.source_breach for c in state.findings_of(Credential) if c.password_hash}
     if clear:
-        rem["change_passwords"].append(
+        rem.change_passwords.append(
             f"Your password from {', '.join(sorted(clear))} is public in plain text. "
             "Change it on every site where you use it"
         )
     if hashed - clear:
-        rem["change_passwords"].append(
+        rem.change_passwords.append(
             f"Your password from {', '.join(sorted(hashed - clear))} is public in a "
             "scrambled form that criminals can often undo. Change it on every site "
             "where you use it"
@@ -148,14 +131,14 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
         facts = ", ".join(filter(None, [year, password_storage(f)[1]]))
         sites.append(f"{name} ({facts})" if facts else name)
     if collections:
-        rem["change_passwords"].append(
+        rem.change_passwords.append(
             f"Your email is in collections of stolen logins from many sites "
             f"({', '.join(collections)}). Change your email password and each "
             "password that you use on more than one site"
         )
-    rem["change_passwords"] += [f"Change your password for {s}" for s in sites[:10]]
+    rem.change_passwords += [f"Change your password for {s}" for s in sites[:10]]
     if older := [s.split(" (")[0] for s in sites[10:]]:
-        rem["change_passwords"].append(
+        rem.change_passwords.append(
             f"Change the password on {len(older)} more sites, if you still use them: "
             + ", ".join(older)
         )
@@ -172,34 +155,34 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
     for a in state.findings_of(Account):
         emails = (a.payload.get("profile") or {}).get("emails")
         if a.platform == "GitHub" and emails and a.confidence != "unverified":
-            rem["account_hygiene"].append(
+            rem.account_hygiene.append(
                 f"Your GitHub commits show {emails}. Turn on 'Keep my email "
                 "addresses private' in the GitHub email settings"
             )
     if maybe:
-        rem["account_hygiene"].append(
+        rem.account_hygiene.append(
             f"If these accounts are yours, turn on two-step login or delete them: "
             f"{', '.join(maybe)}"
         )
     if active:
         platforms = ", ".join(a.split(":")[0] for a in active)
-        rem["enable_2fa"].append(
+        rem.enable_2fa.append(
             f"Turn on two-step login for: {platforms}. An authenticator app is safer "
             "than text messages"
         )
 
     # Account hygiene
     links = {p: url for p in active if (url := deletion_url(p))}
-    rem["account_hygiene"] += [
+    rem.account_hygiene += [
         f"If you do not use {p}, delete the account: {url}" for p, url in links.items()
     ]
     if others := [p for p in active if p not in links]:
-        rem["account_hygiene"].append(
+        rem.account_hygiene.append(
             f"Delete the accounts that you do not use: {', '.join(others)}. "
             "Find the steps for many sites on https://justdeleteme.xyz"
         )
     if active:
-        rem["account_hygiene"].append(
+        rem.account_hygiene.append(
             "In the accounts that you keep, open the security settings. Sign out "
             "devices and remove connected apps that you do not know"
         )
@@ -207,7 +190,7 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
     # Credit freeze
     lost_ids = breaches_that_lost(state, _ID_NUMBERS)
     if lost_ids or _has_address(state) or broker_pages(state):
-        rem["credit_freeze"] += [
+        rem.credit_freeze += [
             "Freeze credit with Equifax, free: https://www.equifax.com/personal/"
             "credit-report-services/credit-freeze/",
             "Freeze credit with Experian, free: "
@@ -218,13 +201,13 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
 
     # Identity fraud prevention
     if _has_address(state):
-        rem["identity_fraud_prevention"].append(
+        rem.identity_fraud_prevention.append(
             "An address is public with your name. Read your free credit reports for "
             "accounts that you did not open: https://www.annualcreditreport.com"
         )
     if _has_address(state) or lost_ids:
         if in_us:
-            rem["identity_fraud_prevention"].append(
+            rem.identity_fraud_prevention.append(
                 "Get a free IRS PIN, so nobody can file a tax return in your name: "
                 "https://www.irs.gov/identity-theft-fraud-scams/"
                 "get-an-identity-protection-pin"
@@ -233,29 +216,29 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
     # SIM swap hardening
     phones = [f for f in state.findings or [] if isinstance(f, PhoneIntel)]
     if phones or logs:
-        rem["sim_swap_hardening"].append(
+        rem.sim_swap_hardening.append(
             "Ask your phone company for a SIM PIN and a port freeze. Then nobody can "
             "move your number to another phone"
         )
 
     if state.generic_findings("phone_complaints"):
-        rem["sim_swap_hardening"].append(
+        rem.sim_swap_hardening.append(
             "People complain about calls from your number. If you did not make them, "
             "someone fakes it: tell your carrier and https://consumercomplaints.fcc.gov"
         )
 
     # GDPR removals
     if _addresses(state) and not in_us:
-        rem["gdpr_removals"].append(
+        rem.gdpr_removals.append(
             "Write to each site that shows your address and ask it to delete your "
             "data. The law (GDPR) gives you this right"
         )
 
-    rem["public_registers"] += _register_steps(state)
+    rem.public_registers += _register_steps(state)
 
     # CCPA removals
     if _addresses(state):
-        rem["ccpa_removals"].append(
+        rem.ccpa_removals.append(
             "Write to each site that shows your address and ask it to delete your "
             "data. Many states give you this right"
         )
@@ -265,52 +248,45 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
     for finding in broker_pages(state):
         brokers.add(finding.broker or finding.payload.get("broker", "?"))
     if brokers:
-        rem["broker_optouts"].append(
+        rem.broker_optouts.append(
             "These sites have a page about you: "
             f"{', '.join(sorted(brokers)[:5])}. Ask each one to remove it"
         )
 
     elif in_us:
-        rem["broker_optouts"] += [
+        rem.broker_optouts += [
             "These sites sell the address and phone number of many people in the US. "
             "We have no result from them. Look for your name on each one and ask them "
             "to remove your page",
             *_common_optouts(),
         ]
     if in_us:
-        rem["broker_optouts"].append(
+        rem.broker_optouts.append(
             "Ask Google to hide results with your address or phone number: "
             "https://myactivity.google.com/results-about-you"
         )
     if code == "ca":
-        rem["ccpa_removals"].append(
+        rem.ccpa_removals.append(
             "California residents: send one deletion request to all registered data "
             "brokers: https://privacy.ca.gov/drop/"
         )
 
     # Monitoring - always present
-    rem["monitoring"].append(
+    rem.monitoring.append(
         "Set up breach monitoring alerts for your email, free: "
         "https://haveibeenpwned.com/NotifyMe"
     )
     if not any(c.type == "email" for c in state.classifications):
-        rem["monitoring"].append(
+        rem.monitoring.append(
             "Add your email address to the next scan (--email). Without it, we cannot "
             "find leaked passwords"
         )
     if not any(
         c.type in ("name", "scope", "org", "company") for c in state.classifications
     ):
-        rem["monitoring"].append(
+        rem.monitoring.append(
             "Add your name and state to the next scan (--name, --state). Without them, "
             "we can miss public records and people-search sites"
         )
 
-    # No action available
-    if not any(rem.values()):
-        rem["no_action_available"].append(
-            "No specific actions required based on current findings"
-        )
-
-    # Remove empty keys
-    return {k: v for k, v in rem.items() if v}
+    return rem

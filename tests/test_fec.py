@@ -69,8 +69,8 @@ def test_a_cut_list_is_incomplete(scan):
 def test_the_report_leads_with_the_address(scan):
     state = ScanState(findings=scan().findings)
     analysis = analyze(state)
-    assert "12-34 99th St 7" in analysis["top_risks"][0]
-    assert analysis["remediation"]["credit_freeze"]
+    assert "12-34 99th St 7" in analysis.top_risks[0]
+    assert analysis.remediation.credit_freeze
     model = build_report_model(state.model_copy(update={"analysis_result": analysis}))
     group = model.known_groups[0]
     assert "Engineer at Acme" in group.items[0] and "BUFFALO" not in str(

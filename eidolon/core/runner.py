@@ -187,14 +187,14 @@ def _alerts(state: ScanState) -> list[str]:
 def result_of(scan_state: ScanState) -> ScanResult:
     """The headline result of a finished scan."""
 
-    analysis = scan_state.analysis_result or {}
+    analysis = scan_state.analysis_result
     return ScanResult(
         scan_id=scan_state.run_id,
         identifier=_identifier(scan_state),
-        risk_score=analysis.get("overall_risk_score"),
-        risk_level=analysis.get("overall_risk_level"),
-        summary=analysis.get("identity_summary", ""),
-        top_risks=analysis.get("top_risks") or [],
+        risk_score=analysis.overall_risk_score,
+        risk_level=analysis.overall_risk_level or None,
+        summary=analysis.identity_summary,
+        top_risks=analysis.top_risks,
         alerts=_alerts(scan_state),
         skipped_sources=scan_state.skipped_sources(),
         failed_sources=scan_state.failed_sources(),

@@ -65,7 +65,7 @@ def test_the_score_counts_what_was_lost():
 
 
 def test_the_advice_says_how_the_site_stored_the_password():
-    first = _build_deterministic_remediation(STATE)["change_passwords"]
+    first = _build_deterministic_remediation(STATE).change_passwords
     # nobody can change a password "for" a collection
     assert "collections of stolen logins from many sites (Combo)" in first[1]
     assert first[2:5] == [
@@ -77,8 +77,8 @@ def test_the_advice_says_how_the_site_stored_the_password():
 
 def test_lost_id_numbers_need_a_credit_freeze():
     advice = _build_deterministic_remediation(STATE)
-    assert len(advice["credit_freeze"]) == 3
-    assert "IRS PIN" in advice["identity_fraud_prevention"][0]
+    assert len(advice.credit_freeze) == 3
+    assert "IRS PIN" in advice.identity_fraud_prevention[0]
 
 
 def test_an_empty_profile_field_is_no_clue():
@@ -109,7 +109,7 @@ def test_the_summary_says_what_was_lost():
 
 
 def test_the_breach_list_says_what_each_site_lost():
-    known = _state_what_is_known(STATE)["breach_history"]
+    known = _state_what_is_known(STATE).breach_history
     assert known[:2] == [
         "BigBank (2024): social security numbers",
         "OldForum (2012): passwords in plain text",

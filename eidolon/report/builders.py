@@ -31,7 +31,7 @@ from eidolon.core.findings import (
     confidence_rank,
 )
 from eidolon.core.registry import LABELS, resolve_name
-from eidolon.core.state import ScanState, SourceResult
+from eidolon.core.state import Remediation, ScanState, SourceResult, WhatIsKnown
 from eidolon.pipeline.closing import path_line
 from eidolon.report.sections import (
     BazzellOptOuts,
@@ -57,8 +57,6 @@ from eidolon.report.sections import (
     WebProperty,
 )
 from eidolon.report.text import (
-    _KNOWN_GROUPS,
-    _REMEDIATION_GROUPS,
     HOSTS_INTRO,
     LOCKED_INTRO,
     THREAT_INTRO,
@@ -1208,18 +1206,18 @@ def _build_appendix(state: ScanState) -> ReportAppendix | None:
 # ── The model builder ─────────────────────────────────────────────────────────
 
 
+def _titled(groups: WhatIsKnown | Remediation) -> list[tuple[str, list[str]]]:
+    """The title and the items of each group that has items."""
+    return [
+        (field.title or name, getattr(groups, name))
+        for name, field in type(groups).model_fields.items()
+        if getattr(groups, name)
+    ]
+
+
 def build_report_model(state: ScanState) -> ReportModel:
     """Derive the full report content from one scan state."""
-    # analysis_result can be AnalysisResult model or dict (backward compat)
-    ar = state.analysis_result
-    if ar is None:
-        analysis = {}
-    elif isinstance(ar, dict):
-        analysis = ar
-    else:
-        analysis = ar.model_dump()
-    known: dict[str, list[str]] = analysis.get("what_is_known", {}) or {}
-    remediation: dict[str, list[str]] = analysis.get("remediation", {}) or {}
+    analysis = state.analysis_result
     findings = list(state.findings)
 
     primary = state.classifications[0] if state.classifications else None
@@ -1229,28 +1227,27 @@ def build_report_model(state: ScanState) -> ReportModel:
             run_id=state.run_id,
             target=primary.value if primary else "unknown",
             confidence_summary=_confidence_summary(findings),
-            score_basis=_score_basis(state, analysis.get("overall_risk_score")),
+            score_basis=_score_basis(state, analysis.overall_risk_score),
             score_warning=_score_warning(state),
             authorized_by=state.authorization.operator if state.authorization else "",
             authorization_reason=(
                 state.authorization.reason if state.authorization else ""
             ),
-            risk_score=analysis.get("overall_risk_score"),
-            risk_level=str(analysis.get("overall_risk_level", "")).upper(),
+            risk_score=analysis.overall_risk_score,
+            risk_level=analysis.overall_risk_level.upper(),
         ),
         locked=_build_locked(state),
-        summary=str(analysis.get("identity_summary", "")),
+        summary=analysis.identity_summary,
         known_groups=[
             KnownGroup(
                 title=title,
                 items=(
-                    [", ".join(known[key])]
-                    if key == "platforms_with_accounts"
-                    else _first(known[key], 25, "{} more. The results file has all")
+                    [", ".join(items)]
+                    if items is analysis.what_is_known.platforms_with_accounts
+                    else _first(items, 25, "{} more. The results file has all")
                 ),
             )
-            for key, title in _KNOWN_GROUPS
-            if known.get(key)
+            for title, items in _titled(analysis.what_is_known)
         ]
         + _link_groups(state)
         + _record_groups(state)
@@ -1262,16 +1259,14 @@ def build_report_model(state: ScanState) -> ReportModel:
         closing=_closing_groups(state),
         next_scan=_decide_group(state) + _search_group(state),
         dossier=_build_dossier(findings),
-        top_risks=[str(r) for r in (analysis.get("top_risks") or [])],
+        top_risks=analysis.top_risks,
         threat=_build_threat(state),
         training_pile=_build_training_pile(state),
         remediation_groups=[
-            RemediationGroup(title=title, items=remediation[key])
-            for key, title in _REMEDIATION_GROUPS
-            if remediation.get(key)
+            RemediationGroup(title=title, items=items)
+            for title, items in _titled(analysis.remediation)
         ],
         bazzell=_build_bazzell(findings),
-        no_action_items=remediation.get("no_action_available", []),
         changes=_build_changes(state),
         coverage=_build_coverage(state, findings),
         appendix=_build_appendix(state),

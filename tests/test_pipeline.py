@@ -16,7 +16,6 @@ os.environ["AI_PLATFORMS"] = "claude,chatgpt,gemini,grok"
 from eidolon.core import repository
 from eidolon.core.request import ScanRequest
 from eidolon.core.runner import scan_person
-from eidolon.core.state import AnalysisResult
 
 
 @pytest.fixture(autouse=True)
@@ -70,13 +69,8 @@ class TestFullPipeline:
         assert techniques  # the fixture scan has infostealer + password signals
         assert all(t.technique_id.startswith("T") for t in techniques)
 
-    def test_analysis_result_present(self):
-        result = scan_person(ScanRequest(email="test@example.com"))
-        assert result.analysis_result is not None
-
-    def test_analysis_result_validates(self):
-        result = scan_person(ScanRequest(email="test@example.com"))
-        analysis = AnalysisResult(**result.analysis_result)
+    def test_the_scan_has_a_score(self):
+        analysis = scan_person(ScanRequest(email="test@example.com")).analysis_result
         assert 0 <= analysis.overall_risk_score <= 100
         assert analysis.overall_risk_level in ("high", "medium", "low")
 

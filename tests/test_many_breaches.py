@@ -30,13 +30,13 @@ def _state(count: int) -> ScanState:
 
 
 def test_the_newest_breaches_come_first_and_the_rest_is_one_item():
-    items = _build_deterministic_remediation(_state(13))["change_passwords"]
+    items = _build_deterministic_remediation(_state(13)).change_passwords
     assert items[0] == "Change your password for Site12 (2012)"
     assert len(items) == 11
     assert items[-1].startswith("Change the password on 3 more sites")
     assert items[-1].endswith("Site2, Site1, Site0")
     known = _state_what_is_known(_state(3))
-    assert known["breach_history"][0] == "Site2 (2002): passwords"
+    assert known.breach_history[0] == "Site2 (2002): passwords"
 
 
 def test_first_never_hides_a_single_item():

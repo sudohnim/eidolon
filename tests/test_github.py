@@ -73,7 +73,7 @@ def test_an_email_gives_the_account_the_name_and_a_new_email(scan):
         "jane@work.com (GitHub commits, confirmed)",
         "Jane Doe (GitHub commits, confirmed)",
     ]
-    advice = _build_deterministic_remediation(state)["account_hygiene"]
+    advice = _build_deterministic_remediation(state).account_hygiene
     assert "jane@work.com" in advice[0]
 
 

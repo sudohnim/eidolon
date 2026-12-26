@@ -116,4 +116,4 @@ class TestDecouplingProof:
         # 4. the ANALYSIS consumer is generic over kinds too: what_is_known
         #    (the breach-history section of every report) derives from findings
         known = _state_what_is_known(state)
-        assert any("FakeCorp" in entry for entry in known["breach_history"])
+        assert any("FakeCorp" in entry for entry in known.breach_history)

@@ -10,7 +10,7 @@ from eidolon.core import batch
 from eidolon.core.authorization import Authorization
 from eidolon.core.findings import StaffLeak
 from eidolon.core.scope import Scope
-from eidolon.core.state import InputClassification, ScanState
+from eidolon.core.state import AnalysisResult, InputClassification, ScanState
 from eidolon.pipeline import staff
 from eidolon.sources import staff_leaks
 from eidolon.sources.base import ask
@@ -38,11 +38,11 @@ def leaks(world, monkeypatch):  # noqa: F811
             ScanState(
                 run_id="abc123",
                 classifications=[InputClassification(type="email", value=t.email)],
-                analysis_result={
-                    "overall_risk_score": 70,
-                    "overall_risk_level": "high",
-                    "top_risks": ["A password is public"],
-                },
+                analysis_result=AnalysisResult(
+                    overall_risk_score=70,
+                    overall_risk_level="high",
+                    top_risks=["A password is public"],
+                ),
             )
             for t in targets
         ]

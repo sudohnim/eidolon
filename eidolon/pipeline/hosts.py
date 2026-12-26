@@ -16,7 +16,13 @@ from eidolon.core.authorization import Authorization
 from eidolon.core.egress import resolve_policy
 from eidolon.core.findings import Confidence, ExposedHost, Finding, Vulnerability
 from eidolon.core.scope import Scope
-from eidolon.core.state import InputClassification, ScanState, Selector, SourceResult
+from eidolon.core.state import (
+    AnalysisResult,
+    InputClassification,
+    ScanState,
+    Selector,
+    SourceResult,
+)
 from eidolon.pipeline.cves import look_up_cves, skipped
 from eidolon.pipeline.steps import monitoring_node, save_node
 from eidolon.sources.base import Tool, collect
@@ -155,12 +161,12 @@ def scan_hosts(scope: Scope, authorization: Authorization, run_id: str) -> ScanS
         ],
         findings=findings,
         results=results,
-        analysis_result={
-            "top_risks": [
+        analysis_result=AnalysisResult(
+            top_risks=[
                 f"{f.title} on {', '.join(f.hosts)}: attackers use this flaw now. "
                 "Confirm the version, then update."
                 for f in exploited
             ]
-        },
+        ),
     )
     return save_node(monitoring_node(state))

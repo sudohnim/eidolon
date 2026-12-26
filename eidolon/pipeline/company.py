@@ -33,6 +33,7 @@ from eidolon.core.findings import (
 )
 from eidolon.core.scope import Scope
 from eidolon.core.state import (
+    AnalysisResult,
     InputClassification,
     ScanState,
     Selector,
@@ -625,9 +626,9 @@ def scan_company(
     state.findings = cast(list, findings)
     state.results = scan.results | cve_results
     state.assets = continue_inventory(before, current, scan.unknown, now)
-    state.analysis_result = {
-        "top_risks": _stolen_logins(findings, scan.owned())
+    state.analysis_result = AnalysisResult(
+        top_risks=_stolen_logins(findings, scan.owned())
         + _top_risks(findings, {a.value: a.names for a in addresses})
-    }
+    )
     state.staff = staff
     return save_node(monitoring_node(state))

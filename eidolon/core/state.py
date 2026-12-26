@@ -190,6 +190,55 @@ class Action(BaseModel):
     check_on: str = ""
 
 
+class WhatIsKnown(BaseModel):
+    """The facts about the target, one group of the report for each field."""
+
+    handles_and_usernames: list[str] = Field(default=[], title="Your Usernames")
+    platforms_with_accounts: list[str] = Field(default=[], title="Accounts Found")
+    physical_data: list[str] = Field(default=[], title="Addresses and Phone Numbers")
+    credentials_exposed: list[str] = Field(
+        default=[], title="Passwords That Have Leaked"
+    )
+    google_footprint: list[str] = Field(default=[], title="Your Google Account")
+    breach_history: list[str] = Field(default=[], title="Data Breaches")
+
+
+class Remediation(BaseModel):
+    """What to do, one group of the report for each field, in this order."""
+
+    malware_cleanup: list[str] = Field(default=[], title="Clean Your Computer First")
+    change_passwords: list[str] = Field(default=[], title="Change Passwords")
+    enable_2fa: list[str] = Field(default=[], title="Turn On Two-Step Login")
+    public_registers: list[str] = Field(default=[], title="Public Records")
+    identity_fraud_prevention: list[str] = Field(
+        default=[], title="Watch for Identity Theft"
+    )
+    credit_freeze: list[str] = Field(default=[], title="Freeze Your Credit")
+    sim_swap_hardening: list[str] = Field(default=[], title="Protect Your Phone Number")
+    account_hygiene: list[str] = Field(default=[], title="Your Accounts")
+    ccpa_removals: list[str] = Field(
+        default=[], title="Ask US Companies to Delete Your Data"
+    )
+    gdpr_removals: list[str] = Field(
+        default=[], title="Ask EU and UK Companies to Delete Your Data"
+    )
+    broker_optouts: list[str] = Field(
+        default=[], title="Remove Yourself From People-Search Sites"
+    )
+    monitoring: list[str] = Field(default=[], title="Stay Informed")
+
+
+class AnalysisResult(BaseModel):
+    """What the findings mean. A company scan has only the risks."""
+
+    overall_risk_score: int | None = None
+    overall_risk_level: Literal["high", "medium", "low", ""] = ""
+    identity_summary: str = ""
+    what_is_known: WhatIsKnown = WhatIsKnown()
+    top_risks: list[str] = []
+    remediation: Remediation = Remediation()
+
+
 class ScanState(BaseModel):
     """The scan's state: classifications in, the Finding domain out.
 
@@ -231,7 +280,7 @@ class ScanState(BaseModel):
     #: failed source -> date of the earlier results that this scan uses
     carried: dict[str, str] = {}
     mitre_techniques: list[MitreTechnique] = []
-    analysis_result: dict | None = None
+    analysis_result: AnalysisResult = AnalysisResult()
 
     # ── Finding-domain read API ──────────────────────────────────────────────
     def findings_of(self, cls: type[F]) -> list[F]:
@@ -287,48 +336,3 @@ class ScanState(BaseModel):
             for name, r in self.results.items()
             if r.status == "error"
         ]
-
-
-class WhatIsKnown(BaseModel):
-    handles_and_usernames: list[str] = []
-    platforms_with_accounts: list[str] = []
-    physical_data: list[str] = []
-    credentials_exposed: list[str] = []
-    google_footprint: list[str] = []
-    breach_history: list[str] = []
-
-
-class Remediation(BaseModel):
-    # Infostealer: before any new password
-    malware_cleanup: list[str] = []
-    # Credentials & access
-    change_passwords: list[str] = []
-    enable_2fa: list[str] = []
-    account_hygiene: list[str] = []  # revoke OAuth, audit sessions, delete dormant
-    # Identity fraud prevention (non-obvious high-value steps)
-    credit_freeze: list[str] = []
-    public_registers: list[str] = []  # home address in a public register
-    identity_fraud_prevention: list[str] = []  # IRS PIN, SSA lock, USPS
-    sim_swap_hardening: list[str] = []
-    # Account/data reviews
-    # Legal removal paths — split by jurisdiction
-    gdpr_removals: list[str] = []  # EU/UK-HQ services only
-    ccpa_removals: list[str] = []  # US companies (CCPA)
-    # Data brokers
-    broker_optouts: list[str] = []
-    # Ongoing monitoring
-    monitoring: list[str] = []
-    # No action possible
-    no_action_available: list[str] = []
-
-
-class AnalysisResult(BaseModel):
-    overall_risk_score: int
-    overall_risk_level: Literal["high", "medium", "low"]
-    identity_summary: str
-    what_is_known: WhatIsKnown
-    top_risks: list[str]
-    remediation: Remediation
-    breach_severity: Literal["high", "medium", "low", "none"] = "none"
-    broker_exposure_severity: Literal["high", "medium", "low", "none"] = "none"
-    account_exposure_severity: Literal["high", "medium", "low", "none"] = "none"

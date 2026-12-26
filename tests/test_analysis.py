@@ -23,7 +23,7 @@ from eidolon.core.findings import (
     InfostealerLog,
     PhoneIntel,
 )
-from eidolon.core.state import ScanState  # noqa: E402
+from eidolon.core.state import Remediation, ScanState  # noqa: E402
 
 
 def test_clean_handles_drops_junk():
@@ -86,7 +86,7 @@ def test_top_risks_come_from_the_findings_only():
             payload={"domain": "old.example", "expiry_date": "2020-01-01"},
         ),
     ]
-    risks = analyze(state)["top_risks"]
+    risks = analyze(state).top_risks
     for risk, word in zip(
         risks, ["malware", "EatStreet", "old.example", "Trello"], strict=True
     ):
@@ -100,7 +100,7 @@ def test_top_risks_come_from_the_findings_only():
 def test_monitoring_always_present():
     state = ScanState()
     rem = _build_deterministic_remediation(state)
-    assert rem["monitoring"]  # non-empty regardless of findings
+    assert rem.monitoring  # non-empty regardless of findings
 
 
 def test_change_passwords_from_breaches():
@@ -110,9 +110,9 @@ def test_change_passwords_from_breaches():
         _breach("SomeForum", 2018, password_class=False),
     ]
     rem = _build_deterministic_remediation(state)
-    assert rem["change_passwords"]
-    assert "LinkedIn (2012)" in rem["change_passwords"][0]
-    assert "SomeForum" not in rem["change_passwords"][0]  # no password class
+    assert rem.change_passwords
+    assert "LinkedIn (2012)" in rem.change_passwords[0]
+    assert "SomeForum" not in rem.change_passwords[0]  # no password class
 
 
 def test_enable_2fa_and_reviews_from_active_accounts():
@@ -123,9 +123,9 @@ def test_enable_2fa_and_reviews_from_active_accounts():
         Account(dedup_key="account:plurk", platform="Plurk", active=True),
     ]
     rem = _build_deterministic_remediation(state)
-    assert "Spotify" in rem["enable_2fa"][0]
-    assert "Eventbrite" in rem["enable_2fa"][0]
-    spotify, eventbrite, others, keep = rem["account_hygiene"]
+    assert "Spotify" in rem.enable_2fa[0]
+    assert "Eventbrite" in rem.enable_2fa[0]
+    spotify, eventbrite, others, keep = rem.account_hygiene
     assert "Spotify" in spotify and "https://support.spotify.com/" in spotify
     assert "Eventbrite" in eventbrite
     assert "Plurk" in others and "Spotify" not in others
@@ -140,7 +140,7 @@ def test_sim_swap_when_phone_valid():
         )
     ]
     rem = _build_deterministic_remediation(state)
-    assert rem["sim_swap_hardening"]
+    assert rem.sim_swap_hardening
 
 
 def test_broker_optouts_when_brokers_found():
@@ -150,8 +150,8 @@ def test_broker_optouts_when_brokers_found():
         for d in ("a.com", "b.com", "c.com")
     ]
     rem = _build_deterministic_remediation(state)
-    assert rem["broker_optouts"]
-    assert "a.com, b.com, c.com" in rem["broker_optouts"][0]
+    assert rem.broker_optouts
+    assert "a.com, b.com, c.com" in rem.broker_optouts[0]
 
 
 def test_malware_comes_before_the_passwords():
@@ -160,14 +160,12 @@ def test_malware_comes_before_the_passwords():
         InfostealerLog(dedup_key="stealer:pc:2024:RedLine", malware_family="RedLine")
     ]
     rem = _build_deterministic_remediation(state)
-    assert "Malware copied" in rem["malware_cleanup"][0]
-    from eidolon.report.text import _REMEDIATION_GROUPS
-
-    assert [key for key, _ in _REMEDIATION_GROUPS][:2] == [
+    assert "Malware copied" in rem.malware_cleanup[0]
+    assert list(Remediation.model_fields)[:2] == [
         "malware_cleanup",
         "change_passwords",
     ]
-    assert rem["sim_swap_hardening"]  # also triggered by stealer
+    assert rem.sim_swap_hardening  # also triggered by stealer
 
 
 def _breach_heavy_state() -> ScanState:
@@ -208,12 +206,12 @@ def test_state_risk_floor_high_for_breach_heavy_target():
 
 def test_a_scan_with_many_breaches_has_a_high_score_and_each_section():
     out = analyze(_breach_heavy_state())
-    assert out["overall_risk_level"] == "high"
-    assert out["what_is_known"]["breach_history"]
-    assert out["what_is_known"]["credentials_exposed"]
-    assert out["remediation"]["change_passwords"]
-    assert out["remediation"]["monitoring"]
-    assert "29 known breaches" in out["identity_summary"]
+    assert out.overall_risk_level == "high"
+    assert out.what_is_known.breach_history
+    assert out.what_is_known.credentials_exposed
+    assert out.remediation.change_passwords
+    assert out.remediation.monitoring
+    assert "29 known breaches" in out.identity_summary
 
 
 def test_accounts_alone_do_not_make_a_high_score():
@@ -222,8 +220,8 @@ def test_accounts_alone_do_not_make_a_high_score():
         Account(dedup_key=f"a{n}", platform=f"Site{n}", active=True) for n in range(50)
     ]
     out = analyze(state)
-    assert out["overall_risk_level"] == "low"
-    assert "breach" not in str(out["top_risks"])
+    assert out.overall_risk_level == "low"
+    assert "breach" not in str(out.top_risks)
 
 
 def _advice(**target):
@@ -234,21 +232,21 @@ def _advice(**target):
 
 
 def test_a_us_scan_without_broker_results_gives_the_removal_pages():
-    items = _advice(name="Jane Doe", city="Queens", state="NY")["broker_optouts"]
+    items = _advice(name="Jane Doe", city="Queens", state="NY").broker_optouts
     assert "Spokeo: https://www.spokeo.com/optout" in items
     [family] = [i for i in items if "peopleconnect" in i]
     assert family.startswith("TruthFinder, Intelius, Instant Checkmate, US Search:")
 
 
 def test_only_california_gets_the_state_deletion_platform():
-    ca = _advice(name="Jane Doe", city="Fresno", state="CA")["ccpa_removals"]
+    ca = _advice(name="Jane Doe", city="Fresno", state="CA").ccpa_removals
     assert "https://privacy.ca.gov/drop/" in ca[0]
     assert "ccpa_removals" not in _advice(name="Jane Doe", city="Queens", state="NY")
 
 
 def test_a_scan_without_an_email_says_what_it_cannot_find():
     def asks(**target):
-        return any("--email" in i for i in _advice(**target)["monitoring"])
+        return any("--email" in i for i in _advice(**target).monitoring)
 
     assert asks(name="Jane Doe", city="Queens", state="NY")
     assert not asks(email="jane@example.com")
@@ -263,7 +261,7 @@ def test_a_leaked_password_is_in_the_list_once():
         Breach(dedup_key="b1", title="Adobe", data_classes=["Passwords"]),
         Breach(dedup_key="b2", title="Trello", data_classes=["Passwords"]),
     ]
-    items = _build_deterministic_remediation(state)["change_passwords"]
+    items = _build_deterministic_remediation(state).change_passwords
     assert [i.split(" is public")[0] for i in items] == [
         "Your password from EatStreet",
         "Your password from Adobe",

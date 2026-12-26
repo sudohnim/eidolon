@@ -21,7 +21,7 @@ from eidolon.core.findings import (
     PhoneIntel,
     confidence_rank,
 )
-from eidolon.core.state import ScanState
+from eidolon.core.state import ScanState, WhatIsKnown
 
 #: numbers that open credit; a partial number does not
 _ID_NUMBERS = r"^(?!partial).*(social security|government|passport|driver|tax id)"
@@ -288,9 +288,7 @@ def _has_address(state: ScanState) -> bool:
     )
 
 
-def _state_what_is_known(state: ScanState) -> dict[str, list[str]]:
-    """The WhatIsKnown lists, from the findings."""
-
+def _state_what_is_known(state: ScanState) -> WhatIsKnown:
     def described(b: Breach) -> str:
         year = str(b.breach_date.year) if b.breach_date else ""
         name = b.title if not year or year in b.title else f"{b.title} ({year})"
@@ -307,17 +305,17 @@ def _state_what_is_known(state: ScanState) -> dict[str, list[str]]:
         if g.maps_reviews_count:
             google.append(f"{g.maps_reviews_count} Maps reviews")
         google += [g.youtube_channel] if g.youtube_channel else []
-    return {
-        "handles_and_usernames": _handles(state),
-        "platforms_with_accounts": _active_accounts(state),
-        "physical_data": _addresses(state),
-        "credentials_exposed": [
+    return WhatIsKnown(
+        handles_and_usernames=_handles(state),
+        platforms_with_accounts=_active_accounts(state),
+        physical_data=_addresses(state),
+        credentials_exposed=[
             f"{breach or 'Unknown source'}: {n} leaked password(s)"
             for breach, n in leaks.items()
         ],
-        "google_footprint": google,
-        "breach_history": [described(b) for b in worst_breaches(state)],
-    }
+        google_footprint=google,
+        breach_history=[described(b) for b in worst_breaches(state)],
+    )
 
 
 def _count(n: int, thing: str, plural: str = "") -> str:

@@ -61,7 +61,7 @@ def render_markdown(model: ReportModel) -> str:
         lines += _groups(model.closing)
 
     # ── What to do (remediation) ──────────────────────────────────────────
-    if model.remediation_groups or model.bazzell or model.no_action_items:
+    if model.remediation_groups or model.bazzell:
         lines += ["---", "", "## What To Do", ""]
         for rgroup in model.remediation_groups:
             lines += [f"### {_i(rgroup.title)}", ""]
@@ -89,12 +89,6 @@ def render_markdown(model: ReportModel) -> str:
                 for oitem in model.bazzell.manual:
                     lines.append(_optout_line(oitem, with_notes=True))
                 lines.append("")
-
-        if model.no_action_items:
-            lines += ["### No Action Available", ""]
-            for na_item in model.no_action_items:
-                lines.append(f"- ℹ️ {_i(na_item)}")
-            lines.append("")
 
     # ── What the internet knows ───────────────────────────────────────────
     if model.known_groups:

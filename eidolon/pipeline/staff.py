@@ -75,14 +75,14 @@ def scan_people(
         results[label] = SourceResult(name=label, status="error", detail=error)
     scans = []
     for state in states:
-        analysis = state.analysis_result or {}
+        analysis = state.analysis_result
         scans.append(
             StaffScan(
                 email=state.classifications[0].value,
                 scan_id=state.run_id,
-                risk_score=analysis.get("overall_risk_score"),
-                risk_level=str(analysis.get("overall_risk_level") or ""),
-                top_risks=analysis.get("top_risks") or [],
+                risk_score=analysis.overall_risk_score,
+                risk_level=analysis.overall_risk_level,
+                top_risks=analysis.top_risks,
             )
         )
     return results, scans

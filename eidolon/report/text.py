@@ -63,29 +63,3 @@ HOSTS_INTRO = (
 )
 
 THREAT_INTRO = "What a stranger could try with the data that is already public."
-
-# Fixed order + titles of the remediation groups (identical in every renderer).
-_REMEDIATION_GROUPS: list[tuple[str, str]] = [
-    ("malware_cleanup", "Clean Your Computer First"),
-    ("change_passwords", "Change Passwords"),
-    ("enable_2fa", "Turn On Two-Step Login"),
-    ("public_registers", "Public Records"),
-    ("identity_fraud_prevention", "Watch for Identity Theft"),
-    ("credit_freeze", "Freeze Your Credit"),
-    ("sim_swap_hardening", "Protect Your Phone Number"),
-    ("account_hygiene", "Your Accounts"),
-    ("ccpa_removals", "Ask US Companies to Delete Your Data"),
-    ("gdpr_removals", "Ask EU and UK Companies to Delete Your Data"),
-    ("broker_optouts", "Remove Yourself From People-Search Sites"),
-    ("monitoring", "Stay Informed"),
-]
-
-# what_is_known key → rendered subsection title (identical in every renderer).
-_KNOWN_GROUPS: list[tuple[str, str]] = [
-    ("handles_and_usernames", "Your Usernames"),
-    ("platforms_with_accounts", "Accounts Found"),
-    ("physical_data", "Addresses and Phone Numbers"),
-    ("credentials_exposed", "Passwords That Have Leaked"),
-    ("google_footprint", "Your Google Account"),
-    ("breach_history", "Data Breaches"),
-]

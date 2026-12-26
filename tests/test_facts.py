@@ -22,7 +22,7 @@ from eidolon.core.findings import (
     Credential,
     PersonRecord,
 )
-from eidolon.core.state import ScanState, WhatIsKnown
+from eidolon.core.state import ScanState
 from eidolon.report.builders import build_report_model
 
 STATE = ScanState(
@@ -44,10 +44,9 @@ STATE = ScanState(
 
 def test_what_is_known_fills_the_report_sections():
     known = _state_what_is_known(STATE)
-    assert set(known) == set(WhatIsKnown.model_fields)
-    assert known["breach_history"] == ["Adobe (2013)"]
-    assert known["platforms_with_accounts"] == ["Spotify"]
-    assert known["credentials_exposed"] == ["Canva: 1 leaked password(s)"]
+    assert known.breach_history == ["Adobe (2013)"]
+    assert known.platforms_with_accounts == ["Spotify"]
+    assert known.credentials_exposed == ["Canva: 1 leaked password(s)"]
     assert _has_address(STATE)
 
 
@@ -57,8 +56,8 @@ def test_an_unproven_account_is_never_stated_as_yours():
     assert "Trello" in (text := _state_identity_summary(state))
     assert "we cannot prove it" in text
     todo = _build_deterministic_remediation(state)
-    assert not todo.get("enable_2fa")
-    assert todo["account_hygiene"] == [
+    assert not todo.enable_2fa
+    assert todo.account_hygiene == [
         "If these accounts are yours, turn on two-step login or delete them: Trello"
     ]
 
@@ -85,13 +84,12 @@ def test_the_steps_match_the_type_of_the_register(register, address, steps):
         dedup_key="r", register_name=register, address=address, confidence="possible"
     )
     advice = _build_deterministic_remediation(ScanState(findings=[record]))
-    found = advice["public_registers"]
+    found = advice.public_registers
     assert len(found) == len(steps.split("|"))
     assert all(word in step for word, step in zip(steps.split("|"), found))
     record.confidence = Confidence.UNVERIFIED
-    assert "public_registers" not in _build_deterministic_remediation(
-        ScanState(findings=[record])
-    )
+    advice = _build_deterministic_remediation(ScanState(findings=[record]))
+    assert not advice.public_registers
 
 
 def test_many_namesakes_give_no_single_address_as_the_risk():
@@ -205,6 +203,6 @@ def test_the_command_to_decide_runs_for_each_target():
 @pytest.mark.parametrize("kind, missing", [("email", "--name"), ("name", "--email")])
 def test_the_report_says_which_input_is_missing(kind, missing):
     state = ScanState(classifications=[{"type": kind, "value": "x"}])
-    steps = _build_deterministic_remediation(state)["monitoring"]
+    steps = _build_deterministic_remediation(state).monitoring
     added = " ".join(s for s in steps if s.startswith("Add your"))
     assert re.findall("--email|--name", added) == [missing]

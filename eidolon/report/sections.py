@@ -217,7 +217,6 @@ class ReportModel(BaseModel):
     training_pile: TrainingPile | None = None
     remediation_groups: list[RemediationGroup] = Field(default_factory=list)
     bazzell: BazzellOptOuts | None = None
-    no_action_items: list[str] = Field(default_factory=list)
     changes: Changes | None = None
     coverage: Coverage | None = None
     appendix: ReportAppendix | None = None
