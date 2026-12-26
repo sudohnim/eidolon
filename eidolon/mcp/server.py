@@ -18,6 +18,7 @@ from pydantic import ValidationError
 from eidolon import config
 from eidolon.core import jobs, progress, repository
 from eidolon.core.authorization import Authorization, record_reveal
+from eidolon.core.leaks import Leak
 from eidolon.core.request import ScanRequest, normalize_decision, problems
 from eidolon.core.runner import answer, decide, plan_of, result_of
 from eidolon.core.scope import Scope
@@ -73,10 +74,12 @@ def scan_target(authorized_by: str, reason: str, target: ScanRequest) -> dict:
 
 @mcp.tool()
 def get_plan(scan_id: str) -> dict:
-    """The paths from what a stranger knows to what the user hides, and the
-    easiest changes that break them. ``decide`` lists the pages that can be about
-    another person: ask the USER, then call update_plan. You cannot do a change
-    yourself: give the user its link.
+    """The leaks of one person: the critical ones first, then the easiest fix.
+
+    Each leak has its proof, its status and one fix. The fix names the skill, its
+    inputs and who does it. For an ``undecided`` leak, ask the USER which of the
+    ``values`` are about them, then call update_plan. ``check_on`` is the first day
+    on which a new scan can prove the change.
     """
     return _plan_of(plan_of(scan_id))
 
@@ -117,12 +120,23 @@ def verify_plan(authorized_by: str, reason: str, scan_id: str) -> dict:
     return jobs.start_verify(scan_id, auth)
 
 
+def _leak(leak: Leak) -> dict:
+    shown = leak.model_dump(
+        mode="json",
+        exclude={
+            **dict.fromkeys(("paths", "pages", "sources", "searched"), True),
+            "fix": {"effort", "days"},
+        },
+    )
+    return _compact(shown)
+
+
 def _plan_of(state: ScanState) -> dict:
     return {
         "scan_id": state.run_id,
         "note": UNTRUSTED,
         **({"warning": state.warning} if state.warning else {}),
-        "leaks": [x.model_dump(mode="json") for x in state.leaks],
+        "leaks": [_leak(x) for x in state.leaks],
     }
 
 

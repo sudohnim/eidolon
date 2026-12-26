@@ -170,7 +170,7 @@ Proof: `run` = a run on 2026-12-26 shows the problem, `read` = the code shows it
 | LEAK-01 | done | `core/state.py`, new `core/leaks.py` | Add the types: leak, proof, fix. A fix names a skill, its inputs, and who does it. | The types have tests |
 | LEAK-02 | done | new `pipeline/leaks.py` | Make leaks from the findings: one for each page, password and record, and one for each group of small results | Each kind of finding gives a leak, or a reason why not |
 | LEAK-03 | done | `pipeline/closing.py`, `pipeline/paths.py` | With `hide`, use the paths: each change of the plan becomes a leak that names what a stranger finds | One list, with and without `hide` |
-| LEAK-04 | open | `mcp/server.py:142` | `get_plan` returns the list: critical first, then easiest first | The output has the form in table 16 |
+| LEAK-04 | done | `mcp/server.py:142` | `get_plan` returns the list: critical first, then easiest first | The output has the form in table 16 |
 | LEAK-05 | open | `mcp/server.py:155`, `core/runner.py:344` | `update_plan` records done, not wanted, open again, mine and not mine | Each answer can change |
 | LEAK-06 | open | `mcp/server.py`, `core/findings.py` | `add_page` records a page that the agent and the user found in the browser. The host must be in the list of brokers, or the user gives the link. | A page from the browser gives a leak with a fix |
 | LEAK-07 | open | `report/builders.py:701`, `data/bazzell_brokers.json` | `get_plan` lists the places to look: the search page of each broker site for this name and place | The agent can open each link |

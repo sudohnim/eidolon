@@ -400,3 +400,44 @@ def test_the_mcp_tools_show_and_change_the_plan():
     assert after.paths == [] and titles(after) == []
     with pytest.raises(FileNotFoundError):
         server.get_plan("missing")
+
+
+def test_the_plan_has_only_what_a_client_needs():
+    runner.replan(scan(account("GitHub", **NAMED), broker()))
+    first, second = server.get_plan("abcd1234")["leaks"]
+    assert first == {
+        "id": first["id"],
+        "leak": "A stranger who knows your username can find your home address through "
+        "GitHub",
+        "proof": [
+            {"text": "GitHub (your username)", "url": "https://github.com/nightowl"},
+            {
+                "text": "Spokeo (same name as GitHub, same city as GitHub) shows your "
+                f"home address: {HOME}"
+            },
+        ],
+        "is_it_you": "confirmed",
+        "status": "open",
+        "severity": "high",
+        "fix": {
+            "skill": "profile-cleanup",
+            "title": "Remove your real name from GitHub",
+            "inputs": {
+                "site": "GitHub",
+                "page": "https://github.com/nightowl",
+                "github": ["name"],
+                "facts": ["name"],
+            },
+            "done_by": "the agent, after the OK of the user",
+        },
+        "back": False,
+    }
+    assert second["fix"]["skill"] == "broker-optout"
+
+
+def test_a_company_scan_has_no_plan():
+    state = scan(username="nightowl")
+    given = [state.classifications[0].model_copy(update={"type": "company"})]
+    repository.save(state.model_copy(update={"classifications": given}))
+    with pytest.raises(ValueError, match="not a scan of a person"):
+        server.get_plan("abcd1234")
