@@ -193,9 +193,6 @@ class CommonCrawl(Tool[CommonCrawlInput, CommonCrawlOutput]):
     timeout_s = 45
     vendor = "index.commoncrawl.org"
 
-    def available(self) -> bool:
-        return True
-
     def to_findings(self, out: CommonCrawlOutput) -> list[Finding]:
         if not out.present:
             return []

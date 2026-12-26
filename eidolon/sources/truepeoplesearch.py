@@ -31,9 +31,6 @@ class TruePeopleSearch(Tool[NameInput, BrokerProfilesOutput]):
     output_schema = BrokerProfilesOutput
     vendor = "api.scrapfly.io"
 
-    def available(self) -> bool:
-        return bool(config.get("SCRAPFLY_API_KEY"))
-
     def _run(
         self, inp: NameInput, log: structlog.stdlib.BoundLogger
     ) -> BrokerProfilesOutput:

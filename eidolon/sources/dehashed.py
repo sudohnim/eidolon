@@ -96,9 +96,6 @@ class Dehashed(Tool[EmailInput, DehashedOutput]):
     output_schema = DehashedOutput
     vendor = "api.dehashed.com"
 
-    def available(self) -> bool:
-        return bool(config.get("DEHASHED_API_KEY"))
-
     def to_findings(self, out: DehashedOutput) -> list[Finding]:
         """One Credential per leaked record, with a key that stays the same in
         later scans. Passwords and hashes are masked in every file."""

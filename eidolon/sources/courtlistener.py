@@ -93,9 +93,6 @@ class CourtListener(Tool[NameInput, CourtListenerOutput]):
     output_schema = CourtListenerOutput
     vendor = "www.courtlistener.com"
 
-    def available(self) -> bool:
-        return bool(config.get("COURTLISTENER_API_TOKEN"))
-
     def _run(
         self, inp: NameInput, log: structlog.stdlib.BoundLogger
     ) -> CourtListenerOutput:

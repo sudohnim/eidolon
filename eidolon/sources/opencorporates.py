@@ -39,9 +39,6 @@ class OpenCorporates(Tool[NameInput, OpenCorporatesOutput]):
     output_schema = OpenCorporatesOutput
     vendor = "api.opencorporates.com"
 
-    def available(self) -> bool:
-        return bool(config.get("OPENCORPORATES_API_KEY"))
-
     def _run(
         self, inp: NameInput, log: structlog.stdlib.BoundLogger
     ) -> OpenCorporatesOutput:

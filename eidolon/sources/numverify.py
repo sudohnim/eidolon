@@ -32,9 +32,6 @@ class Numverify(Tool[PhoneInput, NumverifyOutput]):
     output_schema = NumverifyOutput
     vendor = "apilayer.net"
 
-    def available(self) -> bool:
-        return bool(config.get("NUMVERIFY_API_KEY"))
-
     def _run(
         self, inp: PhoneInput, log: structlog.stdlib.BoundLogger
     ) -> NumverifyOutput:
