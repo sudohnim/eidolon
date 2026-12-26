@@ -41,3 +41,15 @@ def vendor(monkeypatch):
         monkeypatch.setenv(key, "")
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)
     return box
+
+
+@pytest.fixture
+def dns(monkeypatch):
+    """Host name -> address, for the sources that check it. Default: a public one."""
+    names = {}
+
+    def look_up(host, *_, **__):
+        return [(0, 0, 0, "", (names.get(host, "93.184.216.34"), 0))]
+
+    monkeypatch.setattr("socket.getaddrinfo", look_up)
+    return names

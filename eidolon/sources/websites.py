@@ -7,7 +7,6 @@ an expired domain often shows advertising.
 from __future__ import annotations
 
 import html
-import ipaddress
 import re
 from concurrent.futures import Future
 from contextvars import copy_context
@@ -61,22 +60,10 @@ def _shows(name: str, text: str) -> bool:
     )
 
 
-def _public_host(request: httpx.Request) -> None:
-    """A stranger's page must not send the scan to the local network."""
-    host = request.url.host
-    try:
-        local = not ipaddress.ip_address(host).is_global
-    except ValueError:
-        local = "." not in host or host.endswith((".local", ".localhost", ".internal"))
-    if local:
-        raise httpx.RequestError("the page points to a local address", request=request)
-
-
 def _read(domain: str) -> tuple[str, str]:
     """(final address, HTML), or empty when no website answers."""
     timeout = httpx.Timeout(8.0, connect=4.0)
-    with client(timeout=timeout, follow_redirects=True) as http:
-        http.event_hooks["request"].append(_public_host)
+    with client(timeout=timeout, public_only=True) as http:
         for scheme in ("https", "http"):
             try:
                 with http.stream("GET", f"{scheme}://{domain}") as resp:

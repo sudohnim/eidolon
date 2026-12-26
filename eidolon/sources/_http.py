@@ -7,8 +7,10 @@ environment, has time limits, and tries again after 429 and 5xx answers.
 from __future__ import annotations
 
 import email.utils
+import ipaddress
 import random
 import re
+import socket
 import time
 from contextvars import ContextVar
 from datetime import datetime, timezone
@@ -151,6 +153,42 @@ class _AsyncRetryTransport(httpx.AsyncBaseTransport):
         return response
 
 
+def _public_address(host: str) -> str:
+    """An address of the host. Raises if one of them is in a private network."""
+    try:
+        found = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+    except OSError as exc:
+        raise httpx.ConnectError(f"no address for {host}") from exc
+    addresses = [ipaddress.ip_address(str(info[4][0])) for info in found]
+    if not all(a.is_global and not a.is_multicast for a in addresses):
+        raise httpx.ConnectError(f"{host} is in a private network")
+    return str(min(addresses, key=lambda a: a.version))
+
+
+class _PublicOnly(httpx.BaseTransport):
+    """Connect to the address that was checked, so that a second DNS answer cannot
+    lead to the local network. The proxy looks up the name when there is one."""
+
+    def __init__(self, inner: httpx.BaseTransport, proxied: bool) -> None:
+        self._inner = inner
+        self._proxied = proxied
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        host = request.url.host
+        if self._proxied:
+            if "." not in host or re.fullmatch(r"[\d.]+|.*:.*", host):
+                raise httpx.ConnectError(f"{host} is not a public name")
+            return self._inner.handle_request(request)
+        checked = httpx.Request(
+            request.method,
+            request.url.copy_with(host=_public_address(host)),
+            headers=request.headers,  # with the name of the host
+            stream=request.stream,
+            extensions={**request.extensions, "sni_hostname": host},
+        )
+        return self._inner.handle_request(checked)
+
+
 def _resolve(policy: EgressPolicy | None) -> tuple[str | None, str]:
     active = policy or get_active_policy()
     proxy = active.proxy if active else None
@@ -163,14 +201,16 @@ def client(
     *,
     timeout: httpx.Timeout | None = None,
     follow_redirects: bool = True,
+    public_only: bool = False,
 ) -> httpx.Client:
     """A configured httpx.Client: egress policy (proxy/UA), explicit timeouts,
     and transient-failure retries. Reads the active policy from the ContextVar
-    when ``policy`` is None."""
+    when ``policy`` is None. ``public_only`` is for a link that a stranger wrote."""
     proxy, ua = _resolve(policy)
-    transport = _RetryTransport(
-        httpx.HTTPTransport(proxy=proxy, retries=0), proxy=proxy
-    )
+    inner: httpx.BaseTransport = httpx.HTTPTransport(proxy=proxy, retries=0)
+    if public_only:
+        inner = _PublicOnly(inner, proxied=bool(proxy))
+    transport = _RetryTransport(inner, proxy=proxy)
     return httpx.Client(
         transport=transport,
         timeout=timeout or _default_timeout(),

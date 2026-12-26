@@ -59,7 +59,8 @@ def _url(account: Account) -> str:
 def _fetch(url: str) -> int | None:
     try:
         timeout = httpx.Timeout(10.0)
-        with client(timeout=timeout) as http, http.stream("GET", url) as resp:
+        http = client(timeout=timeout, public_only=True)
+        with http, http.stream("GET", url) as resp:
             if resp.status_code != 200:
                 return None
             data = b""
