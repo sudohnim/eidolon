@@ -137,7 +137,7 @@ Proof: `run` = a run on 2026-12-26 shows the problem, `read` = the code shows it
 | BUG-34 | done | read | `pipeline/company.py:167` | Many threads change the same dicts without a lock | Change them in one thread, or use a lock | A test with 100 names is stable |
 | BUG-35 | done | read | `sources/holehe.py:72` | The hidden email and phone hints that a site shows are read, then lost | Add them to the finding: a stranger sees them too | The hint is in the leak list |
 | BUG-36 | open | read | `sources/fastpeoplesearch.py:106`, `sources/truepeoplesearch.py:104`, `sources/broker_scan.py:182` | Each card of a people-search site has the confidence "high", also for a namesake, and a link can lead to another page | Start at "possible". The matching decides. | A namesake is not "high" |
-| BUG-37 | open | read | `pipeline/schedule.py:134` | A source that fails in a follow-up search is not in the failed sources | Add it | The user sees each failure |
+| BUG-37 | done | read | `pipeline/schedule.py:134` | A source that fails in a follow-up search is not in the failed sources | Add it | The user sees each failure |
 | BUG-38 | open | read | `bin/run.sh:93`, `bin/check.sh:129`, `bin/setup.sh:142` | The scripts read the old Compose format, print a command that does not exist, and fail without Ollama | Correct the scripts | The printed commands work |
 | BUG-39 | open | read | `sources/numverify.py:5`, `sources/fastpeoplesearch.py:45` | The Numverify text says HTTP, but the code uses HTTPS, which the free plan can refuse. The FastPeopleSearch link has the wrong form. | Say what error 105 means. Correct the link. | The text and the code agree |
 

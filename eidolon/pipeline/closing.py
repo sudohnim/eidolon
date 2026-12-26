@@ -215,8 +215,8 @@ def _compare(
     today = date.today().isoformat()
     before = {p.id: p for p in old}
     ran = {r.name for r in state.results.values()}
-    unknown = {r.name for r in state.results.values() if r.status != "ok" or r.detail}
-    failed = any(r.status == "error" for r in state.results.values())
+    unknown = state.unfinished()
+    failed = bool(state.failed_sources())
     begin = {search.start_page(state, c).person.label for c in starts(state)}
     out = []
     for path in now:

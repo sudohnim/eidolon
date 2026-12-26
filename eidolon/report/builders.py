@@ -243,6 +243,10 @@ def _unanswered(state: ScanState) -> list[str]:
             items.append(f"{label}: {r.detail or 'not checked'}")
         elif partial := str(r.detail or "").partition("INCOMPLETE: ")[2]:
             items.append(f"{label}: {partial}")
+    for lead, reason in state.failed_leads().items():
+        source, _, value = lead.partition(" for ")
+        text = f"{LABELS.get(source, source)}: no answer for {value}"
+        items.append(text + (f" ({reason})" if reason else ""))
     if items:
         items.append("No answer does not mean that there is nothing. Scan again later.")
     return items

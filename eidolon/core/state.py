@@ -64,6 +64,7 @@ class CorrelationRun(BaseModel):
     source: str = ""
     status: Literal["ok", "skipped", "error"] = "ok"
     summary: str = ""
+    detail: str = ""
 
 
 class Selector(BaseModel):
@@ -330,10 +331,27 @@ class ScanState(BaseModel):
         meaning = "The result is unknown."
         if date := self.carried.get(name):
             meaning = f"This report uses its results from {date}."
-        result = self.results[name]
-        reason = str(result.detail or "").removeprefix(f"{result.name} error: ")
-        reason = reason.partition("\n")[0][:150]
+        reason = self._reason(name, self.results[name].detail)
         return f"FAILED. {meaning}" + (f" Reason: {reason}" if reason else "")
+
+    @staticmethod
+    def _reason(name: str, detail: str | None) -> str:
+        reason = str(detail or "").removeprefix(f"{name} error: ")
+        return reason.partition("\n")[0][:150]
+
+    def failed_leads(self) -> dict[str, str]:
+        """The follow-up searches that failed, with the reason."""
+        return {
+            f"{run.source} for {run.value}": self._reason(run.source, run.detail)
+            for run in self.correlation_runs
+            if run.status == "error"
+        }
+
+    def unfinished(self) -> set[str]:
+        """The sources that did not give a full answer to each question."""
+        runs = [(r.name, r.status, r.detail) for r in self.results.values()]
+        runs += [(r.source, r.status, r.detail) for r in self.correlation_runs]
+        return {name for name, status, detail in runs if status != "ok" or detail}
 
     def failed_sources(self) -> list[str]:
         """One line per source that failed, so its result is unknown."""
@@ -341,4 +359,8 @@ class ScanState(BaseModel):
             f"{name}: {self.failure(name)}"
             for name, r in self.results.items()
             if r.status == "error"
+        ] + [
+            f"{lead}: FAILED. The result is unknown."
+            + (f" Reason: {reason}" if reason else "")
+            for lead, reason in self.failed_leads().items()
         ]

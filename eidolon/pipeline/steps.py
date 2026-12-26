@@ -36,9 +36,7 @@ def monitoring_node(state: ScanState) -> ScanState:
         logger.warning("monitoring: no earlier scan - %s", type(exc).__name__)
         old = {}
     prior = [f for f in previous_findings(old) if not rejected(state, f)]
-    runs = state.results.values()
-    unfinished = {r.name for r in runs if r.status != "ok" or r.detail}
-    finished = {r.name for r in runs} - unfinished
+    finished = {r.name for r in state.results.values()} - state.unfinished()
     diff = apply_temporal(
         prior,
         list(state.findings),

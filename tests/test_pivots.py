@@ -6,6 +6,7 @@ from eidolon.core.state import ScanState, SourceResult
 from eidolon.pipeline import schedule
 from eidolon.pipeline.correlate import new_pivots, pivot_selector
 from eidolon.pipeline.intake import intake
+from eidolon.report import build_report_model, render_markdown
 
 
 def _scan(*credentials: Credential) -> ScanState:
@@ -60,3 +61,21 @@ def test_a_scan_follows_at_most_three_usernames():
     assert [p.value for p in first] == ["janed1", "janed2", "janed3"]
     selectors = [*state.selectors, *map(pivot_selector, first)]
     assert new_pivots(state.model_copy(update={"selectors": selectors}), set()) == []
+
+
+def test_a_follow_up_search_that_fails_is_a_failed_source(monkeypatch):
+    def fail(tool, inp):
+        if tool.name == "maigret":
+            raise RuntimeError
+        return SourceResult(name=tool.name)
+
+    monkeypatch.setattr(schedule, "collect", fail)
+    monkeypatch.setattr(schedule._Schedule, "start_ready", lambda self: None)
+    out = schedule.scan_node(_scan(_leak(username="janed92")))
+    assert out.failed_sources() == [
+        "maigret for janed92: FAILED. The result is unknown. "
+        "Reason: maigret raised: RuntimeError"
+    ]
+    assert out.unfinished() == {"maigret"}
+    report = render_markdown(build_report_model(out))
+    assert "no answer for janed92 (maigret raised: RuntimeError)" in report
