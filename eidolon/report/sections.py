@@ -2,7 +2,7 @@
 
 The typed content of every report section, defined once. ``ReportModel``
 (section_titles) is the single source the renderers lay out; nothing in
-``markdown`` / ``pdf`` / ``json`` may invent or drop content. ``build_report_model``
+``markdown`` / ``json`` may invent or drop content. ``build_report_model``
 lives in ``builders``; this module holds the shapes only.
 """
 
@@ -53,7 +53,7 @@ class DossierRecord(BaseModel):
     def display(self, reveal: bool = False) -> str:
         """Render one record. Plaintext password only when ``reveal=True`` — the
         gated reveal surface (``report.dossier_lines`` → MCP
-        ``reveal_credentials``). Every default caller (the md/pdf renderers,
+        ``reveal_credentials``). Every default caller (the renderers,
         ``model_dump``, ``render_json``) leaves it masked, so no plaintext
         credential is ever written to disk or stdout by the normal report path."""
         parts: list[str] = []

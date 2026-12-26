@@ -145,7 +145,6 @@ class TestNoRawDictConsumers:
     LIVE_CONSUMERS = [
         "eidolon/report/model.py",
         "eidolon/report/markdown.py",
-        "eidolon/report/pdf.py",
         "eidolon/report/json.py",
         "eidolon/report/__init__.py",
         "eidolon/mcp/server.py",

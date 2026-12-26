@@ -63,14 +63,9 @@ class TestDiff:
         assert previous_findings("nobody@example.com", "run1") == []
 
 
-class TestRendererParityWithChanges:
-    """The md and pdf renderers must agree even on the changes section — the
-    fixture scan has no prior run, so this is the only place that path is
-    exercised."""
-
-    def test_md_and_pdf_both_render_changes(self, tmp_path):
-        pytest.importorskip("pypdf")
-        from eidolon.report import build_report_model, render_markdown, render_pdf
+class TestReportWithChanges:
+    def test_the_report_shows_the_changes(self):
+        from eidolon.report import build_report_model, render_markdown
 
         state = ScanState(
             raw_input="email:a@b.com",
@@ -89,11 +84,6 @@ class TestRendererParityWithChanges:
         md = render_markdown(model)
         assert "## What Changed Since Last Scan" in md
         assert "NewCorp" in md and "OldCorp" in md
-
-        # the pdf path must not blow up and must carry the same section
-        out = tmp_path / "changes.pdf"
-        render_pdf(model, out)
-        assert out.exists() and out.stat().st_size > 0
 
 
 def test_a_source_that_did_not_finish_resolves_nothing():

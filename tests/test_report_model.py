@@ -1,16 +1,4 @@
-"""REFACTOR.3 — one content model, three renderers, provably no drift.
-
-Renderer parity: the markdown and PDF rendered from ONE ReportModel carry the
-same section titles (and those equal ``model.section_titles()``), so the two
-renderers cannot drift apart the way the legacy pair did ("Where We Looked" vs
-"Tool Results", dossier counts md-only).
-
-Transitional snapshot: for a fixture scan the new renderer's markdown is
-content-equivalent to the legacy renderer's — the same lines (order-insensitive;
-the new renderer orders dossier groups and opt-out lists deterministically
-instead of by vendor response order), which covers the plan's bar of "same
-breaches/accounts/actions" with room to spare.
-"""
+"""The report holds what the model holds."""
 
 import os
 import re
@@ -25,15 +13,12 @@ os.environ.setdefault("APIFY_ACTOR_ID", "test")
 os.environ.setdefault("OLLAMA_HOST", "http://localhost:11434")
 os.environ["AI_PLATFORMS"] = "claude,chatgpt,gemini,grok"
 
-pypdf = pytest.importorskip("pypdf")
-
 from eidolon.core.state import PipelineState, SourceResult  # noqa: E402
 from eidolon.pipeline.graph import build_graph  # noqa: E402
 from eidolon.report import (  # noqa: E402
     build_report_model,
     render_json,
     render_markdown,
-    render_pdf,
 )
 from eidolon.report.markdown import render_technical  # noqa: E402
 from eidolon.report.model import CoverageRow  # noqa: E402
@@ -73,41 +58,18 @@ def _md_h2_titles(md: str) -> list[str]:
     return [ln[3:].strip() for ln in md.splitlines() if ln.startswith("## ")]
 
 
-def _pdf_h2_titles(pdf_bytes: bytes) -> list[str]:
-    """Extract the H2 headings (13pt style) from the rendered PDF."""
-    import io
-
-    from pypdf import PdfReader
-
-    reader = PdfReader(io.BytesIO(pdf_bytes))
-    titles: list[str] = []
-
-    def visitor(text, cm, tm, font_dict, font_size):
-        t = (text or "").strip()
-        if t and 12.5 < font_size < 13.5:
-            titles.append(t)
-
-    for page in reader.pages:
-        page.extract_text(visitor_text=visitor)
-    return titles
-
-
-class TestRendererParity:
-    def test_md_and_pdf_sections_match_the_model(self, scan_state, tmp_path):
+class TestRenderers:
+    def test_the_sections_match_the_model(self, scan_state):
         model = build_report_model(scan_state, results_json_path="/x/y.json")
         md = render_markdown(model)
-        pdf_path = tmp_path / "parity.pdf"
-        render_pdf(model, pdf_path)
 
         md_titles = _md_h2_titles(md)
-        pdf_titles = _pdf_h2_titles(pdf_path.read_bytes())
         model_titles = model.section_titles()
 
         assert md_titles == model_titles
-        assert pdf_titles == model_titles, "md/pdf section drift"
         assert _md_h2_titles(render_technical(model)) == model.technical_titles()
 
-    def test_all_three_renderers_share_one_model_source(self, scan_state, tmp_path):
+    def test_the_json_of_the_model_keeps_its_sections(self, scan_state):
         """json renderer: the model serialized round-trips with its sections."""
         import json as stdlib_json
 
@@ -298,46 +260,3 @@ class TestEvidenceAppendix:
         assert model.appendix is None  # nothing ran: no evidence appendix
         md = render_technical(model)
         assert "## Evidence, Egress & Run Health" not in md
-
-
-class TestPdfText:
-    """The small markdown of the model becomes safe reportlab markup."""
-
-    @pytest.mark.parametrize(
-        "text, expected",
-        [
-            ("**Bold** first", "<b>Bold</b> first"),
-            ("password: ********", "password: ********"),
-            ("_use reveal_it now._", "<i>use reveal_it now.</i>"),
-            ("a_b and c_d", "a_b and c_d"),
-            ("a <b>tag</b>", "a &lt;b&gt;tag&lt;/b&gt;"),
-        ],
-    )
-    def test_emphasis_and_tags(self, text, expected):
-        from eidolon.report.pdf_layout import _rich
-
-        assert _rich(text) == expected
-
-    @pytest.mark.parametrize(
-        "text, href, shown",
-        [
-            ("see https://www.a.com/x_y_z.", "https://www.a.com/x_y_z", "a.com/x_y_z"),
-            ("<https://a.com>", "https://a.com", "a.com"),
-            (
-                "https://a.com/?q=%22J+D%22&b=_c_",
-                "https://a.com/?q=%22J+D%22&amp;b=_c_",
-                None,
-            ),
-            ("https://a.com/%3Cb%3E%00", "https://a.com/%3Cb%3E%00", "a.com/&lt;b&gt;"),
-        ],
-    )
-    def test_links_are_clickable_and_cannot_add_markup(self, text, href, shown):
-        from reportlab.lib.styles import ParagraphStyle
-        from reportlab.platypus import Paragraph
-
-        from eidolon.report.pdf_layout import _rich
-
-        markup = _rich(text)
-        assert f'href="{href}"' in markup
-        assert shown is None or f">{shown}</a>" in markup
-        Paragraph(markup, ParagraphStyle("x"))

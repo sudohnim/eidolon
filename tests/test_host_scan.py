@@ -46,7 +46,6 @@ def test_the_report_shows_hosts_cves_and_what_was_not_checked(scan, tmp_path, ca
     assert f"- `{IP}` (input" in md
     assert "Risk score" not in md
     assert "10.0.0.5: a private address" in capsys.readouterr().out
-    assert list((tmp_path / "out").glob("*.pdf"))
 
 
 def test_only_host_sources_run(scan, tmp_path):

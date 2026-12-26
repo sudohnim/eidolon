@@ -151,7 +151,6 @@ class ScanResult(BaseModel):
     failed_sources: list[str] = []
     report_json: str | None = None
     report_md: str | None = None
-    report_pdf: str | None = None
 
 
 def build_raw_input(
@@ -461,7 +460,6 @@ def result_of(scan_state: ScanState) -> ScanResult:
         failed_sources=scan_state.failed_sources(),
         report_json=paths.get("json"),
         report_md=paths.get("md"),
-        report_pdf=paths.get("pdf"),
     )
 
 

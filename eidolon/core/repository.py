@@ -1,7 +1,7 @@
 """Report repository — the read seam between callers and stored scans.
 
 Today a scan's artifacts live as files in ``RESULTS_OUTPUT_PATH``
-(``{identifier}_{date}_{scan_id}.{json,md,pdf}``), written by report_node. This
+(``{identifier}_{date}_{scan_id}.{json,md}``), written by report_node. This
 module is the *only* place that knows that. When scans move to Postgres (Phase 2),
 swap these implementations and every caller (CLI, MCP) is unchanged.
 
@@ -29,7 +29,6 @@ class ScanRef(BaseModel):
     date: str
     json_path: str | None = None
     md_path: str | None = None
-    pdf_path: str | None = None
 
 
 #: unmasked states of this process; the files on disk hold no plaintext password
@@ -57,7 +56,7 @@ def report_paths(scan_id: str) -> dict[str, str]:
     paths: dict[str, str] = {}
     if not scan_id or not out.exists():
         return paths
-    for ext in ("json", "md", "pdf"):
+    for ext in ("json", "md"):
         matches = sorted(out.glob(f"*_{scan_id}.{ext}"))
         if matches:
             paths[ext] = str(matches[-1])
@@ -67,8 +66,7 @@ def report_paths(scan_id: str) -> dict[str, str]:
 def get_report(scan_id: str, fmt: str = "md") -> str:
     """Return a rendered report's contents. ``fmt`` is ``md`` or ``json``.
 
-    For ``pdf`` there's nothing to return as text — use ``report_paths`` for the
-    file path. Raises FileNotFoundError if the scan/format isn't present.
+    Raises FileNotFoundError if the scan/format isn't present.
     """
     if fmt not in ("md", "json"):
         raise ValueError(f"fmt must be 'md' or 'json', got {fmt!r}")
@@ -130,7 +128,6 @@ def list_scans() -> list[ScanRef]:
                     date=datetime.fromtimestamp(mtime).strftime("%Y-%m-%d"),
                     json_path=paths.get("json") or str(jp),
                     md_path=paths.get("md"),
-                    pdf_path=paths.get("pdf"),
                 ),
             )
         )

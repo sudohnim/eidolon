@@ -1,18 +1,15 @@
-"""Model->output sanitization shared by the markdown and PDF renderers (HARDEN.3).
+"""Model->output sanitization for the renderers (HARDEN.3).
 
 The renderers are dumb by design: every inserted string is model (LLM/fixture)
 content. This module is the one place that content is made safe to *lay out* —
-neutralizing control bytes that could corrupt a stream or a PDF paragraph, and
+neutralizing control bytes that could corrupt a stream, and
 markdown structure markers that could interrupt the surrounding section (fake
 ``## `` headings, checkbox bullets, numbered lists, 4-space indented code
 fences).
 
 ``sanitize_text`` keeps paragraph newlines but neutralizes the leading
 structural markers of every line. Use ``sanitize_inline`` for a single-line
-slot (titles, bullets, list items). The PDF side additionally runs the same
-control-stripping inside its ``_rich`` translator (reportlab mini-HTML), so a
-hostile string can neither forge tags after XML-escaping nor smuggle a control
-byte through the tag pass.
+slot (titles, bullets, list items).
 """
 
 from __future__ import annotations

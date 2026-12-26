@@ -1,13 +1,7 @@
-"""The report package (REFACTOR.3): content defined once, laid out thrice.
+"""The report package: the content is made once, as a ``ReportModel``.
 
-``write_report(state)`` is the pipeline entry point: it persists the
-scan artifacts — the state dump (``.json``, the repository/MCP reload path),
-the markdown report (``.md``), and the PDF (``.pdf``) — and returns the
-markdown path.
-
-The content itself is derived once into a ``ReportModel`` (``model.py``);
-``markdown`` / ``pdf`` / ``json`` only lay the model out, so the renderers
-cannot drift apart — pinned by the renderer-parity test.
+``write_report(state)`` writes the state (``.json``) and the report (``.md``),
+and returns the path of the report.
 """
 
 from __future__ import annotations
@@ -28,7 +22,6 @@ from eidolon.core.state import PipelineState
 from eidolon.report.json import render_json
 from eidolon.report.markdown import render_markdown, render_technical
 from eidolon.report.model import ReportModel, build_report_model  # noqa: F401
-from eidolon.report.pdf import render_pdf
 
 logger = logging.getLogger(__name__)
 
@@ -36,7 +29,6 @@ __all__ = [
     "build_report_model",
     "dossier_lines",
     "render_markdown",
-    "render_pdf",
     "render_json",
     "write_report",
 ]
@@ -96,7 +88,6 @@ def write_report(state: PipelineState) -> str:
 
     json_path = output_dir / f"{base_name}.json"
     md_path = output_dir / f"{base_name}.md"
-    pdf_path = output_dir / f"{base_name}.pdf"
 
     # The persisted state artifact (the repository/MCP reload path reads this).
     json_path.write_text(_stdlib_json.dumps(state.model_dump(mode="json"), indent=2))
@@ -109,13 +100,6 @@ def write_report(state: PipelineState) -> str:
     md_path.write_text(md_content)
     technical_path = output_dir / f"{base_name}_technical.txt"
     technical_path.write_text(render_technical(model))
-
-    try:
-        render_pdf(model, pdf_path)
-        logger.info("PDF written")
-    except Exception as exc:
-        logger.warning("PDF generation failed: %s", exc)
-        pdf_path = None
 
     logger.info("report written")
     return str(md_path)

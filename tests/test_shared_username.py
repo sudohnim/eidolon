@@ -6,7 +6,6 @@ from eidolon.analysis.facts import _claim_is_ungrounded
 from eidolon.core.findings import Account, Provenance, merge_findings
 from eidolon.core.state import InputClassification, ScanState
 from eidolon.report.builders import build_report_model
-from eidolon.report.pdf_layout import _rich
 
 
 def _profile(site: str, name: str = "", source: str = "maigret") -> Account:
@@ -59,10 +58,3 @@ def test_the_report_counts_the_different_names():
 def test_the_summary_does_not_call_a_guess_yours(text, wrong):
     state = ScanState(raw_input="octocat", findings=[_profile("Keybase")])
     assert _claim_is_ungrounded(text, state) is wrong
-
-
-def test_the_pdf_has_a_font_for_east_asian_text():
-    assert _rich("bio 見るだけ") == 'bio <font name="HeiseiKakuGo-W5">見るだけ</font>'
-    assert 'name="STSong-Light">你好' in _rich("你好")
-    assert 'name="HYSMyeongJo-Medium">안녕' in _rich("안녕 https://a.com/안녕")
-    assert "<font" not in _rich("Алексей Nguyễn")

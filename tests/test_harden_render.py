@@ -2,7 +2,7 @@
 
 A hostile model (LLM content gone wrong, or fixture/source strings) must not:
 - forge a new ``## `` section from mid-string content,
-- smuggle raw control bytes (nul, ESC) into the md stream or PDF,
+- smuggle raw control bytes (nul, ESC) into the md stream,
 - open a 4-space-indented code fence,
 - inject a non-http(s) or whitespace-broke URL into a link target.
 """
@@ -12,12 +12,7 @@ import re
 
 os.environ.setdefault("TEST_MODE", "true")
 
-import pytest  # noqa: E402
-
-pytest.importorskip("reportlab")
-
 from eidolon.report.markdown import render_markdown, render_technical  # noqa: E402
-from eidolon.report.pdf import render_pdf  # noqa: E402
 from eidolon.report.sanitize import (  # noqa: E402
     sanitize_inline,
     sanitize_text,
@@ -176,8 +171,3 @@ class TestHostileMarkdownRender:
     def test_hostile_content_still_renders_as_bullets(self):
         md = render_markdown(self._model())
         assert "FAKE SECTION" in md  # content preserved, just defused
-
-    def test_pdf_builds_with_hostile_model(self, tmp_path):
-        out = tmp_path / "hostile.pdf"
-        render_pdf(self._model(), out)  # must not raise on hostile strings
-        assert out.exists() and out.stat().st_size > 0

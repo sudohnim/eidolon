@@ -5,7 +5,7 @@ import pytest
 
 from eidolon import config
 from eidolon.core.state import ScanState
-from eidolon.report import build_report_model, render_markdown, render_pdf
+from eidolon.report import build_report_model, render_markdown
 from eidolon.sources.base import collect, run_to_result
 from eidolon.sources.broker_scan import BrokerScan, BrokerScanInput
 from eidolon.sources.hibp import Hibp, HibpInput
@@ -144,8 +144,7 @@ def test_phone_runs_offline_and_names_the_numverify_key(vendor):
     assert (sr.status, sr.locked_keys) == ("ok", {"NUMVERIFY_API_KEY": "missing"})
 
 
-def test_report_opens_with_the_skipped_sources(vendor, tmp_path):
-    pypdf = pytest.importorskip("pypdf")
+def test_report_opens_with_the_skipped_sources(vendor):
     state = ScanState(raw_input="a@b.com", results={"hibp": collect(Hibp(), HIBP)})
     model = build_report_model(state)
 
@@ -154,7 +153,4 @@ def test_report_opens_with_the_skipped_sources(vendor, tmp_path):
     assert "THIS REPORT IS INCOMPLETE" in md
     assert "Paid subscription: https://haveibeen" in md and "HIBP_API_KEY" in md
 
-    render_pdf(model, tmp_path / "r.pdf")
-    page = pypdf.PdfReader(tmp_path / "r.pdf").pages[0].extract_text()
-    assert "HIBP_API_KEY" in page
     assert "SKIPPED. HIBP_API_KEY is not set." in state.skipped_sources()[0]

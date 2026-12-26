@@ -62,7 +62,7 @@ Proof: `run` = a run on 2026-12-26 shows the problem, `read` = the code shows it
 
 | ID | Status | Where | Problem | Fix | Done when |
 |---|---|---|---|---|---|
-| REM-01 | open | `report/pdf.py`, `report/pdf_layout.py`, `report/pdf_sections.py`, `report/pdf_sections_actions.py`, `core/repository.py:60`, `core/runner.py:154` | The PDF is no use to an agent | Delete the PDF code, its fonts, its fields, `reportlab` and `pypdf`. Keep `assets/logo.png` for the README. | The package has no PDF code |
+| REM-01 | done | `report/pdf.py`, `report/pdf_layout.py`, `report/pdf_sections.py`, `report/pdf_sections_actions.py`, `core/repository.py:60`, `core/runner.py:154` | The PDF is no use to an agent | Delete the PDF code, its fonts, its fields, `reportlab` and `pypdf`. Keep `assets/logo.png` for the README. | The package has no PDF code |
 | REM-02 | open | `report/__init__.py:84` | A scan writes 4 files, and a crash leaves a broken JSON | Write only the JSON, through a temporary file. Make the Markdown and the technical text on request. | One file per scan, and `get_report` still gives each format |
 | REM-03 | open | `pipeline/graph.py:66` | 12 steps in a line do not need a graph library | Use a loop. Remove `langgraph` and `langchain`. | The import of the pipeline takes less than 0.5 s |
 | REM-04 | open | `analysis/prompts.py`, `analysis/digest.py`, `analysis/narrative.py:77`, `docker-compose.yml`, `bin/run.sh:111`, `config.py:90` | The local model is off by default and needs 600 lines of checks | Delete the model path, its checks, the Ollama service and `langchain-ollama`. The summary comes from the findings. | No model runs in a scan |
