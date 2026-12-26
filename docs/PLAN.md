@@ -223,7 +223,7 @@ The user does each login and each CAPTCHA.
 
 | ID | Status | Where | Task | Done when |
 |---|---|---|---|---|
-| QA-01 | open | new `.github/workflows/ci.yml` | Run the check on each push, with Python 3.12 and 3.13 | The file is valid |
+| QA-01 | done | new `.github/workflows/ci.yml` | Run the check on each push, with Python 3.12 and 3.13 | The file is valid |
 | QA-02 | done | `tox.ini`, `setup.cfg`, `pyproject.toml:33` | One place for the lint settings and the test packages. The old files name 4 modules that do not exist. | `tox.ini` is gone |
 | QA-03 | open | `.env.example`, `config.py` | A test that each variable is in `.env.example`, with no old one (`DEHASHED_EMAIL`) | The test passes |
 | QA-04 | open | `tests/test_mcp.py` | A test that starts the MCP server as a program and uses it: scan, plan, answer, verify | The test uses the real protocol |
