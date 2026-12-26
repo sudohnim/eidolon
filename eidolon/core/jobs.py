@@ -198,7 +198,7 @@ def start_batch(
     *,
     authorization: Authorization | None = None,
 ) -> dict:
-    """Kick off a batch of targets on a background thread (SCALE.1 + TASKING.2).
+    """Kick off a batch of targets on a background thread.
 
     Returns immediately with a ``batch_id`` — poll ``get_batch`` / MCP
     ``scan_status`` for the progress of each target. ``authorization`` covers

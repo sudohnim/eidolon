@@ -1,10 +1,4 @@
-"""SCALE.1/.2/.3 — bounded concurrent multi-target scans.
-
-run_batch runs N targets under a max_concurrency cap, each getting its own
-run_id + report path (no shared mutable state). SCALE.3: the per-vendor OPSEC
-pacing map is process-global, so two concurrent targets hitting the same vendor
-are paced together, not independently.
-"""
+"""Scans of many targets at the same time."""
 
 import os
 import threading
@@ -125,7 +119,7 @@ class TestRunBatch:
 
 
 class TestBatchPacingSharedAcrossTargets:
-    """SCALE.3 — two concurrent targets call a paced vendor no faster than
+    """Two concurrent targets call a paced vendor no faster than
     min_interval_s as ONE stream (process-global pacing map)."""
 
     @pytest.fixture(autouse=True)

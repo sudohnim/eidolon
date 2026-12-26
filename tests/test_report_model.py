@@ -77,10 +77,7 @@ class TestRenderers:
 
 
 class TestFixtureContentPinning:
-    """The plan's parity bar, pinned directly against the fixture's known
-    values (the legacy renderer this was compared against was deleted with the
-    flat state fields in REFACTOR.5 — equivalence was proven at REFACTOR.3/4
-    and is preserved by these assertions)."""
+    """The report shows the values of the fixtures."""
 
     def test_breaches_accounts_actions(self, scan_state):
         model = build_report_model(scan_state)
@@ -175,7 +172,7 @@ class TestModelBehaviour:
 
 
 class TestEvidenceAppendix:
-    """EVIDENCE.2 / OPSEC.5 / RESILIENCE.4: the report appendix carries
+    """The report appendix carries
     per-source provenance (replayable sha256), egress exposure, and a
     run-health rollup — and removes the hashes of sources that were skipped."""
 

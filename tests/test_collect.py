@@ -1,10 +1,4 @@
-"""REFACTOR.2 — collect(): every source emits findings, provenance stamped once.
-
-Per-source mapping tests (fixture -> expected finding count/kind), the
-provenance contract on every finding, the skipped/error envelope paths, and
-merge_findings dedup precedence. The e2e test proves the pipeline populates
-findings + results (the ScanState surface) end to end.
-"""
+"""collect(): each source makes findings with their origin."""
 
 import os
 import shutil
@@ -207,7 +201,7 @@ class TestPerSourceMapping:
         assert sr.summary == "3 breaches"
 
     def test_response_sha256_is_deterministic_across_runs(self):
-        """EVIDENCE.1 — the replay hash is a pure function of the typed output:
+        """The replay hash is a pure function of the typed output:
         the same fixture input yields the identical 64-hex sha256 every time."""
         a = collect(Hibp(), HibpInput(value=EMAIL))
         b = collect(Hibp(), HibpInput(value=EMAIL))

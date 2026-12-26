@@ -1,17 +1,6 @@
-"""Eidolon MCP server (Phase 1 — stateless).
+"""The MCP server: the same scans as the CLI, for any MCP client.
 
-Exposes a *small* high-level surface over the same `run_scan` core the CLI uses,
-so any MCP client (Claude Desktop / Code, or a local-model agent) can drive a
-scan and read results. No database: reads go through the report repository, which
-today is files and tomorrow is Postgres — the tool contract won't change.
-
-Privacy posture — redact by default:
-  - ``scan_target`` / ``get_report`` never include the plaintext-password dossier.
-  - ``reveal_credentials`` is the explicit, separate gate that returns it.
-So the sensitive data only crosses to the LLM client when deliberately requested.
-
-Transport: stdio (``python -m eidolon.mcp``). The same image can later serve
-HTTP for the managed/background tier without changing these tools.
+A tool never returns a leaked password. Only ``reveal_credentials`` does.
 """
 
 from __future__ import annotations
@@ -218,8 +207,7 @@ def scan_batch(
     targets: list[dict[str, str]],
     max_concurrency: int = 3,
 ) -> dict:
-    """Start a batch of privacy-OSINT scans (SCALE.1). Returns immediately with
-    a batch_id.
+    """Start a batch of privacy-OSINT scans. Returns immediately with a batch_id.
 
     ``authorized_by`` (operator) and ``reason`` are REQUIRED and cover the whole
     batch; each target's scan is audit-logged individually.
@@ -439,7 +427,7 @@ def reveal_credentials(scan_id: str) -> str:
 
 @mcp.tool()
 def get_evidence(scan_id: str, source: str | None = None) -> dict:
-    """Return per-source provenance for a scan (EVIDENCE.3).
+    """Return per-source provenance for a scan.
 
     Operator/audit surface: for each ran source, the tool version, vendor host,
     latency, the sha256 of the raw response (replayable), whether the request

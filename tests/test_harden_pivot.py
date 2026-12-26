@@ -1,11 +1,4 @@
-"""HARDEN.2 — prove `_valid_pivot_value` only ever pivots on real targets.
-
-Properties:
-- a globally routable IP is a pivot; private/loopback/link-local/multicast/
-  documentation/reserved/unspecified addresses are never pivots
-- all-same-digit and short sequential-run phones are never pivots
-- whatever the input, the function returns a bool and never raises
-"""
+"""A follow-up search never uses a private address or a false phone number."""
 
 import ipaddress
 import string

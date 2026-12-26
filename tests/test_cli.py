@@ -1,10 +1,4 @@
-"""SCALE.2 — the --targets-file CLI batch surface.
-
-The CLI pushes a multi-target file through the same bounded run_batch core as
-the library API, writing one independent scan per target. Single-target
-flags take the unchanged run_scan path (covered by test_runner / the MCP
-tests) — this file pins the batch dispatch only.
-"""
+"""The commands of the CLI."""
 
 import os
 from argparse import Namespace

@@ -1,15 +1,7 @@
-"""Shared HTTP client that respects the active egress policy (OPSEC.3) and
-retries transient failures with backoff (blindspot #3).
+"""The HTTP client of all sources.
 
-Every HTTP tool should use `client()` / `async_client()` instead of building an
-`httpx.Client` directly. The client:
-  - reads the active `EgressPolicy` from the ContextVar (proxy, UA);
-  - sets `trust_env=False` so ambient env can't silently redirect egress;
-  - applies explicit connect/read timeouts (also the hard cap behind the wave
-    timeout — RESILIENCE.3);
-  - retries 429 / 502 / 503 / 504 with exponential backoff + jitter, honoring a
-    ``Retry-After`` header, so a throttling or briefly-flapping vendor doesn't
-    surface as a hard failure or get hammered.
+It follows the egress policy (proxy, User-Agent), ignores proxies from the
+environment, has time limits, and tries again after 429 and 5xx answers.
 """
 
 from __future__ import annotations

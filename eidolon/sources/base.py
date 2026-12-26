@@ -1,18 +1,7 @@
-"""The Tool base class — a typed pydantic-in / pydantic-out contract.
+"""The base class of a source: a typed input gives a typed output.
 
-Every tool declares:
-  * ``name``           — also the fixture stem (tests/fixtures/<name>_response.json)
-  * ``input_schema``   — pydantic model validating the input
-  * ``output_schema``  — pydantic model the result is validated against
-  * ``_run()``         — the actual work, returning an ``output_schema`` instance
-
-``run(inp) -> output_schema`` is the clean public contract: import the class and
-call it. It handles TEST_MODE fixtures and short-circuits to an empty output when
-the tool isn't configured (``available()`` is False).
-
-The pipeline wants an execution envelope (success/error/metadata), so nodes call
-``run_to_result(tool, inp) -> ToolResult`` — the single boundary adapter that
-turns the typed output into a ToolResult and never raises.
+A source has a ``name`` (also the name of its test fixture), an ``input_schema``,
+an ``output_schema`` and ``_run()``. ``collect()`` runs it and makes findings.
 """
 
 from __future__ import annotations
@@ -268,27 +257,12 @@ def run_to_result(tool: Tool[TIn, TOut], inp: TIn) -> ToolResult:
 
 
 def collect(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
-    """Run one source and map it into the Finding domain. Never raises.
-
-    THE boundary where a tool run becomes findings (REFACTOR.2): runs the tool
-    via ``run_to_result``, re-validates its typed output, maps it with
-    ``to_findings``, and stamps ``Provenance`` on every finding — source,
-    retrieved_at, status incl. skip reason, tool_version, source_host,
-    latency_ms, response_sha256 (sha256 of the typed output, replayable), and
-    egress_proxied (from the resolved OPSEC policy).
-
-    A skipped or failed source emits no findings — the SourceResult carries
-    the status and reason.
-    """
+    """Run one source and give its findings. It never raises."""
     log = get_logger(f"eidolon.sources.{tool.name}").bind(tool=tool.name)
 
-    # OPSEC.2: resolve and bind egress policy for this tool
     policy = resolve_policy(tool.name)
     policy_token = bind_policy(policy)
 
-    # OPSEC.4: a policy that REQUIRES a proxy and has none means the tool cannot
-    # egress compliantly. Return an honest "skipped" — never run it in the clear
-    # and never let it read as a successful empty result.
     if policy.require_proxy and not policy.proxy:
         unbind_policy(policy_token)
         return SourceResult(
@@ -298,7 +272,6 @@ def collect(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
             detail="egress policy requires a proxy; none configured — skipped",
         )
 
-    # OPSEC.2: enforce per-vendor pacing before the run
     enforce_pacing_for_run(tool.name)
 
     hosts: set[str] = set()
@@ -308,7 +281,6 @@ def collect(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
     latency_ms = int((time.monotonic() - t0) * 1000)
     contacted.reset(hosts_token)
 
-    # Restore previous policy context
     unbind_policy(policy_token)
 
     findings: list[Finding] = []

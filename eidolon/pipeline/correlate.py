@@ -89,11 +89,7 @@ def pivot_selector(pivot: InputClassification) -> Selector:
 
 
 def _valid_pivot_value(ptype: str, pvalue: str) -> bool:
-    """Validate a pivot value by type.
-
-    HARDEN.2 — a pivot must be a *real* attackable value, not private
-    infrastructure or a placeholder phone.
-    """
+    """False for a private address and for a phone number that nobody has."""
     if not pvalue:
         return False
     if ptype == "ip":

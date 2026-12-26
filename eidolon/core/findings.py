@@ -1,28 +1,14 @@
-"""The Finding domain - the canonical typed fact about the target (REFACTOR.1).
+"""Findings: the typed facts about the target.
 
-Every source adapter emits ``Finding`` objects; every consumer (analysis digest,
-report model, MITRE mapping, and later persistence) reads them. This is the one
-type that breaks the O(sources x consumers) coupling: a new source lands by
-adding ``to_findings`` on its tool, with zero lines changed in any consumer.
+Each source makes findings, and all other code reads only findings, so a new
+source changes no other module.
 
-Design rules (docs/PLAN.md, Phase REFACTOR decision record - settled):
-
-* ``SecretStr`` for plaintext passwords - redaction becomes a type property:
-  every ``model_dump()`` masks it, and the reveal path (the credentials dossier,
-  behind ``reveal_credentials``) is the only caller of ``get_secret_value()``.
-* ``dedup_key`` is deterministic and stable across scans - the same fact found
-  twice is the same key, which later becomes the DB unique key and the
-  monitoring-diff identity.
-* ``Provenance`` is stamped once, in ``collect()`` - every downstream consumer
-  trusts it. It is the single home for the evidence-chain fields (Phase
-  EVIDENCE); there is no competing Provenance on ToolResult.
-* Default-constructible throughout: every field carries a default so finding
-  schemas can never break the ``output_schema()`` empty-construction contract.
-* Do not over-model: a subtype exists only for a concept a consumer actually
-  renders; everything else stays a base ``Finding`` with a ``payload`` dict of
-  JSON primitives.
-
-Types only in this module - no behavior is wired to the pipeline here.
+* A plain password is a SecretStr, so each dump masks it.
+* ``dedup_key`` names the same fact in each scan.
+* ``collect()`` writes the ``Provenance``.
+* Each field has a default.
+* A type exists only when some code shows it. Other facts are a ``Finding`` with
+  a ``payload``.
 """
 
 from __future__ import annotations

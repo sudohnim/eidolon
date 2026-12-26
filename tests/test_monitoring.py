@@ -1,9 +1,4 @@
-"""Run-to-run monitoring (#4): what changed since the previous scan.
-
-``dedup_key`` is the identity of a fact across scans; this is what finally uses
-it. A snapshot says "you are in 14 breaches"; the diff says "2 are new" — that
-is the part with intelligence value.
-"""
+"""What changed since the previous scan."""
 
 import os
 from datetime import datetime, timedelta, timezone

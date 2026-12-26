@@ -1,18 +1,9 @@
-"""The source registry (REFACTOR.5): every source the scan can run.
+"""The sources that a scan can run.
 
-One ``SourceSpec`` per source: the Tool factory, the input kinds it consumes,
-the ``input_for`` builder that derives the tool's input from the scan state
-(None = not applicable to this scan, so the source is absent from coverage), and
-the sources whose results that input needs (``after``). Everything else starts
-at once.
-
-Adding a source = one SourceSpec here + the tool (with ``to_findings`` /
-``run_summary``). No consumer (analysis, report, state) changes — pinned by
-the decoupling test.
-
-The input builders are pure functions of the scan state; they may read the
-findings of the sources in ``after``. The company and website sources run
-later, in ``eidolon.pipeline.orgs``.
+A ``SourceSpec`` has the source, the kinds of input that it accepts, a function
+that makes its input from the state (None = the source does not run), and the
+sources that it waits for (``after``). The company sources are in
+``eidolon.pipeline.orgs``.
 """
 
 from __future__ import annotations

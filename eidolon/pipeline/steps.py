@@ -20,11 +20,7 @@ logger = logging.getLogger(__name__)
 
 
 def monitoring_node(state: ScanState) -> ScanState:
-    """Diff this scan against the previous scan of the same target (#4).
-
-    Runs immediately before the report so the temporal stamps land in both the
-    rendered report and the persisted state — the next scan reads them back.
-    """
+    """Compare this scan with the last one of the same target."""
     from eidolon.core.monitoring import apply_temporal, previous_findings
 
     identifier = next((c.value for c in state.classifications), "")

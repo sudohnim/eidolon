@@ -74,7 +74,7 @@ Proof: `run` = a run on 2026-12-26 shows the problem, `read` = the code shows it
 | REM-10 | done | `report/builders.py:89`, `report/builders.py:187`, `report/json.py`, `report/sections.py`, `sources/privacy_url_lookup.py` | `_BAZZELL_DB`, `_build_actions`, `render_json`, `technical_titles` and `enrich_findings_context` have no caller | Delete them | The dead-name scan finds none in `report/` |
 | REM-11 | done | `analysis/risk.py`, `report/model.py`, `core/state.py:331` | Two modules and one alias only give a second name to other code | Import from the real module | The modules and `PipelineState` do not exist |
 | REM-12 | done | `pipeline/classify.py`, `mcp/server.py:387` | Code for an input form and a result form that no version writes now | Delete `_classify_bare` and the `*_result` fallback | One input form and one result form |
-| REM-13 | open | `core/findings.py:8`, `core/batch.py:8`, `sources/base.py`, `core/egress.py` | Comments name tasks of an old plan, such as REFACTOR.5 and OPSEC.4 | Remove the names, and keep the reason | No tag of an old plan in the package |
+| REM-13 | done | `core/findings.py:8`, `core/batch.py:8`, `sources/base.py`, `core/egress.py` | Comments name tasks of an old plan, such as REFACTOR.5 and OPSEC.4 | Remove the names, and keep the reason | No tag of an old plan in the package |
 
 ## 6. ARC - structure
 

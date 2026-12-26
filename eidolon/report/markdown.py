@@ -1,11 +1,7 @@
-"""Markdown layout for a ReportModel (REFACTOR.3).
+"""Markdown for a ReportModel.
 
-Dumb renderer: every string of content comes from the model; this module
-only decides markdown structure (headings, bullets, checkboxes, rules).
-
-HARDEN.3 — every model string crosses the sanitizer (``report.sanitize``)
-before layout, so hostile LLM content can't forge sections, inject control
-bytes, or open code fences mid-report.
+All text comes from the model. It can hold text of a stranger, so each string goes
+through ``report.sanitize`` first.
 """
 
 from __future__ import annotations

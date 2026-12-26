@@ -72,8 +72,6 @@ class Blackbird(Tool[BlackbirdInput, BlackbirdOutput]):
     ) -> BlackbirdOutput:
         import os
 
-        # OPSEC.4: pass the active policy's proxy through the child env so this
-        # subprocess doesn't egress in the clear while HTTP tools are proxied.
         from eidolon.core.egress import subprocess_env
 
         base_env = {"PYTHONPATH": str(BLACKBIRD_DIR / "src")}

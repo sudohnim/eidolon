@@ -1,4 +1,4 @@
-"""Tests for the run_scan core and the report repository (Phase 1 MCP work)."""
+"""run_scan, and the files that it writes."""
 
 import os
 import shutil

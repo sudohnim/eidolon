@@ -1,8 +1,4 @@
-"""REVIEW.2 — the scan index is derived from JSON content, not the filename.
-
-An identifier that contains underscores lists with its real value; a corrupt or
-non-scan ``.json`` in the output dir is skipped, never fatal.
-"""
+"""The list of scans comes from the content of the files."""
 
 import json
 import os

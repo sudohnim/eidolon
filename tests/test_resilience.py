@@ -1,12 +1,4 @@
-"""RESILIENCE — partial-failure isolation.
-
-RESILIENCE.1: a wedged tool must not stall the whole wave; its slot holds a
-visible timeout error.
-RESILIENCE.2: a node that raises writes an error result into its slots — the
-result renders as failed, never as absent.
-RESILIENCE.3: a slow transport surfaces as a tool timeout (status="error"), not
-an indefinite hang.
-"""
+"""One source that hangs or fails does not stop the scan."""
 
 import os
 import threading
@@ -144,7 +136,7 @@ class TestNodeRaiseIsVisible:
 
 class TestHttpToolTimeout:
     def test_slow_transport_surfaces_as_tool_error(self, monkeypatch):
-        """RESILIENCE.3 — a black-holed vendor raises inside the tool and the
+        """A black-holed vendor raises inside the tool and the
         envelope reports status='error' instead of hanging indefinitely."""
         import httpx as real_httpx
 

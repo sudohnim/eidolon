@@ -114,9 +114,6 @@ async def _run_async(email: str) -> tuple[list[dict], int]:
     modules = import_submodules(holehe.modules)
     functions = get_functions(modules)
 
-    # OPSEC.3: build the client through the shared egress-aware helper so the
-    # active policy (proxy, UA, timeouts, trust_env=False) applies to every one
-    # of the ~121 platform probes instead of a bare client.
     from eidolon.sources._http import async_client
 
     # a site that also knows a random address says yes to everything

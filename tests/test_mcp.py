@@ -1,4 +1,4 @@
-"""Tests for the MCP server tools (Phase 1 — stateless)."""
+"""The tools of the MCP server."""
 
 import json
 import os
@@ -69,7 +69,7 @@ def _type_of(spec: dict):
 
 
 def test_tool_schemas_pinned():
-    """TASKING.1 — the MCP tool surface is a contract: names, arg names + types.
+    """The MCP tool surface is a contract: names, arg names + types.
     A shape change (e.g. scan_id becoming optional) breaks this loudly."""
 
     def props(name: str) -> dict:

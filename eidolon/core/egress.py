@@ -1,10 +1,7 @@
-"""Egress policy — how tools reach the network (OPSEC.1).
+"""How the sources reach the network: proxy, pauses and User-Agent.
 
-A frozen `EgressPolicy` describes proxy, pacing, UA, and DNS behavior.
-`resolve_policy(tool_name)` overlays per-tool env over a global default.
-The resolved policy is exposed via a `ContextVar` so the collect boundary
-and HTTP/subprocess helpers all read the same object without threading it
-through every call signature.
+A context variable carries the policy of the source that runs, so that the HTTP
+client and the child processes read the same one.
 """
 
 import contextvars
@@ -143,7 +140,7 @@ def enforce_pacing_for_run(tool_name: str) -> None:
 
 
 def subprocess_env(tool_name: str, base_env: dict | None = None) -> dict:
-    """Env for a subprocess tool with proxy vars injected (OPSEC.4).
+    """Env for a subprocess tool with proxy vars injected.
 
     Subprocess tools (ghunt, blackbird) shell out — they bypass any Python-side
     proxy. Inject ``HTTPS_PROXY`` / ``HTTP_PROXY`` / ``ALL_PROXY`` from the

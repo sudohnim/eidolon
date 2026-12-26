@@ -1,11 +1,4 @@
-"""HARDEN.3 — the model->output boundary is sanitized.
-
-A hostile model (LLM content gone wrong, or fixture/source strings) must not:
-- forge a new ``## `` section from mid-string content,
-- smuggle raw control bytes (nul, ESC) into the md stream,
-- open a 4-space-indented code fence,
-- inject a non-http(s) or whitespace-broke URL into a link target.
-"""
+"""A text from a source cannot change the structure of a report."""
 
 import os
 import re

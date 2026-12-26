@@ -1,15 +1,4 @@
-"""REFACTOR.1 - the Finding domain: typed facts, before anything is wired.
-
-Locks the domain invariants the pipeline will lean on:
-  * dedup_key is stable - two scans of the same fixture produce identical keys
-    (the future DB unique key / monitoring-diff identity);
-  * SecretStr redaction is a type property - no serializer ever emits the
-    plaintext password, and the reveal path is the only reader;
-  * every finding schema is default-constructible (PLAN.md rule: new fields on
-    output/finding schemas need defaults);
-  * the discriminated union round-trips a mixed list through JSON without
-    losing subtypes (what ScanState and the JSON report will ride on).
-"""
+"""The rules of the Finding types."""
 
 import os
 from datetime import date, datetime, timezone
@@ -43,7 +32,7 @@ from eidolon.utils import load_fixture  # noqa: E402
 
 def _hibp_findings() -> list[Breach]:
     """Map the HIBP fixture to findings - the shape Hibp.to_findings will take
-    in REFACTOR.2 (name → dedup_key, ISO date → date, spam flag)."""
+    (name to dedup_key, ISO date to date, spam flag)."""
     out: list[Breach] = []
     for b in load_fixture("hibp")["breaches"]:
         raw_date = b.get("breach_date") or ""

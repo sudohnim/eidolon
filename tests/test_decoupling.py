@@ -1,14 +1,4 @@
-"""REFACTOR.4 — findings are the only read path (decoupling proof + grep gate).
-
-Decoupling proof: a throwaway source registered at RUNTIME (one SourceSpec
-appended to the registry, with its adapter Tool) surfaces in state.findings
-AND in the rendered report with ZERO lines changed in report/analysis/state
-— the consumers are generic over kinds and sources, so a new source needs no
-consumer edits. That is the whole point of the Finding domain: coupling
-dropped from O(sources x consumers) to O(sources).
-
-Grep gate: no live consumer reads ``ToolResult.data[`` / ``.data.get(``.
-"""
+"""A new source needs no change in the analysis or in the report."""
 
 import os
 import re

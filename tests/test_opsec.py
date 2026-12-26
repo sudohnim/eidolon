@@ -1,4 +1,4 @@
-"""Tests for OPSEC.1 — egress policy resolution and pacing."""
+"""The egress policy: proxy, pauses and User-Agent."""
 
 import os
 import time
@@ -260,7 +260,7 @@ class TestPolicyEquality:
 
 
 class TestHttpClientHonorsPolicy:
-    """OPSEC.3 — every HTTP tool builds its client through the shared helper,
+    """Every HTTP tool builds its client through the shared helper,
     which reads the ContextVar policy (proxy + UA + trust_env=False)."""
 
     def _setenv(self, monkeypatch):
@@ -350,7 +350,7 @@ class TestHttpClientHonorsPolicy:
                 ), f"{name} constructs a bare httpx client ({banned_frag})"
 
     def test_default_timeout_is_bounded(self, monkeypatch):
-        """RESILIENCE.3 — the shared client default can't hang past a read cap."""
+        """The shared client default can't hang past a read cap."""
         from eidolon.sources._http import client
 
         self._setenv(monkeypatch)
@@ -362,7 +362,7 @@ class TestHttpClientHonorsPolicy:
 
 
 class TestCollectBoundaryPacing:
-    """OPSEC.2 — pacing is enforced at the collect boundary, so back-to-back
+    """Pacing is enforced at the collect boundary, so back-to-back
     runs of one tool respect min_interval_s, and zero pacing adds no latency."""
 
     def _clear(self):
@@ -405,7 +405,7 @@ class TestCollectBoundaryPacing:
 
 
 class TestSubprocessEgress:
-    """OPSEC.4 — subprocess tools inherit the policy proxy/env and a
+    """Subprocess tools inherit the policy proxy/env and a
     require_proxy-without-proxy policy skips them without spawning."""
 
     def test_subprocess_env_injects_proxy(self, monkeypatch):

@@ -1,9 +1,4 @@
-"""Display cleaning + static framing strings for the report (REFACTOR.6).
-
-The credential cleaners make raw (sometimes DeHashed-packed) values renderable;
-the framing constants are the exact strings and row orders every renderer
-shares.
-"""
+"""Fixed texts of the report, and functions that clean a leaked record."""
 
 from __future__ import annotations
 
@@ -127,7 +122,7 @@ _SOURCE_LABELS: dict[str, str] = {
     "commoncrawl": "Common Crawl",
 }
 
-#: canonical row order (the legacy markdown order); unknown sources append.
+#: the order of the rows; other sources come last
 _SOURCE_ORDER: list[str] = [
     "hibp",
     "xposedornot",

@@ -1,15 +1,7 @@
-"""Model->output sanitization for the renderers (HARDEN.3).
+"""Make text safe for Markdown.
 
-The renderers are dumb by design: every inserted string is model (LLM/fixture)
-content. This module is the one place that content is made safe to *lay out* —
-neutralizing control bytes that could corrupt a stream, and
-markdown structure markers that could interrupt the surrounding section (fake
-``## `` headings, checkbox bullets, numbered lists, 4-space indented code
-fences).
-
-``sanitize_text`` keeps paragraph newlines but neutralizes the leading
-structural markers of every line. Use ``sanitize_inline`` for a single-line
-slot (titles, bullets, list items).
+A text from a source can hold control bytes, a false heading, a checkbox or a code
+block. ``sanitize_text`` keeps the line breaks, ``sanitize_inline`` gives one line.
 """
 
 from __future__ import annotations

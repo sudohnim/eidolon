@@ -52,8 +52,7 @@ class SourceResult(BaseModel):
     summary: str = ""
     #: env var -> "missing" or "rejected"; set on "ok" when one vendor is locked
     locked_keys: dict[str, str] = {}
-    #: the run's stamped Provenance (EVIDENCE.1) — sha256/source_host/latency,
-    #: present on every ran source; None only when a source never ran.
+    #: None when the source did not run
     evidence: Provenance | None = None
 
 

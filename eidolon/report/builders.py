@@ -1160,7 +1160,7 @@ def _follow_up_lines(state: ScanState) -> list[str]:
 
 
 def _load_egress_profile() -> dict:
-    """Static per-source egress exposure profile (OPSEC.5)."""
+    """What each vendor sees when a source runs."""
     try:
         profile = load_data("egress_profile.json")
         return profile if isinstance(profile, dict) else {}
@@ -1169,9 +1169,7 @@ def _load_egress_profile() -> dict:
 
 
 def _build_appendix(state: ScanState) -> ReportAppendix | None:
-    """Evidence + egress + run-health appendix (EVIDENCE.2 / OPSEC.5 /
-    RESILIENCE.4). Operator reference only — derived from the stamped
-    Provenance on each ran SourceResult, never from raw results."""
+    """The proof, the network use and the status of each source."""
     evidence: list[EvidenceRow] = []
     egress_rows: list[EgressRow] = []
     profile = _load_egress_profile()

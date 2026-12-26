@@ -1,8 +1,4 @@
-"""Report section models (REFACTOR.6).
-
-The typed content of every report section, defined once. ``build_report_model``
-lives in ``builders``; this module holds the shapes only.
-"""
+"""The sections of a report."""
 
 from __future__ import annotations
 
@@ -134,7 +130,7 @@ class BazzellOptOuts(BaseModel):
 
 
 class Changes(BaseModel):
-    """What changed since the previous scan — the temporal view (#4)."""
+    """What changed since the previous scan."""
 
     intro: str = ""
     new_findings: list[str] = Field(default_factory=list)
@@ -161,9 +157,6 @@ class Coverage(BaseModel):
     skipped: list[CoverageRow] = Field(default_factory=list)
     follow_ups_title: str = "Follow-Up Checks"
     follow_ups: list[str] = Field(default_factory=list)
-
-
-# ── Evidence / egress / run-health appendix (EVIDENCE.2, OPSEC.5, RESILIENCE.4)
 
 
 #: operator reference — nothing here is narrative; the report body never quotes it.
