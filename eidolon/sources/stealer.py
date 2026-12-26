@@ -12,7 +12,8 @@ A hit here means an attacker may have had live session access, not just a
 password for one site.
 """
 
-import httpx
+import re
+
 import structlog
 from pydantic import BaseModel
 
@@ -84,14 +85,8 @@ class Stealer(Tool[EmailInput | UsernameInput, StealerOutput]):
     ) -> StealerOutput:
         [(kind, value)] = inp.model_dump().items()
 
-        with client(
-            timeout=httpx.Timeout(connect=5.0, read=30.0, write=30.0, pool=10.0)
-        ) as http:
-            resp = http.get(
-                CAVALIER_URL + kind,
-                params={kind: value},
-                headers={"User-Agent": "eidolon/1.0"},
-            )
+        with client() as http:
+            resp = http.get(CAVALIER_URL + kind, params={kind: value})
         resp.raise_for_status()
         raw_logs = resp.json().get("stealers") or []
 
@@ -164,9 +159,12 @@ class StealerUsername(Stealer):
         ]
 
 
+#: "redline.exe" and "RedLineClient", but not "metadata"
+_FAMILY = re.compile(
+    r"(?<![a-z])(redline|vidar|raccoon|azorult|lumma|stealc|meta(?![a-z]))", re.I
+)
+
+
 def _infer_family(malware_path: str) -> str:
-    path_lower = malware_path.lower()
-    for name in ("redline", "vidar", "raccoon", "azorult", "lumma", "stealc", "meta"):
-        if name in path_lower:
-            return name.capitalize()
-    return ""
+    found = _FAMILY.search(malware_path)
+    return found[0].capitalize() if found else ""
