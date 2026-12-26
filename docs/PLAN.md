@@ -128,7 +128,7 @@ Proof: `run` = a run on 2026-12-26 shows the problem, `read` = the code shows it
 | BUG-25 | done | run | `analysis/facts.py:490` | The phone number that the user typed adds 5 points to the risk | Count only what a source found about the number | The number alone gives 0 points |
 | BUG-26 | done | run | `analysis/remediation.py:109`, `analysis/remediation.py:252` | Without a place, a person gets GDPR advice. Each person gets CCPA advice, also outside California. | Use the place. Without a place, ask for it. | The advice names only the laws that apply |
 | BUG-27 | done | run | `analysis/remediation.py:274` | The advice names 5 of 9 broker sites | Name each site | 9 sites give 9 lines |
-| BUG-28 | open | run | `pipeline/hosts.py:138` | The top risks of a scope scan do not have OpenVAS issues and open services | Use the same function as the company scan | A critical issue is in the top risks |
+| BUG-28 | done | run | `pipeline/hosts.py:138` | The top risks of a scope scan do not have OpenVAS issues and open services | Use the same function as the company scan | A critical issue is in the top risks |
 | BUG-29 | open | run | `core/monitoring.py:50` | A finding that was not checked loses the fields of its type | Read it with its type | The next JSON has all fields |
 | BUG-30 | open | run | `core/runner.py:304`, `mcp/server.py:148`, `mcp/server.py:421` | A scan of an old version gives a raw error in 5 tools | One clear error: "scan again" | Each tool returns an error text |
 | BUG-31 | open | run | `main.py:455` | The CLI says that `--city` has no effect without `--name`, but the scan can find the name | Remove the warning | The place works with an email only |

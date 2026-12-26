@@ -14,7 +14,7 @@ from typing import Any
 
 from eidolon.core.authorization import Authorization
 from eidolon.core.egress import resolve_policy
-from eidolon.core.findings import Confidence, ExposedHost, Finding, Vulnerability
+from eidolon.core.findings import Confidence, ExposedHost, Finding
 from eidolon.core.scope import Scope
 from eidolon.core.state import (
     AnalysisResult,
@@ -24,6 +24,7 @@ from eidolon.core.state import (
     SourceResult,
 )
 from eidolon.pipeline.cves import look_up_cves, skipped
+from eidolon.pipeline.exposures import open_services, top_risks
 from eidolon.pipeline.steps import monitoring_node, save_node
 from eidolon.sources.base import Tool, collect
 from eidolon.sources.inputs import IpInput
@@ -142,10 +143,7 @@ def scan_hosts(scope: Scope, authorization: Authorization, run_id: str) -> ScanS
     results |= cve_results
     findings += cves
 
-    exploited = sorted(
-        (f for f in findings if isinstance(f, Vulnerability) and f.exploited),
-        key=lambda f: -(f.cvss or 0),
-    )
+    findings += open_services([h for h in hosts if h.ip in public])
     state = ScanState(
         run_id=run_id,
         authorization=authorization,
@@ -161,12 +159,6 @@ def scan_hosts(scope: Scope, authorization: Authorization, run_id: str) -> ScanS
         ],
         findings=findings,
         results=results,
-        analysis_result=AnalysisResult(
-            top_risks=[
-                f"{f.title} on {', '.join(f.hosts)}: attackers use this flaw now. "
-                "Confirm the version, then update."
-                for f in exploited
-            ]
-        ),
+        analysis_result=AnalysisResult(top_risks=top_risks(findings, targets)),
     )
     return save_node(monitoring_node(state))

@@ -440,7 +440,7 @@ def test_the_exploited_flaws_of_a_product_are_one_risk():
         Vulnerability(cve_id=c, product="httpd 2.4", hosts=[OWN], exploited=True)
         for c in ("CVE-1", "CVE-2")
     ]
-    (risk,) = company._top_risks(flaws, {OWN: ["www.example.com"]})
+    (risk,) = exposures.top_risks(flaws, {OWN: ["www.example.com"]})
     assert risk.startswith(f"{OWN}, www.example.com: attackers use 2 flaws in httpd")
 
 

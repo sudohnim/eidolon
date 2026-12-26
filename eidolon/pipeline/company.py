@@ -26,10 +26,7 @@ from eidolon.core.findings import (
     Confidence,
     ExposedHost,
     Finding,
-    HostIssue,
-    Severity,
     StaffLeak,
-    Vulnerability,
 )
 from eidolon.core.scope import Scope
 from eidolon.core.state import (
@@ -485,32 +482,6 @@ def _stolen_logins(findings: list[Finding], owned: set[str]) -> list[str]:
     ]
 
 
-def _top_risks(findings: list[Finding], names: dict[str, list[str]]) -> list[str]:
-    """The exposures that need work first, then the CVEs that attackers use."""
-    issues = [
-        f
-        for f in findings
-        if isinstance(f, HostIssue) and f.severity in (Severity.CRITICAL, Severity.HIGH)
-    ]
-    issues.sort(key=lambda f: f.severity != Severity.CRITICAL)
-    risks = [
-        f"{', '.join([f.ip, *names.get(f.ip, [])[:1]])}: {f.title}. {f.solution}"
-        for f in issues
-    ]
-    exploited: dict[tuple[str, str], list[str]] = {}
-    for f in findings:
-        if isinstance(f, Vulnerability) and f.exploited:
-            for ip in f.hosts:
-                exploited.setdefault((ip, f.product), []).append(f.cve_id)
-    return risks + [
-        f"{', '.join([ip, *names.get(ip, [])[:1]])}: attackers use "
-        f"{'a flaw' if len(cves) == 1 else f'{len(cves)} flaws'} in "
-        f"{product or 'its software'} now ({', '.join(cves[:5])}). Confirm the "
-        "version, then update."
-        for (ip, product), cves in exploited.items()
-    ]
-
-
 def scan_company(
     company: str,
     domains: list[str],
@@ -630,7 +601,7 @@ def scan_company(
     state.assets = continue_inventory(before, current, scan.unknown, now)
     state.analysis_result = AnalysisResult(
         top_risks=_stolen_logins(findings, scan.owned())
-        + _top_risks(findings, {a.value: a.names for a in addresses})
+        + exposures.top_risks(findings, {a.value: a.names for a in addresses})
     )
     state.staff = staff
     return save_node(monitoring_node(state))
