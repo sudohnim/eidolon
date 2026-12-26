@@ -7,6 +7,12 @@ from typing import Literal
 from eidolon.core.state import ScanState
 from eidolon.report.builders import build_report_model
 from eidolon.report.markdown import render_markdown, render_technical
+from eidolon.report.sections import Dossier
+
+HIDDEN_INTRO = (
+    "The leaked records are hidden. The tool reveal_credentials shows them, if the "
+    "user asks for it."
+)
 
 
 def dossier_lines(state: ScanState) -> list[str]:
@@ -35,7 +41,14 @@ def dossier_lines(state: ScanState) -> list[str]:
     return lines
 
 
-def render(state: ScanState, fmt: Literal["md", "technical"] = "md") -> str:
-    """The report as text. It masks the leaked passwords."""
+def render(
+    state: ScanState,
+    fmt: Literal["md", "technical"] = "md",
+    credentials: bool = True,
+) -> str:
+    """The report as text. It masks the leaked passwords, and without
+    ``credentials`` it has no leaked record at all."""
     model = build_report_model(state)
+    if model.dossier and not credentials:
+        model.dossier = Dossier(intro=HIDDEN_INTRO)
     return render_technical(model) if fmt == "technical" else render_markdown(model)

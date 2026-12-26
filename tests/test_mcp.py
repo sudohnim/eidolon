@@ -189,20 +189,8 @@ def test_scan_target_is_async_and_polls_to_done():
 
     assert status["status"] == "done", status
     assert status["result"]["scan_id"] == scan_id
-    assert "skipped_sources" in status
-
-
-def test_strip_dossier_removes_section_and_keeps_neighbors():
-    md = (
-        "# Your Privacy Report\n\n## What\n\nx\n\n---\n\n"
-        "## Your Actual Leaked Data\n\n### SomeDB\n- password: hunter2\n\n---\n\n"
-        "## Top Risks\n\n- y\n"
-    )
-    out = server._strip_dossier(md)
-    assert "## Your Actual Leaked Data" not in out
-    assert "hunter2" not in out  # the actual secret is gone
-    assert "## What" in out and "## Top Risks" in out  # neighbors intact
-    assert "reveal_credentials" in out  # points the user at the gate
+    assert "skipped_sources" in status["result"]
+    assert "skipped_sources" not in status
 
 
 def test_get_report_redacts_dossier_but_reveal_exposes_it():
@@ -210,7 +198,9 @@ def test_get_report_redacts_dossier_but_reveal_exposes_it():
 
     md = server.get_report(res.scan_id, "md")
     assert "# Your Privacy Report" in md
-    assert "## Your Actual Leaked Data" not in md  # redacted by default
+    assert "The leaked records are hidden." in md
+    # no record of the leaked data is there, and no masked password
+    assert "********" not in md and "MD5" not in md
 
     creds = server.reveal_credentials(res.scan_id)
     assert isinstance(creds, str)  # dossier or a "none on record" message
@@ -444,7 +434,7 @@ def test_scan_scope_over_stdio_keeps_the_protocol_clean(tmp_path):
 
     status, report = asyncio.run(drive())
     assert status["status"] == "done", status
-    assert any("10.0.0.5" in line for line in status["skipped_sources"])
+    assert any("10.0.0.5" in line for line in status["result"]["skipped_sources"])
     assert report.startswith("# Host Exposure Report")
     assert not broken
 

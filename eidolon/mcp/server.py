@@ -268,11 +268,10 @@ def scan_status(scan_id: str) -> dict:
     the sources that still run.
 
     For a single target scan: when done, includes the headline result (risk,
-    summary, top risks, report paths) and ``skipped_sources``: what did not run
-    and which subscription or key turns it on. ALWAYS show that list to the user,
-    because a skipped source is unknown, not clean. Do the same with
-    ``failed_sources`` in the result. For a batch id, ``scans`` has the status,
-    scan_id and score of each target.
+    summary, top risks). ``skipped_sources`` in it has what did not run and which
+    subscription or key turns it on. ALWAYS show that list to the user, because a
+    skipped source is unknown, not clean. Do the same with ``failed_sources``.
+    For a batch id, ``scans`` has the status, scan_id and score of each target.
     Then call get_report(scan_id).
     """
     batch = jobs.get_batch(scan_id)
@@ -286,14 +285,12 @@ def scan_status(scan_id: str) -> dict:
             "scan_id": scan_id,
             "status": "done",
             "result": result_of(state).model_dump(),
-            "skipped_sources": state.skipped_sources(),
         }
     out: dict = {"scan_id": scan_id, "status": job["status"]}
     if job["status"] == "running":
         out["progress"] = progress.get(scan_id)
     elif job["status"] == "done":
         out["result"] = job["result"]
-        out["skipped_sources"] = repository.load(scan_id).skipped_sources()
     elif job["status"] == "error":
         out["error"] = job["error"]
     return out
@@ -348,7 +345,7 @@ def get_report(scan_id: str, fmt: Literal["md", "technical", "json"] = "md") -> 
 
     state = repository.load(scan_id)
     if fmt != "json":
-        return f"{_strip_dossier(render(state, fmt))}\n\n_{UNTRUSTED}_\n"
+        return f"{render(state, fmt, credentials=False)}\n\n_{UNTRUSTED}_\n"
     small = _compact(_mask_credentials(repository.as_dict(state)))
     return json.dumps(
         {"note": UNTRUSTED, **small}, ensure_ascii=False, separators=(",", ":")
@@ -443,35 +440,3 @@ def _compact(node: Any) -> Any:
         k: _compact(v) for k, v in node.items() if k not in ("provenance", "evidence")
     }
     return {k: v for k, v in small.items() if v not in (None, "", [], {})}
-
-
-def _strip_dossier(md: str) -> str:
-    """Remove the leaked-data dossier section from a rendered markdown report.
-
-    Keep this heading in sync with report.py's dossier heading.
-    """
-    lines = md.splitlines()
-    start = next(
-        (i for i, ln in enumerate(lines) if ln.strip() == "## Your Actual Leaked Data"),
-        None,
-    )
-    if start is None:
-        return md
-    # absorb the '---' separator that precedes the heading
-    cut = start
-    j = start - 1
-    while j >= 0 and not lines[j].strip():
-        j -= 1
-    if j >= 0 and lines[j].strip() == "---":
-        cut = j
-    # the section runs until the next H2
-    end = next(
-        (i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")),
-        len(lines),
-    )
-    notice = [
-        "",
-        "_Leaked credentials hidden. Call reveal_credentials(scan_id) to view._",
-        "",
-    ]
-    return "\n".join(lines[:cut] + notice + lines[end:])

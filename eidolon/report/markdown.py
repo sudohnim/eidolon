@@ -67,7 +67,7 @@ def render_markdown(model: ReportModel) -> str:
         lines += _groups(model.known_groups)
 
     # ── Leaked credentials dossier ────────────────────────────────────────
-    if model.dossier and model.dossier.groups:
+    if model.dossier:
         lines += [
             "---",
             "",
