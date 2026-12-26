@@ -1,12 +1,14 @@
 {
   "found": true,
   "name": "Test User",
-  "profile_photo_url": "https://lh3.googleusercontent.com/a/example",
-  "google_services": [
-    "YouTube",
+  "photo_url": "https://lh3.googleusercontent.com/a/example",
+  "services": [
+    "Youtube",
     "Maps",
     "Photos"
   ],
-  "maps_reviews_count": 12,
-  "youtube_channel": "https://www.youtube.com/channel/example"
+  "maps_entries": 12,
+  "maps_url": "https://www.google.com/maps/contrib/100000000000000000001",
+  "games_name": "",
+  "public_calendar": false
 }

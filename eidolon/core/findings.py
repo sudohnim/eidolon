@@ -340,13 +340,17 @@ class StaffLeak(Finding):
 
 
 class GoogleFootprint(Finding):
-    """The target's Google account footprint (GHunt)."""
+    """What a Google account shows to everybody (GHunt)."""
 
     kind: Literal["google_footprint"] = "google_footprint"
     account_name: str = ""
+    photo_url: str = ""
     services: list[str] = Field(default_factory=list)
-    youtube_channel: str = ""
-    maps_reviews_count: int = 0
+    #: the reviews, ratings and photos on Google Maps, and their page
+    maps_entries: int = 0
+    maps_url: str = ""
+    games_name: str = ""
+    public_calendar: bool = False
 
 
 #: Every Finding subtype, in report-render order. A concept earns a place on

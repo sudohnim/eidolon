@@ -301,10 +301,14 @@ def _state_what_is_known(state: ScanState) -> WhatIsKnown:
     google: list[str] = []
     for g in state.findings_of(GoogleFootprint):
         google += [f"Name: {g.account_name}"] if g.account_name else []
-        google += g.services
-        if g.maps_reviews_count:
-            google.append(f"{g.maps_reviews_count} Maps reviews")
-        google += [g.youtube_channel] if g.youtube_channel else []
+        google += [f"Profile picture: {g.photo_url}"] if g.photo_url else []
+        if g.maps_entries:
+            shown = f"{g.maps_entries} reviews and photos on Google Maps"
+            google.append(f"{shown}: {g.maps_url}")
+        google += [f"Name in Play Games: {g.games_name}"] if g.games_name else []
+        google += ["Public calendar"] if g.public_calendar else []
+        if g.services:
+            google.append(f"Active services: {', '.join(g.services)}")
     return WhatIsKnown(
         handles_and_usernames=_handles(state),
         platforms_with_accounts=_active_accounts(state),

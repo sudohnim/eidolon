@@ -145,7 +145,7 @@ class TestPerSourceMapping:
         f = sr.findings[0]
         assert f.kind == "google_footprint"
         assert f.account_name == "Test User"
-        assert "YouTube" in f.services
+        assert "Youtube" in f.services
 
     def test_shodan_hosts(self):
         sr = collect(Shodan(), IpInput(ip="93.184.216.34"))
