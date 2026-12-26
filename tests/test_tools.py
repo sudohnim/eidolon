@@ -17,6 +17,8 @@ def test_a_recent_paste():
 def test_the_link_of_a_paste():
     assert "pastebin.com/abc123" in _paste_url("Pastebin", "abc123")
     assert "pastie.org" in _paste_url("Pastie", "xyz")
+    assert _paste_url("AdHocUrl", "http://a.com/dump.txt") == "http://a.com/dump.txt"
+    assert _paste_url("JustPaste", "abc123") == ""
 
 
 class TestDeterministicPivots:

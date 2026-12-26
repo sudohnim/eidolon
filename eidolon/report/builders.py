@@ -1084,10 +1084,9 @@ def _coverage_subitems(name: str, findings: list[Finding]) -> list[str]:
         for f in findings:
             if not isinstance(f, Paste):
                 continue
-            count_note = (
-                f" — {f.credential_count} addresses" if f.credential_count else ""
-            )
-            out.append(f"[{f.paste_id}]({f.url}) ({f.date}){count_note}")
+            shown = f"[{f.title}]({f.url})" if f.url else f"{f.title}: {f.paste_id}"
+            count = f", with {f.email_count} email addresses" if f.email_count else ""
+            out.append(f"{shown} ({f.date or 'no date'}){count}")
         return out
     if name == "stealer":
         return [

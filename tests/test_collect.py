@@ -97,8 +97,9 @@ class TestPerSourceMapping:
         self._check_provenance(sr)
         assert len(sr.findings) == 3
         assert all(f.kind == "paste" for f in sr.findings)
-        with_creds = [f for f in sr.findings if f.credential_count]
-        assert with_creds and with_creds[0].severity == Severity.HIGH
+        # the number of addresses in a paste says nothing about a password
+        assert {f.severity for f in sr.findings} == {Severity.LOW}
+        assert sr.findings[0].email_count == 139
 
     def test_stealer_logs(self):
         sr = collect(Stealer(), EmailInput(email=EMAIL))

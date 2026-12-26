@@ -207,8 +207,8 @@ class Paste(Finding):
     url: str = ""
     #: ISO date string as pasted ("" when the paste carries none)
     date: str = ""
-    #: email:password lines for this address in the paste
-    credential_count: int = 0
+    #: the email addresses in the paste
+    email_count: int = 0
 
 
 class InfostealerLog(Finding):

@@ -53,14 +53,16 @@ def _paste_url(source: str, paste_id: str) -> str:
         "Snipplr": f"https://snipplr.com/view/{paste_id}",
         "Ghostbin": f"https://ghostbin.co/paste/{paste_id}",
     }
-    return sources.get(source, f"{source.lower()}.com/{paste_id}")
+    return sources.get(source, paste_id if paste_id.startswith("http") else "")
 
 
 class PasteEntry(BaseModel):
+    source: str = ""
     paste_id: str = ""
     url: str = ""
     date: str = ""
-    credential_count: int = 0
+    #: the email addresses in the paste; it can have passwords or not
+    email_count: int = 0
 
 
 class PasteOutput(BaseModel):
@@ -77,17 +79,15 @@ class Paste(Tool[EmailInput, PasteOutput]):
     def to_findings(self, out: PasteOutput) -> list[Finding]:
         findings: list[Finding] = []
         for p in out.pastes:
-            if not p.url:
-                continue
             findings.append(
                 PasteFinding(
-                    dedup_key=f"paste:{p.url}",
-                    title=f"Paste {p.paste_id}" if p.paste_id else "Paste dump",
-                    severity=Severity.HIGH if p.credential_count else Severity.LOW,
+                    dedup_key=f"paste:{p.url or f'{p.source}/{p.paste_id}'}",
+                    title=f"Paste on {p.source}" if p.source else "Paste",
+                    severity=Severity.LOW,
                     paste_id=p.paste_id,
                     url=p.url,
                     date=p.date,
-                    credential_count=p.credential_count,
+                    email_count=p.email_count,
                 )
             )
         return findings
@@ -119,16 +119,16 @@ class Paste(Tool[EmailInput, PasteOutput]):
             source = item.get("Source", "")
             paste_id = item.get("Id", "")
             date_str = item.get("Date") or ""
-            email_count = item.get("EmailCount", 0)
             date_short = date_str[:10] if date_str else ""
             if _is_recent(date_str):
                 recent_count += 1
             entries.append(
                 PasteEntry(
+                    source=source,
                     paste_id=paste_id,
                     url=_paste_url(source, paste_id),
                     date=date_short,
-                    credential_count=email_count,
+                    email_count=item.get("EmailCount") or 0,
                 )
             )
 

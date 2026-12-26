@@ -2,22 +2,25 @@
   "recent_paste_count": 1,
   "pastes": [
     {
+      "source": "Pastebin",
       "paste_id": "aB3xY7qR",
-      "url": "https://psbdmp.ws/aB3xY7qR",
+      "url": "https://pastebin.com/aB3xY7qR",
       "date": "2026-05-10",
-      "credential_count": 1
+      "email_count": 139
     },
     {
+      "source": "Pastebin",
       "paste_id": "mK9pL2nW",
-      "url": "https://psbdmp.ws/mK9pL2nW",
+      "url": "https://pastebin.com/mK9pL2nW",
       "date": "2025-11-03",
-      "credential_count": 1
+      "email_count": 139
     },
     {
+      "source": "Pastebin",
       "paste_id": "zT4vC8jD",
-      "url": "https://psbdmp.ws/zT4vC8jD",
+      "url": "https://pastebin.com/zT4vC8jD",
       "date": "2024-06-21",
-      "credential_count": 0
+      "email_count": 0
     }
   ]
 }
