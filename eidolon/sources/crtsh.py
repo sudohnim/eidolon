@@ -6,10 +6,10 @@ import httpx
 import structlog
 from pydantic import BaseModel
 
+from eidolon.core.domains import registrable
 from eidolon.core.findings import Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-from eidolon.sources.domains import registrable
 
 MAX_SUBDOMAINS = 500
 

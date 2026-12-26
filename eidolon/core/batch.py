@@ -10,11 +10,12 @@ import logging
 import uuid
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any
+
+from pydantic import ValidationError
 
 from eidolon import config
 from eidolon.core.authorization import Authorization
-from eidolon.core.runner import build_raw_input
+from eidolon.core.request import ScanRequest, problems
 from eidolon.core.state import ScanState
 
 logger = logging.getLogger(__name__)
@@ -62,20 +63,18 @@ def label(target: dict[str, str]) -> str:
     return next((str(target[k]) for k in TARGET_KEYS[:4] if target.get(k)), "")
 
 
-def check_targets(targets: list[dict[str, str]]) -> list[str]:
-    """The input of each scan. Raises ValueError before any scan starts."""
-    inputs = []
+def check_targets(targets: list[dict[str, str]]) -> list[ScanRequest]:
+    """Raises ValueError before any scan starts."""
+    requests = []
     for number, target in enumerate(targets, 1):
         if unknown := set(target) - set(TARGET_KEYS):
             raise ValueError(f"target {number}: unknown {', '.join(sorted(unknown))}")
-        fields: dict[str, Any] = {
-            "zip_code" if k == "zip" else k: v for k, v in target.items() if v
-        }
+        fields = {"zip_code" if k == "zip" else k: v for k, v in target.items()}
         try:
-            inputs.append(build_raw_input(**fields))
-        except ValueError as exc:
-            raise ValueError(f"target {number}: {exc}") from exc
-    return inputs
+            requests.append(ScanRequest.model_validate(fields))
+        except ValidationError as exc:
+            raise ValueError(f"target {number}: {problems(exc)}") from exc
+    return requests
 
 
 def run_batch(
@@ -99,9 +98,10 @@ def run_batch(
         return []
     if max_concurrency < 1:
         raise ValueError("max_concurrency must be >= 1")
-    inputs = check_targets(targets)
+    requests = check_targets(targets)
 
     from eidolon.core.authorization import record_authorization
+    from eidolon.pipeline.intake import intake
     from eidolon.pipeline.steps import run_steps
 
     auth = authorization or Authorization.unattested()
@@ -115,10 +115,9 @@ def run_batch(
         run_id = uuid.uuid4().hex[:8]
         record_authorization(auth, scan_id=run_id, target=label(targets[number]))
         on_change(number, run_id, None)
-        state = ScanState(raw_input=inputs[number], run_id=run_id, authorization=auth)
         outcome: ScanState | Exception
         try:
-            outcome = run_steps(state)
+            outcome = run_steps(intake(requests[number], run_id, auth))
         except Exception as exc:
             logger.error("target %d failed: %s", number + 1, config.scrub(str(exc)))
             outcome = exc

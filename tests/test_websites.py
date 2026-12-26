@@ -59,7 +59,7 @@ def test_a_page_cannot_send_the_scan_to_the_local_network(web):
 def test_the_report_shows_the_website_to_check(web):
     tool = Websites()
     findings = tool.to_findings(tool.run(WebsitesInput(name="Jane Doe")))
-    state = ScanState(raw_input="x", findings=findings)
+    state = ScanState(findings=findings)
     groups = {g.title: g.items for g in build_report_model(state).known_groups}
     first = groups["Accounts With This Username"][0]
     assert first.startswith("Website shows the name Jane Doe's page")

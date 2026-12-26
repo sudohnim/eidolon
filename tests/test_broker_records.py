@@ -32,7 +32,7 @@ def _scan(monkeypatch, *cards: str) -> ScanState:
     inp = BrokerScanInput(input_type="name", value="Jane Doe", state="NV")
     sr = collect(BrokerScan(), inp)
     assert sr.status == "ok", sr.detail
-    return ScanState(raw_input="x", findings=sr.findings)
+    return ScanState(findings=sr.findings)
 
 
 JANE = _card("Jane Q Doe", 34, "12 Oak St, Reno, NV")

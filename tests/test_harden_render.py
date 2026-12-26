@@ -1,7 +1,6 @@
 """A text from a source cannot change the structure of a report."""
 
 import os
-import re
 
 os.environ.setdefault("TEST_MODE", "true")
 

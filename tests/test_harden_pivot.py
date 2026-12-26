@@ -1,8 +1,5 @@
 """A follow-up search never uses a private address or a false phone number."""
 
-import ipaddress
-import string
-
 from hypothesis import given, settings
 from hypothesis import strategies as st
 

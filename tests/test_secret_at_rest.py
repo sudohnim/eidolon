@@ -16,6 +16,7 @@ os.environ["TEST_MODE"] = "true"
 os.environ.setdefault("HIBP_API_KEY", "test")
 
 from eidolon.core import repository, runner  # noqa: E402
+from eidolon.core.request import ScanRequest  # noqa: E402
 from eidolon.report import render  # noqa: E402
 
 SECRET = "hunter2"  # the plaintext password in tests/fixtures/dehashed_response.json
@@ -24,7 +25,7 @@ SECRET = "hunter2"  # the plaintext password in tests/fixtures/dehashed_response
 @pytest.fixture()
 def scanned(tmp_path, monkeypatch):
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
-    res = runner.run_scan(email="test@example.com")
+    res = runner.run_scan(ScanRequest(email="test@example.com"))
     return res, tmp_path
 
 

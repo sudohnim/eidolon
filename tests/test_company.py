@@ -10,6 +10,7 @@ from eidolon import main as cli
 from eidolon.core import runner
 from eidolon.core.assets import Asset
 from eidolon.core.authorization import Authorization
+from eidolon.core.domains import registrable
 from eidolon.core.findings import Vulnerability
 from eidolon.core.repository import load, load_scan_state
 from eidolon.core.scope import Scope
@@ -19,7 +20,6 @@ from eidolon.report import render
 from eidolon.sources.certspotter import CertSpotter, CertSpotterOutput
 from eidolon.sources.crtsh import Crtsh, CrtshOrg, CrtshOrgOutput, CrtshOutput
 from eidolon.sources.dns_records import DnsRecords
-from eidolon.sources.domains import registrable
 from eidolon.sources.hostsearch import HostSearch, HostSearchOutput
 from eidolon.sources.rdap import Rdap, RdapOutput, _owner
 from eidolon.sources.shodan import ShodanOutput
@@ -440,7 +440,6 @@ def test_only_the_flaws_that_attackers_use_make_an_alert():
         for n in range(9)
     ]
     state = ScanState(
-        raw_input="x",
         findings=flaws,
         diff=ScanDiff(compared=True),
         assets=[Asset(kind="domain", value="example.com", state="gone")],

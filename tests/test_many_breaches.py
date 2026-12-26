@@ -15,7 +15,7 @@ from eidolon.sources.stealer import Stealer, StealerInput
 
 
 def _state(count: int) -> ScanState:
-    state = ScanState(raw_input="x@example.com")
+    state = ScanState()
     state.findings = [
         Breach(
             dedup_key=f"b{n}",
@@ -86,7 +86,7 @@ def test_a_computer_with_the_username_is_not_called_yours(monkeypatch):
     )
     out = StealerUsername().run(StealerInput(username="patdoe"))
     assert out.malware_families == ["Lumma"]
-    state = ScanState(raw_input="patdoe", findings=StealerUsername().to_findings(out))
+    state = ScanState(findings=StealerUsername().to_findings(out))
     assert not state.findings_of(InfostealerLog)
     groups = {g.title: g.items for g in build_report_model(state).known_groups}
     first, note = groups["Infected Computers With This Username"]

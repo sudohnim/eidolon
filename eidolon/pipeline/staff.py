@@ -11,7 +11,7 @@ from eidolon import config
 from eidolon.core.authorization import Authorization
 from eidolon.core.batch import run_batch
 from eidolon.core.findings import StaffLeak
-from eidolon.core.runner import is_email
+from eidolon.core.request import is_email
 from eidolon.core.state import ScanState, SourceResult, StaffScan
 from eidolon.pipeline.cves import skipped
 from eidolon.sources.base import collect

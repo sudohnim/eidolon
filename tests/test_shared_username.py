@@ -19,14 +19,8 @@ def _profile(site: str, name: str = "", source: str = "maigret") -> Account:
 
 
 def _items(*accounts: Account, given: bool = False) -> list[str]:
-    typed = (
-        [InputClassification(type="username", value="octocat", raw="octocat")]
-        if given
-        else []
-    )
-    state = ScanState(
-        raw_input="octocat", classifications=typed, findings=list(accounts)
-    )
+    typed = [InputClassification(type="username", value="octocat")] if given else []
+    state = ScanState(classifications=typed, findings=list(accounts))
     groups = build_report_model(state).known_groups
     return [i for g in groups if g.title.startswith("Accounts") for i in g.items]
 

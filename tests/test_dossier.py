@@ -68,7 +68,6 @@ def test_clean_cred_hash_strips_dehashed_suffix():
 
 def _cred_state(entries: list[dict]) -> ScanState:
     return ScanState(
-        raw_input="x@example.com",
         findings=[
             Credential(
                 dedup_key=f"credential:{e['database_name']}:x@example.com:u:{i}",
@@ -99,4 +98,4 @@ def test_dossier_renders_real_records():
 
 
 def test_dossier_empty_when_no_credentials():
-    assert dossier_lines(ScanState(raw_input="x@example.com")) == []
+    assert dossier_lines(ScanState()) == []

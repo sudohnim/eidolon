@@ -1,15 +1,17 @@
 from eidolon.core.registry import broker_scan_input
-from eidolon.core.state import ScanState
-from eidolon.pipeline.classify import intake_node
+from eidolon.core.request import ScanRequest
+from eidolon.pipeline.intake import intake
 
 
 def test_location_reaches_the_broker_search():
-    raw = "name:Jane Doe\ncity:San Diego\nstate:CA\nzip:92115"
-    inp = broker_scan_input(intake_node(ScanState(raw_input=raw)))
+    request = ScanRequest(
+        name="Jane Doe", city="San Diego", state="CA", zip_code="92115"
+    )
+    inp = broker_scan_input(intake(request))
     assert (inp.city, inp.state, inp.zip_code) == ("San Diego", "CA", "92115")
 
 
 def test_each_identifier_has_its_type():
-    state = intake_node(ScanState(raw_input="email:a@b.com\nstate:CA\norg:Acme: Inc"))
+    state = intake(ScanRequest(orgs=["Acme, Inc"], state="CA", email="a@b.com"))
     found = [(c.type, c.value) for c in state.classifications]
-    assert found == [("email", "a@b.com"), ("org", "Acme: Inc")]
+    assert found == [("email", "a@b.com"), ("org", "Acme, Inc")]

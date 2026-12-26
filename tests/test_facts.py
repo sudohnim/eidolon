@@ -26,7 +26,6 @@ from eidolon.core.state import ScanState, WhatIsKnown
 from eidolon.report.builders import build_report_model
 
 STATE = ScanState(
-    raw_input="email:jane@b.com",
     findings=[
         Breach(dedup_key="b", title="Adobe", breach_date=date(2013, 10, 4)),
         Account(dedup_key="a", platform="Spotify", active=True),
@@ -54,7 +53,7 @@ def test_what_is_known_fills_the_report_sections():
 
 def test_an_unproven_account_is_never_stated_as_yours():
     probable = Account(dedup_key="a", platform="Trello", confidence="probable")
-    state = ScanState(raw_input="x", findings=[probable])
+    state = ScanState(findings=[probable])
     assert "Trello" in (text := _state_identity_summary(state))
     assert "we cannot prove it" in text
     todo = _build_deterministic_remediation(state)
@@ -69,12 +68,8 @@ def test_a_long_list_of_sites_is_a_number_in_the_summary():
         Account(dedup_key=f"a{n}", platform=f"Site{n}", confidence=Confidence.POSSIBLE)
         for n in range(6)
     ]
-    assert "Accounts on 6 sites" in _state_identity_summary(
-        ScanState(raw_input="", findings=many)
-    )
-    assert "Site1, Site2" in _state_identity_summary(
-        ScanState(raw_input="", findings=many[:3])
-    )
+    assert "Accounts on 6 sites" in _state_identity_summary(ScanState(findings=many))
+    assert "Site1, Site2" in _state_identity_summary(ScanState(findings=many[:3]))
 
 
 @pytest.mark.parametrize(
@@ -89,15 +84,13 @@ def test_the_steps_match_the_type_of_the_register(register, address, steps):
     record = PersonRecord(
         dedup_key="r", register_name=register, address=address, confidence="possible"
     )
-    advice = _build_deterministic_remediation(
-        ScanState(raw_input="", findings=[record])
-    )
+    advice = _build_deterministic_remediation(ScanState(findings=[record]))
     found = advice["public_registers"]
     assert len(found) == len(steps.split("|"))
     assert all(word in step for word, step in zip(steps.split("|"), found))
     record.confidence = Confidence.UNVERIFIED
     assert "public_registers" not in _build_deterministic_remediation(
-        ScanState(raw_input="", findings=[record])
+        ScanState(findings=[record])
     )
 
 
@@ -110,9 +103,9 @@ def test_many_namesakes_give_no_single_address_as_the_risk():
             confidence="possible",
         )
 
-    few = ScanState(raw_input="", findings=[home(1), home(2), home(2, "Donations")])
+    few = ScanState(findings=[home(1), home(2), home(2, "Donations")])
     assert "2 Elm Street" in _state_top_risks(few)[0]
-    many = ScanState(raw_input="", findings=[home(n) for n in range(1, 25)])
+    many = ScanState(findings=[home(n) for n in range(1, 25)])
     assert "24 addresses" in _state_top_risks(many)[0]
 
 
@@ -128,8 +121,7 @@ def test_one_home_in_two_registers_is_one_line_and_one_search():
         )
 
     state = ScanState(
-        raw_input="Pat Doe",
-        classifications=[{"type": "name", "value": "Pat Doe", "raw": "Pat Doe"}],
+        classifications=[{"type": "name", "value": "Pat Doe"}],
         findings=[
             entry("Owners", "7 Elm Ln, Reno, NV 89501", "Property owner"),
             entry("Donations", "7 Elm Lane, Reno, NV 89501", "Teacher at Acme"),
@@ -158,8 +150,7 @@ def test_homes_on_two_numbered_streets_stay_apart():
 def test_the_report_gives_the_command_to_decide():
     record = PersonRecord(dedup_key="r", address="1 Elm St", confidence="possible")
     state = ScanState(
-        raw_input="Pat O'Doe",
-        classifications=[{"type": "name", "value": "Pat O'Doe", "raw": "Pat O'Doe"}],
+        classifications=[{"type": "name", "value": "Pat O'Doe"}],
         location_state="NV",
         findings=[record],
     )
@@ -188,10 +179,7 @@ def test_the_command_to_decide_runs_for_each_target():
 
     def groups(kinds):
         state = ScanState(
-            raw_input="x",
-            classifications=[
-                {"type": k, "value": targets.get(k, k), "raw": k} for k in kinds
-            ],
+            classifications=[{"type": k, "value": targets.get(k, k)} for k in kinds],
             location_city="Reno",
             location_state="NV",
             location_zip="89501",
@@ -208,7 +196,7 @@ def test_the_command_to_decide_runs_for_each_target():
     )
     assert (args.email, args.name) == (targets["email"], targets["name"])
     assert (args.phone, args.username) == (targets["phone"], targets["username"])
-    assert args.org == ["example.com"] and args.zip == "89501"
+    assert args.orgs == ["example.com"] and args.zip_code == "89501"
     assert (args.mine, args.not_mine) == (["YOURS"], ["NOT_YOURS"])
     assert args.authorized_by == "Pat O'Doe" and args.reason == "self audit"
     assert title not in groups(["scope"])
@@ -216,9 +204,7 @@ def test_the_command_to_decide_runs_for_each_target():
 
 @pytest.mark.parametrize("kind, missing", [("email", "--name"), ("name", "--email")])
 def test_the_report_says_which_input_is_missing(kind, missing):
-    state = ScanState(
-        raw_input="x", classifications=[{"type": kind, "value": "x", "raw": "x"}]
-    )
+    state = ScanState(classifications=[{"type": kind, "value": "x"}])
     steps = _build_deterministic_remediation(state)["monitoring"]
     added = " ".join(s for s in steps if s.startswith("Add your"))
     assert re.findall("--email|--name", added) == [missing]

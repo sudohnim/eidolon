@@ -19,6 +19,7 @@ from typing import Any
 
 from eidolon.core.assets import Asset, continue_inventory, previous_assets
 from eidolon.core.authorization import Authorization
+from eidolon.core.domains import registrable
 from eidolon.core.egress import resolve_policy
 from eidolon.core.findings import (
     Confidence,
@@ -46,7 +47,6 @@ from eidolon.sources.base import Tool, collect
 from eidolon.sources.certspotter import CertSpotter
 from eidolon.sources.crtsh import Crtsh, CrtshInput, CrtshOrg, CrtshOrgInput
 from eidolon.sources.dns_records import DnsInput, DnsRecords
-from eidolon.sources.domains import registrable
 from eidolon.sources.hostsearch import HostSearch
 from eidolon.sources.rdap import Rdap, RdapInput
 from eidolon.sources.shodan import Shodan, ShodanInput
@@ -600,10 +600,9 @@ def scan_company(
     current = [*scan.domains.values(), *scan.candidates(), *names, *addresses]
     now = datetime.now(timezone.utc)
     state = ScanState(
-        raw_input=f"{company}: {', '.join(domains)}",
         run_id=run_id,
         authorization=authorization,
-        classifications=[InputClassification(type="company", value=company, raw="")],
+        classifications=[InputClassification(type="company", value=company)],
         selectors=[
             Selector(
                 kind="ip",

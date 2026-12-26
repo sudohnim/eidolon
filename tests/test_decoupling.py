@@ -21,7 +21,6 @@ from eidolon.core.findings import (  # noqa: E402
     Breach,
     Finding,
     Severity,
-    merge_findings,
 )
 from eidolon.core.registry import REGISTRY, SourceSpec  # noqa: E402
 from eidolon.core.state import ScanState  # noqa: E402
@@ -89,10 +88,11 @@ class TestDecouplingProof:
             + (SourceSpec("fakecorp", FakeCorpTool, ("email",), fakecorp_input),),
         )
 
-        from eidolon.pipeline.steps import run_steps
+        from eidolon.core.request import ScanRequest
+        from eidolon.core.runner import scan_person
 
-        return run_steps(
-            ScanState(raw_input="email:test@example.com\nname:John Doe\nstate:CA")
+        return scan_person(
+            ScanRequest(email="test@example.com", name="John Doe", state="CA")
         )
 
     def test_throwaway_source_surfaces_in_findings_and_report(

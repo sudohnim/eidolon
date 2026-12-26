@@ -16,6 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Literal
 
 from eidolon import config
+from eidolon.core.domains import DOMAIN_RE, domain_of
 from eidolon.core.egress import resolve_policy
 from eidolon.core.findings import (
     Account,
@@ -47,7 +48,6 @@ MAX_NAMES = 20
 MAX_HOSTS = 10
 MAX_PRODUCTS = 5
 
-DOMAIN_RE = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]+")
 _HIDDEN_OWNER = re.compile(
     r"privacy|private|proxy|redacted|whoisguard|withheld|not disclosed|^n/?a$", re.I
 )
@@ -57,13 +57,6 @@ _MAILBOX_PROVIDERS = set(
     "gmx.com gmx.net mail.com zoho.com fastmail.com hey.com yandex.com tuta.com "
     "tutanota.com qq.com 163.com comcast.net verizon.net att.net".split()
 )
-
-
-def domain_of(url: str) -> str:
-    """The domain of a URL or a bare domain, else ""."""
-    host = re.sub(r"^https?://", "", url.strip().lower())
-    host = re.split(r"[/:?#]", host)[0].removeprefix("www.")
-    return host if DOMAIN_RE.fullmatch(host) else ""
 
 
 def _profile_sites(state: ScanState) -> list[tuple[str, str]]:

@@ -140,12 +140,9 @@ def scan_hosts(scope: Scope, authorization: Authorization, run_id: str) -> ScanS
         key=lambda f: -(f.cvss or 0),
     )
     state = ScanState(
-        raw_input=", ".join(scope.hosts),
         run_id=run_id,
         authorization=authorization,
-        classifications=[
-            InputClassification(type="scope", value=scope.name, raw=scope.name)
-        ],
+        classifications=[InputClassification(type="scope", value=scope.name)],
         selectors=[
             Selector(
                 kind="ip",

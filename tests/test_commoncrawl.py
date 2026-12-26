@@ -180,7 +180,7 @@ class TestTargetDerivation:
         return list(inp.targets) if inp is not None else []
 
     def test_no_candidates_returns_empty(self):
-        state = ScanState(raw_input="test@example.com")
+        state = ScanState()
         assert self._targets(state) == []
 
     def _domain_finding(self, domain: str) -> Finding:
@@ -193,7 +193,6 @@ class TestTargetDerivation:
 
     def test_whoxy_domains_first(self):
         state = ScanState(
-            raw_input="test@example.com",
             findings=[
                 self._domain_finding("janedoe.com"),
                 self._domain_finding("jd.io"),
@@ -204,7 +203,6 @@ class TestTargetDerivation:
 
     def test_maigret_profile_urls_included(self):
         state = ScanState(
-            raw_input="test@example.com",
             findings=[
                 Account(
                     confidence="confirmed",
@@ -219,7 +217,6 @@ class TestTargetDerivation:
     def test_blackbird_probe_urls_filtered(self):
         # Internal API probe URLs (api., /lookup, ?email=) are dropped by _clean_url.
         state = ScanState(
-            raw_input="test@example.com",
             findings=[
                 Account(
                     confidence="confirmed",
@@ -241,7 +238,6 @@ class TestTargetDerivation:
 
     def test_dedupe_and_cap_at_five(self):
         state = ScanState(
-            raw_input="test@example.com",
             findings=[self._domain_finding(f"site{i}.com") for i in range(8)]
             + [self._domain_finding("SITE0.com")],  # case-insensitive dup
         )
@@ -253,7 +249,7 @@ class TestTargetDerivation:
 
 class TestCommonCrawlNode:
     def test_skips_when_no_targets(self):
-        state = ScanState(raw_input="test@example.com")
+        state = ScanState()
         inp = commoncrawl_input(state)
         assert inp is None  # not applicable -> absent from coverage
 
@@ -261,7 +257,6 @@ class TestCommonCrawlNode:
         # With a candidate target, the node runs the tool (TEST_MODE fixture) and
         # stores a successful ToolResult.
         state = ScanState(
-            raw_input="test@example.com",
             findings=[
                 Finding(
                     kind="registered_domain",

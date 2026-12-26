@@ -29,7 +29,7 @@ def _account(confidence="unverified", **profile) -> Account:
 
 
 def _run(*findings) -> list:
-    state = ScanState(raw_input="x", findings=list(findings))
+    state = ScanState(findings=list(findings))
     return group_results(state, "", {})
 
 
@@ -89,7 +89,7 @@ def test_the_report_shows_the_link():
         _record("Engineer at Acme Rockets"),
         _account("possible", bio="Engines at Acme Rockets"),
     )
-    model = build_report_model(ScanState(raw_input="x", findings=findings))
+    model = build_report_model(ScanState(findings=findings))
     text = str([g.items for g in model.known_groups])
     assert "It has the same employer as GitHub." in text
     assert "the same employer as US election donations" in text

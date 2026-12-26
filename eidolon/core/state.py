@@ -32,7 +32,6 @@ class ToolResult(BaseModel):
 class InputClassification(BaseModel):
     type: Literal["email", "phone", "name", "org", "scope", "username", "company"]
     value: str
-    raw: str
 
 
 class SourceResult(BaseModel):
@@ -217,7 +216,6 @@ class ScanState(BaseModel):
     ``mitre_techniques`` is the deterministic threat-model analysis.
     """
 
-    raw_input: str
     run_id: str = ""
     authorization: Authorization | None = None
     classifications: list[InputClassification] = []

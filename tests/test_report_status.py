@@ -6,10 +6,7 @@ def test_skipped_source_shows_not_checked():
     from eidolon.report import render
 
     state = ScanState(
-        raw_input="a@b.com",
-        classifications=[
-            InputClassification(type="email", value="a@b.com", raw="a@b.com")
-        ],
+        classifications=[InputClassification(type="email", value="a@b.com")],
         results={
             "hibp": SourceResult(
                 name="hibp",

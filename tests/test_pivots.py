@@ -1,14 +1,15 @@
 """Pivots search on the new value, with the sources that take its type."""
 
 from eidolon.core.findings import Account, Confidence, Credential
+from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState, SourceResult
 from eidolon.pipeline import schedule
-from eidolon.pipeline.classify import intake_node
 from eidolon.pipeline.correlate import new_pivots, pivot_selector
+from eidolon.pipeline.intake import intake
 
 
 def _scan(*credentials: Credential) -> ScanState:
-    state = intake_node(ScanState(raw_input="email:jane@b.com"))
+    state = intake(ScanRequest(email="jane@b.com"))
     return state.model_copy(update={"findings": list(credentials)})
 
 

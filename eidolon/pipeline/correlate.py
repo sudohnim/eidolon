@@ -70,9 +70,7 @@ def new_pivots(state: ScanState, searched: set[str]) -> list[InputClassification
             ):
                 seen.add(key)
                 fresh.append(
-                    InputClassification.model_validate(
-                        {"type": kind, "value": value, "raw": value}
-                    )
+                    InputClassification.model_validate({"type": kind, "value": value})
                 )
         pivots += fresh[: MAX_PIVOTS_PER_KIND - used[kind]]
     return pivots[: MAX_PIVOTS - used.total()]

@@ -18,16 +18,14 @@ import threading
 import uuid
 from copy import deepcopy
 from functools import partial
-from typing import Any, Callable, Literal, TypedDict, cast
+from typing import Callable, Literal, TypedDict, cast
 
 from eidolon import config
 from eidolon.core import progress
 from eidolon.core.authorization import Authorization
+from eidolon.core.request import ScanRequest, normalize_domain, normalize_fact
 from eidolon.core.runner import (
     ScanResult,
-    build_raw_input,
-    normalize_domain,
-    normalize_fact,
     result_of,
     run_company_scan,
     run_scan,
@@ -82,51 +80,8 @@ def _busy_error() -> dict | None:
     }
 
 
-def start_scan(
-    *,
-    email: str | None = None,
-    phone: str | None = None,
-    name: str | None = None,
-    city: str | None = None,
-    state: str | None = None,
-    zip_code: str | None = None,
-    orgs: list[str] | None = None,
-    username: str | None = None,
-    mine: list[str] | None = None,
-    not_mine: list[str] | None = None,
-    employers: list[str] | None = None,
-    schools: list[str] | None = None,
-    past_places: list[str] | None = None,
-    middle_name: str | None = None,
-    birth_year: int | str | None = None,
-    hide: list[str] | None = None,
-    start_from: list[str] | None = None,
-    authorization: Authorization | None = None,
-) -> dict:
-    target: dict[str, Any] = {
-        "email": email,
-        "phone": phone,
-        "name": name,
-        "city": city,
-        "state": state,
-        "zip_code": zip_code,
-        "orgs": orgs,
-        "username": username,
-        "mine": mine,
-        "not_mine": not_mine,
-        "employers": employers,
-        "schools": schools,
-        "past_places": past_places,
-        "middle_name": middle_name,
-        "birth_year": birth_year,
-        "hide": hide,
-        "start_from": start_from,
-    }
-    try:
-        build_raw_input(**target)
-    except ValueError as exc:
-        return {"status": "error", "error": str(exc)}
-    return _start(partial(run_scan, **target, authorization=authorization))
+def start_scan(request: ScanRequest, authorization: Authorization) -> dict:
+    return _start(partial(run_scan, request, authorization))
 
 
 def start_verify(scan_id: str, authorization: Authorization) -> dict:

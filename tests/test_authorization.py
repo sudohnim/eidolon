@@ -16,6 +16,7 @@ from eidolon.core.authorization import (  # noqa: E402
     Authorization,
     record_authorization,
 )
+from eidolon.core.request import ScanRequest  # noqa: E402
 from eidolon.mcp import server  # noqa: E402
 
 
@@ -58,7 +59,8 @@ def test_record_writes_append_only_audit_without_secrets(tmp_path, monkeypatch):
 
 
 def test_mcp_scan_target_refuses_without_authorization():
-    out = server.scan_target(authorized_by="", reason="", email="test@example.com")
+    request = ScanRequest(email="test@example.com")
+    out = server.scan_target(authorized_by="", reason="", target=request)
     assert out["status"] == "error"
     assert "authorization required" in out["error"]
 

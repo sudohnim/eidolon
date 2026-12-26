@@ -11,9 +11,8 @@ from eidolon.core.findings import (
     Credential,
     PersonRecord,
 )
-from eidolon.core.runner import build_raw_input
-from eidolon.core.state import ScanState
-from eidolon.pipeline.classify import intake_node
+from eidolon.core.request import ScanRequest
+from eidolon.pipeline.intake import intake
 from eidolon.pipeline.matching import match_node
 from eidolon.pipeline.people import _home, namesakes
 from eidolon.report.builders import build_report_model
@@ -28,7 +27,7 @@ HOME = "12 Oak St, Albany, NY 12207"
 
 
 def resolve(*findings, **target):
-    state = intake_node(ScanState(raw_input=build_raw_input(**target)))
+    state = intake(ScanRequest(**target))
     return match_node(state.model_copy(update={"findings": list(findings)}))
 
 

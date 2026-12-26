@@ -1,7 +1,6 @@
 """The scope file is the only thing that decides which hosts a scan looks at."""
 
 import socket
-import tomllib
 from datetime import date, timedelta
 from pathlib import Path
 

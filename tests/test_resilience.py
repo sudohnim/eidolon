@@ -4,7 +4,6 @@ import os
 import threading
 import time
 
-import pytest
 from pydantic import BaseModel
 
 os.environ.setdefault("TEST_MODE", "true")
@@ -59,10 +58,7 @@ class _BoomTool(Tool[_FakeInput, _FakeOutput]):
 
 def _base_state() -> ScanState:
     return ScanState(
-        raw_input="a@b.com",
-        classifications=[
-            InputClassification(type="email", value="a@b.com", raw="a@b.com")
-        ],
+        classifications=[InputClassification(type="email", value="a@b.com")],
     )
 
 
@@ -202,7 +198,7 @@ def test_a_hung_register_does_not_lose_the_others(monkeypatch):
         lambda s: StateRegisters.input_schema(name="Jane Doe", state="NY"),
     )
     monkeypatch.setattr(schedule, "REGISTRY", (spec,))
-    out = schedule.scan_node(ScanState(raw_input="x"))
+    out = schedule.scan_node(ScanState())
     release.set()
     result = out.results["state_registers"]
     labels = {r.label for r in state_registers.REGISTERS["ny"]}
@@ -211,11 +207,12 @@ def test_a_hung_register_does_not_lose_the_others(monkeypatch):
 
 
 def test_the_order_of_arrival_changes_nothing(monkeypatch, tmp_path):
-    from eidolon.pipeline.classify import intake_node
+    from eidolon.core.request import ScanRequest
+    from eidolon.pipeline.intake import intake
 
     monkeypatch.setenv("TEST_MODE", "true")
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
-    raw = "email:jane.doe@gmail.com\nname:Jane Doe\nstate:NY"
+    request = ScanRequest(email="jane.doe@gmail.com", name="Jane Doe", state="NY")
     collect, runs = schedule.collect, []
     for slow_first in (True, False):
 
@@ -224,7 +221,7 @@ def test_the_order_of_arrival_changes_nothing(monkeypatch, tmp_path):
             return collect(tool, inp)
 
         monkeypatch.setattr(schedule, "collect", late)
-        state = schedule.scan_node(intake_node(ScanState(raw_input=raw)))
+        state = schedule.scan_node(intake(request))
         runs.append(
             [(f.dedup_key, f.confidence, f.selector, f.payload) for f in state.findings]
         )

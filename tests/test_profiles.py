@@ -8,10 +8,9 @@ import httpx
 import pytest
 
 from eidolon.core.registry import maigret_input
-from eidolon.core.runner import build_raw_input
-from eidolon.core.state import ScanState
-from eidolon.pipeline.classify import intake_node
+from eidolon.core.request import ScanRequest
 from eidolon.pipeline.collect import _apply_selector_confidence
+from eidolon.pipeline.intake import intake
 from eidolon.report.builders import build_report_model
 from eidolon.sources import maigret
 from eidolon.sources.base import run_to_result
@@ -59,7 +58,7 @@ def test_a_site_that_finds_everybody_is_dropped(monkeypatch):
 
 
 def found(profile, **target):
-    state = intake_node(ScanState(raw_input=build_raw_input(**target)))
+    state = intake(ScanRequest(**target))
     hit = MaigretProfile(platform="Site", url="https://site.com/x", profile=profile)
     [account] = Maigret().to_findings(MaigretOutput(profiles_found=[hit]))
     account.selector = maigret_input(state).username
@@ -71,8 +70,8 @@ def found(profile, **target):
     "target, shown, confidence",
     [
         # the username comes from the name, so the same name proves little
-        ({"name": "Jane Doe"}, "Jane Doe", "unverified"),
-        ({"name": "Jane Doe"}, "Janet Roe", "unverified"),
+        ({"name": "Jane Doe", "state": "NY"}, "Jane Doe", "unverified"),
+        ({"name": "Jane Doe", "state": "NY"}, "Janet Roe", "unverified"),
         ({"name": "Jane Doe", "username": "@jd92"}, "Jane Doe", "probable"),
         ({"username": "jd92"}, "", "possible"),
     ],
@@ -84,7 +83,8 @@ def test_the_strength_of_a_profile_match(target, shown, confidence):
 
 
 def test_the_report_shows_the_clues_of_each_profile():
-    state = found({"fullname": "Jane D", "country": "Peru"}, name="Jane Doe")
+    target = {"name": "Jane Doe", "phone": "+12125550100"}
+    state = found({"fullname": "Jane D", "country": "Peru"}, **target)
     model = build_report_model(state)
     (group,), searches = model.known_groups, model.next_scan[-1]
     assert (
@@ -96,7 +96,7 @@ def test_the_report_shows_the_clues_of_each_profile():
 
 def test_a_bad_username_is_refused():
     with pytest.raises(ValueError):
-        build_raw_input(username="jane doe; rm")
+        ScanRequest(username="jane doe; rm")
 
 
 @pytest.mark.parametrize(

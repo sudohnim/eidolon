@@ -29,7 +29,7 @@ _LOG = structlog.get_logger()
 
 
 def _stealer_state(found: bool = True) -> ScanState:
-    state = ScanState(raw_input="x@example.com")
+    state = ScanState()
     if found:
         state.findings = [
             InfostealerLog(
@@ -90,4 +90,4 @@ def test_extract_signals_from_stealer_state():
 
 def test_no_signal_when_no_infostealer():
     assert _extract_attack_signals(_stealer_state(found=False)) == []
-    assert _extract_attack_signals(ScanState(raw_input="x@example.com")) == []
+    assert _extract_attack_signals(ScanState()) == []

@@ -7,7 +7,6 @@ from eidolon.analysis.summary import analysis_node
 from eidolon.analysis.threat import mitre_node
 from eidolon.core import progress, repository
 from eidolon.core.state import ScanState
-from eidolon.pipeline.classify import intake_node
 from eidolon.pipeline.closing import closing_node
 from eidolon.pipeline.decisions import decision_node, rejected
 from eidolon.pipeline.earlier import carry_node
@@ -49,7 +48,6 @@ Step = Callable[[ScanState], ScanState]
 
 #: (what a waiting client reads, the step); "" keeps the text of the step before
 STEPS: tuple[tuple[str, Step], ...] = (
-    ("", intake_node),
     ("search the sources", scan_node),
     ("", carry_node),
     ("", decision_node),

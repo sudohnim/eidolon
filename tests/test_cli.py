@@ -61,7 +61,7 @@ def test_report_prints_the_newest_scan(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
     with pytest.raises(SystemExit, match="there is no scan"):
         fix.main(["report"])
-    state = ScanState(raw_input="email:a@b.com", run_id="r1")
+    state = ScanState(run_id="r1")
     repository.save(state)
     fix.main(["report"])
     assert "# Your Privacy Report" in capsys.readouterr().out
@@ -112,4 +112,4 @@ def test_targets_file_rejects_single_target_flags(monkeypatch):
     )
     with pytest.raises(SystemExit) as exc:
         cli.main()
-    assert exc.value.code == 1
+    assert exc.value.code == 2

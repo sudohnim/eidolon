@@ -68,7 +68,7 @@ def test_companies_of_an_officer(result):
 
 
 def test_the_report_names_the_role_and_the_link(result):
-    acme, _ = find_leads(ScanState(raw_input="x", findings=result.findings))
+    acme, _ = find_leads(ScanState(findings=result.findings))
     assert acme.link.startswith(
         "officer, director or promoter (SEC filings 2019-2023), name match only "
         "in the same area, New York, NY, https://www.sec.gov/"

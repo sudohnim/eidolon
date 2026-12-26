@@ -35,11 +35,8 @@ def leaks(world, monkeypatch):  # noqa: F811
         assert authorization.reason == "test"
         return [
             ScanState(
-                raw_input="x",
                 run_id="abc123",
-                classifications=[
-                    InputClassification(type="email", value=t["email"], raw="")
-                ],
+                classifications=[InputClassification(type="email", value=t["email"])],
                 analysis_result={
                     "overall_risk_score": 70,
                     "overall_risk_level": "high",

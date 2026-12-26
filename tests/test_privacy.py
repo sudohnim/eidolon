@@ -8,6 +8,7 @@ import pytest
 from eidolon import config
 from eidolon.core import batch, repository, runner
 from eidolon.core.authorization import Authorization
+from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
 from eidolon.sources.apify import Apify
 from eidolon.sources.base import collect
@@ -34,7 +35,7 @@ def test_scrub_removes_a_key_outside_a_url(monkeypatch):
 
 
 def test_json_report_masks_leaked_values_and_reveal_shows_them():
-    res = runner.run_scan(email="test@example.com")
+    res = runner.run_scan(ScanRequest(email="test@example.com"))
     text = server.get_report(res.scan_id, "json")
     leaks = [f for f in json.loads(text)["findings"] if f["kind"] == "credential"]
     raw = repository.load_scan_state(res.scan_id)["findings"]
@@ -72,7 +73,7 @@ def test_the_audit_entry_is_written_before_the_scan(monkeypatch, many):
         if many:
             batch.run_batch([{"email": "a@b.com"}], authorization=auth)
         else:
-            runner.run_scan(email="a@b.com", authorization=auth)
+            runner.run_scan(ScanRequest(email="a@b.com"), auth)
     assert [what for what, _ in log] == ["a@b.com", "scan"]
     assert log[0][1] == log[1][1] != ""
 

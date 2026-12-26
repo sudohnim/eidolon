@@ -12,8 +12,9 @@ os.environ.setdefault("APIFY_API_TOKEN", "test")
 os.environ.setdefault("APIFY_ACTOR_ID", "test")
 os.environ["AI_PLATFORMS"] = "claude,chatgpt,gemini,grok"
 
+from eidolon.core.request import ScanRequest  # noqa: E402
+from eidolon.core.runner import scan_person  # noqa: E402
 from eidolon.core.state import ScanState, SourceResult  # noqa: E402
-from eidolon.pipeline.steps import run_steps  # noqa: E402
 from eidolon.report import (  # noqa: E402
     build_report_model,
     render_markdown,
@@ -21,7 +22,7 @@ from eidolon.report import (  # noqa: E402
 from eidolon.report.markdown import render_technical  # noqa: E402
 from eidolon.report.sections import CoverageRow, ReportModel  # noqa: E402
 
-RAW_INPUT = "email:test@example.com\nname:John Doe\nstate:CA"
+REQUEST = ScanRequest(email="test@example.com", name="John Doe", state="CA")
 
 
 @pytest.fixture(scope="module")
@@ -31,7 +32,7 @@ def scan_state(tmp_path_factory):
     env = pytest.MonkeyPatch()
     env.setenv("RESULTS_OUTPUT_PATH", str(out))
     try:
-        yield run_steps(ScanState(raw_input=RAW_INPUT))
+        yield scan_person(REQUEST)
     finally:
         env.undo()
         shutil.rmtree(out, ignore_errors=True)
@@ -146,7 +147,6 @@ class TestModelBehaviour:
         """The honesty gate: a skipped source's coverage row carries its
         reason; it never reads as a count."""
         state = ScanState(
-            raw_input=RAW_INPUT,
             results={
                 "hibp": SourceResult(
                     name="hibp",
@@ -218,7 +218,6 @@ class TestEvidenceAppendix:
 
     def test_skipped_only_state_still_produces_health_rollup(self):
         state = ScanState(
-            raw_input=RAW_INPUT,
             results={
                 "hibp": SourceResult(
                     name="hibp",

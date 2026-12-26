@@ -4,9 +4,10 @@ import httpx
 import pytest
 
 from eidolon.core.registry import state_registers_input
+from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
-from eidolon.pipeline.classify import intake_node
 from eidolon.pipeline.decisions import key_of
+from eidolon.pipeline.intake import intake
 from eidolon.report.builders import _record_groups
 from eidolon.sources import state_registers as sr
 from eidolon.sources.base import collect
@@ -85,7 +86,7 @@ def test_a_payroll_entry_shows_the_job_and_the_employer(scan, monkeypatch):
     assert [f.shows for f in paid] == ["Nurse at Parks", "Nurse at Children's Svcs"]
     assert {f.confidence.value for f in paid} == {"possible"}
     assert key_of(paid[0]) == "parks"
-    state = ScanState(raw_input="Jane O'Neil", findings=paid)
+    state = ScanState(findings=paid)
     (group,) = _record_groups(state)
     assert group.items[0] == "Nurse at Parks (New York City payroll, 2024)"
 
@@ -241,9 +242,9 @@ def test_a_state_without_an_open_register_uses_the_national_one(scan):
     assert "no open register for this state" in result.detail
 
 
-@pytest.mark.parametrize("raw, runs", [("\nstate:TX", True), ("", False)])
-def test_a_name_needs_a_state(raw, runs):
-    state = intake_node(ScanState(raw_input=f"name:Jane Doe{raw}"))
+@pytest.mark.parametrize("place, runs", [({"state": "TX"}, True), ({}, False)])
+def test_a_name_needs_a_state(place, runs):
+    state = intake(ScanRequest(name="Jane Doe", email="jane@b.com", **place))
     assert bool(state_registers_input(state)) is runs
 
 

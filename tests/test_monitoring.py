@@ -3,8 +3,6 @@
 import os
 from datetime import datetime, timedelta, timezone
 
-import pytest
-
 os.environ.setdefault("TEST_MODE", "true")
 
 from eidolon.core.findings import Breach, Confidence, Finding, Severity  # noqa: E402
@@ -63,7 +61,6 @@ class TestReportWithChanges:
         from eidolon.report import build_report_model, render_markdown
 
         state = ScanState(
-            raw_input="email:a@b.com",
             findings=[_breach("NewCorp")],
             diff=ScanDiff(
                 compared=True,
@@ -95,9 +92,8 @@ def test_an_unchecked_finding_is_not_new_in_the_next_scan(tmp_path, monkeypatch)
     from eidolon.core.state import InputClassification
 
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
-    target = InputClassification(type="email", value="a@b.com", raw="a@b.com")
+    target = InputClassification(type="email", value="a@b.com")
     state = ScanState(
-        raw_input="a@b.com",
         run_id="run00001",
         classifications=[target],
         diff=ScanDiff(compared=True, unchecked_findings=[_breach("A")]),

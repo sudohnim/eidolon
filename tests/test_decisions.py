@@ -6,11 +6,11 @@ import pytest
 
 from eidolon.analysis.summary import analyze
 from eidolon.core.findings import Account, Confidence, PersonRecord
-from eidolon.core.runner import build_raw_input
-from eidolon.core.state import ScanState, Selector
-from eidolon.pipeline.classify import intake_node
+from eidolon.core.request import ScanRequest
+from eidolon.core.state import Selector
 from eidolon.pipeline.correlate import new_pivots
 from eidolon.pipeline.decisions import decision_node
+from eidolon.pipeline.intake import intake
 from eidolon.report.builders import build_report_model
 
 PROFILE = "https://www.github.com/jane.doe"
@@ -24,8 +24,7 @@ def output(tmp_path, monkeypatch):
 
 
 def scan(city="Queens", **decisions):
-    raw = build_raw_input(name="Jane Doe", city=city, state="NY", **decisions)
-    state = intake_node(ScanState(raw_input=raw))
+    state = intake(ScanRequest(name="Jane Doe", city=city, state="NY", **decisions))
     found = [
         Account(dedup_key="a", platform="GitHub", url=PROFILE),
         Account(dedup_key="b", platform="X", url="https://x.com/jane-doe"),
@@ -81,7 +80,7 @@ def test_later_scans_of_the_same_person_remember(output):
 @pytest.mark.parametrize("bad", ["", "x\nemail:a@b.com", "y" * 301])
 def test_a_decision_cannot_add_other_input(bad):
     with pytest.raises(ValueError):
-        build_raw_input(name="Jane Doe", mine=[bad])
+        ScanRequest(name="Jane Doe", state="NY", mine=[bad])
 
 
 def test_a_confirmed_profile_raises_the_same_username_on_other_sites():

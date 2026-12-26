@@ -13,13 +13,13 @@ from eidolon.core.findings import (
     BrokerRecord,
     PersonRecord,
 )
-from eidolon.core.runner import build_raw_input
-from eidolon.core.state import ScanState, SourceResult
+from eidolon.core.request import ScanRequest
+from eidolon.core.state import SourceResult
 from eidolon.mcp import server
 from eidolon.pipeline import paths as search
-from eidolon.pipeline.classify import intake_node
 from eidolon.pipeline.closing import close, due, mark, path_line, undecided
 from eidolon.pipeline.decisions import decision_node
+from eidolon.pipeline.intake import intake
 from eidolon.pipeline.paths import Fix, cheapest
 from eidolon.report.builders import build_report_model
 from eidolon.report.markdown import render_markdown
@@ -68,8 +68,8 @@ def record(level="confirmed"):
 
 def scan(*findings, old=None, ran=("maigret", "broker_scan"), failed=(), **target):
     target = target or {"username": "nightowl"}
-    raw = build_raw_input(**({"hide": ["address"]} | target))
-    state = intake_node(ScanState(raw_input=raw, run_id="abcd1234"))
+    request = ScanRequest(**({"hide": ["address"]} | target))
+    state = intake(request, run_id="abcd1234")
     results = {n: SourceResult(name=n) for n in ran}
     results |= {n: SourceResult(name=n, status="error") for n in failed}
     state = state.model_copy(update={"findings": list(findings), "results": results})
@@ -232,9 +232,9 @@ def test_many_separate_paths_are_fast():
 
 def test_the_start_must_be_in_the_scan():
     with pytest.raises(ValueError, match="identifier of the scan"):
-        build_raw_input(username="nightowl", start_from=["someone"])
-    raw = build_raw_input(phone="4155550100", start_from=["4155550100"])
-    assert "from:+14155550100" in raw
+        ScanRequest(username="nightowl", start_from=["someone"])
+    request = ScanRequest(phone="4155550100", start_from=["(415) 555-0100"])
+    assert request.start_from == ["+14155550100"]
 
 
 def test_fix_asks_before_each_change(monkeypatch, capsys):
@@ -268,14 +268,15 @@ def test_fix_never_changes_the_github_account_of_somebody_else(monkeypatch):
 
 
 def test_a_full_scan_writes_the_plan_and_the_next_one_continues_it():
-    first = runner.run_scan(name="John Smith", state="CA", hide=["address"])
+    john = ScanRequest(name="John Smith", state="CA")
+    first = runner.run_scan(john.model_copy(update={"hide": ["address"]}))
     second = runner.verify_scan(first.scan_id)
     state = repository.load(second.scan_id)
     assert state.hide == ["address"]
     assert state.run_id != first.scan_id
     text = render_markdown(build_report_model(state))
     assert "## How to Close the Leaks" in text
-    third = runner.run_scan(name="John Smith", state="CA")
+    third = runner.run_scan(john)
     assert repository.load(third.scan_id).hide == ["address"]
 
 

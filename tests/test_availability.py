@@ -145,7 +145,7 @@ def test_phone_runs_offline_and_names_the_numverify_key(vendor):
 
 
 def test_report_opens_with_the_skipped_sources(vendor):
-    state = ScanState(raw_input="a@b.com", results={"hibp": collect(Hibp(), HIBP)})
+    state = ScanState(results={"hibp": collect(Hibp(), HIBP)})
     model = build_report_model(state)
 
     md = render_markdown(model)

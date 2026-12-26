@@ -1,5 +1,6 @@
 """The tools of the MCP server."""
 
+import asyncio
 import json
 import os
 import shutil
@@ -8,6 +9,7 @@ import time
 from pathlib import Path
 
 import pytest
+from mcp.server.fastmcp.exceptions import ToolError
 
 os.environ["TEST_MODE"] = "true"
 os.environ.setdefault("HIBP_API_KEY", "test")
@@ -15,8 +17,8 @@ os.environ.setdefault("APIFY_API_TOKEN", "test")
 os.environ.setdefault("APIFY_ACTOR_ID", "test")
 os.environ["RESULTS_OUTPUT_PATH"] = "/tmp/eidolon_mcp_test/"
 
-from eidolon.core import runner  # noqa: E402
 from eidolon.core import jobs, progress, repository  # noqa: E402
+from eidolon.core.request import ScanRequest  # noqa: E402
 from eidolon.core.runner import run_scan  # noqa: E402
 from eidolon.mcp import server  # noqa: E402
 from eidolon.report.builders import build_report_model  # noqa: E402
@@ -32,8 +34,6 @@ def cleanup_output():
 
 
 def _tools() -> dict:
-    import asyncio
-
     return {t.name: t for t in asyncio.run(server.mcp.list_tools())}
 
 
@@ -79,11 +79,10 @@ def test_tool_schemas_pinned():
     def required(name: str) -> list:
         return _schema(name).get("required") or []
 
-    # single scan: authorization (operator + reason) is required; the six
-    # target kwargs are optional strings
-    single = {
-        "authorized_by": "string",
-        "reason": "string",
+    assert required("scan_target") == ["authorized_by", "reason", "target"]
+    request = _schema("scan_target")["$defs"]["ScanRequest"]
+    assert "required" not in request
+    assert {k: _type_of(v) for k, v in request["properties"].items()} == {
         "email": "string",
         "phone": "string",
         "name": "string",
@@ -102,8 +101,6 @@ def test_tool_schemas_pinned():
         "hide": "array",
         "start_from": "array",
     }
-    assert props("scan_target") == single
-    assert required("scan_target") == ["authorized_by", "reason"]
 
     # batch: authorization + targets required, max_concurrency optional int
     assert props("scan_batch") == {
@@ -148,12 +145,20 @@ def test_tool_schemas_pinned():
     assert required("list_scans") == []
 
 
+WHO = {"authorized_by": "op", "reason": "test"}
+
+
+def call(tool: str, **args) -> dict:
+    """The answer of a tool, over the checks of its input."""
+    out = asyncio.run(server.mcp.call_tool(tool, args))
+    content = out[0] if isinstance(out, tuple) else out
+    return json.loads(content[0].text)
+
+
 def test_scan_target_is_async_and_polls_to_done():
     import time
 
-    out = server.scan_target(
-        authorized_by="op", reason="test", email="test@example.com"
-    )
+    out = call("scan_target", target={"email": "test@example.com"}, **WHO)
     assert out.get("status") == "running"
     scan_id = out["scan_id"]
 
@@ -183,7 +188,7 @@ def test_strip_dossier_removes_section_and_keeps_neighbors():
 
 
 def test_get_report_redacts_dossier_but_reveal_exposes_it():
-    res = run_scan(email="test@example.com")
+    res = run_scan(ScanRequest(email="test@example.com"))
 
     md = server.get_report(res.scan_id, "md")
     assert "# Your Privacy Report" in md
@@ -194,7 +199,7 @@ def test_get_report_redacts_dossier_but_reveal_exposes_it():
 
 
 def test_list_scans_includes_the_new_scan():
-    res = run_scan(email="test@example.com")
+    res = run_scan(ScanRequest(email="test@example.com"))
     scans = server.list_scans()
     assert any(s["scan_id"] == res.scan_id for s in scans)
 
@@ -232,19 +237,19 @@ def test_scan_batch_aggregates_two_targets():
 @pytest.mark.parametrize(
     "target, error",
     [
-        ({}, "at least one of"),
-        ({"email": "nobody"}, "invalid email"),
-        ({"phone": "123"}, "too short"),
+        ({}, "target: give an email, a phone, a name or a username"),
+        ({"email": "nobody"}, "target.email: invalid email address: 'nobody'"),
+        ({"phone": "123"}, "target.phone: phone number too short: '123'"),
+        ({"mail": "a@b.com"}, "target.mail: Extra inputs are not permitted"),
     ],
 )
-def test_wrong_input_starts_no_scan(target, error):
-    who = {"authorized_by": "op", "reason": "test"}
-    single = server.scan_target(**who, **target)
-    batch = server.scan_batch(**who, targets=[{"username": "janed"}, target])
-    assert error in single["error"] and "scan_id" not in single
+def test_wrong_input_starts_no_scan(target, error, monkeypatch):
+    monkeypatch.setattr(jobs, "_start", lambda scan: pytest.fail("a scan started"))
+    with pytest.raises(ToolError) as caught:
+        call("scan_target", target=target, **WHO)
+    assert str(caught.value) == error
+    batch = server.scan_batch(**WHO, targets=[{"username": "janed"}, target])
     assert batch["error"].startswith("target 2: ") and "batch_id" not in batch
-    unknown = server.scan_batch(**who, targets=[{"mail": "a@b.com"}])
-    assert unknown["error"] == "target 1: unknown mail"
 
 
 def test_a_running_scan_tells_its_progress():
@@ -274,18 +279,18 @@ def test_a_running_scan_tells_its_progress():
 
 
 def test_a_restarted_server_still_has_the_result():
-    scan = run_scan(email="test@example.com")
+    scan = run_scan(ScanRequest(email="test@example.com"))
     status = server.scan_status(scan.scan_id)
     assert status["result"] == scan.model_dump()
 
 
 def test_only_three_scans_run_at_the_same_time(monkeypatch):
     release = threading.Event()
-    monkeypatch.setattr(jobs, "run_scan", lambda **_: release.wait(10))
-    who = {"authorized_by": "op", "reason": "test"}
-    started = [server.scan_target(**who, email=f"a{n}@example.com") for n in range(3)]
+    monkeypatch.setattr(jobs, "run_scan", lambda *_, **__: release.wait(10))
+    request = ScanRequest(email="a@example.com")
+    started = [server.scan_target(**WHO, target=request) for _ in range(3)]
     assert all(s["status"] == "running" for s in started)
-    batch = server.scan_batch(**who, targets=[{"phone": "+14155550100"}])
+    batch = server.scan_batch(**WHO, targets=[{"phone": "+14155550100"}])
     assert "3 scans are already running" in batch["error"]
     release.set()
     for s in started:
@@ -294,7 +299,7 @@ def test_only_three_scans_run_at_the_same_time(monkeypatch):
 
 
 def test_get_evidence_returns_provenance_and_filters_by_source():
-    res = run_scan(email="test@example.com")
+    res = run_scan(ScanRequest(email="test@example.com"))
     r = server.get_evidence(res.scan_id)
 
     assert r["scan_id"] == res.scan_id
@@ -392,7 +397,6 @@ def test_a_failed_source_is_not_a_clean_result():
     from eidolon.core.state import ScanState, SourceResult
 
     state = ScanState(
-        raw_input="a@b.com",
         results={
             "fec": SourceResult(name="fec", status="error"),
             "paste": SourceResult(
@@ -416,7 +420,7 @@ def test_a_failed_source_is_not_a_clean_result():
 
 
 def test_the_json_report_is_small_and_has_every_finding():
-    res = run_scan(email="test@example.com")
+    res = run_scan(ScanRequest(email="test@example.com"))
     saved = repository.scan_path(res.scan_id).read_text()
     text = server.get_report(res.scan_id, "json")
     full, small = json.loads(saved), json.loads(text)
@@ -441,7 +445,7 @@ def test_one_dead_scan_does_not_hide_the_others(monkeypatch):
     real, go_on = steps.run_steps, threading.Event()
 
     def run(state):
-        if "555" in state.raw_input:
+        if state.classifications[0].type == "phone":
             go_on.wait(10)
             raise RuntimeError("scan died")
         return real(state)

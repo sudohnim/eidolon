@@ -12,15 +12,13 @@ from contextlib import asynccontextmanager, redirect_stdout
 from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp.exceptions import ToolError
+from pydantic import ValidationError
 
 from eidolon.core import jobs, progress, repository
 from eidolon.core.authorization import Authorization
-from eidolon.core.runner import (
-    decide,
-    mark_action,
-    normalize_decision,
-    result_of,
-)
+from eidolon.core.request import ScanRequest, normalize_decision, problems
+from eidolon.core.runner import decide, mark_action, result_of
 from eidolon.core.scope import Scope
 from eidolon.core.state import ScanState
 from eidolon.pipeline.closing import path_line, undecided
@@ -33,7 +31,17 @@ async def _protocol_only_stdout(_: FastMCP) -> AsyncIterator[None]:
         yield
 
 
-mcp = FastMCP("eidolon", lifespan=_protocol_only_stdout)
+class _Server(FastMCP):
+    async def call_tool(self, name: str, arguments: dict[str, Any]) -> Any:
+        try:
+            return await super().call_tool(name, arguments)
+        except ToolError as exc:
+            if isinstance(exc.__cause__, ValidationError):
+                raise ToolError(problems(exc.__cause__)) from None
+            raise
+
+
+mcp = _Server("eidolon", lifespan=_protocol_only_stdout)
 
 
 def _authorization(authorized_by: str, reason: str) -> Authorization | None:
@@ -56,74 +64,21 @@ def _authorization_error() -> dict:
 
 
 @mcp.tool()
-def scan_target(
-    authorized_by: str,
-    reason: str,
-    email: str | None = None,
-    phone: str | None = None,
-    name: str | None = None,
-    city: str | None = None,
-    state: str | None = None,
-    zip_code: str | None = None,
-    orgs: list[str] | None = None,
-    username: str | None = None,
-    mine: list[str] | None = None,
-    not_mine: list[str] | None = None,
-    employers: list[str] | None = None,
-    schools: list[str] | None = None,
-    past_places: list[str] | None = None,
-    middle_name: str | None = None,
-    birth_year: int | None = None,
-    hide: list[str] | None = None,
-    start_from: list[str] | None = None,
-) -> dict:
-    """Start a privacy-OSINT scan. Returns immediately with a scan_id.
+def scan_target(authorized_by: str, reason: str, target: ScanRequest) -> dict:
+    """Start a scan of one person. Returns immediately with a scan_id.
 
-    ``authorized_by`` (the operator) and ``reason`` (why this target is being
-    scanned) are REQUIRED — a scan targets a real person, so every scan is
-    attributable and written to an append-only audit log. Both must be non-empty.
+    ``authorized_by`` (the operator) and ``reason`` (why this person is scanned)
+    are REQUIRED: a scan is about a real person, so each one is in the audit log.
 
     The scan runs in the background and takes several minutes. Poll
     scan_status(scan_id) until it reports "done", then call get_report(scan_id).
-    At most 3 scans run at a time. Provide at least one of email / phone / name /
-    username (name works best with a city/state). ``orgs`` lists companies and websites
-    that the USER confirmed as the target's own; a report names the candidates.
-    Never add one yourself. ``mine`` and ``not_mine`` list profile links,
-    addresses and employers from a report that the USER said are the target's,
-    or are not; later scans of the same target remember them. ``employers``,
-    ``schools``, ``past_places``, ``middle_name`` and ``birth_year`` are facts
-    that the USER gave about the target. The scan compares them with the results
-    to tell namesakes apart, sends them to no source, and remembers them.
-    ``hide`` lists what the USER wants to keep private (address, phone, email,
-    name, employer, relatives), and ``start_from`` the identifiers of this scan
-    that a stranger knows. The scan then finds the paths between them: see
-    get_plan. Leaked
-    credentials are never in the headline result: use
-    reveal_credentials(scan_id) for those.
+    At most 3 scans run at a time. Leaked credentials are never in the result:
+    use reveal_credentials(scan_id) for those.
     """
     auth = _authorization(authorized_by, reason)
     if auth is None:
         return _authorization_error()
-    return jobs.start_scan(
-        email=email,
-        phone=phone,
-        name=name,
-        city=city,
-        state=state,
-        zip_code=zip_code,
-        orgs=orgs,
-        username=username,
-        mine=mine,
-        not_mine=not_mine,
-        employers=employers,
-        schools=schools,
-        past_places=past_places,
-        middle_name=middle_name,
-        birth_year=birth_year,
-        hide=hide,
-        start_from=start_from,
-        authorization=auth,
-    )
+    return jobs.start_scan(target, auth)
 
 
 @mcp.tool()

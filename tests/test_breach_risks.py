@@ -28,7 +28,6 @@ def _breach(title, year, *lost, storage="", collection=False):
 
 
 STATE = ScanState(
-    raw_input="a@b.com",
     location_state="NY",
     findings=[
         _breach("OldForum", 2012, "Passwords", storage="plaintext"),

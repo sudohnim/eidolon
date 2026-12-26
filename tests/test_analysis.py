@@ -23,7 +23,7 @@ from eidolon.core.findings import (
     InfostealerLog,
     PhoneIntel,
 )
-from eidolon.core.state import InputClassification, ScanState  # noqa: E402
+from eidolon.core.state import ScanState  # noqa: E402
 
 
 def test_clean_handles_drops_junk():
@@ -75,7 +75,7 @@ def _breach(name: str, year: int | None = None, password_class: bool = False) ->
 
 
 def test_top_risks_come_from_the_findings_only():
-    state = ScanState(raw_input="x@example.com")
+    state = ScanState()
     state.findings = [
         _breach("Trello"),
         Credential(dedup_key="c", password="hunter2", source_breach="EatStreet"),
@@ -98,13 +98,13 @@ def test_top_risks_come_from_the_findings_only():
 
 
 def test_monitoring_always_present():
-    state = ScanState(raw_input="x@example.com")
+    state = ScanState()
     rem = _build_deterministic_remediation(state)
     assert rem["monitoring"]  # non-empty regardless of findings
 
 
 def test_change_passwords_from_breaches():
-    state = ScanState(raw_input="x@example.com")
+    state = ScanState()
     state.findings = [
         _breach("LinkedIn", 2012, password_class=True),
         _breach("SomeForum", 2018, password_class=False),
@@ -116,7 +116,7 @@ def test_change_passwords_from_breaches():
 
 
 def test_enable_2fa_and_reviews_from_active_accounts():
-    state = ScanState(raw_input="x@example.com")
+    state = ScanState()
     state.findings = [
         Account(dedup_key="account:spotify", platform="Spotify", active=True),
         Account(dedup_key="account:eventbrite", platform="Eventbrite", active=True),
@@ -133,7 +133,7 @@ def test_enable_2fa_and_reviews_from_active_accounts():
 
 
 def test_sim_swap_when_phone_valid():
-    state = ScanState(raw_input="x@example.com")
+    state = ScanState()
     state.findings = [
         PhoneIntel(
             dedup_key="phone:+1555", phone="+1555", valid=True, line_type="mobile"
@@ -144,7 +144,7 @@ def test_sim_swap_when_phone_valid():
 
 
 def test_broker_optouts_when_brokers_found():
-    state = ScanState(raw_input="x@example.com")
+    state = ScanState()
     state.findings = [
         BrokerExposure(dedup_key=f"broker:{d}", broker=d)
         for d in ("a.com", "b.com", "c.com")
@@ -155,7 +155,7 @@ def test_broker_optouts_when_brokers_found():
 
 
 def test_malware_comes_before_the_passwords():
-    state = ScanState(raw_input="x@example.com")
+    state = ScanState()
     state.findings = [
         InfostealerLog(dedup_key="stealer:pc:2024:RedLine", malware_family="RedLine")
     ]
@@ -171,7 +171,7 @@ def test_malware_comes_before_the_passwords():
 
 
 def _breach_heavy_state() -> ScanState:
-    state = ScanState(raw_input="x@example.com")
+    state = ScanState()
     state.findings = [
         _breach("Adobe", 2013, password_class=True),
         Account(dedup_key="account:spotify", platform="Spotify", active=True),
@@ -203,7 +203,7 @@ def _breach_heavy_state() -> ScanState:
 
 def test_state_risk_floor_high_for_breach_heavy_target():
     assert _state_risk_floor(_breach_heavy_state()) >= 67
-    assert _state_risk_floor(ScanState(raw_input="x@example.com")) == 0
+    assert _state_risk_floor(ScanState()) == 0
 
 
 def test_a_scan_with_many_breaches_has_a_high_score_and_each_section():
@@ -217,7 +217,7 @@ def test_a_scan_with_many_breaches_has_a_high_score_and_each_section():
 
 
 def test_accounts_alone_do_not_make_a_high_score():
-    state = ScanState(raw_input="x@example.com")
+    state = ScanState()
     state.findings = [
         Account(dedup_key=f"a{n}", platform=f"Site{n}", active=True) for n in range(50)
     ]
@@ -226,36 +226,37 @@ def test_accounts_alone_do_not_make_a_high_score():
     assert "breach" not in str(out["top_risks"])
 
 
-def _advice(raw):
-    from eidolon.pipeline.classify import intake_node
+def _advice(**target):
+    from eidolon.core.request import ScanRequest
+    from eidolon.pipeline.intake import intake
 
-    return _build_deterministic_remediation(intake_node(ScanState(raw_input=raw)))
+    return _build_deterministic_remediation(intake(ScanRequest(**target)))
 
 
 def test_a_us_scan_without_broker_results_gives_the_removal_pages():
-    items = _advice("name:Jane Doe\ncity:Queens\nstate:NY")["broker_optouts"]
+    items = _advice(name="Jane Doe", city="Queens", state="NY")["broker_optouts"]
     assert "Spokeo: https://www.spokeo.com/optout" in items
     [family] = [i for i in items if "peopleconnect" in i]
     assert family.startswith("TruthFinder, Intelius, Instant Checkmate, US Search:")
 
 
 def test_only_california_gets_the_state_deletion_platform():
-    ca = _advice("name:Jane Doe\ncity:Fresno\nstate:CA")["ccpa_removals"]
+    ca = _advice(name="Jane Doe", city="Fresno", state="CA")["ccpa_removals"]
     assert "https://privacy.ca.gov/drop/" in ca[0]
-    assert "ccpa_removals" not in _advice("name:Jane Doe\ncity:Queens\nstate:NY")
+    assert "ccpa_removals" not in _advice(name="Jane Doe", city="Queens", state="NY")
 
 
 def test_a_scan_without_an_email_says_what_it_cannot_find():
-    def asks(raw):
-        return any("--email" in i for i in _advice(raw)["monitoring"])
+    def asks(**target):
+        return any("--email" in i for i in _advice(**target)["monitoring"])
 
-    assert asks("name:Jane Doe\ncity:Queens\nstate:NY")
-    assert not asks("email:jane@example.com")
-    assert "broker_optouts" not in _advice("email:jane@example.com")
+    assert asks(name="Jane Doe", city="Queens", state="NY")
+    assert not asks(email="jane@example.com")
+    assert "broker_optouts" not in _advice(email="jane@example.com")
 
 
 def test_a_leaked_password_is_in_the_list_once():
-    state = ScanState(raw_input="x@example.com")
+    state = ScanState()
     state.findings = [
         Credential(dedup_key="c1", password="hunter2", source_breach="EatStreet"),
         Credential(dedup_key="c2", password_hash="ab" * 16, source_breach="Adobe"),

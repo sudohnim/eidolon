@@ -30,12 +30,7 @@ class TestDeterministicPivots:
             for e in dehashed_entries
         ]
         return ScanState(
-            raw_input=primary_email,
-            classifications=[
-                InputClassification(
-                    type="email", value=primary_email, raw=primary_email
-                )
-            ],
+            classifications=[InputClassification(type="email", value=primary_email)],
             findings=findings,
         )
 
@@ -103,12 +98,7 @@ class TestDeterministicPivots:
 
     def test_no_dehashed_result_returns_empty(self):
         state = ScanState(
-            raw_input="user@gmail.com",
-            classifications=[
-                InputClassification(
-                    type="email", value="user@gmail.com", raw="user@gmail.com"
-                )
-            ],
+            classifications=[InputClassification(type="email", value="user@gmail.com")],
         )
         assert new_pivots(state, set()) == []
 

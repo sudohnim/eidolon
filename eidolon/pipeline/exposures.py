@@ -5,8 +5,8 @@ from __future__ import annotations
 import re
 from datetime import datetime, timezone
 
+from eidolon.core.domains import registrable
 from eidolon.core.findings import ExposedHost, HostIssue, Severity
-from eidolon.sources.domains import registrable
 
 _DATABASE = "Let only your own servers connect to it, not the internet."
 _REMOTE = "Close the port, and use a VPN for remote access."

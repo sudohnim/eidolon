@@ -99,7 +99,7 @@ def _state(*people):
     entries = [PhoneEntry(register_name="Reg", person=p) for p in people]
     out = PhoneRegistersOutput(entries=entries, complaints=1, last_complaint="2024")
     findings = PhoneRegisters().to_findings(out)
-    return ScanState(raw_input="phone:2125550100", findings=findings)
+    return ScanState(findings=findings)
 
 
 def test_the_name_goes_to_the_other_sources_only_when_it_is_the_only_one():

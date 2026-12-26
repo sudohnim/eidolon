@@ -2,7 +2,6 @@
 
 import os
 import shutil
-from pathlib import Path
 
 import pytest
 
@@ -301,10 +300,12 @@ class TestPipelinePopulation:
         shutil.rmtree(out, ignore_errors=True)
 
     def _run(self):
-        from eidolon.pipeline.steps import run_steps
+        from eidolon.core.request import ScanRequest
+        from eidolon.core.runner import scan_person
 
-        raw = "email:test@example.com\nname:John Doe\nstate:CA"
-        return run_steps(ScanState(raw_input=raw))
+        return scan_person(
+            ScanRequest(email="test@example.com", name="John Doe", state="CA")
+        )
 
     def test_findings_and_results_populated(self):
         state = self._run()

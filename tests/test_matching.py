@@ -12,10 +12,10 @@ from eidolon.core.findings import (
     PersonRecord,
 )
 from eidolon.core.registry import REGISTRY
-from eidolon.core.runner import build_raw_input
+from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
-from eidolon.pipeline.classify import intake_node
 from eidolon.pipeline.decisions import decision_node
+from eidolon.pipeline.intake import intake
 from eidolon.pipeline.matching import match_node
 from eidolon.report.builders import build_report_model
 from eidolon.sources.broker_scan import _STATE_ABBREVS
@@ -41,7 +41,7 @@ def account(site="Site", confidence="unverified", **profile) -> Account:
 
 def match(*accounts, **facts) -> ScanState:
     target = {"name": "Jane Doe", "city": "Queens", "state": "NY", **facts}
-    state = intake_node(ScanState(raw_input=build_raw_input(**target)))
+    state = intake(ScanRequest(**target))
     return match_node(state.model_copy(update={"findings": list(accounts)}))
 
 
@@ -196,7 +196,7 @@ def test_the_facts_are_remembered_and_go_to_no_source(output, tmp_path):
 )
 def test_a_bad_fact_is_refused(bad):
     with pytest.raises(ValueError):
-        build_raw_input(name="Jane Doe", **bad)
+        ScanRequest(name="Jane Doe", state="NY", **bad)
 
 
 def test_a_username_alone_is_not_a_name_match():

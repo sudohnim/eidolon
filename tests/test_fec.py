@@ -66,7 +66,7 @@ def test_a_cut_list_is_incomplete(scan):
 
 
 def test_the_report_leads_with_the_address(scan):
-    state = ScanState(raw_input="x", findings=scan().findings)
+    state = ScanState(findings=scan().findings)
     analysis = analyze(state)
     assert "12-34 99th St 7" in analysis["top_risks"][0]
     assert analysis["remediation"]["credit_freeze"]

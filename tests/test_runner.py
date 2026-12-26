@@ -5,6 +5,7 @@ import shutil
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 os.environ["TEST_MODE"] = "true"
 os.environ.setdefault("HIBP_API_KEY", "test")
@@ -13,6 +14,8 @@ os.environ.setdefault("APIFY_ACTOR_ID", "test")
 os.environ["RESULTS_OUTPUT_PATH"] = "/tmp/eidolon_runner_test/"
 
 from eidolon.core import repository, runner  # noqa: E402
+from eidolon.core.request import ScanRequest, problems  # noqa: E402
+from eidolon.pipeline.intake import intake  # noqa: E402
 from eidolon.report import render  # noqa: E402
 
 
@@ -24,35 +27,59 @@ def cleanup_output():
         shutil.rmtree(out)
 
 
-# ── input normalization (single source of truth) ──────────────────────────────
+def test_the_request_cleans_each_value():
+    request = ScanRequest(
+        email="A@B.com", phone="2143354529", name="John  Smith", state=" CA "
+    )
+    assert [c.value for c in request.identifiers()] == [
+        "a@b.com",
+        "+12143354529",
+        "John Smith",
+    ]
+    assert request.state == "CA"
 
 
-def test_normalize_phone_adds_us_country_code():
-    assert runner.normalize_phone("2143354529") == "+12143354529"
+@pytest.mark.parametrize(
+    "fields, error",
+    [
+        ({"email": "not-an-email"}, "email: invalid email address: 'not-an-email'"),
+        ({"state": "CA"}, "give an email, a phone, a name or a username"),
+        ({"name": "Jane Doe"}, "a name alone also needs a city"),
+        ({"mail": "a@b.com", "username": "jd"}, "mail: Extra inputs"),
+    ],
+)
+def test_a_wrong_request_says_what_is_wrong(fields, error):
+    with pytest.raises(ValidationError) as caught:
+        ScanRequest.model_validate(fields)
+    assert problems(caught.value).startswith(error)
 
 
-def test_normalize_email_rejects_garbage():
-    with pytest.raises(ValueError):
-        runner.normalize_email("not-an-email")
+def test_an_empty_value_is_no_value():
+    empty = {"phone": "", "name": None, "orgs": [], "birth_year": 0, "hide": None}
+    assert ScanRequest(email="a@b.com", **empty) == ScanRequest(email="a@b.com")
 
 
-def test_build_raw_input_requires_an_identifier():
-    with pytest.raises(ValueError):
-        runner.build_raw_input(state="CA")  # location only, no id
-
-
-def test_build_raw_input_formats_type_value_lines():
-    raw = runner.build_raw_input(email="A@B.com", name="John  Smith", state="CA")
-    assert "email:a@b.com" in raw
-    assert "name:John Smith" in raw
-    assert "state:CA" in raw
+def test_a_saved_scan_gives_its_request_back(tmp_path, monkeypatch):
+    monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
+    request = ScanRequest(
+        username="janed",
+        name="Jane Doe",
+        state="NY",
+        orgs=["jane.com"],
+        mine=["https://x.com/janed"],
+        employers=["Acme Rockets"],
+        birth_year=1990,
+        hide=["address"],
+        start_from=["janed"],
+    )
+    assert ScanRequest.of(intake(request)) == request
 
 
 # ── run_scan + repository round-trip ──────────────────────────────────────────
 
 
 def test_run_scan_returns_result_and_writes_one_file():
-    res = runner.run_scan(email="test@example.com")
+    res = runner.run_scan(ScanRequest(email="test@example.com"))
     assert res.scan_id  # run_id minted by intake
     assert res.identifier == "test@example.com"
     assert Path(res.path).exists()
@@ -60,7 +87,7 @@ def test_run_scan_returns_result_and_writes_one_file():
 
 
 def test_repository_load_and_list():
-    res = runner.run_scan(email="test@example.com")
+    res = runner.run_scan(ScanRequest(email="test@example.com"))
     assert "# Your Privacy Report" in render(repository.load(res.scan_id))
 
     scans = repository.list_scans()
