@@ -6,44 +6,86 @@
 
 # Eidolon
 
-Eidolon is a privacy-first approach to finding and understanding your digital footprint. The stack uses OSINT tools to gather information based on your search parameters, then compiles it into a report. A **local** LLM suggests follow-up searches. The LLM runs on your machine and the results stay there. Each source gets only the identifier that it looks up, such as the email or the name, and the report lists the hosts that were contacted.
+Eidolon shows what strangers can find about you, and helps you to remove it, one leak at a time.
+It runs on your computer.
+It works in Claude as a plugin, in each other MCP client, and on the command line.
 
 ## What it does
 
-- Aggregates ~25 OSINT sources — breaches, leaked credentials, data brokers, account enumeration, public records, phone/email intel, exposed hosts — into a single risk report.
-- Maps findings to **MITRE ATT&CK** so you see what an attacker could actually do with what's exposed.
-- Searches free public registers by name and place: election donations, property owners, licenses and public payrolls in 22 US states, and health providers in all of them. US law does not allow the use of federal donor data for sales or to ask for donations.
-- Searches GitHub, Stack Overflow and ORCID for accounts that show the name and the place of the person.
-- Searches the filings of the SEC for companies that name the person as officer, director or large owner.
-- Searches a US phone number in 11 public license registers and in the FCC complaints about unwanted calls.
-- Rates each result as confirmed, probable, possible or unverified. Unverified results never change the risk score.
-- Flags **AI-training exposure** (which platforms may train on your data, and how to opt out).
-- Risk scoring and the leaked-credential dossier are **deterministic** — built from scan state, not the LLM — so the report survives an LLM hiccup. The model suggests follow-up searches. With `AI_SUMMARY=true` it also writes the summary, but a small model can state wrong facts.
-- Finds the paths from what a stranger knows to what you hide, plans the easiest changes that break them, and scans again to prove it. You approve each change.
-- Outputs Markdown, PDF, and JSON.
+1. **Scan.** It searches breaches, data brokers, accounts, public registers and exposed hosts for your email, phone, name or username.
+2. **List the leaks.** You get one list. The critical leaks come first, then the leaks with the easiest fix. Each leak has its proof and one fix.
+3. **Fix.** Each type of fix has a skill: the steps that Claude does with you. You approve each change, and you do each login and CAPTCHA.
+4. **Verify.** Only a new scan closes a leak.
 
-## MCP-native
+More about the scan:
 
-Eidolon runs as an [MCP](https://modelcontextprotocol.io) server, so you can drive it from any MCP client (Claude Desktop, Claude Code) — scan a target, list past scans, and read reports conversationally. It runs locally over stdio, and the results stay on your machine unless your MCP client sends them to its own model.
+- It rates each result as confirmed, probable, possible or unverified. A result that is only possible is not yours before you say so.
+- It keeps you apart from other people with your name. Facts such as an old city or an employer help, and no source gets them.
+- It shows how a stranger gets from what they know to what you hide, and the easiest changes that stop it.
+- It finds accounts on sites that can train AI on your posts, and gives the setting that stops it.
+- It searches free public registers: election donations, property owners, licenses and public payrolls in 22 US states, and health providers in all states. US law does not allow the use of federal donor data for sales or to ask for donations.
+- It tells you which sources it did not search, and why. A source without its key is not a source that found nothing.
 
-Tools: `scan_target`, `scan_scope`, `scan_company`, `scan_status`, `list_scans`, `get_report`, `get_plan`, `update_plan`, `verify_plan`, `reveal_credentials`. A scan takes minutes, so `scan_target` returns a `scan_id` immediately and runs in the background — poll `scan_status(scan_id)` until it reports `done`, then `get_report(scan_id)`. The leaked-credential dossier (plaintext passwords from breach dumps) is **redacted by default** and only returned when you explicitly call `reveal_credentials`.
+## What leaves your computer
 
-## Requirements
+- A source gets only the identifier that it searches for, such as the email or the name. The report lists the hosts that were contacted.
+- **In an MCP client, the model of the client reads what the tools return.** With Claude, the leaks and the reports go to Anthropic. Leaked passwords do not: only `reveal_credentials` returns them, and only when you ask.
+- The command line sends nothing to a model.
+- Eidolon has no telemetry.
 
-Everything below is **optional** — Eidolon runs with whatever you give it and tells you, per source, what it couldn't check (no token) versus what it checked and found nothing.
+## Install
 
-- Python 3.12+ and [uv](https://docs.astral.sh/uv/) (required)
-- [Ollama](https://ollama.com) for the local LLM: `ollama pull llama3.1:8b` - if it's down, the report is still produced deterministically.
-- API keys - see [`.env.example`](.env.example). Each unlocks one data source and **skips cleanly** if absent or rejected (the report opens with a list of every skipped source and the plan or key it needs). A scan with no keys is sparse but still runs.
+Python 3.12 or later and [uv](https://docs.astral.sh/uv/) are necessary.
+No API key is necessary. The [setup guide](docs/SETUP_CHECKLIST.md) lists the keys, their price and what each one adds.
 
-**New here? Start with the [Setup & Configuration guide](docs/SETUP_CHECKLIST.md)** — which keys to get, what each one costs, and what it unlocks.
+### Claude Code: the plugin
 
-## Quickstart
+```
+/plugin install eidolon --marketplace sudohnim/eidolon
+```
+
+The plugin has the MCP server and the seven skills.
+Then say "scan my email" or "what can strangers find about me?".
+To add keys, write them in `~/.eidolon/.env`.
+
+### Claude Desktop and other MCP clients
+
+```json
+{
+  "mcpServers": {
+    "eidolon": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/sudohnim/eidolon", "eidolon-mcp"],
+      "env": { "HIBP_API_KEY": "..." }
+    }
+  }
+}
+```
+
+For a local clone, use `"command": "uv"` and `"args": ["run", "--directory", "/absolute/path/to/eidolon", "eidolon-mcp"]`.
+A client without the skills gets the same steps from the tool `get_steps`.
+
+| Tool | What it does |
+|---|---|
+| `scan_target` | Starts a scan of one person |
+| `scan_batch` | Starts a scan of several people |
+| `scan_company` | Finds what a company has online |
+| `scan_scope` | Looks up the hosts in a scope file |
+| `scan_status`, `cancel_scan`, `list_scans` | Show or stop the scans |
+| `get_plan` | Gives the leaks of a scan |
+| `get_steps` | Gives the steps of a fix |
+| `update_plan` | Records your answers and the changes that you made |
+| `add_page` | Records a page that you found in a browser |
+| `verify_plan` | Scans again, and closes the leaks that are gone |
+| `get_report`, `get_evidence` | Give the full report, and the source of each result |
+| `reveal_credentials` | Gives your leaked passwords |
+
+### Command line
 
 ```bash
 git clone https://github.com/sudohnim/eidolon && cd eidolon
 uv sync
-cp .env.example .env        # fill in your keys
+cp .env.example .env        # each key is optional
 
 # scan yourself from the CLI
 uv run eidolon --email you@example.com --authorized-by "you" --reason "self"
@@ -73,73 +115,41 @@ uv run eidolon --company "Example Inc" --domain example.com --scope scope.toml -
 # "staff" in the scope file adds the leaked data of the people in an email domain,
 # and a personal scan of each one. Use it only with their consent or a contract.
 
-# close the leaks: how does a stranger get from your username to your address?
+# how does a stranger get from your username to your address?
 uv run eidolon --name "Your Name" --state NY --username yourhandle --from yourhandle --hide address --authorized-by "you" --reason "self"
-uv run eidolon fix            # go through the easiest changes, one at a time
-uv run eidolon verify         # scan again, and show which paths are closed
+uv run eidolon fix            # go through the leaks, one at a time
+uv run eidolon fix --all      # also change the answers that you gave
+uv run eidolon verify         # scan again, and show which leaks are closed
 uv run eidolon verify --due   # for a daily job: scan only when a change is due
 
-# or run the MCP server (stdio)
-uv run eidolon-mcp
+# print the report of the newest scan
+uv run eidolon report --format technical
+uv run eidolon undo           # write the old values of your GitHub profile again
+uv run eidolon delete --person   # delete all data of this person
 ```
 
-### Use from Claude Desktop
+`./bin/run.sh` runs the same scan in Docker, with Nmap, Nikto and Blackbird.
 
-**Option 1 — from a local clone** (loads `.env` from `cwd`):
+## The skills
 
-```json
-{
-  "mcpServers": {
-    "eidolon": {
-      "command": "uv",
-      "args": ["run", "eidolon-mcp"],
-      "cwd": "/absolute/path/to/eidolon"
-    }
-  }
-}
-```
+| Skill | Leak |
+|---|---|
+| `confirm-identity` | A page or a record that can be about you or about another person |
+| `breach-response` | A leaked password, or a login that malware copied |
+| `broker-optout` | An entry on a people-search site |
+| `profile-cleanup` | A public profile that shows a private fact |
+| `account-delete` | An old account that you do not need |
+| `public-record` | An entry in a public register |
+| `search-removal` | A page about you in a search engine or an archive |
 
-**Option 2 — from PyPI via `uvx`** (recommended, no clone needed). Pass your keys in the `env` block:
+## Your data
 
-```json
-{
-  "mcpServers": {
-    "eidolon": {
-      "command": "uvx",
-      "args": ["--from", "eidolon-osint", "eidolon-mcp"],
-      "env": {
-        "HIBP_API_KEY": "...",
-        "DEHASHED_API_KEY": "...",
-        "OLLAMA_HOST": "http://localhost:11434"
-      }
-    }
-  }
-}
-```
-
-**Option 3 — straight from GitHub** (pre-release / latest commit):
-
-```json
-{
-  "mcpServers": {
-    "eidolon": {
-      "command": "uvx",
-      "args": ["--from", "git+https://github.com/sudohnim/eidolon", "eidolon-mcp"],
-      "env": {
-        "HIBP_API_KEY": "...",
-        "DEHASHED_API_KEY": "...",
-        "OLLAMA_HOST": "http://localhost:11434"
-      }
-    }
-  }
-}
-```
-
-Add only the keys you have — the rest skip cleanly. Then ask Claude to "scan my email"; it calls `scan_target`, polls `scan_status`, and reads the report.
-
-## How it works
-
-A LangGraph pipeline: `intake → scan → matching → MITRE mapping → analysis → monitoring → closing → report`. Each source starts as soon as its input is ready. Both the CLI and the MCP server call the same `run_scan()` core; reads go through a small repository layer. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the architecture and where it's headed (stateful history, continuous monitoring).
+- Each scan is one JSON file. The folder is `output/` in a clone with a `.env` file, and `~/.eidolon/output/` in all other cases. `RESULTS_OUTPUT_PATH` changes it.
+- The names of the files do not contain a person. Passwords in the files are masked.
+- `output/subjects/` holds what you said about each person: which results are theirs, and which changes are done. A later scan uses it.
+- `output/undo/` holds the old values of a profile before a change.
+- `output/audit.log.jsonl` records who started each scan, and why.
+- `uv run eidolon delete` deletes one scan, the scans of one person, or all scans of an age.
 
 ## Intended use
 
