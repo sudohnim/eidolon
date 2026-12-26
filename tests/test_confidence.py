@@ -283,7 +283,7 @@ class TestOtherPerson:
         assert self._groups(raw, fullname="Jane Doe", country="Peru")[0] == check
 
     def test_a_proven_profile_stays_with_the_target(self):
-        raw = "jane@example.com\nname:Jane Doe\nstate:NY"
+        raw = "email:jane@example.com\nname:Jane Doe\nstate:NY"
         profile = {"country": "Peru", "email": "jane@example.com"}
         assert self._groups(raw, **profile) == ([], "confirmed")
 

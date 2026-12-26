@@ -250,8 +250,8 @@ def test_a_scan_without_an_email_says_what_it_cannot_find():
         return any("--email" in i for i in _advice(raw)["monitoring"])
 
     assert asks("name:Jane Doe\ncity:Queens\nstate:NY")
-    assert not asks("jane@example.com")
-    assert "broker_optouts" not in _advice("jane@example.com")
+    assert not asks("email:jane@example.com")
+    assert "broker_optouts" not in _advice("email:jane@example.com")
 
 
 def test_a_leaked_password_is_in_the_list_once():

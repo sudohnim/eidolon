@@ -382,23 +382,11 @@ def _saved_result(scan_id: str) -> dict | None:
 
 
 def _skipped_sources(scan_id: str) -> list[str]:
-    """Sources that were not checked (no token), read from the saved scan state.
-
-    New artifacts carry the typed ``results`` envelope — read it through the
-    domain API. Old (pre-Finding-domain) artifacts fall back to scanning the
-    legacy ``*_result`` entries.
-    """
+    """Sources that were not checked, from the saved scan."""
     try:
-        data = repository.load_scan_state(scan_id)
+        return repository.load(scan_id).skipped_sources()
     except Exception:
-        return []
-    if data.get("results"):
-        return ScanState.model_validate(data).skipped_sources()
-    return [
-        f"{val.get('tool', key)}: {val.get('error', 'not checked')}"
-        for key, val in data.items()
-        if isinstance(val, dict) and val.get("status") == "skipped"
-    ]
+        return []  # a scan of an old version
 
 
 @mcp.tool()

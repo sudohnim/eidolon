@@ -1,9 +1,7 @@
 """Input classification and intake node."""
 
 import logging
-import re
 import uuid
-from typing import Literal
 
 from eidolon.core.findings import Confidence
 from eidolon.core.state import InputClassification, KnownFacts, ScanState, Selector
@@ -11,68 +9,19 @@ from eidolon.pipeline.decisions import earlier_decisions, merge_decisions
 
 logger = logging.getLogger(__name__)
 
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-PHONE_RE = re.compile(r"^\+?1?\d{10}$")
-_OTHER_LINES = (
-    *("city:", "state:", "zip:", "mine:", "not-mine:"),
-    *("employer:", "school:", "past-place:", "middle:", "born:"),
-    *("hide:", "from:"),
-)
+_KINDS = ("email", "phone", "name", "org", "username")
 
 
 def _classify_input(raw: str) -> list[InputClassification]:
-    """Parse the raw input string into structured classifications."""
-    out: list[InputClassification] = []
-    for line in raw.strip().splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        # Structured format: "type:value"
-        if line.startswith(("email:", "phone:", "name:", "org:", "username:")):
-            kind, _, value = line.partition(":")
-            type_map: dict[
-                str, Literal["email", "phone", "name", "org", "username"]
-            ] = {
-                "email": "email",
-                "phone": "phone",
-                "name": "name",
-                "org": "org",
-                "username": "username",
-            }
-            out.append(
-                InputClassification(
-                    type=type_map[kind.strip().lower()], value=value.strip(), raw=line
-                )
-            )
-        elif line.startswith(_OTHER_LINES):
-            # location, decisions and known facts are handled separately
-            continue
-        else:
-            # Fallback: regex-based classification for bare strings
-            item = _classify_bare(line)
-            if item:
-                out.append(item)
-    return out
-
-
-def _classify_bare(raw: str) -> InputClassification | None:
-    """Classify a bare string without type prefix."""
-    raw = raw.strip()
-    if not raw:
-        return None
-    if EMAIL_RE.match(raw):
-        return InputClassification(type="email", value=raw.lower(), raw=raw)
-    # Try phone normalization first (handles formats like 555-123-4567)
-    digits = re.sub(r"\D", "", raw)
-    if len(digits) == 10:
-        return InputClassification(type="phone", value=f"+1{digits}", raw=raw)
-    if PHONE_RE.match(raw):
-        return InputClassification(type="phone", value=raw, raw=raw)
-    words = raw.split()
-    if 2 <= len(words) <= 4 and all(w[0].isupper() for w in words if w):
-        return InputClassification(type="name", value=raw, raw=raw)
-    # Treat unrecognized as org
-    return InputClassification(type="org", value=raw, raw=raw)
+    """The identifiers in the "type:value" lines."""
+    lines = [(line.strip(), *line.strip().partition(":")) for line in raw.splitlines()]
+    return [
+        InputClassification.model_validate(
+            {"type": kind, "value": value.strip(), "raw": line}
+        )
+        for line, kind, _, value in lines
+        if kind in _KINDS
+    ]
 
 
 def _location(raw: str) -> dict[str, str]:
