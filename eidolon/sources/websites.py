@@ -146,6 +146,9 @@ class Websites(Tool[NameInput, WebsitesOutput]):
             )
         return findings
 
+    def check(self, inp: NameInput) -> None:
+        inp.need_full_name()
+
     def run_summary(self, out: WebsitesOutput) -> str:
         return f"{len(out.websites)} websites show this name, {out.checked} tried"
 

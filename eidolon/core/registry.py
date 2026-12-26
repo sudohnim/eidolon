@@ -149,15 +149,6 @@ def name_input(state: ScanState) -> NameInput | None:
     )
 
 
-def name_and_state_input(state: ScanState) -> NameInput | None:
-    return name_input(state) if state.location_state else None
-
-
-def name_and_place_input(state: ScanState) -> NameInput | None:
-    known = state.location_city or state.location_state
-    return name_input(state) if known else None
-
-
 def commoncrawl_input(state: ScanState) -> CommonCrawlInput | None:
     """The person's web properties worth checking against Common Crawl.
 
@@ -235,11 +226,11 @@ REGISTRY: tuple[SourceSpec, ...] = (
     SourceSpec(
         StateRegisters,
         "State and city registers",
-        name_and_state_input,
+        name_input,
         NAMING,
         "name",
     ),
-    SourceSpec(NameSearch, "Search by real name", name_and_place_input, NAMING, "name"),
+    SourceSpec(NameSearch, "Search by real name", name_input, NAMING, "name"),
     SourceSpec(Websites, "Websites at the name", name_input, NAMING, "name"),
     SourceSpec(CommonCrawl, "Common Crawl", commoncrawl_input, ("whoxy", *ACCOUNTS)),
 )

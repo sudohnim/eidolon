@@ -2,6 +2,7 @@
 
 from pydantic import BaseModel
 
+from eidolon.core.names import name_words
 from eidolon.core.places import state_code
 from eidolon.sources.base import NotSearched
 
@@ -25,6 +26,10 @@ class NameInput(BaseModel):
     city: str = ""
     state: str = ""
     zip_code: str = ""
+
+    def need_full_name(self) -> None:
+        if len(name_words(self.name)) < 2:
+            raise NotSearched("it needs a first and a last name")
 
     @property
     def us_state(self) -> str:

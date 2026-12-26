@@ -217,11 +217,7 @@ class CommonCrawl(Tool[CommonCrawlInput, CommonCrawlOutput]):
     def _run(
         self, inp: CommonCrawlInput, log: structlog.stdlib.BoundLogger
     ) -> CommonCrawlOutput:
-        targets = [t.strip() for t in inp.targets if t and t.strip()]
-        if not targets:
-            log.info("commoncrawl: no targets, returning empty")
-            return CommonCrawlOutput()
-
+        targets = inp.targets
         deadline = time.monotonic() + 0.9 * self.limit_s()
         index_id, cdx_api = _latest_index()
         log.info("commoncrawl: querying index", index_id=index_id, targets=len(targets))

@@ -93,6 +93,10 @@ class NyCorporations(Tool[NyCorporationsInput, NyCorporationsOutput]):
             for r in out.records
         ]
 
+    def check(self, inp: NyCorporationsInput) -> None:
+        if not inp.company:
+            inp.need_full_name()
+
     def run_summary(self, out: NyCorporationsOutput) -> str:
         return f"{len(out.records)} companies"
 
@@ -100,8 +104,6 @@ class NyCorporations(Tool[NyCorporationsInput, NyCorporationsOutput]):
         self, inp: NyCorporationsInput, log: structlog.stdlib.BoundLogger
     ) -> NyCorporationsOutput:
         words = name_words(inp.name)
-        if not words or (len(words) < 2 and not inp.company):
-            return NyCorporationsOutput()
         # O'Neil is "neil" here, because the register can have it with the mark
         used = re.findall(r"[a-z0-9]+", inp.name.lower())
         used = used if inp.company else [used[0], used[-1]]

@@ -74,14 +74,15 @@ class Fec(Tool[NameInput, FecOutput]):
             for d in out.donors
         ]
 
+    def check(self, inp: NameInput) -> None:
+        inp.need_full_name()
+
     def run_summary(self, out: FecOutput) -> str:
         near = sum(d.same_area for d in out.donors)
         return f"{near} addresses in the same area, {len(out.donors) - near} for others"
 
     def _run(self, inp: NameInput, log: structlog.stdlib.BoundLogger) -> FecOutput:
         wanted = name_words(inp.name)
-        if len(wanted) < 2:
-            return FecOutput()
         wanted = [wanted[0], wanted[-1]]
         params: dict[str, str | int | list[str]] = {
             "api_key": config.get("FEC_API_KEY") or "DEMO_KEY",

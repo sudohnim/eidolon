@@ -5,7 +5,7 @@ import pytest
 
 from eidolon.core.names import other_middle
 from eidolon.core.places import in_area
-from eidolon.core.registry import name_and_state_input
+from eidolon.core.registry import name_input
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.pipeline.decisions import key_of
@@ -247,7 +247,9 @@ def test_a_state_without_an_open_register_uses_the_national_one(scan):
 @pytest.mark.parametrize("place, runs", [({"state": "TX"}, True), ({}, False)])
 def test_a_name_needs_a_state(place, runs):
     state = intake(ScanRequest(name="Jane Doe", email="jane@b.com", **place))
-    assert bool(name_and_state_input(state)) is runs
+    result = collect(sr.StateRegisters(), name_input(state))
+    assert (result.status == "ok") is runs
+    assert runs or result.detail == "not checked - it needs a state"
 
 
 def test_a_very_large_register_is_searched_for_recent_years(monkeypatch):

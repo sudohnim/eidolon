@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from eidolon.core.names import same_person
-from eidolon.core.registry import name_and_place_input
+from eidolon.core.registry import name_input
 from eidolon.core.request import ScanRequest
 from eidolon.pipeline.collect import _apply_selector_confidence
 from eidolon.pipeline.intake import intake
@@ -75,7 +75,7 @@ def scan(monkeypatch):
         transport = httpx.MockTransport(answer)
         monkeypatch.setattr(ns, "client", lambda: httpx.Client(transport=transport))
         state = intake(ScanRequest(name="Jane Doe", city="Queens", state="NY"))
-        result = collect(ns.NameSearch(), name_and_place_input(state))
+        result = collect(ns.NameSearch(), name_input(state))
         found, _ = _apply_selector_confidence(state, result.findings)
         return result, found
 
@@ -106,7 +106,13 @@ def test_a_site_that_fails_is_named(scan):
 
 def test_a_name_without_a_place_is_not_searched():
     no_place = ScanRequest(name="Jane Doe", email="jane@b.com")
-    assert name_and_place_input(intake(no_place)) is None
+    result = collect(ns.NameSearch(), name_input(intake(no_place)))
+    assert result.detail == "not checked - it needs a city or a state"
+
+
+def test_one_word_is_no_full_name():
+    result = collect(ns.NameSearch(), NameInput(name="Jane", state="NV"))
+    assert result.detail == "not checked - it needs a first and a last name"
 
 
 @pytest.mark.parametrize(

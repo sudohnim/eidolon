@@ -75,14 +75,15 @@ class Sec(Tool[NameInput, SecOutput]):
             for c in out.companies
         ]
 
+    def check(self, inp: NameInput) -> None:
+        inp.need_full_name()
+
     def run_summary(self, out: SecOutput) -> str:
         near = sum(c.same_area for c in out.companies)
         return f"{near} companies in the same area, {len(out.companies) - near} other"
 
     def _run(self, inp: NameInput, log: structlog.stdlib.BoundLogger) -> SecOutput:
         words = re.findall(r"[\w'-]+", fold(inp.name))
-        if len(words) < 2:
-            return SecOutput()
         first, last = words[0], words[-1]
         phrases = [
             f'"{phrase}"'

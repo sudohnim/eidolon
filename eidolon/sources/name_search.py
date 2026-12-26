@@ -18,7 +18,7 @@ from eidolon.core.findings import Account, Confidence, Finding, Severity
 from eidolon.core.names import given_names, same_person
 from eidolon.core.places import place_names, state_code
 from eidolon.sources._http import client
-from eidolon.sources.base import Tool
+from eidolon.sources.base import NotSearched, Tool
 from eidolon.sources.inputs import NameInput
 from eidolon.utils import daemon_future
 
@@ -202,6 +202,11 @@ class NameSearch(Tool[NameInput, NameSearchOutput]):
             )
             for a in out.accounts
         ]
+
+    def check(self, inp: NameInput) -> None:
+        inp.need_full_name()
+        if not (inp.city or inp.state):
+            raise NotSearched("it needs a city or a state")
 
     def run_summary(self, out: NameSearchOutput) -> str:
         return f"{len(out.accounts)} accounts show this name and place"

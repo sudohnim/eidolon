@@ -17,7 +17,7 @@ from pydantic import BaseModel
 
 from eidolon.core.findings import Confidence, Finding, Severity
 from eidolon.sources._http import client
-from eidolon.sources.base import Tool
+from eidolon.sources.base import NotSearched, Tool
 from eidolon.sources.inputs import PhoneInput
 from eidolon.utils import daemon_future, load_data
 
@@ -183,6 +183,10 @@ class PhoneRegisters(Tool[PhoneInput, PhoneRegistersOutput]):
             )
         return findings
 
+    def check(self, inp: PhoneInput) -> None:
+        if not inp.phone.startswith("+1"):
+            raise NotSearched("the registers hold US numbers only")
+
     def run_summary(self, out: PhoneRegistersOutput) -> str:
         return (
             f"{len(out.entries)} entries, {out.complaints} complaints about calls "
@@ -193,9 +197,6 @@ class PhoneRegisters(Tool[PhoneInput, PhoneRegistersOutput]):
         self, inp: PhoneInput, log: structlog.stdlib.BoundLogger
     ) -> PhoneRegistersOutput:
         phone = inp.phone
-        if not phone.startswith("+1"):
-            self.incomplete = "the registers hold US numbers only"
-            return PhoneRegistersOutput()
         futures = [
             (r.label, daemon_future(copy_context().run, _read, r, phone))
             for r in REGISTERS

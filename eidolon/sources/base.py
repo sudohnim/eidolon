@@ -95,6 +95,9 @@ class Tool(ABC, Generic[TIn, TOut]):
         """Do the work and return an ``output_schema`` instance. Raise on failure."""
         raise NotImplementedError
 
+    def check(self, inp: TIn) -> None:
+        """Raise NotSearched if the input is not enough for this source."""
+
     def run(self, inp: TIn) -> TOut:
         log = get_logger(f"eidolon.sources.{self.name}").bind(tool=self.name)
         if config.is_test_mode():
@@ -184,6 +187,7 @@ def ask(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
             locked_keys=tool.missing_keys(),
         )
     try:
+        tool.check(inp)
         output = tool.run(inp)
     except Exception as exc:
         if locked := _rejected_keys(tool, exc):

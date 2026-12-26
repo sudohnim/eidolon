@@ -1,7 +1,6 @@
 """Apify — broker profiles via the TruePeopleSearch Contact Finder actor.
 
-Requires APIFY_API_TOKEN + APIFY_ACTOR_ID. The actor needs a name AND an address
-(city/state/zip) together, so it returns nothing without a location.
+Requires APIFY_API_TOKEN + APIFY_ACTOR_ID. The actor needs a name and a place.
 """
 
 from typing import Any
@@ -12,7 +11,7 @@ from apify_client.errors import ApifyApiError
 
 from eidolon import config
 from eidolon.core.egress import get_active_policy
-from eidolon.sources.base import Tool
+from eidolon.sources.base import NotSearched, Tool
 from eidolon.sources.broker_scan import BrokerProfile, BrokerProfilesOutput
 from eidolon.sources.inputs import NameInput
 
@@ -22,16 +21,16 @@ class Apify(Tool[NameInput, BrokerProfilesOutput]):
     requires = ["APIFY_API_TOKEN", "APIFY_ACTOR_ID"]
     output_schema = BrokerProfilesOutput
 
+    def check(self, inp: NameInput) -> None:
+        if not (inp.city or inp.us_state or inp.zip_code):
+            raise NotSearched("it needs a city, a state or a zip code")
+
     def _run(
         self, inp: NameInput, log: structlog.stdlib.BoundLogger
     ) -> BrokerProfilesOutput:
         address = ", ".join(
             x for x in (inp.city, inp.us_state.upper(), inp.zip_code) if x
         )
-        if not address:
-            log.info("skipped — actor requires a name and an address/state")
-            return BrokerProfilesOutput()
-
         policy = get_active_policy()
         if policy and policy.proxy:
             raise RuntimeError(
@@ -58,8 +57,7 @@ class Apify(Tool[NameInput, BrokerProfilesOutput]):
                 ".env gives the key to the author of the actor"
             ) from exc
         if run is None or not run.default_dataset_id:
-            log.warning("apify returned no dataset")
-            return BrokerProfilesOutput()
+            raise RuntimeError("the actor gave no results")
 
         profiles = [
             BrokerProfile(

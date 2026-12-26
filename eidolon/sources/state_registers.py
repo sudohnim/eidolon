@@ -21,7 +21,7 @@ from eidolon.core.findings import Confidence, Finding, PersonRecord, Severity
 from eidolon.core.names import NO_MIDDLE, fold, given_names, name_words, other_middle
 from eidolon.core.places import BOROUGH_ZIPS, in_area
 from eidolon.sources._http import client
-from eidolon.sources.base import Tool
+from eidolon.sources.base import NotSearched, Tool
 from eidolon.sources.inputs import NameInput
 from eidolon.utils import daemon_future, load_data
 
@@ -321,6 +321,11 @@ class StateRegisters(Tool[NameInput, StateRegistersOutput]):
     vendor = ""
     timeout_s = 45
 
+    def check(self, inp: NameInput) -> None:
+        inp.need_full_name()
+        if not inp.us_state:
+            raise NotSearched("it needs a state")
+
     def to_findings(self, out: StateRegistersOutput) -> list[Finding]:
         return [
             PersonRecord(
@@ -352,8 +357,6 @@ class StateRegisters(Tool[NameInput, StateRegistersOutput]):
     def _run(
         self, inp: NameInput, log: structlog.stdlib.BoundLogger
     ) -> StateRegistersOutput:
-        if len(inp.name.split()) < 2 or not inp.us_state:
-            return StateRegistersOutput()
         registers = REGISTERS.get(inp.us_state, [])
         futures = [
             (r.label, daemon_future(copy_context().run, _read, r, inp))
