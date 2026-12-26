@@ -15,7 +15,7 @@ ERRORS=0
 
 echo ""
 echo "================================================"
-echo "  OSINT Agent — Setup & Dependency Check"
+echo "  eidolon: setup and check"
 echo "================================================"
 echo ""
 
@@ -101,7 +101,7 @@ echo "================================================"
 if [ $ERRORS -eq 0 ]; then
     echo -e "${GREEN}  All checks passed. Ready to run:${NC}"
     echo ""
-    echo '  uv run python main.py "your@email.com"'
+    echo '  uv run eidolon --email you@example.com --authorized-by you --reason self'
 else
     echo -e "${RED}  $ERRORS check(s) failed. Fix the errors above before running.${NC}"
 fi

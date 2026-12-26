@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
-# bin/run.sh — run an eidolon scan
-# Usage: ./bin/run.sh --email target@example.com
-#        ./bin/run.sh --name "John Smith" --state CA
-#        ./bin/run.sh --scope scope.toml
-#        ./bin/run.sh --email addr@example.com --name "John Smith" --state CA --phone +14155550100
+# Run a scan in Docker. Without arguments, it prints examples.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -19,28 +15,13 @@ NC='\033[0m'
 
 # ── Usage ─────────────────────────────────────────────────────────────────────
 if [[ $# -eq 0 ]]; then
-  echo ""
-  echo -e "${BOLD}Usage:${NC}"
-  echo "  ./bin/run.sh --email target@example.com"
-  echo "  ./bin/run.sh --name \"John Smith\" --state CA"
-  echo "  ./bin/run.sh --name \"John Smith\" --city \"San Francisco\" --state CA --zip 94102"
-  echo "  ./bin/run.sh --email target@example.com --name \"John Smith\" --state NY --phone +14155550100"
-  echo ""
-  echo -e "${BOLD}Flags:${NC}"
-  echo "  --email   Target email address"
-  echo "  --phone   Target phone number"
-  echo "  --name    Target full name  (requires at least one of: --city, --state, --zip)"
-  echo "  --city    Target city       (narrows broker search results)"
-  echo "  --state   Target state, e.g. CA or 'California'  (required with --name)"
-  echo "  --zip     Target zip code   (further narrows broker search)"
-  echo ""
-  echo "At least one of --email, --phone, or --name is required."
-  echo "When using --name, you must also provide --city, --state, or --zip."
-  echo ""
+  echo "Usage (for all flags: ./bin/run.sh --help):"
+  echo "  ./bin/run.sh --email you@example.com --authorized-by you --reason self"
+  echo "  ./bin/run.sh --name 'John Smith' --city Reno --state NV --authorized-by you --reason self"
+  echo "  ./bin/run.sh --scope scope.toml --authorized-by you --reason 'own hosts'"
   exit 1
 fi
 
-# Forward all flags to main.py — validation/sanitization happens there
 AGENT_ARGS=("$@")
 MOUNTS=()
 for ((i = 0; i < $# - 1; i++)); do

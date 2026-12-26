@@ -91,8 +91,8 @@ elif [[ "$GHUNT_CREDS" == "yes" ]]; then
 else
   echo ""
   echo -e "  ${YELLOW}!${NC}  GHunt not authenticated"
-  echo "     GHunt queries Google's APIs for account intel (Maps reviews, YouTube,"
-  echo "     linked services) — currently skipped on every scan."
+  echo "     GHunt asks Google about the account of an email (picture, reviews on"
+  echo "     Maps). Each scan skips it now."
   echo ""
   echo "     To enable, run this once:"
   echo ""
@@ -107,7 +107,7 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 
 if [[ $FAIL -eq 0 ]]; then
   echo -e "  ${GREEN}All checks passed${NC} ($PASS passed)"
-  echo "  Run a scan: ./bin/run.sh \"target@email.com\""
+  echo "  Run a scan: ./bin/run.sh --email you@example.com --authorized-by you --reason self"
 else
   echo -e "  ${RED}$FAIL check(s) failed${NC}, $PASS passed"
   echo "  Fix the issues above before running scans."
