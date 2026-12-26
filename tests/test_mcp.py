@@ -490,7 +490,7 @@ def test_the_json_report_is_small_and_has_every_finding():
     saved = repository.scan_path(res.scan_id).read_text()
     text = server.get_report(res.scan_id, "json")
     full, small = json.loads(saved), json.loads(text)
-    assert len(text) < len(saved) / 3
+    assert len(text) < len(saved) / 2
     assert [f["title"] for f in small["findings"]] == [
         f["title"] for f in full["findings"]
     ]

@@ -2,7 +2,7 @@
 
 import phonenumbers
 import structlog
-from phonenumbers import PhoneNumberType, carrier, geocoder, timezone
+from phonenumbers import PhoneNumberType
 from pydantic import BaseModel
 
 from eidolon.sources.base import Tool
@@ -36,6 +36,9 @@ class Libphonenumber(Tool[PhoneInput, PhoneLookupOutput]):
     def _run(
         self, inp: PhoneInput, log: structlog.stdlib.BoundLogger
     ) -> PhoneLookupOutput:
+        # these load all prefixes of the world
+        from phonenumbers import carrier, geocoder, timezone
+
         number = phonenumbers.parse(inp.phone)
         return PhoneLookupOutput(
             phone=inp.phone,

@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 
 import pytest
 
+from eidolon import commands
 from eidolon import main as cli
 from eidolon.core import runner
 from eidolon.core.assets import Asset
@@ -409,7 +410,7 @@ def test_the_cli_runs_every_source_and_the_alert_command(tmp_path, monkeypatch):
     assert {"crtsh", "crtsh_org", "certspotter", "dns", "whoxy"} <= names
 
     alerts = ["New name: a.example.com"]
-    cli._alert(runner.ScanResult(scan_id="x", identifier="x", alerts=alerts))
+    commands._alert(runner.ScanResult(scan_id="x", identifier="x", alerts=alerts))
     assert (tmp_path / "alert").read_text().startswith("New name: a.example.com\n")
 
 

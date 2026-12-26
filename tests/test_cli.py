@@ -1,6 +1,8 @@
 """The commands of the CLI."""
 
 import os
+import subprocess
+import sys
 from argparse import Namespace
 
 import pytest
@@ -11,6 +13,7 @@ os.environ.setdefault("APIFY_API_TOKEN", "test")
 os.environ.setdefault("APIFY_ACTOR_ID", "test")
 os.environ["AI_PLATFORMS"] = "claude,chatgpt,gemini,grok"
 
+from eidolon import commands  # noqa: E402
 from eidolon import fix  # noqa: E402
 from eidolon import main as cli  # noqa: E402
 from eidolon.core import repository  # noqa: E402
@@ -49,7 +52,7 @@ def test_targets_file_writes_one_scan_per_target(tmp_path, monkeypatch):
     out, targets, args = _fixture(tmp_path)
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(out))
 
-    cli._run_batch(args)
+    commands._run_batch(args)
 
     scans = repository.list_scans()
     assert len({s.scan_id for s in scans}) == len(list(out.glob("*.json"))) == 3
@@ -75,16 +78,18 @@ def test_missing_targets_file_exits_nonzero(tmp_path, monkeypatch, capsys):
     out, targets, args = _fixture(tmp_path)
     args.targets_file = str(tmp_path / "nope.txt")
     with pytest.raises(SystemExit) as exc:
-        cli._run_batch(args)
+        commands._run_batch(args)
     assert "cannot read the targets file" in str(exc.value)
 
 
 def test_a_wrong_line_stops_the_batch_before_it_starts(tmp_path, monkeypatch):
     out, targets, args = _fixture(tmp_path)
-    monkeypatch.setattr(cli.batch, "run_batch", lambda *a: pytest.fail("it started"))
+    monkeypatch.setattr(
+        commands.batch, "run_batch", lambda *a: pytest.fail("it started")
+    )
     targets.write_text("# people\nemail:test@example.com\nmail:a@b.com\n")
     with pytest.raises(SystemExit, match="line 3 of .*mail: Extra inputs"):
-        cli._run_batch(args)
+        commands._run_batch(args)
 
 
 def test_targets_file_rejects_single_target_flags(monkeypatch):
@@ -129,3 +134,11 @@ def test_a_place_without_a_name_gives_no_warning(monkeypatch, capsys):
     monkeypatch.setattr("sys.argv", [*argv, *who])
     cli.main()
     assert "no effect" not in capsys.readouterr().out
+
+
+def test_the_options_load_without_the_sources():
+    code = "import sys, eidolon.main as m; m._build_parser(); print(*sys.modules)"
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    loaded = done.stdout.split()
+    assert "eidolon.main" in loaded
+    assert not {"httpx", "pydantic", "eidolon.core.registry"} & set(loaded)
