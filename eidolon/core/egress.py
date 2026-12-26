@@ -8,7 +8,7 @@ import contextvars
 import os
 from dataclasses import dataclass
 
-from eidolon import __version__
+from eidolon import __version__, config
 
 
 @dataclass(frozen=True)
@@ -19,7 +19,6 @@ class EgressPolicy:
     min_interval_s: float = 0.0
     jitter_s: float = 0.0
     user_agent: str = f"eidolon/{__version__}"
-    dns_via_proxy: bool = False
     require_proxy: bool = False
 
 
@@ -52,47 +51,15 @@ def _parse_pacing(value: str) -> tuple[float, float]:
     return (min_interval, jitter)
 
 
-def resolve_policy(tool_name: str) -> EgressPolicy:
-    """Resolve the egress policy for a tool.
-
-    Env overlay (highest priority first):
-      - EIDOLON_PROXY_<TOOL> / EIDOLON_PACING_<TOOL> (per-tool)
-      - EIDOLON_PROXY / EIDOLON_PACING (global)
-      - defaults
-    """
-    upper = tool_name.upper().replace("-", "_")
-
-    # Proxy
-    proxy = os.environ.get(f"EIDOLON_PROXY_{upper}") or os.environ.get("EIDOLON_PROXY")
-
-    # Pacing: "min_interval" or "min_interval,jitter"
-    pacing_str = os.environ.get(f"EIDOLON_PACING_{upper}") or os.environ.get(
-        "EIDOLON_PACING"
-    )
-    min_interval, jitter = _parse_pacing(pacing_str) if pacing_str else (0.0, 0.0)
-
-    # User agent
-    ua = os.environ.get("EIDOLON_USER_AGENT") or f"eidolon/{__version__}"
-
-    # DNS via proxy
-    dns_proxy = os.environ.get(f"EIDOLON_DNS_PROXY_{upper}") or os.environ.get(
-        "EIDOLON_DNS_PROXY"
-    )
-    dns_via_proxy = bool(dns_proxy and dns_proxy.lower() in ("1", "true", "yes", "on"))
-
-    # Require proxy
-    req_proxy = os.environ.get(f"EIDOLON_REQUIRE_PROXY_{upper}") or os.environ.get(
-        "EIDOLON_REQUIRE_PROXY"
-    )
-    require_proxy = bool(req_proxy and req_proxy.lower() in ("1", "true", "yes", "on"))
-
+def resolve_policy(source: str) -> EgressPolicy:
+    """The policy of a source: its own variables first, then the general ones."""
+    min_interval, jitter = _parse_pacing(config.get("EIDOLON_PACING", source))
     return EgressPolicy(
-        proxy=proxy,
+        proxy=config.get("EIDOLON_PROXY", source) or None,
         min_interval_s=min_interval,
         jitter_s=jitter,
-        user_agent=ua,
-        dns_via_proxy=dns_via_proxy,
-        require_proxy=require_proxy,
+        user_agent=config.get("EIDOLON_USER_AGENT"),
+        require_proxy=config.is_on("EIDOLON_REQUIRE_PROXY", source),
     )
 
 

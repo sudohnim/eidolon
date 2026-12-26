@@ -47,7 +47,7 @@ class Apify(Tool[BrokerScanInput, BrokerProfilesOutput]):
             "address": address,
             "maxConcurrency": 3,
         }
-        if config.get("APIFY_SEND_SCRAPFLY_KEY").lower() == "true":
+        if config.is_on("APIFY_SEND_SCRAPFLY_KEY"):
             run_input["scrapFlyApiKey"] = config.get("SCRAPFLY_API_KEY")
         client = ApifyClient(config.get("APIFY_API_TOKEN"))
         # ApifyClient.call() returns a pydantic Run object (or None), NOT a dict.

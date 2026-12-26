@@ -173,7 +173,7 @@ class TestModelBehaviour:
 
 class TestEvidenceAppendix:
     """The report appendix carries
-    per-source provenance (replayable sha256), egress exposure, and a
+    per-source provenance (replayable sha256) and a
     run-health rollup — and removes the hashes of sources that were skipped."""
 
     def test_appendix_present_in_report(self, scan_state):
@@ -181,9 +181,8 @@ class TestEvidenceAppendix:
         assert model.appendix is not None
         assert model.appendix.evidence
         md = render_technical(model)
-        assert "## Evidence, Egress & Run Health" in md
+        assert "## Evidence & Run Health" in md
         assert "### Evidence" in md
-        assert "### Egress Exposure" in md
         assert "### Run Health" in md
 
     def test_ran_sources_have_replay_hash_skipped_do_not(self, scan_state):
@@ -198,10 +197,6 @@ class TestEvidenceAppendix:
         # single-host tools expose the vendor host; aggregators (holehe,
         # maigret, broker_scan, ...) resolve many hosts and legitimately emit ""
         assert any(row.source_host for row in ran), "no vendor host recorded"
-        egress_by_source = {e.source for e in model.appendix.egress}
-        assert {
-            r.source for r in ran
-        } <= egress_by_source, "every ran source has an egress row"
 
     def test_run_health_rolls_up_statuses(self, scan_state):
         model = build_report_model(scan_state)
@@ -230,4 +225,4 @@ class TestEvidenceAppendix:
         model = build_report_model(state)
         assert model.appendix is None  # nothing ran: no evidence appendix
         md = render_technical(model)
-        assert "## Evidence, Egress & Run Health" not in md
+        assert "## Evidence & Run Health" not in md

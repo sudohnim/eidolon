@@ -237,16 +237,14 @@ def render_technical(model: ReportModel) -> str:
             for line in model.coverage.follow_ups:
                 lines.append(f"- {_i(line)}")
 
-    # ── Evidence, Egress & Run Health appendix ────────────────────────────
-    if model.appendix and (
-        model.appendix.evidence or model.appendix.egress or model.appendix.run_health
-    ):
+    # ── Evidence & Run Health appendix ────────────────────────────────────
+    if model.appendix and (model.appendix.evidence or model.appendix.run_health):
         ap = model.appendix
         lines += [
             "",
             "---",
             "",
-            "## Evidence, Egress & Run Health",
+            "## Evidence & Run Health",
             "",
             "_Operator reference: what was retrieved, from where, and how "
             "this run reached the network. Latest official copies of the data "
@@ -267,22 +265,6 @@ def render_technical(model: ReportModel) -> str:
                     proxied,
                 ]
                 lines.append(f"- {' · '.join(parts)}")
-            lines.append("")
-        if ap.egress:
-            lines += ["### Egress Exposure", ""]
-            for egrow in ap.egress:
-                flags = []
-                if egrow.logs_api_key:
-                    flags.append("sees API key")
-                else:
-                    flags.append("no API key")
-                if egrow.logs_source_ip:
-                    flags.append("logs source IP")
-                else:
-                    flags.append("no source IP")
-                flags.append("third-party" if egrow.third_party else "local-only")
-                flags.append("proxied" if egrow.proxied else "direct")
-                lines.append(f"- **{_i(egrow.source)}**: {', '.join(flags)}")
             lines.append("")
         if ap.selectors:
             lines += ["### Selectors", ""]

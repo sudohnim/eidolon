@@ -171,16 +171,6 @@ class EvidenceRow(BaseModel):
     egress_proxied: bool = False
 
 
-class EgressRow(BaseModel):
-    """One ran source's egress exposure profile + whether a proxy was in effect."""
-
-    source: str = ""
-    logs_api_key: bool = True
-    logs_source_ip: bool = True
-    third_party: bool = True
-    proxied: bool = False
-
-
 class SelectorRow(BaseModel):
     """One selector and what it produced — the pivot lineage an analyst reads to
     answer "how did we get here"."""
@@ -205,7 +195,6 @@ class RunHealth(BaseModel):
 
 class ReportAppendix(BaseModel):
     evidence: list[EvidenceRow] = Field(default_factory=list)
-    egress: list[EgressRow] = Field(default_factory=list)
     selectors: list[SelectorRow] = Field(default_factory=list)
     run_health: RunHealth | None = None
 

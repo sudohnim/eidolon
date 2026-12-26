@@ -80,7 +80,7 @@ class Tool(ABC, Generic[TIn, TOut]):
         return all(config.get(k) for k in self.requires)
 
     def limit_s(self) -> float:
-        return min(self.timeout_s, float(config.get("PER_TOOL_TIMEOUT_S") or 120))
+        return min(self.timeout_s, float(config.get("PER_TOOL_TIMEOUT_S")))
 
     def _settle(self, futures: Iterable[Future]) -> None:
         """Wait for the parts, but stop before the scan drops the whole source."""

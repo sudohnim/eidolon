@@ -268,15 +268,15 @@ class ScanState(BaseModel):
         locked = {k: v for r in self.results.values() for k, v in r.locked_keys.items()}
         return [
             (
-                source,
+                v.opens,
                 (
                     f"SKIPPED. {key} is not set. "
                     if locked[key] == "missing"
                     else f"SKIPPED. The vendor rejected {key}: renew or replace it. "
                 )
-                + f"{plan}: {url}",
+                + f"{v.plan}: {v.url}",
             )
-            for key, (source, plan, url) in SOURCE_KEYS.items()
+            for key, v in SOURCE_KEYS.items()
             if key in locked
         ]
 

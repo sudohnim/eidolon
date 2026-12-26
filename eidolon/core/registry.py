@@ -1,9 +1,6 @@
 """The sources that a scan can run.
 
-A ``SourceSpec`` has the source, the kinds of input that it accepts, a function
-that makes its input from the state (None = the source does not run), and the
-sources that it waits for (``after``). The company sources are in
-``eidolon.pipeline.orgs``.
+The company sources are in ``eidolon.pipeline.orgs``.
 """
 
 from __future__ import annotations
@@ -49,22 +46,23 @@ from eidolon.utils import clean_url
 
 logger = logging.getLogger(__name__)
 
-InputBuilder = Callable[["ScanState"], "BaseModel | None"]
-
 
 @dataclass(frozen=True)
 class SourceSpec:
-    """One source: how to build it, when it runs, what it consumes."""
+    """One source: its name in the report, its input, and what it waits for."""
 
-    name: str
-    factory: Callable[[], Tool]
-    input_kinds: tuple[str, ...]
-    #: derives the tool input from the scan state; None = not applicable
-    input_for: InputBuilder | None = None
+    tool: type[Tool]
+    label: str
+    #: makes the input from the state; None = the source does not run
+    input_for: Callable[[ScanState], BaseModel | None]
     #: wait for these sources, because the input comes from their results
     after: tuple[str, ...] = ()
     #: do not wait when the user gave this input kind
     early_kind: str = ""
+
+    @property
+    def name(self) -> str:
+        return self.tool.name
 
 
 # ── Input builders (pure functions of the scan state) ─────────────────────────
@@ -321,98 +319,44 @@ ACCOUNTS = (
     "websites",
 )
 
-#: The complete source registry. A source comes after the ones that it waits for.
+#: All sources, in the order of the report. A source comes after the ones that
+#: it waits for.
 REGISTRY: tuple[SourceSpec, ...] = (
-    SourceSpec("hibp", Hibp, ("email",), hibp_input),
-    SourceSpec("xposedornot", XposedOrNot, ("email",), xposedornot_input),
-    SourceSpec("dehashed", Dehashed, ("email",), email_input),
-    SourceSpec("whoxy", Whoxy, ("email",), whoxy_input),
-    SourceSpec("paste", Paste, ("email",), paste_input),
-    SourceSpec("stealer", Stealer, ("email",), stealer_input),
+    SourceSpec(Hibp, "HIBP", hibp_input),
+    SourceSpec(XposedOrNot, "XposedOrNot", xposedornot_input),
+    SourceSpec(Dehashed, "DeHashed", email_input),
+    SourceSpec(Whoxy, "Whoxy", whoxy_input),
+    SourceSpec(Paste, "Paste sites", paste_input),
+    SourceSpec(Stealer, "Infostealer logs", stealer_input),
+    SourceSpec(StealerUsername, "Infostealer logs by username", stealer_username_input),
+    SourceSpec(PhoneLookup, "Phone", phone_lookup_input),
+    SourceSpec(PhoneRegisters, "Registers with phone numbers", phone_lookup_input),
+    SourceSpec(Gravatar, "Gravatar", gravatar_input),
+    SourceSpec(Github, "GitHub commits", github_input),
+    SourceSpec(Pgp, "PGP keys", pgp_input),
+    SourceSpec(Holehe, "Holehe", holehe_input),
+    SourceSpec(EmailApis, "Email sign-up checks", holehe_input),
+    SourceSpec(Blackbird, "Blackbird", blackbird_input),
+    SourceSpec(Maigret, "Username search (Maigret)", maigret_input),
+    SourceSpec(UsernameApis, "Username in public APIs", maigret_input),
+    SourceSpec(Ghunt, "GHunt", ghunt_input),
+    SourceSpec(BrokerScan, "People-search sites", broker_scan_input, NAMING, "name"),
     SourceSpec(
-        "stealer_username", StealerUsername, ("username",), stealer_username_input
+        PublicRecords, "Court and company records", public_records_input, NAMING, "name"
     ),
-    SourceSpec("phone_lookup", PhoneLookup, ("phone",), phone_lookup_input),
-    SourceSpec("phone_registers", PhoneRegisters, ("phone",), phone_lookup_input),
-    SourceSpec("gravatar", Gravatar, ("email",), gravatar_input),
-    SourceSpec("github", Github, ("email", "username"), github_input),
-    SourceSpec("pgp", Pgp, ("email",), pgp_input),
-    SourceSpec("holehe", Holehe, ("email",), holehe_input),
-    SourceSpec("email_apis", EmailApis, ("email",), holehe_input),
-    SourceSpec("blackbird", Blackbird, ("email",), blackbird_input),
-    SourceSpec("maigret", Maigret, ("email", "name", "username"), maigret_input),
+    SourceSpec(Fec, "US election donations", fec_input, NAMING, "name"),
+    SourceSpec(Sec, "US securities filings", fec_input, NAMING, "name"),
     SourceSpec(
-        "username_apis", UsernameApis, ("email", "name", "username"), maigret_input
-    ),
-    SourceSpec("ghunt", Ghunt, ("email",), ghunt_input),
-    SourceSpec(
-        "broker_scan",
-        BrokerScan,
-        ("email", "phone", "name", "org"),
-        broker_scan_input,
-        after=NAMING,
-        early_kind="name",
-    ),
-    SourceSpec(
-        "public_records",
-        PublicRecords,
-        ("email", "phone", "name", "org"),
-        public_records_input,
-        after=NAMING,
-        early_kind="name",
-    ),
-    SourceSpec(
-        "fec",
-        Fec,
-        ("email", "phone", "name", "org"),
-        fec_input,
-        after=NAMING,
-        early_kind="name",
-    ),
-    SourceSpec(
-        "sec",
-        Sec,
-        ("email", "phone", "name", "org"),
-        fec_input,
-        after=NAMING,
-        early_kind="name",
-    ),
-    SourceSpec(
-        "state_registers",
         StateRegisters,
-        ("email", "phone", "name", "org"),
+        "State and city registers",
         state_registers_input,
-        after=NAMING,
-        early_kind="name",
+        NAMING,
+        "name",
     ),
-    SourceSpec(
-        "name_search",
-        NameSearch,
-        ("email", "phone", "name", "org"),
-        name_search_input,
-        after=NAMING,
-        early_kind="name",
-    ),
-    SourceSpec(
-        "websites",
-        Websites,
-        ("email", "phone", "name", "org"),
-        websites_input,
-        after=NAMING,
-        early_kind="name",
-    ),
-    SourceSpec(
-        "ai_audit",
-        AiAudit,
-        ("email", "phone", "name", "org"),
-        ai_audit_input,
-        after=ACCOUNTS,
-    ),
-    SourceSpec(
-        "commoncrawl",
-        CommonCrawl,
-        ("email", "phone", "name", "org"),
-        commoncrawl_input,
-        after=("whoxy", *ACCOUNTS),
-    ),
+    SourceSpec(NameSearch, "Search by real name", name_search_input, NAMING, "name"),
+    SourceSpec(Websites, "Websites at the name", websites_input, NAMING, "name"),
+    SourceSpec(AiAudit, "AI Audit", ai_audit_input, ACCOUNTS),
+    SourceSpec(CommonCrawl, "Common Crawl", commoncrawl_input, ("whoxy", *ACCOUNTS)),
 )
+
+LABELS = {spec.name: spec.label for spec in REGISTRY}

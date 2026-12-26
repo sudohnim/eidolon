@@ -70,7 +70,7 @@ class TestPerToolTimeout:
         monkeypatch.setattr(
             schedule,
             "REGISTRY",
-            (SourceSpec("sleeper", _SleeperTool, ("email",), lambda s: _FakeInput()),),
+            (SourceSpec(_SleeperTool, "sleeper", lambda s: _FakeInput()),),
         )
 
         t0 = time.monotonic()
@@ -98,7 +98,7 @@ class TestPerToolTimeout:
         monkeypatch.setattr(
             schedule,
             "REGISTRY",
-            (SourceSpec("quick", _QuickTool, ("email",), lambda s: _FakeInput()),),
+            (SourceSpec(_QuickTool, "quick", lambda s: _FakeInput()),),
         )
         out = schedule.scan_node(_base_state())
         assert out.results["quick"].status == "ok"
@@ -110,11 +110,11 @@ class TestNodeRaiseIsVisible:
             raise RuntimeError("kaboom")
 
         monkeypatch.setattr(schedule, "collect", bad)
-        spec = SourceSpec("hibp", _BoomTool, ("email",), lambda s: _FakeInput())
+        spec = SourceSpec(_BoomTool, "hibp", lambda s: _FakeInput())
         monkeypatch.setattr(schedule, "REGISTRY", (spec,))
         out = schedule.scan_node(_base_state())
-        assert out.results["hibp"].status == "error"
-        assert set(out.results) == {"hibp"}
+        assert set(out.results) == {"boomer"}
+        assert out.results["boomer"].status == "error"
 
     def test_raising_tool_results_in_error_slot(self, monkeypatch):
         """The tool-level raise (pre-collect) still lands an error slot."""
@@ -123,7 +123,7 @@ class TestNodeRaiseIsVisible:
         monkeypatch.setattr(
             schedule,
             "REGISTRY",
-            (SourceSpec("boomer", _BoomTool, ("email",), lambda s: _FakeInput()),),
+            (SourceSpec(_BoomTool, "boomer", lambda s: _FakeInput()),),
         )
         out = schedule.scan_node(_base_state())
         assert out.results["boomer"].status == "error"
@@ -192,9 +192,8 @@ def test_a_hung_register_does_not_lose_the_others(monkeypatch):
     monkeypatch.setattr(state_registers, "_read", read)
     monkeypatch.setattr(state_registers, "_providers", lambda inp: ([], False))
     spec = SourceSpec(
-        "state_registers",
         StateRegisters,
-        ("name",),
+        "State registers",
         lambda s: StateRegisters.input_schema(name="Jane Doe", state="NY"),
     )
     monkeypatch.setattr(schedule, "REGISTRY", (spec,))

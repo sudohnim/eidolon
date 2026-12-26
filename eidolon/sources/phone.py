@@ -49,6 +49,7 @@ class PhoneLookup(Tool[PhoneInput, PhoneLookupOutput]):
     input_schema = PhoneInput
     output_schema = PhoneLookupOutput
     input_type = "phone"
+    vendor = "offline"
     #: offline baseline + optional apilayer.net call — no single vendor host
     vendor = ""
 

@@ -84,8 +84,7 @@ class TestDecouplingProof:
         monkeypatch.setattr(
             nodes,
             "REGISTRY",
-            REGISTRY
-            + (SourceSpec("fakecorp", FakeCorpTool, ("email",), fakecorp_input),),
+            REGISTRY + (SourceSpec(FakeCorpTool, "fakecorp", fakecorp_input),),
         )
 
         from eidolon.core.request import ScanRequest

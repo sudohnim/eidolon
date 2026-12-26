@@ -52,7 +52,6 @@ class TestResolvePolicy:
         assert policy.min_interval_s == 0.0
         assert policy.jitter_s == 0.0
         assert policy.user_agent.startswith("eidolon/")
-        assert policy.dns_via_proxy is False
         assert policy.require_proxy is False
 
     def test_global_proxy(self, monkeypatch):
@@ -83,18 +82,6 @@ class TestResolvePolicy:
         monkeypatch.setenv("EIDOLON_USER_AGENT", "custom-agent/1.0")
         policy = resolve_policy("hibp")
         assert policy.user_agent == "custom-agent/1.0"
-
-    def test_dns_via_proxy_true_values(self, monkeypatch):
-        for val in ("1", "true", "yes", "on", "True", "YES"):
-            monkeypatch.setenv("EIDOLON_DNS_PROXY", val)
-            policy = resolve_policy("hibp")
-            assert policy.dns_via_proxy is True
-
-    def test_dns_via_proxy_false_values(self, monkeypatch):
-        for val in ("0", "false", "no", "off", "", "maybe"):
-            monkeypatch.setenv("EIDOLON_DNS_PROXY", val)
-            policy = resolve_policy("hibp")
-            assert policy.dns_via_proxy is False
 
     def test_require_proxy_true_values(self, monkeypatch):
         for val in ("1", "true", "yes", "on", "True", "YES"):
@@ -499,13 +486,6 @@ class TestContactedHosts:
 
         evidence = collect(Both(), Empty()).evidence
         assert evidence and evidence.source_host == "a.example, b.example"
-
-    def test_each_source_has_an_exposure_profile(self):
-        from eidolon.core.registry import REGISTRY
-        from eidolon.utils import load_data
-
-        profile = load_data("egress_profile.json")
-        assert [s.name for s in REGISTRY if s.name not in profile] == []
 
 
 @pytest.mark.parametrize("wait, calls", [("3757", 1), ("0", 4)])

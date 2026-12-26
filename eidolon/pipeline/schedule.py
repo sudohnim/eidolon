@@ -60,7 +60,7 @@ class _Schedule:
         if key in self.inputs:
             return
         self.inputs.add(key)
-        tool = spec.factory()
+        tool = spec.tool()
         limit = tool.limit_s()
         self.searched.add(tool._input_value(inp).lower())
         progress.started(self.state.run_id, spec.name)
@@ -75,7 +75,7 @@ class _Schedule:
             if pending.intersection(spec.after) and spec.early_kind not in kinds:
                 continue
             self.waiting.remove(spec)
-            inp = spec.input_for(self.state) if spec.input_for else None
+            inp = spec.input_for(self.state)
             if inp is not None:
                 self._start(spec, inp)
 
@@ -93,10 +93,9 @@ class _Schedule:
                 update={"classifications": [pivot], "findings": []}
             )
             for spec in REGISTRY:
-                if pivot.type in spec.input_kinds and spec.input_for:
-                    inp = spec.input_for(target)
-                    if inp is not None:
-                        self._start(spec, inp, pivot)
+                inp = spec.input_for(target)
+                if inp is not None:
+                    self._start(spec, inp, pivot)
 
     def wait(self) -> None:
         first = min(c.deadline for c in self.running.values())

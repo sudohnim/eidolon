@@ -139,7 +139,7 @@ class TestBatchPacingSharedAcrossTargets:
         monkeypatch.setattr(
             schedule,
             "REGISTRY",
-            (SourceSpec("paced", _PacedTool, ("email",), lambda s: _FakeInput()),),
+            (SourceSpec(_PacedTool, "paced", lambda s: _FakeInput()),),
         )
         monkeypatch.setenv("RESULTS_OUTPUT_PATH", OUT)
         yield

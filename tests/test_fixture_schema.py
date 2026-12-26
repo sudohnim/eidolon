@@ -25,7 +25,7 @@ from eidolon.utils import FIXTURES_DIR  # noqa: E402
 def _sources_with_fixtures():
     out = []
     for spec in REGISTRY:
-        tool = spec.factory()
+        tool = spec.tool()
         if (FIXTURES_DIR / f"{tool.name}_response.json").exists():
             out.append(pytest.param(tool, id=tool.name))
     return out

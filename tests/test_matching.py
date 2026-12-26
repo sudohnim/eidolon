@@ -185,7 +185,7 @@ def test_the_facts_are_remembered_and_go_to_no_source():
     assert (again.employers, again.birth_year) == (["Acme Rockets"], 1990)
     assert [c.type for c in first.classifications] == ["name"]
     for spec in REGISTRY:
-        sent = spec.input_for(first) if spec.input_for else None
+        sent = spec.input_for(first)
         assert "Acme" not in str(sent) and "1990" not in str(sent)
 
 

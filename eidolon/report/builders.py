@@ -30,8 +30,8 @@ from eidolon.core.findings import (
     Vulnerability,
     confidence_rank,
 )
-from eidolon.core.registry import resolve_name
-from eidolon.core.state import ScanState
+from eidolon.core.registry import LABELS, resolve_name
+from eidolon.core.state import ScanState, SourceResult
 from eidolon.pipeline.closing import path_line
 from eidolon.report.sections import (
     BazzellOptOuts,
@@ -41,7 +41,6 @@ from eidolon.report.sections import (
     Dossier,
     DossierGroup,
     DossierRecord,
-    EgressRow,
     EvidenceRow,
     KnownGroup,
     LockedSources,
@@ -60,8 +59,6 @@ from eidolon.report.sections import (
 from eidolon.report.text import (
     _KNOWN_GROUPS,
     _REMEDIATION_GROUPS,
-    _SOURCE_LABELS,
-    _SOURCE_ORDER,
     HOSTS_INTRO,
     LOCKED_INTRO,
     THREAT_INTRO,
@@ -222,7 +219,7 @@ def _score_basis(state: ScanState, score: object) -> str:
 def _score_warning(state: ScanState) -> str:
     """A search that failed adds no points, which is not good news."""
     failed = [
-        _SOURCE_LABELS.get(name, name)
+        LABELS.get(name, name)
         for name, r in state.results.items()
         if r.status == "error" and name not in state.carried
     ]
@@ -235,7 +232,7 @@ def _unanswered(state: ScanState) -> list[str]:
     """Searches with no full answer; a missing key is in its own section."""
     items = []
     for name, r in state.results.items():
-        label = _SOURCE_LABELS.get(name, name)
+        label = LABELS.get(name, name)
         if date := state.carried.get(name):
             items.append(f"{label}: no answer today. We used the results of {date}")
         elif r.status == "error":
@@ -580,7 +577,7 @@ def _link_groups(state: ScanState) -> list[KnownGroup]:
     ]
     grouped: dict[str, list[str]] = {}
     for f in sorted(facts, key=lambda f: -confidence_rank(f.confidence)):
-        source = _SOURCE_LABELS.get(f.provenance.source, f.provenance.source)
+        source = LABELS.get(f.provenance.source, f.provenance.source)
         grouped.setdefault(f.title, []).append(f"{source}, {f.confidence.value}")
     items = [f"{title} ({'; '.join(why)})" for title, why in grouped.items()]
     if not items:
@@ -1032,17 +1029,21 @@ def _asset_groups(state: ScanState) -> list[KnownGroup]:
     ]
 
 
+def _in_order(results: dict[str, SourceResult]) -> list[tuple[str, SourceResult]]:
+    """The results in the order of the registry; other sources come last."""
+    names = [n for n in LABELS if n in results]
+    names += sorted(n for n in results if n not in LABELS)
+    return [(n, results[n]) for n in names]
+
+
 def _build_coverage(state: ScanState, findings: list[Finding]) -> Coverage | None:
     """Where we looked: one row per ran source, from the SourceResult envelopes
     plus finding-level detail lines. Skipped sources are listed explicitly so
     a missing key never reads as "checked, nothing found"."""
     rows: list[CoverageRow] = []
     skipped: list[CoverageRow] = []
-    order = [n for n in _SOURCE_ORDER if n in state.results]
-    order += sorted(n for n in state.results if n not in _SOURCE_ORDER)
-    for name in order:
-        sr = state.results[name]
-        label = _SOURCE_LABELS.get(name, name)
+    for name, sr in _in_order(state.results):
+        label = LABELS.get(name, name)
         if sr.status == "skipped":
             skipped.append(
                 CoverageRow(label=label, summary=str(sr.detail or "not checked"))
@@ -1159,59 +1160,33 @@ def _follow_up_lines(state: ScanState) -> list[str]:
     return out
 
 
-def _load_egress_profile() -> dict:
-    """What each vendor sees when a source runs."""
-    try:
-        profile = load_data("egress_profile.json")
-        return profile if isinstance(profile, dict) else {}
-    except Exception:
-        return {}
-
-
 def _build_appendix(state: ScanState) -> ReportAppendix | None:
     """The proof, the network use and the status of each source."""
     evidence: list[EvidenceRow] = []
-    egress_rows: list[EgressRow] = []
-    profile = _load_egress_profile()
     counts = {"ok": 0, "skipped": 0, "error": 0}
     times: list[datetime] = []
 
-    order = [n for n in _SOURCE_ORDER if n in state.results]
-    order += sorted(n for n in state.results if n not in _SOURCE_ORDER)
-
-    for name in order:
-        sr = state.results[name]
+    for name, sr in _in_order(state.results):
         counts[sr.status] = counts.get(sr.status, 0) + 1
         ev = sr.evidence
         if ev is None:
             continue
         if ev.retrieved_at is not None:
             times.append(ev.retrieved_at)
-        p = profile.get(sr.name, {})
-        third_party = bool(p.get("third_party", True))
         # a tool with its own network code does not report its hosts
-        unknown = third_party and sr.status != "skipped"
+        unknown = "" if sr.status == "skipped" else "hosts not recorded"
         evidence.append(
             EvidenceRow(
                 source=name,
                 tool_version=ev.tool_version,
-                source_host=ev.source_host or ("hosts not recorded" if unknown else ""),
+                source_host=ev.source_host or unknown,
                 latency_ms=ev.latency_ms,
                 response_sha256=ev.response_sha256,
                 egress_proxied=ev.egress_proxied,
             )
         )
-        egress_rows.append(
-            EgressRow(
-                source=name,
-                logs_api_key=bool(p.get("logs_api_key", True)),
-                logs_source_ip=bool(p.get("logs_source_ip", True)),
-                third_party=third_party,
-                proxied=ev.egress_proxied,
-            )
-        )
 
-    if not evidence and not egress_rows:
+    if not evidence:
         return None
 
     wall_ms = 0
@@ -1225,7 +1200,6 @@ def _build_appendix(state: ScanState) -> ReportAppendix | None:
     )
     return ReportAppendix(
         evidence=evidence,
-        egress=egress_rows,
         selectors=_build_selectors(state, list(state.findings)),
         run_health=health,
     )

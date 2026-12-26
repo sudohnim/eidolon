@@ -30,6 +30,7 @@ class AiAuditOutput(BaseModel):
 
 class AiAudit(Tool[AiAuditInput, AiAuditOutput]):
     name = "ai_audit"
+    vendor = "offline"
     input_schema = AiAuditInput
     output_schema = AiAuditOutput
     #: local policy DB audit — no network

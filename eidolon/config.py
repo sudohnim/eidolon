@@ -1,109 +1,118 @@
+"""The variables of the program, from the environment or from ``.env``."""
+
 import os
 import re
+from dataclasses import dataclass
 
 from dotenv import load_dotenv
 
+from eidolon import __version__
+
 load_dotenv()
 
-# env var -> (what it unlocks, plan it needs, where to get it); paid plans first
-SOURCE_KEYS: dict[str, tuple[str, str, str]] = {
-    "HIBP_API_KEY": (
-        "Have I Been Pwned (breaches and pastes)",
-        "Paid subscription",
-        "https://haveibeenpwned.com/API/Key",
+
+@dataclass(frozen=True)
+class Variable:
+    """One variable of ``.env``. A key also says which source it opens."""
+
+    default: str = ""
+    opens: str = ""
+    plan: str = ""
+    url: str = ""
+
+
+#: the paid plans come first, because the report shows the keys in this order
+VARIABLES: dict[str, Variable] = {
+    "HIBP_API_KEY": Variable(
+        opens="Have I Been Pwned (breaches and pastes)",
+        plan="Paid subscription",
+        url="https://haveibeenpwned.com/API/Key",
     ),
-    "HUDSONROCK_API_KEY": (
-        "Hudson Rock (stolen logins of the staff of a company)",
-        "Paid subscription",
-        "https://www.hudsonrock.com",
+    "HUDSONROCK_API_KEY": Variable(
+        opens="Hudson Rock (stolen logins of the staff of a company)",
+        plan="Paid subscription",
+        url="https://www.hudsonrock.com",
     ),
-    "DEHASHED_API_KEY": (
-        "DeHashed (leaked passwords)",
-        "Paid subscription",
-        "https://dehashed.com",
+    "DEHASHED_API_KEY": Variable(
+        opens="DeHashed (leaked passwords)",
+        plan="Paid subscription",
+        url="https://dehashed.com",
     ),
-    "WHOXY_API_KEY": (
-        "Whoxy (registered domains)",
-        "Paid credits",
-        "https://www.whoxy.com",
+    "WHOXY_API_KEY": Variable(
+        opens="Whoxy (registered domains)",
+        plan="Paid credits",
+        url="https://www.whoxy.com",
     ),
-    "SCRAPFLY_API_KEY": (
-        "Scrapfly (people-search broker sites)",
-        "Free or paid plan",
-        "https://scrapfly.io",
+    "SCRAPFLY_API_KEY": Variable(
+        opens="Scrapfly (people-search broker sites)",
+        plan="Free or paid plan",
+        url="https://scrapfly.io",
     ),
-    "APIFY_API_TOKEN": (
-        "Apify (data-broker lookup)",
-        "Free or paid plan",
-        "https://apify.com",
+    "APIFY_API_TOKEN": Variable(
+        opens="Apify (data-broker lookup)",
+        plan="Free or paid plan",
+        url="https://apify.com",
     ),
-    "APIFY_ACTOR_ID": (
-        "Apify (data-broker actor)",
-        "Free or paid plan",
-        "https://apify.com",
+    "APIFY_ACTOR_ID": Variable(
+        opens="Apify (data-broker actor)",
+        plan="Free or paid plan",
+        url="https://apify.com",
     ),
-    "SHODAN_API_KEY": (
-        "Shodan API (owner of each host)",
-        "Free or paid plan",
-        "https://shodan.io",
+    "SHODAN_API_KEY": Variable(
+        opens="Shodan API (owner of each host)",
+        plan="Free or paid plan",
+        url="https://shodan.io",
     ),
-    "NVD_API_KEY": (
-        "NVD (CVE lookup)",
-        "Free key",
-        "https://nvd.nist.gov/developers/request-an-api-key",
+    "NVD_API_KEY": Variable(
+        opens="NVD (CVE lookup)",
+        plan="Free key",
+        url="https://nvd.nist.gov/developers/request-an-api-key",
     ),
-    "FEC_API_KEY": (
-        "FEC (US election donations)",
-        "Free key",
-        "https://api.data.gov/signup/",
+    "FEC_API_KEY": Variable(
+        opens="FEC (US election donations)",
+        plan="Free key",
+        url="https://api.data.gov/signup/",
     ),
-    "GVM_PASSWORD": (
-        "OpenVAS (scan of the hosts in a scope file)",
-        "Free software",
-        "https://greenbone.github.io/docs/latest/22.4/container/",
+    "GVM_PASSWORD": Variable(
+        opens="OpenVAS (scan of the hosts in a scope file)",
+        plan="Free software",
+        url="https://greenbone.github.io/docs/latest/22.4/container/",
     ),
-    "NUMVERIFY_API_KEY": (
-        "Numverify (live phone carrier)",
-        "Free or paid plan",
-        "https://numverify.com",
+    "NUMVERIFY_API_KEY": Variable(
+        opens="Numverify (live phone carrier)",
+        plan="Free or paid plan",
+        url="https://numverify.com",
     ),
-    "OPENCORPORATES_API_KEY": (
-        "OpenCorporates (company records)",
-        "Free or paid plan",
-        "https://opencorporates.com/api_access",
+    "OPENCORPORATES_API_KEY": Variable(
+        opens="OpenCorporates (company records)",
+        plan="Free or paid plan",
+        url="https://opencorporates.com/api_access",
     ),
-    "COURTLISTENER_API_TOKEN": (
-        "CourtListener (court records)",
-        "Free account",
-        "https://www.courtlistener.com",
+    "COURTLISTENER_API_TOKEN": Variable(
+        opens="CourtListener (court records)",
+        plan="Free account",
+        url="https://www.courtlistener.com",
     ),
+    # true: the author of the actor gets your Scrapfly key
+    "APIFY_SEND_SCRAPFLY_KEY": Variable("false"),
+    "GVM_SOCKET": Variable("/run/gvmd/gvmd.sock"),
+    "GVM_USERNAME": Variable("admin"),
+    # a command that gets the alerts of a company scan on stdin
+    "EIDOLON_ALERT_COMMAND": Variable(),
+    # each of these can end with the name of a source, e.g. EIDOLON_PROXY_HIBP
+    "EIDOLON_PROXY": Variable(),
+    "EIDOLON_REQUIRE_PROXY": Variable("false"),
+    "EIDOLON_PACING": Variable(),  # seconds between two calls: "1.5,0.3"
+    "EIDOLON_USER_AGENT": Variable(f"eidolon/{__version__}"),
+    "RESULTS_OUTPUT_PATH": Variable("output/"),
+    # the most popular sites; all of them take minutes
+    "MAIGRET_TOP_SITES": Variable("500"),
+    # the most that a scan waits for one source
+    "PER_TOOL_TIMEOUT_S": Variable("120"),
+    "TEST_MODE": Variable("false"),
 }
 
-OPTIONAL_VARS_WITH_DEFAULTS = {
-    "TEST_MODE": "false",
-    "RESULTS_OUTPUT_PATH": "output/",
-    "MAIGRET_TOP_SITES": "500",  # most popular sites; all 3000+ take minutes
-    "PER_TOOL_TIMEOUT_S": "120",  # the most that a scan waits for one source
-    "HIBP_API_KEY": "",  # haveibeenpwned.com/API/Key (paid)
-    "HUDSONROCK_API_KEY": "",  # hudsonrock.com - staff logins that malware stole
-    "APIFY_API_TOKEN": "",  # apify.com — broker scanning
-    "APIFY_SEND_SCRAPFLY_KEY": "false",  # true: the actor's author gets your key
-    "APIFY_ACTOR_ID": "",  # the Apify actor used for broker lookups
-    "SCRAPFLY_API_KEY": "",  # scrapfly.io — people-search scraping backend
-    "SHODAN_API_KEY": "",  # shodan.io — exposed-host intel
-    "FEC_API_KEY": "",  # optional; without it, a shared key with a low limit
-    "NVD_API_KEY": "",  # optional; makes the CVE lookup 10 times faster
-    "GVM_SOCKET": "/run/gvmd/gvmd.sock",  # the OpenVAS manager
-    "GVM_USERNAME": "admin",
-    "GVM_PASSWORD": "",
-    "NUMVERIFY_API_KEY": "",  # free tier: 100 req/month at numverify.com
-    "COURTLISTENER_API_TOKEN": "",  # free; courtlistener.com -> profile -> API
-    "OPENCORPORATES_API_KEY": "",  # free tier at opencorporates.com/api_access
-    "DEHASHED_EMAIL": "",  # account email for HTTP Basic auth at dehashed.com
-    "DEHASHED_API_KEY": "",  # API key from dehashed.com profile (~$5/month)
-    "EIDOLON_ALERT_COMMAND": "",  # gets the alerts of a company scan on stdin
-    "WHOXY_API_KEY": "",  # whoxy.com — reverse WHOIS by email/name/company
-}
+SOURCE_KEYS = {name: v for name, v in VARIABLES.items() if v.opens}
 
 
 def validate():
@@ -116,16 +125,20 @@ def validate():
         )
 
 
-def get(key: str) -> str:
-    val = os.getenv(key, OPTIONAL_VARS_WITH_DEFAULTS.get(key))
-    if val is None:
-        raise RuntimeError(f"Env var {key} not set and has no default")
+def get(key: str, source: str = "") -> str:
+    """A variable, or the one for ``source`` if it has its own."""
+    own = f"{key}_{re.sub(r'[^A-Z0-9]', '_', source.upper())}"
+    value = (os.getenv(own, "") if source else "") or os.getenv(key, "")
     # python-dotenv loads "KEY=   # note" as "# note"
-    return "" if val.startswith("#") else val
+    return VARIABLES[key].default if not value or value.startswith("#") else value
+
+
+def is_on(key: str, source: str = "") -> bool:
+    return get(key, source).lower() in ("1", "true", "yes", "on")
 
 
 def is_test_mode() -> bool:
-    return get("TEST_MODE").lower() == "true"
+    return is_on("TEST_MODE")
 
 
 def scrub(text: str) -> str:
