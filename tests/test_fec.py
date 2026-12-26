@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from eidolon.analysis.narrative import _postprocess_analysis
+from eidolon.analysis.summary import analyze
 from eidolon.core.state import ScanState
 from eidolon.report.builders import build_report_model
 from eidolon.sources import fec
@@ -67,7 +67,7 @@ def test_a_cut_list_is_incomplete(scan):
 
 def test_the_report_leads_with_the_address(scan):
     state = ScanState(raw_input="x", findings=scan().findings)
-    analysis = _postprocess_analysis(state, {})
+    analysis = analyze(state)
     assert "12-34 99th St 7" in analysis["top_risks"][0]
     assert analysis["remediation"]["credit_freeze"]
     model = build_report_model(state.model_copy(update={"analysis_result": analysis}))

@@ -3,7 +3,7 @@
 import logging
 from collections.abc import Callable
 
-from eidolon.analysis.narrative import analysis_node
+from eidolon.analysis.summary import analysis_node
 from eidolon.analysis.threat import mitre_node
 from eidolon.core import progress, repository
 from eidolon.core.state import ScanState

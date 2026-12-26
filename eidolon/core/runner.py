@@ -1,6 +1,6 @@
 """The programmatic scan core — one function behind every interface.
 
-``run_scan(...)`` validates inputs, runs the LangGraph pipeline, and returns a
+``run_scan(...)`` validates inputs, runs the pipeline, and returns a
 small typed ``ScanResult`` (scan_id + headline risk + report paths). The CLI
 (``main.py``) and the MCP server both call it; neither rebuilds the graph or
 reaches into pipeline internals.
@@ -311,7 +311,7 @@ def verify_scan(
 
 def decide(state: ScanState, mine: list[str], not_mine: list[str]) -> ScanState:
     """Apply the decisions of the user to a finished scan, with no new search."""
-    from eidolon.analysis.narrative import analysis_node
+    from eidolon.analysis.summary import analysis_node
     from eidolon.analysis.threat import mitre_node
     from eidolon.pipeline.decisions import decision_node
     from eidolon.pipeline.matching import match_node

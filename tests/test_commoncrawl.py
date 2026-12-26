@@ -2,7 +2,6 @@ import os
 from datetime import datetime, timezone
 
 os.environ.setdefault("TEST_MODE", "true")
-os.environ.setdefault("OLLAMA_HOST", "http://localhost:11434")
 
 from eidolon.core.findings import Account, Finding
 from eidolon.core.registry import commoncrawl_input

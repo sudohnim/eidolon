@@ -41,8 +41,8 @@ def render_markdown(model: ReportModel) -> str:
         lines += [f"**{_i(h.score_warning)}**", ""]
 
     # ── In short ──────────────────────────────────────────────────────────
-    if model.summary_narrative:
-        lines += ["## In Short", "", _t(model.summary_narrative), ""]
+    if model.summary:
+        lines += ["## In Short", "", _t(model.summary), ""]
 
     # ── Skipped sources that need a key ───────────────────────────────────
     if model.locked:

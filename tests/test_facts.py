@@ -1,4 +1,4 @@
-"""The facts and the LLM digest must read the fields that the sources fill."""
+"""The facts must read the fields that the sources fill."""
 
 import re
 import shlex
@@ -6,9 +6,7 @@ from datetime import date
 
 import pytest
 
-from eidolon.analysis.digest import _build_analysis_digest, build_narrative_digest
 from eidolon.analysis.facts import (
-    _claim_is_ungrounded,
     _has_address,
     _state_identity_summary,
     _state_top_risks,
@@ -45,13 +43,6 @@ STATE = ScanState(
 )
 
 
-def test_digest_has_the_facts_and_no_password():
-    digest = _build_analysis_digest(STATE)
-    for fact in ("Adobe (2013-10-04)", "Spotify", "Spokeo: age", "janed92", "12 Oak"):
-        assert fact in digest
-    assert "unknown" not in digest and "s3cret" not in digest
-
-
 def test_what_is_known_fills_the_report_sections():
     known = _state_what_is_known(STATE)
     assert set(known) == set(WhatIsKnown.model_fields)
@@ -64,7 +55,6 @@ def test_what_is_known_fills_the_report_sections():
 def test_an_unproven_account_is_never_stated_as_yours():
     probable = Account(dedup_key="a", platform="Trello", confidence="probable")
     state = ScanState(raw_input="x", findings=[probable])
-    assert _build_analysis_digest(state) == "No findings."
     assert "Trello" in (text := _state_identity_summary(state))
     assert "we cannot prove it" in text
     todo = _build_deterministic_remediation(state)
@@ -72,14 +62,6 @@ def test_an_unproven_account_is_never_stated_as_yours():
     assert todo["account_hygiene"] == [
         "If these accounts are yours, turn on two-step login or delete them: Trello"
     ]
-
-
-def test_the_llm_does_not_get_unverified_findings():
-    guess = Account(
-        dedup_key="a", title="A", platform="Stranger", confidence="unverified"
-    )
-    digest = _build_analysis_digest(ScanState(raw_input="x", findings=[guess]))
-    assert digest == "No findings."
 
 
 def test_a_long_list_of_sites_is_a_number_in_the_summary():
@@ -93,35 +75,6 @@ def test_a_long_list_of_sites_is_a_number_in_the_summary():
     assert "Site1, Site2" in _state_identity_summary(
         ScanState(raw_input="", findings=many[:3])
     )
-
-
-def test_the_narrative_gets_records_and_says_what_is_not_proven():
-    def record(key: str, level: str) -> PersonRecord:
-        return PersonRecord(
-            dedup_key=key, address=key, register_name="Donations", confidence=level
-        )
-
-    maybe = Account(dedup_key="a", platform="Telegram", confidence="possible")
-    findings = [record("1 Elm St", "confirmed"), record("2 Oak St", "possible"), maybe]
-    digest = build_narrative_digest(ScanState(raw_input="x", findings=findings))
-    proven, unproven = digest.split("NOT PROVEN")
-    assert "1 Elm St" in proven
-    assert "2 Oak St" in unproven and "Telegram" in unproven
-
-
-def test_an_account_is_not_a_breach():
-    assert _claim_is_ungrounded("Your Spotify account has been compromised.", STATE)
-    assert not _claim_is_ungrounded(
-        "Adobe leaked your data. You also have a Spotify account.", STATE
-    )
-
-
-def test_a_breach_can_hold_a_physical_address():
-    text = "A breach exposed your physical address."
-    breach = Breach(dedup_key="b", title="ADT", data_classes=["Physical addresses"])
-    assert not _claim_is_ungrounded(text, ScanState(raw_input="x", findings=[breach]))
-    breach.data_classes = ["Passwords"]
-    assert _claim_is_ungrounded(text, ScanState(raw_input="x", findings=[breach]))
 
 
 @pytest.mark.parametrize(

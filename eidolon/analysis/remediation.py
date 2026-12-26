@@ -1,8 +1,4 @@
-"""Deterministic remediation: what-to-do items derived from findings.
-
-The LLM writes narrative only; the remediation checklist is built entirely
-from scan state here. Advice from the model is not used.
-"""
+"""What to do, from the findings."""
 
 from __future__ import annotations
 

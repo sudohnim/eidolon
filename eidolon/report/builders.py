@@ -1,10 +1,4 @@
-"""Report content derivation — one typed ``ReportModel`` per scan (REFACTOR.6).
-
-Facts come from ``state.findings`` (the Finding domain), narrative and
-derived guidance from ``state.analysis_result``, the threat vocabulary from
-``state.mitre_result``, and per-run coverage from ``state.results``. The
-renderers only lay the model out; neither may invent or drop content.
-"""
+"""The content of a report, from the state of one scan."""
 
 from __future__ import annotations
 
@@ -1326,7 +1320,7 @@ def build_report_model(state: ScanState) -> ReportModel:
             risk_level=str(analysis.get("overall_risk_level", "")).upper(),
         ),
         locked=_build_locked(state),
-        summary_narrative=str(analysis.get("identity_summary", "")),
+        summary=str(analysis.get("identity_summary", "")),
         known_groups=[
             KnownGroup(
                 title=title,
@@ -1368,13 +1362,13 @@ def build_report_model(state: ScanState) -> ReportModel:
         coverage=_build_coverage(state, findings),
         appendix=_build_appendix(state),
     )
-    if model.summary_narrative and model.remediation_groups:
+    if model.summary and model.remediation_groups:
         first = model.remediation_groups[0].title
-        model.summary_narrative += f' The first thing to do: see "{first}" below.'
+        model.summary += f' The first thing to do: see "{first}" below.'
     if primary and primary.type == "scope":
         model.header.title = "Host Exposure Report"
         model.known_title = "Hosts and Possible Vulnerabilities"
-        model.summary_narrative = f"{_traffic(state)} {HOSTS_INTRO}"
+        model.summary = f"{_traffic(state)} {HOSTS_INTRO}"
         model.next_scan = []
         model.known_groups = _host_groups(state)
     if primary and primary.type == "company":
@@ -1390,7 +1384,7 @@ def build_report_model(state: ScanState) -> ReportModel:
         leaked = {f.login for f in state.findings_of(StaffLeak)}
         model.header.title = "Company Exposure Report"
         model.known_title = "What You Have Online"
-        model.summary_narrative = (
+        model.summary = (
             f"{primary.value} has {counts[0]}, {counts[1]} and {counts[2]} online, "
             f"with {_count(len(points), 'type')} of weak point. "
             + (f"The leaked data has {len(leaked)} of your staff. " if leaked else "")

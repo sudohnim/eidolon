@@ -75,45 +75,7 @@ else
     done
 fi
 
-# ── 4. Ollama ────────────────────────────────────────
-echo ""
-echo "Checking Ollama..."
-if ! command -v ollama &>/dev/null; then
-    warn "ollama not found — installing..."
-    curl -fsSL https://ollama.com/install.sh | sh
-fi
-
-if curl -sf http://localhost:11434 &>/dev/null; then
-    ok "Ollama is running"
-else
-    warn "Ollama is not running — starting..."
-    ollama serve &>/dev/null &
-    sleep 3
-    if curl -sf http://localhost:11434 &>/dev/null; then
-        ok "Ollama started"
-    else
-        fail "Could not start Ollama — start it manually: ollama serve"
-        ERRORS=$((ERRORS + 1))
-    fi
-fi
-
-MODEL=$(sed -nE 's/^OLLAMA_MODEL=([^[:space:]#]+).*/\1/p' ".env" 2>/dev/null || true)
-MODEL=${MODEL:-llama3.1:8b}
-echo ""
-echo "Checking $MODEL model..."
-if ollama list 2>/dev/null | grep -q "$MODEL"; then
-    ok "$MODEL model present"
-else
-    warn "$MODEL not found — pulling (this may take a few minutes)..."
-    if ollama pull $MODEL; then
-        ok "$MODEL pulled"
-    else
-        fail "Failed to pull $MODEL"
-        ERRORS=$((ERRORS + 1))
-    fi
-fi
-
-# ── 5. Docker ────────────────────────────────────────
+# ── 4. Docker ────────────────────────────────────────
 echo ""
 echo "Checking Docker..."
 if ! command -v docker &>/dev/null; then
@@ -123,7 +85,7 @@ else
     ok "Docker $(docker --version | awk '{print $3}' | tr -d ',')"
 fi
 
-# ── 6. Run tests in TEST_MODE ────────────────────────
+# ── 5. Run tests in TEST_MODE ────────────────────────
 echo ""
 echo "Running test suite in TEST_MODE..."
 if TEST_MODE=true uv run pytest tests/ -q 2>&1; then

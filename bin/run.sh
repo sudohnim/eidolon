@@ -10,8 +10,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 EIDOLON_UID=$(id -u)  # the reports belong to you, not to the container
 export EIDOLON_UID
-MODEL=$(sed -nE 's/^OLLAMA_MODEL=([^[:space:]#]+).*/\1/p' "$PROJECT_DIR/.env" 2>/dev/null || true)
-MODEL=${MODEL:-llama3.1:8b}
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -78,53 +76,6 @@ fi
 if [[ ! -f "$PROJECT_DIR/.env" ]]; then
   echo -e "${RED}✗ .env file missing. Run: cp .env.example .env (every key is optional)${NC}"
   exit 1
-fi
-
-# ── Helper: wait for a container to be Docker-healthy ─────────────────────────
-wait_healthy() {
-  local service="$1"
-  local label="$2"
-  local max_wait=120  # seconds
-  local waited=0
-
-  while [[ $waited -lt $max_wait ]]; do
-    local status
-    # Find the container for this compose service (project dir based name)
-    status=$(docker compose -f "$PROJECT_DIR/docker-compose.yml" ps --format json "$service" 2>/dev/null \
-      | python3 -c "import sys,json; data=json.load(sys.stdin); print(data[0].get('Health','') if data else '')" 2>/dev/null || echo "")
-
-    if [[ "$status" == "healthy" ]]; then
-      return 0
-    fi
-    sleep 3
-    waited=$((waited + 3))
-    if (( waited % 15 == 0 )); then
-      echo "  Still waiting for $label... (${waited}s)"
-    fi
-  done
-
-  echo "  Check logs: docker compose logs $service"
-  return 1
-}
-
-# ── Ollama ────────────────────────────────────────────────────────────────────
-OL_UP=$(docker compose -f "$PROJECT_DIR/docker-compose.yml" ps --format json ollama 2>/dev/null \
-  | python3 -c "import sys,json; data=json.load(sys.stdin); print(data[0].get('Health','') if data else '')" 2>/dev/null || echo "")
-
-if [[ "$OL_UP" != "healthy" ]]; then
-  echo -e "${YELLOW}! Ollama not healthy. Starting...${NC}"
-  docker compose -f "$PROJECT_DIR/docker-compose.yml" up -d ollama && wait_healthy ollama Ollama && OL_UP=healthy
-fi
-
-# ── Check the model ──────────────────────────────────────────────────────
-if [[ "$OL_UP" == "healthy" ]] && ! docker compose -f "$PROJECT_DIR/docker-compose.yml" exec -T ollama ollama list | grep -q "$MODEL"; then
-  echo -e "${YELLOW}! $MODEL not found. Pulling (this may take a while)...${NC}"
-  docker compose -f "$PROJECT_DIR/docker-compose.yml" exec -T ollama ollama pull $MODEL || OL_UP="no model"
-fi
-if [[ "$OL_UP" == "healthy" ]]; then
-  echo -e "${GREEN}✓ Ollama and $MODEL ready${NC}"
-else
-  echo -e "${RED}! SKIPPED: Ollama is not ready. The report has no written narrative.${NC}"
 fi
 
 # ── Build agent image if needed ───────────────────────────────────────────────

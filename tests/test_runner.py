@@ -10,7 +10,6 @@ os.environ["TEST_MODE"] = "true"
 os.environ.setdefault("HIBP_API_KEY", "test")
 os.environ.setdefault("APIFY_API_TOKEN", "test")
 os.environ.setdefault("APIFY_ACTOR_ID", "test")
-os.environ.setdefault("OLLAMA_HOST", "http://localhost:11434")
 os.environ["RESULTS_OUTPUT_PATH"] = "/tmp/eidolon_runner_test/"
 
 from eidolon.core import repository, runner  # noqa: E402

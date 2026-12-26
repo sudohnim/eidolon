@@ -20,7 +20,6 @@ os.environ.setdefault("TEST_MODE", "true")
 os.environ.setdefault("HIBP_API_KEY", "test")
 os.environ.setdefault("APIFY_API_TOKEN", "test")
 os.environ.setdefault("APIFY_ACTOR_ID", "test")
-os.environ.setdefault("OLLAMA_HOST", "http://localhost:11434")
 os.environ["AI_PLATFORMS"] = "claude,chatgpt,gemini,grok"
 
 import structlog  # noqa: E402
@@ -121,10 +120,7 @@ class TestDecouplingProof:
         assert "fakecorp" in state.results
         assert state.results["fakecorp"].status == "ok"
 
-        # 3. surfaced in the RENDERED report — zero lines changed in
-        #    report/analysis/state to make this true. (In TEST_MODE the analysis
-        #    narrative comes from the fixture, so the coverage row is the
-        #    report surface here; the analysis surface is asserted below.)
+        # 3. surfaced in the report, without a change in the report code
         from eidolon.report import render
 
         md = render(state, "technical")

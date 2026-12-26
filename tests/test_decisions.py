@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from eidolon.analysis.narrative import _postprocess_analysis
+from eidolon.analysis.summary import analyze
 from eidolon.core.findings import Account, Confidence, PersonRecord
 from eidolon.core.runner import build_raw_input
 from eidolon.core.state import ScanState, Selector
@@ -52,7 +52,7 @@ def test_a_result_that_is_the_targets_is_confirmed_and_searched():
         g for g in build_report_model(state).known_groups if "Records" in g.title
     ]
     assert group.items[0].endswith("Confirmed by you.") and len(group.items) == 1
-    [risk] = _postprocess_analysis(state, {})["top_risks"]
+    [risk] = analyze(state)["top_risks"]
     assert "if this record is yours" not in risk
 
 

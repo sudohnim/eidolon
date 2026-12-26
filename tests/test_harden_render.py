@@ -93,7 +93,7 @@ class TestHostileMarkdownRender:
                 risk_score=42,
                 risk_level="MEDIUM\n## INJECT",
             ),
-            summary_narrative=HOSTILE_ITEM + "\n" + HOSTILE_INDENT,
+            summary=HOSTILE_ITEM + "\n" + HOSTILE_INDENT,
             known_groups=[
                 KnownGroup(
                     title="### pre-headed group",

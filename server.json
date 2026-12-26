@@ -58,10 +58,6 @@
     "SHODAN_API_KEY": {
       "description": "Shodan API key",
       "required": false
-    },
-    "OLLAMA_HOST": {
-      "description": "Ollama base URL for local LLM summarization (default: http://localhost:11434)",
-      "required": false
     }
   }
 }

@@ -1,12 +1,4 @@
-"""Unit tests for the analysis post-processing layer in agent/nodes.py.
-
-The TEST_MODE pipeline returns the analysis fixture directly, so it never
-exercises _postprocess_analysis. These tests cover the repair/normalization and
-deterministic-remediation helpers in isolation.
-
-Since REFACTOR.4 the helpers read the Finding domain, so these tests construct
-findings directly (the shape the adapters emit).
-"""
+"""The advice, the risks and the score of a scan."""
 
 import os
 
@@ -15,17 +7,11 @@ os.environ.setdefault("HIBP_API_KEY", "test")
 os.environ.setdefault("APIFY_API_TOKEN", "test")
 os.environ.setdefault("APIFY_ACTOR_ID", "test")
 os.environ.setdefault("SCRAPFLY_API_KEY", "test")
-os.environ.setdefault("OLLAMA_HOST", "http://localhost:11434")
 
 from datetime import date  # noqa: E402
 
 from eidolon.analysis import risk as nodes  # noqa: E402
-from eidolon.analysis.digest import _build_analysis_digest  # noqa: E402
-from eidolon.analysis.narrative import (  # noqa: E402
-    _postprocess_analysis,
-    _save_raw_response,
-    _validate_analysis,
-)
+from eidolon.analysis.summary import analyze  # noqa: E402
 from eidolon.core.findings import (
     Account,
     Breach,
@@ -36,49 +22,6 @@ from eidolon.core.findings import (
     PhoneIntel,
 )
 from eidolon.core.state import InputClassification, PipelineState  # noqa: E402
-
-# ── what_is_known normalization ───────────────────────────────────────────────
-
-
-def test_normalize_coerces_dict_items_to_strings():
-    known = {
-        "platforms_with_accounts": [
-            {"PlatformName": "Twitter", "url": "https://twitter.com/x"}
-        ],
-        "credentials_exposed": [
-            {
-                "BreachName": "LinkedIn",
-                "YYYY": "2012",
-                "data_types": ["Email", "Passwords"],
-            }
-        ],
-        "breach_history": [{"ServiceName": "Dropbox", "YYYY": "2012"}],
-        "google_footprint": [
-            {"Google service": "Medium", "url": "https://medium.com/@x"}
-        ],
-    }
-    out = nodes._normalize_what_is_known(known)
-    assert out["platforms_with_accounts"] == ["Twitter: https://twitter.com/x"]
-    assert out["credentials_exposed"] == ["LinkedIn (2012) — Email, Passwords"]
-    assert out["breach_history"] == ["Dropbox (2012)"]
-    assert out["google_footprint"] == ["Medium: https://medium.com/@x"]
-    # no raw dicts survive
-    for key in known:
-        assert all(isinstance(i, str) for i in out[key])
-
-
-def test_normalize_drops_probe_endpoint_urls():
-    known = {
-        "platforms_with_accounts": [
-            {
-                "PlatformName": "Twitter",
-                "url": "https://api.twitter.com/i/users/email_available.json?email=x",
-            },
-        ]
-    }
-    out = nodes._normalize_what_is_known(known)
-    # bogus API endpoint stripped — platform name kept without the misleading URL
-    assert out["platforms_with_accounts"] == ["Twitter"]
 
 
 def test_clean_handles_drops_junk():
@@ -141,8 +84,7 @@ def test_top_risks_come_from_the_findings_only():
             payload={"domain": "old.example", "expiry_date": "2020-01-01"},
         ),
     ]
-    model = {"top_risks": ["ParkMobile exposed your license plate on 47 platforms."]}
-    risks = _postprocess_analysis(state, model)["top_risks"]
+    risks = analyze(state)["top_risks"]
     for risk, word in zip(
         risks, ["malware", "EatStreet", "old.example", "Trello"], strict=True
     ):
@@ -226,121 +168,6 @@ def test_malware_comes_before_the_passwords():
     assert rem["sim_swap_hardening"]  # also triggered by stealer
 
 
-# ── the advice of the model is never used ─────────────────────────────────────
-
-
-def test_facts_and_advice_from_the_model_are_not_in_the_report():
-    state = PipelineState(raw_input="+14155550100")
-    analysis = {
-        "remediation": {"enable_2fa": ["Enable 2FA on Reddit"]},
-        "what_is_known": {"platforms_with_accounts": ["Reddit"]},
-        "top_risks": ["Username 'x' links your Reddit", "Google Maps shows Reddit"],
-    }
-    assert "Reddit" not in str(_postprocess_analysis(state, analysis))
-
-
-# ── B: hard schema contract ───────────────────────────────────────────────────
-
-
-def _valid_analysis() -> dict:
-    return {
-        "overall_risk_score": 50,
-        "overall_risk_level": "medium",
-        "identity_summary": "Some narrative.",
-        "what_is_known": {},
-        "top_risks": [],
-        "remediation": {},
-        "findings_context": [],
-    }
-
-
-def test_validate_analysis_passes_on_complete_dict():
-    _validate_analysis(_valid_analysis())  # must not raise
-
-
-def test_validate_analysis_hard_fails_on_missing_core_field():
-    import pytest
-    from pydantic import ValidationError
-
-    bad = _valid_analysis()
-    del bad["overall_risk_score"]  # model dropped a field it alone owns
-    with pytest.raises(ValidationError):
-        _validate_analysis(bad)
-
-
-def test_validate_analysis_hard_fails_on_bad_risk_level():
-    import pytest
-    from pydantic import ValidationError
-
-    bad = _valid_analysis()
-    bad["overall_risk_level"] = "catastrophic"  # not in the Literal
-    with pytest.raises(ValidationError):
-        _validate_analysis(bad)
-
-
-def test_postprocessed_output_satisfies_hard_contract():
-    # A realistic model payload (object-shaped items, sparse remediation) must,
-    # after post-processing, pass the hard schema contract.
-    state = PipelineState(raw_input="x@example.com")
-    state.findings = [_breach("X", 2020)]
-    raw = {
-        "overall_risk_score": 70,
-        "overall_risk_level": "high",
-        "identity_summary": "narrative",
-        "what_is_known": {
-            "credentials_exposed": [{"BreachName": "X", "YYYY": "2020"}],
-        },
-        "top_risks": ["a real risk"],
-        # remediation entirely omitted by the model
-    }
-    out = _postprocess_analysis(state, raw)
-    _validate_analysis(out)  # must not raise
-
-
-# ── D: pre-digest cleaning (model never sees junk) ────────────────────────────
-
-
-def test_digest_strips_junk_usernames_and_geo_fragments():
-    state = PipelineState(raw_input="x@example.com")
-    state.classifications = [
-        InputClassification(type="email", value="x@example.com", raw="x@example.com")
-    ]
-    state.findings = [
-        Credential(
-            dedup_key="credential:db1:x@x.com:1:pw:abc",
-            source_breach="db1",
-            username="1",
-        ),
-        Credential(
-            dedup_key="credential:db2:x@x.com:2:pw:abd",
-            source_breach="db2",
-            username="realhandle",
-        ),
-        Credential(
-            dedup_key="credential:db3:x@x.com:3:nosec",
-            source_breach="db3",
-            address="US, san diego ca us 92115",
-        ),
-        Credential(
-            dedup_key="credential:db4:x@x.com:4:nosec",
-            source_breach="db4",
-            address="519 Idaho Ave Apt 4, Santa Monica, 90403",
-        ),
-    ]
-    digest = _build_analysis_digest(state)
-    # junk never reaches the model
-    assert "realhandle" in digest
-    assert (
-        "Usernames exposed: 1," not in digest and "Usernames exposed: 1\n" not in digest
-    )
-    assert "san diego ca us 92115" not in digest
-    # the real street address does
-    assert "519 Idaho Ave Apt 4" in digest
-
-
-# ── salvage: report survives an LLM failure (empty llm_analysis) ──────────────
-
-
 def _breach_heavy_state() -> PipelineState:
     state = PipelineState(raw_input="x@example.com")
     state.findings = [
@@ -377,29 +204,24 @@ def test_state_risk_floor_high_for_breach_heavy_target():
     assert nodes._state_risk_floor(PipelineState(raw_input="x@example.com")) == 0
 
 
-def test_postprocess_salvages_a_full_report_when_llm_fails():
-    # Empty dict = the LLM returned nothing parseable.
-    out = _postprocess_analysis(_breach_heavy_state(), {})
-    # risk is never understated to 0/low
-    assert out["overall_risk_score"] >= 67
+def test_a_scan_with_many_breaches_has_a_high_score_and_each_section():
+    out = analyze(_breach_heavy_state())
     assert out["overall_risk_level"] == "high"
-    # what's-known and remediation are built from findings, not the (absent) LLM
     assert out["what_is_known"]["breach_history"]
     assert out["what_is_known"]["credentials_exposed"]
     assert out["remediation"]["change_passwords"]
     assert out["remediation"]["monitoring"]
-    # a factual summary stands in for the missing narrative
     assert "29 known breaches" in out["identity_summary"]
-    # still satisfies the hard schema contract
-    _validate_analysis(out)
 
 
-def test_postprocess_keeps_llm_narrative_when_present():
-    out = _postprocess_analysis(
-        _breach_heavy_state(),
-        {"identity_summary": "Bespoke narrative from the model.", "top_risks": []},
-    )
-    assert out["identity_summary"] == "Bespoke narrative from the model."
+def test_accounts_alone_do_not_make_a_high_score():
+    state = PipelineState(raw_input="x@example.com")
+    state.findings = [
+        Account(dedup_key=f"a{n}", platform=f"Site{n}", active=True) for n in range(50)
+    ]
+    out = analyze(state)
+    assert out["overall_risk_level"] == "low"
+    assert "breach" not in str(out["top_risks"])
 
 
 def _advice(raw):

@@ -1,18 +1,4 @@
 services:
-
-  ollama:
-    image: ollama/ollama
-    restart: unless-stopped
-    init: true
-    volumes:
-      - ollama_models:/root/.ollama
-    healthcheck:
-      test: ["CMD", "ollama", "list"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 60s
-
   eidolon:
     build:
       context: .
@@ -20,17 +6,11 @@ services:
     image: eidolon
     user: "${EIDOLON_UID:-65532}"
     env_file: .env
-    environment:
-      - OLLAMA_HOST=http://ollama:11434
     volumes:
       - ./output:/app/output
       - ghunt_login:/home/nonroot/.malfrats/ghunt
-    depends_on:
-      ollama:
-        condition: service_healthy
     profiles:
       - run  # only starts explicitly via `docker compose run` or --profile run
 
 volumes:
-  ollama_models:
   ghunt_login:

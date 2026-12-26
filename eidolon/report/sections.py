@@ -244,7 +244,7 @@ class ReportModel(BaseModel):
     unanswered: list[str] = Field(default_factory=list)
     #: how to get a better result from the next scan
     next_scan: list[KnownGroup] = Field(default_factory=list)
-    summary_narrative: str = ""
+    summary: str = ""
     known_groups: list[KnownGroup] = Field(default_factory=list)
     #: the paths to the private facts, and the changes that break them
     closing: list[KnownGroup] = Field(default_factory=list)
@@ -265,7 +265,7 @@ class ReportModel(BaseModel):
         renderer (and the parity test) must agree on. A section missing from
         here must be missing from every renderer."""
         titles: list[str] = []
-        if self.summary_narrative:
+        if self.summary:
             titles.append("In Short")
         if self.locked:
             titles.append(self.locked.title)

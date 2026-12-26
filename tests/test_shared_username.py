@@ -1,8 +1,5 @@
 """One username can belong to many people: the report must not join them."""
 
-import pytest
-
-from eidolon.analysis.facts import _claim_is_ungrounded
 from eidolon.core.findings import Account, Provenance, merge_findings
 from eidolon.core.state import InputClassification, ScanState
 from eidolon.report.builders import build_report_model
@@ -45,16 +42,3 @@ def test_the_report_counts_the_different_names():
     assert "different names" not in str(_items(*same))
     items = _items(*same, _profile("D", "Konrad G"), _profile("E", "Vance"), given=True)
     assert items[-1].startswith("These accounts show 3 different names")
-
-
-@pytest.mark.parametrize(
-    "text, wrong",
-    [
-        ("Your Keybase profile is public.", True),
-        ("Your Keybase profile may be public.", False),
-        ("A Keybase profile uses this name.", False),
-    ],
-)
-def test_the_summary_does_not_call_a_guess_yours(text, wrong):
-    state = ScanState(raw_input="octocat", findings=[_profile("Keybase")])
-    assert _claim_is_ungrounded(text, state) is wrong

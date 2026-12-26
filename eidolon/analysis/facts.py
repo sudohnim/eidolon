@@ -1,10 +1,4 @@
-"""Deterministic facts derived from scan findings: what-is-known, risk floor,
-identity summary, top risks, account/breach/address markers.
-
-No LLM involvement — these functions translate ``state.findings`` into the
-human-readable facts the narrative step and the deterministic fallback both
-consume. The LLM writes narrative only; this module writes the floor.
-"""
+"""What the findings say about the target: facts, risks, score and summary."""
 
 from __future__ import annotations
 
@@ -13,7 +7,7 @@ from collections import Counter
 from datetime import date, datetime, timezone
 from typing import Any
 
-from eidolon.analysis.normalize import _clean_addresses, _clean_handles, _stringify
+from eidolon.analysis.normalize import _clean_addresses, _clean_handles
 from eidolon.core.findings import (
     Account,
     Breach,
@@ -28,115 +22,6 @@ from eidolon.core.findings import (
     confidence_rank,
 )
 from eidolon.core.state import ScanState
-
-
-def _has_category(state: ScanState, category: str) -> bool:
-    """Whether the scan actually produced findings of a claim-category. Used to
-    reject narrative that asserts a category the scan never found (an 8B model
-    parrots prompt examples / hallucinates breaches when breach tools return
-    nothing — see the dogfood finding)."""
-    f = state.findings or []
-    if category == "breach":
-        return any(isinstance(x, (Breach, Credential)) for x in f)
-    if category == "infostealer":
-        return any(isinstance(x, InfostealerLog) for x in f)
-    if category == "address":
-        return _has_address(state) or any(
-            "physical address" in data.lower()
-            for b in state.findings_of(Breach)
-            for data in b.data_classes
-        )
-    if category == "google":
-        return any(isinstance(x, GoogleFootprint) for x in f)
-    if category == "account":
-        return any(isinstance(x, Account) for x in f)
-    if category == "broker":
-        return any(isinstance(x, BrokerExposure) for x in f)
-    return True  # unknown category: don't second-guess
-
-
-#: claim tokens → the finding-category that must exist for the claim to be grounded
-_CLAIM_CATEGORIES: tuple[tuple[tuple[str, ...], str], ...] = (
-    (("google maps", "google account"), "google"),
-    (("username", "platforms"), "account"),
-    (
-        (
-            "breach",
-            "leak",
-            "leaked",
-            "hacked",
-            "data dump",
-            "password",
-            "credential",
-            "hashed",
-            "plaintext",
-        ),
-        "breach",
-    ),
-    (
-        ("infostealer", "info-stealer", "malware", "stealer log", "redline", "vidar"),
-        "infostealer",
-    ),
-    (
-        (
-            "home address",
-            "street address",
-            "license plate",
-            "where you live",
-            "front door",
-            "physical address",
-        ),
-        "address",
-    ),
-    (("data broker", "people-finder", "people finder", "broker site"), "broker"),
-)
-
-
-def _claim_is_ungrounded(text: str, state: ScanState) -> bool:
-    """True if the text asserts a finding-category the scan has zero findings for."""
-    low = _stringify(text).lower()
-    for tokens, category in _CLAIM_CATEGORIES:
-        if any(t in low for t in tokens) and not _has_category(state, category):
-            return True
-    # a scan knows what it found, not what exists
-    if re.search(r"\blittle [\w ]*\b(available|known|public|exists?)\b", low):
-        return True
-    return _blames_an_account(low, state) or _claims_a_guess(low, state)
-
-
-def _blames_an_account(low: str, state: ScanState) -> bool:
-    """True if one sentence calls a site breached that only has an account."""
-    leaked = " ".join(
-        [b.title for b in state.findings_of(Breach)]
-        + [c.source_breach for c in state.findings_of(Credential)]
-    ).lower()
-    sites = [a.platform.lower() for a in state.findings_of(Account) if a.platform]
-    return any(
-        re.search(rf"\b{re.escape(site)}\b", sentence)
-        for sentence in re.split(r"(?<=[.!?])\s", low)
-        if re.search(
-            r"breach|leak|hacked|compromised|stolen|exposed|password", sentence
-        )
-        for site in sites
-        if site not in leaked
-    )
-
-
-def _claims_a_guess(low: str, state: ScanState) -> bool:
-    """True if one sentence says "your" about a profile that is only possible."""
-    accounts = [a for a in state.findings_of(Account) if a.platform]
-    known = {a.platform.lower() for a in accounts if a.confidence == "confirmed"}
-    guesses = {a.platform.lower() for a in accounts} - known
-    return any(
-        re.search(rf"\b{re.escape(site)}\b", sentence)
-        for sentence in re.split(r"(?<=[.!?])\s", low)
-        if re.search(r"\byours?\b", sentence)
-        and not re.search(
-            r"\b(may|might|could|can|possibl[ey]|potentially)\b", sentence
-        )
-        for site in guesses
-    )
-
 
 #: numbers that open credit; a partial number does not
 _ID_NUMBERS = r"^(?!partial).*(social security|government|passport|driver|tax id)"

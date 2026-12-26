@@ -22,18 +22,11 @@ from eidolon.analysis.facts import (  # noqa: F401
     _state_what_is_known,
 )
 from eidolon.analysis.normalize import (  # noqa: F401
-    _BOOGUS_URL_MARKERS,
     _HANDLE_NOISE,
     _HASH_LIKE,
     _clean_addresses,
     _clean_handles,
-    _known_breach_item,
-    _known_credential_item,
-    _known_google_item,
-    _known_platform_item,
     _looks_like_street_address,
-    _normalize_what_is_known,
-    _stringify,
 )
 from eidolon.analysis.remediation import (  # noqa: F401
     _REMEDIATION_KEYS,

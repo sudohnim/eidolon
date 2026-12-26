@@ -191,12 +191,6 @@ def test_the_facts_are_remembered_and_go_to_no_source(output, tmp_path):
         assert "Acme" not in str(sent) and "1990" not in str(sent)
 
 
-def test_the_facts_do_not_reach_the_model():
-    from eidolon.analysis.digest import _build_analysis_digest
-
-    assert "Acme" not in _build_analysis_digest(match(employers=["Acme Rockets"]))
-
-
 @pytest.mark.parametrize(
     "bad", [{"birth_year": "90"}, {"employers": ["x\n" * 60]}, {"middle_name": "!"}]
 )

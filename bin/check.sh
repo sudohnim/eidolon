@@ -17,8 +17,6 @@ warn() { echo -e "  ${YELLOW}!${NC}  $1"; }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
-MODEL=$(sed -nE 's/^OLLAMA_MODEL=([^[:space:]#]+).*/\1/p' "$PROJECT_DIR/.env" 2>/dev/null || true)
-MODEL=${MODEL:-llama3.1:8b}
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -64,23 +62,6 @@ for var in $(grep -oE '^[A-Z]+_(API_KEY|API_TOKEN|ACTOR_ID)' "$PROJECT_DIR/.env.
     warn "${RED}SKIPPED${NC}: $var is not set. Activate its plan and add the key (links: .env.example)"
   fi
 done
-
-echo ""
-
-# ── Services ──────────────────────────────────────────────────────────────────
-echo "Services"
-
-# Ollama
-if MODELS=$(docker compose -f "$PROJECT_DIR/docker-compose.yml" exec -T ollama ollama list 2>/dev/null); then
-  ok "Ollama is up"
-  if grep -q "$MODEL" <<<"$MODELS"; then
-    ok "$MODEL model available"
-  else
-    fail "$MODEL not pulled - run: docker compose exec ollama ollama pull $MODEL"
-  fi
-else
-  fail "Ollama is down - run: docker compose up -d ollama"
-fi
 
 echo ""
 
