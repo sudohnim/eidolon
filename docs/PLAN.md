@@ -167,7 +167,7 @@ Proof: `run` = a run on 2026-12-26 shows the problem, `read` = the code shows it
 
 | ID | Status | Where | Task | Done when |
 |---|---|---|---|---|
-| LEAK-01 | open | `core/state.py`, new `core/leaks.py` | Add the types: leak, proof, fix. A fix names a skill, its inputs, and who does it. | The types have tests |
+| LEAK-01 | done | `core/state.py`, new `core/leaks.py` | Add the types: leak, proof, fix. A fix names a skill, its inputs, and who does it. | The types have tests |
 | LEAK-02 | open | new `pipeline/leaks.py` | Make leaks from the findings: one for each page, password and record, and one for each group of small results | Each kind of finding gives a leak, or a reason why not |
 | LEAK-03 | open | `pipeline/closing.py`, `pipeline/paths.py` | With `hide`, use the paths: each change of the plan becomes a leak that names what a stranger finds | One list, with and without `hide` |
 | LEAK-04 | open | `mcp/server.py:142` | `get_plan` returns the list: critical first, then easiest first | The output has the form in table 16 |
