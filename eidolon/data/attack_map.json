@@ -1,5 +1,5 @@
 {
-  "_about": "Maps OSINT finding 'signals' to MITRE ATT&CK techniques. Each signal key is produced by eidolon/agent/nodes.py:_extract_attack_signals() from scan results. Add a signal block, then add the matching extraction rule. This file doubles as ATT&CK study notes — every entry links to the official technique page.",
+  "_about": "The MITRE ATT&CK techniques of each signal. analysis/threat.py makes the signals. Each entry links to the official page.",
   "signals": {
     "password_in_breach": [
       {

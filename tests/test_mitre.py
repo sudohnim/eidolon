@@ -1,93 +1,35 @@
-"""Tests for the MITRE ATT&CK mapping node.
+"""The findings give MITRE ATT&CK techniques."""
 
-These call the mapping logic directly (bypassing TEST_MODE fixtures) so they
-exercise the real attack_map.json → technique mapping, and the signal-extraction
-that reads scan state.
-"""
-
-import os
-
-os.environ.setdefault("TEST_MODE", "true")
-os.environ.setdefault("HIBP_API_KEY", "test")
-os.environ.setdefault("APIFY_API_TOKEN", "test")
-os.environ.setdefault("APIFY_ACTOR_ID", "test")
-os.environ.setdefault("SCRAPFLY_API_KEY", "test")
-
-import structlog  # noqa: E402
-
-from eidolon.analysis.threat import _extract_attack_signals  # noqa: E402
-from eidolon.core.findings import InfostealerLog  # noqa: E402
-from eidolon.core.state import ScanState  # noqa: E402
-from eidolon.sources.mitre import (  # noqa: E402
-    MitreAttack,
-    MitreInput,
-    MitreOutput,
-    MitreSignal,
-)
-
-_LOG = structlog.get_logger()
+from eidolon.analysis.threat import MitreSignal, _extract_attack_signals, techniques
+from eidolon.core.findings import InfostealerLog
+from eidolon.core.state import ScanState
 
 
-def _stealer_state(found: bool = True) -> ScanState:
-    state = ScanState()
-    if found:
-        state.findings = [
-            InfostealerLog(
-                dedup_key=f"stealer:PC{i}:2024:RedLine",
-                malware_family="RedLine",
-                computer_name=f"PC{i}",
-                date_compromised="2024-11-02",
-            )
-            for i in range(2)
+def test_the_log_of_an_infostealer_gives_one_signal_and_three_techniques():
+    logs = [
+        InfostealerLog(dedup_key=f"stealer:PC{i}", malware_family="RedLine")
+        for i in range(2)
+    ]
+    signals = _extract_attack_signals(ScanState(findings=logs))
+    assert [(s.signal, s.evidence) for s in signals] == [("infostealer_log", "RedLine")]
+    found = {t.technique_id: t for t in techniques(signals)}
+    assert set(found) == {"T1555", "T1539", "T1078"}
+    assert {t.severity for t in found.values()} == {"critical"}
+    assert found["T1555"].what_it_is and found["T1555"].why_this_finding
+    assert found["T1555"].url.startswith("https://attack.mitre.org/")
+
+
+def test_a_technique_keeps_the_worst_severity_and_all_evidence():
+    found = techniques(
+        [
+            MitreSignal(signal="password_in_breach", evidence="A", severity="high"),
+            MitreSignal(signal="password_in_breach", evidence="B", severity="critical"),
+            MitreSignal(signal="not_a_real_signal", evidence="C"),
         ]
-    return state
-
-
-def test_infostealer_signal_maps_to_three_techniques():
-    out: MitreOutput = MitreAttack()._run(
-        MitreInput(
-            signals=[
-                MitreSignal(
-                    signal="infostealer_log",
-                    evidence="2 infostealer log(s) (RedLine)",
-                    severity="critical",
-                )
-            ]
-        ),
-        _LOG,
     )
-    ids = {t.technique_id for t in out.techniques}
-    assert ids == {"T1555", "T1539", "T1078"}
-    assert {t.severity for t in out.techniques} == {"critical"}
+    assert found and all(t.evidence == ["A", "B"] for t in found)
+    assert {t.severity for t in found} == {"critical"}
 
 
-def test_techniques_carry_teaching_fields():
-    out = MitreAttack()._run(
-        MitreInput(signals=[MitreSignal(signal="infostealer_log", evidence="x")]),
-        _LOG,
-    )
-    t1555 = next(t for t in out.techniques if t.technique_id == "T1555")
-    assert t1555.what_it_is and t1555.why_this_finding
-    assert t1555.url.startswith("https://attack.mitre.org/")
-    assert "x" in t1555.evidence
-
-
-def test_unknown_signal_maps_to_nothing():
-    out = MitreAttack()._run(
-        MitreInput(signals=[MitreSignal(signal="not_a_real_signal", evidence="x")]),
-        _LOG,
-    )
-    assert out.techniques == []
-
-
-def test_extract_signals_from_stealer_state():
-    signals = _extract_attack_signals(_stealer_state(found=True))
-    assert len(signals) == 1
-    assert signals[0].signal == "infostealer_log"
-    assert signals[0].severity == "critical"
-    assert "RedLine" in signals[0].evidence
-
-
-def test_no_signal_when_no_infostealer():
-    assert _extract_attack_signals(_stealer_state(found=False)) == []
+def test_no_findings_give_no_signal():
     assert _extract_attack_signals(ScanState()) == []

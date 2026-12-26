@@ -24,7 +24,7 @@ def load_fixture(name: str) -> dict:
 
 
 def load_data(filename: str) -> Any:
-    """Load a JSON file from eidolon/data/ (e.g. ai_policies.json)."""
+    """Load a JSON file from eidolon/data/ (e.g. privacy_urls.json)."""
     return json.loads((DATA_DIR / filename).read_text())
 
 

@@ -12,7 +12,6 @@ from typing import Callable
 from pydantic import BaseModel
 
 from eidolon.core.state import ScanState
-from eidolon.sources.ai_audit import AiAudit, AiAuditInput
 from eidolon.sources.base import Tool
 from eidolon.sources.blackbird import Blackbird
 from eidolon.sources.broker_scan import BrokerScan
@@ -159,19 +158,6 @@ def name_and_place_input(state: ScanState) -> NameInput | None:
     return name_input(state) if known else None
 
 
-def ai_audit_input(state: ScanState) -> AiAuditInput | None:
-    """Platforms the target uses, from account findings."""
-    from eidolon.core.findings import Account
-
-    platforms: set[str] = set()
-    for a in state.findings_of(Account):
-        if a.platform:
-            platforms.add(a.platform.lower().replace(" ", "_"))
-    if not platforms:
-        return None
-    return AiAuditInput(platforms=sorted(platforms))
-
-
 def commoncrawl_input(state: ScanState) -> CommonCrawlInput | None:
     """The person's web properties worth checking against Common Crawl.
 
@@ -255,7 +241,6 @@ REGISTRY: tuple[SourceSpec, ...] = (
     ),
     SourceSpec(NameSearch, "Search by real name", name_and_place_input, NAMING, "name"),
     SourceSpec(Websites, "Websites at the name", name_input, NAMING, "name"),
-    SourceSpec(AiAudit, "AI Audit", ai_audit_input, ACCOUNTS),
     SourceSpec(CommonCrawl, "Common Crawl", commoncrawl_input, ("whoxy", *ACCOUNTS)),
 )
 

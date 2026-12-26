@@ -12,6 +12,7 @@ from datetime import date, timedelta
 from typing import cast
 from urllib.parse import urlsplit
 
+from eidolon.analysis.sites import deletion_url
 from eidolon.core import subjects
 from eidolon.core.findings import Account, BrokerExposure
 from eidolon.core.registry import resolve_name
@@ -25,7 +26,6 @@ from eidolon.core.state import (
 )
 from eidolon.pipeline import paths as search
 from eidolon.pipeline.paths import Fix, Page, Tie
-from eidolon.sources.privacy_url_lookup import deletion_url
 
 logger = logging.getLogger(__name__)
 

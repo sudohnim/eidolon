@@ -39,10 +39,7 @@ class SourceResult(BaseModel):
 
 
 class MitreTechnique(BaseModel):
-    """One mapped MITRE ATT&CK technique (deterministic analysis output).
-
-    Lives in core (not tools/mitre.py) so the scan state can carry techniques
-    as a typed field without an import cycle."""
+    """One MITRE ATT&CK technique that a finding makes possible."""
 
     technique_id: str = ""  # "T1555"
     name: str = ""  # "Credentials from Password Stores"

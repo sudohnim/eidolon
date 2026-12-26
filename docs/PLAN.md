@@ -95,7 +95,7 @@ Proof: `run` = a run on 2026-12-26 shows the problem, `read` = the code shows it
 | ARC-13 | done | `sources/state_registers.py:70`, `sources/phone_registers.py:45`, `sources/places.py:42` | 900 lines of data are in the code, and two datasets are listed twice | Move the data to `data/registers.json`. Add who holds each register, and what a person can do. | The public-record skill can read the owner of each register |
 | ARC-14 | done | `core/findings.py:450` | The types and the merge rules are in one module | Move the merge rules to `core/merge.py` | `findings.py` has only types |
 | ARC-15 | done | `core/state.py:263`, `core/state.py:367` | `analysis_result` is a dict, although a type for it exists | Use the type | No string key reads the analysis |
-| ARC-16 | open | `sources/mitre.py`, `sources/ai_audit.py`, `sources/privacy_url_lookup.py` | Three modules in `sources/` ask no source | Move them to `analysis/` | Each module in `sources/` asks a source |
+| ARC-16 | done | `sources/mitre.py`, `sources/ai_audit.py`, `sources/privacy_url_lookup.py` | Three modules in `sources/` ask no source. The AI audit never finds a result: no account source gives one of its 8 names. | Move them to `analysis/`. Remove the AI audit: the leak of an account names the AI setting of that site. | Each module in `sources/` asks a source |
 
 ## 7. BUG - wrong results
 
@@ -292,7 +292,7 @@ The user does each login and each CAPTCHA.
 | Account with only an email address | account-delete | One group, because it shows no facts |
 | Account that is not sure | confirm-identity | The user answers first |
 | GoogleFootprint | profile-cleanup | Name, picture, reviews |
-| AiTrainingHit | profile-cleanup | The setting that stops AI training |
+| Account on a site that trains AI | profile-cleanup | The setting that stops AI training |
 | Breach, Credential, Paste | breach-response | Passwords first, then the rest as one group |
 | InfostealerLog | breach-response | Clean the computer before a new password |
 | PersonRecord, CourtRecord, CorporateRecord | public-record | Most of them stay public |

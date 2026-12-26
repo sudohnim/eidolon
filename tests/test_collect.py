@@ -16,7 +16,6 @@ from eidolon.core.findings import (  # noqa: E402
 )
 from eidolon.core.merge import merge_findings  # noqa: E402
 from eidolon.core.state import ScanState, SourceResult  # noqa: E402
-from eidolon.sources.ai_audit import AiAudit, AiAuditInput  # noqa: E402
 from eidolon.sources.base import collect  # noqa: E402
 from eidolon.sources.blackbird import Blackbird  # noqa: E402
 from eidolon.sources.broker_scan import BrokerScan  # noqa: E402
@@ -155,14 +154,6 @@ class TestPerSourceMapping:
         assert all(f.kind == "exposed_host" for f in sr.findings)
         vuln = [f for f in sr.findings if f.vulns]
         assert vuln and vuln[0].severity == Severity.HIGH
-
-    def test_ai_audit_hits_with_opt_out(self):
-        sr = collect(AiAudit(), AiAuditInput(platforms=["claude", "chatgpt"]))
-        self._check_provenance(sr)
-        assert len(sr.findings) == 4
-        assert all(f.kind == "ai_training_hit" for f in sr.findings)
-        optional = [f for f in sr.findings if f.opt_out_available]
-        assert optional and all(f.opt_out_url for f in optional)
 
     def test_commoncrawl_presence(self):
         sr = collect(CommonCrawl(), CommonCrawlInput(targets=["janedoe.com"]))
@@ -330,7 +321,6 @@ class TestPipelinePopulation:
             "ghunt",
             "broker_scan",
             "public_records",
-            "ai_audit",
             "commoncrawl",
         }
         assert expected_sources <= set(state.results.keys())
@@ -354,7 +344,6 @@ class TestPipelinePopulation:
             "ghunt",
             "broker_scan",
             "public_records",
-            "ai_audit",
             "commoncrawl",
         }
         assert expected_sources <= set(state.results.keys())
@@ -371,7 +360,6 @@ class TestPipelinePopulation:
         assert kinds["broker_exposure"] == 4
         assert kinds["infostealer_log"] == 2
         assert kinds["google_footprint"] == 1
-        assert kinds["ai_training_hit"] == 4
         assert kinds["court_record"] == 1
         assert kinds["corporate_record"] == 2
         assert kinds["web_presence"] == 2

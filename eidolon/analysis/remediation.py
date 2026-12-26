@@ -15,6 +15,7 @@ from eidolon.analysis.facts import (
     broker_pages,
     password_storage,
 )
+from eidolon.analysis.sites import deletion_url
 from eidolon.core.findings import (
     Account,
     Credential,
@@ -23,7 +24,6 @@ from eidolon.core.findings import (
 )
 from eidolon.core.places import STATES, state_code
 from eidolon.core.state import Remediation, ScanState
-from eidolon.sources.privacy_url_lookup import deletion_url
 from eidolon.utils import load_data
 
 #: the sites that show most people in the US; one link can serve several sites

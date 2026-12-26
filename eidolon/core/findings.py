@@ -339,19 +339,6 @@ class StaffLeak(Finding):
     sites: list[str] = Field(default_factory=list)
 
 
-class AiTrainingHit(Finding):
-    """A platform that trains on consumer data the target uses (AI audit)."""
-
-    kind: Literal["ai_training_hit"] = "ai_training_hit"
-    #: platform id (e.g. "discord")
-    platform: str = ""
-    #: human-facing name (e.g. "Discord")
-    display_name: str = ""
-    risk_level: str = ""
-    opt_out_available: bool = False
-    opt_out_url: str = ""
-
-
 class GoogleFootprint(Finding):
     """The target's Google account footprint (GHunt)."""
 
@@ -380,7 +367,6 @@ FINDING_TYPES: tuple[type[Finding], ...] = (
     Vulnerability,
     HostIssue,
     StaffLeak,
-    AiTrainingHit,
     GoogleFootprint,
 )
 
