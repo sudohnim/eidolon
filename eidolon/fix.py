@@ -121,6 +121,8 @@ def _print(state: ScanState) -> None:
             if len(lines) > 20:
                 print(f"  {len(lines) - 20} more in the report")
 
+    if state.warning:
+        print(f"\n{state.warning}")
     show("CLOSED", lambda p: p.status == "closed")
     show("OPEN", lambda p: p.status == "open" and p.fixable)
     show("OPEN, no change closes it", lambda p: p.status == "open" and not p.fixable)

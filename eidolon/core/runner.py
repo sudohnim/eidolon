@@ -27,6 +27,8 @@ class ScanResult(BaseModel):
     identifier: str
     risk_score: int | None = None
     risk_level: str | None = None
+    #: the data is not real
+    warning: str = ""
     summary: str = ""
     top_risks: list[str] = []
     #: company scan: the assets and the serious risks that the last scan did not have
@@ -188,6 +190,7 @@ def result_of(scan_state: ScanState) -> ScanResult:
         identifier=_identifier(scan_state),
         risk_score=analysis.overall_risk_score,
         risk_level=analysis.overall_risk_level or None,
+        warning=scan_state.warning,
         summary=analysis.identity_summary,
         top_risks=analysis.top_risks,
         alerts=_alerts(scan_state),

@@ -22,6 +22,7 @@ def render_markdown(model: ReportModel) -> str:
     lines += [
         f"# {_i(h.title)}",
         "",
+        *([f"**{_i(h.warning)}**", ""] if h.warning else []),
         f"**About:** {_i(h.target)}  ",
         f"**Date:** {_i(h.generated)}",
         "",
@@ -203,6 +204,7 @@ def render_technical(model: ReportModel) -> str:
     lines = [
         f"# Technical Details: {_i(h.target)}",
         "",
+        *([f"**{_i(h.warning)}**", ""] if h.warning else []),
         f"**Generated:** {_i(h.generated)} (run {_i(h.run_id)})",
     ]
     if h.confidence_summary:

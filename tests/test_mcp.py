@@ -20,6 +20,7 @@ os.environ["RESULTS_OUTPUT_PATH"] = "/tmp/eidolon_mcp_test/"
 from eidolon.core import jobs, progress, repository  # noqa: E402
 from eidolon.core.request import ScanRequest  # noqa: E402
 from eidolon.core.runner import run_scan  # noqa: E402
+from eidolon.core.state import ScanState  # noqa: E402
 from eidolon.mcp import server  # noqa: E402
 from eidolon.report.builders import build_report_model  # noqa: E402
 from eidolon.report.markdown import render_markdown  # noqa: E402
@@ -523,3 +524,19 @@ def test_the_error_of_a_scan_shows_no_key(monkeypatch):
     while (status := server.scan_status(scan_id))["status"] == "running":
         time.sleep(0.01)
     assert status["error"].startswith("bad answer") and "s3cret" not in str(status)
+
+
+@pytest.mark.parametrize("mode", ["true", "false"])
+def test_each_output_marks_invented_data(monkeypatch, mode):
+    monkeypatch.setenv("TEST_MODE", mode)
+    repository.save(ScanState(run_id="abcd1234"))
+    monkeypatch.setenv("TEST_MODE", "false")
+    outputs = [
+        server.scan_status("abcd1234"),
+        server.get_plan("abcd1234"),
+        server.get_report("abcd1234", "md"),
+        server.get_report("abcd1234", "technical"),
+    ]
+    assert ["TEST DATA" in str(x) for x in outputs] == [mode == "true"] * 4
+    marked = json.loads(server.get_report("abcd1234", "json"))["test_data"]
+    assert marked == (mode == "true")

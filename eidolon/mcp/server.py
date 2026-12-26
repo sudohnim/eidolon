@@ -113,6 +113,7 @@ def verify_plan(authorized_by: str, reason: str, scan_id: str) -> dict:
 def _plan_of(state: ScanState) -> dict:
     return {
         "scan_id": state.run_id,
+        **({"warning": state.warning} if state.warning else {}),
         "hide": state.hide,
         "paths": [
             {"path": path_line(p)}

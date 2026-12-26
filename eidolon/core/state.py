@@ -3,7 +3,7 @@ from typing import Literal, TypeVar
 
 from pydantic import BaseModel, Field
 
-from eidolon.config import SOURCE_KEYS
+from eidolon.config import SOURCE_KEYS, is_test_mode
 from eidolon.core.assets import Asset
 from eidolon.core.authorization import Authorization
 from eidolon.core.findings import Confidence, Finding, FindingUnion, Provenance
@@ -254,6 +254,8 @@ class ScanState(BaseModel):
 
     run_id: str = ""
     scanned_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    #: the results are the fixtures of the tests, not facts about the person
+    test_data: bool = Field(default_factory=is_test_mode)
     authorization: Authorization | None = None
     classifications: list[InputClassification] = []
     #: every identifier searched on, input vs derived (entity resolution)
@@ -300,6 +302,14 @@ class ScanState(BaseModel):
         # isinstance narrows the discriminated union to the base type (every
         # member IS a Finding; the check is for the type checker).
         return [f for f in self.findings if isinstance(f, Finding) and f.kind == kind]
+
+    @property
+    def warning(self) -> str:
+        return (
+            "TEST DATA: TEST_MODE is on, so each result here is invented."
+            if self.test_data
+            else ""
+        )
 
     def locked_sources(self) -> list[tuple[str, str]]:
         """(source, how to turn it on) per missing or rejected key."""

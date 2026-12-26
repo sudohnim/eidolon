@@ -25,7 +25,7 @@ def scan(**request):
 
 
 def files(folder):
-    return len(list((folder / "subjects").glob("*.json")))
+    return len(list((folder / "test-subjects").glob("*.json")))
 
 
 def test_one_identifier_in_common_keeps_what_the_user_said(folder):

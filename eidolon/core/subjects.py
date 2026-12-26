@@ -16,6 +16,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
+from eidolon.config import is_test_mode
 from eidolon.core import repository
 from eidolon.core.names import name_words
 from eidolon.core.places import WHOLE_CITY, state_code
@@ -142,7 +143,9 @@ def _join(same: list[Subject]) -> Subject:
 
 
 def _folder() -> Path:
-    return repository.output_dir() / "subjects"
+    # invented data must not get into the file of a real person
+    name = "test-subjects" if is_test_mode() else "subjects"
+    return repository.output_dir() / name
 
 
 def _write(subject: Subject) -> None:
@@ -158,6 +161,8 @@ def _every() -> list[Subject]:
     every: list[Subject] = []
     for ref in reversed(repository.list_scans()):
         data = repository.load_scan_state(ref.scan_id)
+        if data.get("test_data") and not is_test_mode():
+            continue
         kept = {k: data[k] for k in _KEPT & data.keys()}
         try:
             one = Subject.of(ScanState.model_validate(kept))

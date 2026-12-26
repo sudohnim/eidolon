@@ -1237,6 +1237,7 @@ def build_report_model(state: ScanState) -> ReportModel:
     primary = state.classifications[0] if state.classifications else None
     model = ReportModel(
         header=ReportHeader(
+            warning=state.warning,
             generated=f"{datetime.now():%B %-d, %Y}",
             run_id=state.run_id,
             target=primary.value if primary else "unknown",
