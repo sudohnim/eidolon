@@ -1,7 +1,9 @@
 """The findings give MITRE ATT&CK techniques."""
 
+import pytest
+
 from eidolon.analysis.threat import MitreSignal, _extract_attack_signals, techniques
-from eidolon.core.findings import InfostealerLog
+from eidolon.core.findings import Credential, InfostealerLog
 from eidolon.core.state import ScanState
 
 
@@ -29,6 +31,20 @@ def test_a_technique_keeps_the_worst_severity_and_all_evidence():
     )
     assert found and all(t.evidence == ["A", "B"] for t in found)
     assert {t.severity for t in found} == {"critical"}
+
+
+@pytest.mark.parametrize(
+    "secret, signal, severity",
+    [
+        ({"password": "x"}, "password_in_breach", "critical"),
+        ({"password_hash": "x"}, "password_in_breach", "high"),
+        ({}, "breach_no_password", "medium"),
+    ],
+)
+def test_only_a_leaked_password_is_a_password_threat(secret, signal, severity):
+    record = Credential(dedup_key="c", source_breach="Site", **secret)
+    [found] = _extract_attack_signals(ScanState(findings=[record]))
+    assert (found.signal, found.severity) == (signal, severity)
 
 
 def test_no_findings_give_no_signal():

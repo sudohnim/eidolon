@@ -100,11 +100,14 @@ def _extract_attack_signals(state: ScanState) -> list[MitreSignal]:
                     )
                 )
         elif isinstance(f, Credential):
+            leaked = f.password or f.password_hash
             signals.append(
                 MitreSignal(
-                    signal="password_in_breach",
+                    signal="password_in_breach" if leaked else "breach_no_password",
                     evidence=f.source_breach or "unknown",
-                    severity="critical",
+                    severity=(
+                        "critical" if f.password else "high" if leaked else "medium"
+                    ),
                 )
             )
 

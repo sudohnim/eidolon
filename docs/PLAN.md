@@ -124,7 +124,7 @@ Proof: `run` = a run on 2026-12-26 shows the problem, `read` = the code shows it
 | BUG-21 | done | run | `utils.py:62` | "okapi.com" contains "api." and loses its link | Compare the parts of the host name | The three test links are correct |
 | BUG-22 | done | run | `pipeline/collect.py:85`, `pipeline/collect.py:98` | The username "hann" gets the parent "johanna.kim@example.com" | Compare full values, without upper and lower case | A result names its real origin |
 | BUG-23 | done | run | `core/registry.py:163` | "info@example.com" starts a search for the username "info" | Do not derive a username from a role address | Role addresses give no username search |
-| BUG-24 | open | run | `analysis/threat.py:68` | A leaked record without a password gives the threat "password in breach" | Test for a password or a hash | The test record gives no critical threat |
+| BUG-24 | done | run | `analysis/threat.py:68` | A leaked record without a password gives the threat "password in breach" | Test for a password or a hash | The test record gives no critical threat |
 | BUG-25 | open | run | `analysis/facts.py:490` | The phone number that the user typed adds 5 points to the risk | Count only what a source found about the number | The number alone gives 0 points |
 | BUG-26 | open | run | `analysis/remediation.py:109`, `analysis/remediation.py:252` | Without a place, a person gets GDPR advice. Each person gets CCPA advice, also outside California. | Use the place. Without a place, ask for it. | The advice names only the laws that apply |
 | BUG-27 | open | run | `analysis/remediation.py:274` | The advice names 5 of 9 broker sites | Name each site | 9 sites give 9 lines |
