@@ -22,6 +22,8 @@ Skill = Literal[
 #: undecided: it can be about another person; done: a new scan must prove it;
 #: unchecked: a source gave no answer; accepted: the user does not want to change it
 Status = Literal["open", "undecided", "unchecked", "done", "accepted", "closed"]
+DoneBy = Literal["the user", "the agent, after the OK of the user"]
+AGENT: DoneBy = "the agent, after the OK of the user"
 #: what a user can say about a leak
 ANSWERS = ("open", "done", "accepted")
 _ORDER: list[str] = ["open", "undecided", "unchecked", "done", "accepted", "closed"]
@@ -40,7 +42,7 @@ class LeakFix(BaseModel):
     how: str = ""
     #: what the skill needs, such as the page, the form and the facts to remove
     inputs: dict[str, str | list[str]] = {}
-    done_by: Literal["the user", "the agent, after the OK of the user"] = "the user"
+    done_by: DoneBy = "the user"
     #: 0 is the easiest
     effort: int = 2
     #: when a new scan can prove the change; None: no scan can

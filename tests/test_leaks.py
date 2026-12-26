@@ -4,8 +4,18 @@ from datetime import date, timedelta
 
 import pytest
 
-from eidolon.core.findings import Severity
+from eidolon.core import runner
+from eidolon.core.findings import (
+    FINDING_TYPES,
+    Account,
+    BrokerExposure,
+    Severity,
+)
 from eidolon.core.leaks import Leak, LeakFix, in_order
+from eidolon.core.request import ScanRequest
+from eidolon.core.state import ScanState
+from eidolon.pipeline.decisions import decision_node
+from eidolon.pipeline.leaks import NO_LEAK, leaks_of
 
 
 def leak(name, days=None, effort=2, **fields):
@@ -37,3 +47,69 @@ def test_the_critical_leaks_come_first_then_the_easiest():
     assert [x.id for x in in_order(leaks)] == [
         *("critical", "private", "easy", "hard", "maybe", "closed")
     ]
+
+
+@pytest.fixture
+def full():
+    target = ScanRequest(
+        email="test@example.com", name="John Smith", state="CA", phone="+14155550100"
+    )
+    return runner.scan_person(target)
+
+
+def test_each_result_gives_a_leak_or_has_a_reason(full):
+    shown = {page for x in leaks_of(full) for page in x.pages}
+    with_page = {x.fix.inputs.get("site") for x in leaks_of(full)}
+    for f in full.findings:
+        assert (
+            f.dedup_key in shown
+            or f.kind in NO_LEAK
+            or f.payload.get("other_person")
+            or getattr(f, "platform", "-") in with_page
+        ), f.dedup_key
+    seen = {f.kind for f in full.findings}
+    assert {t().kind for t in FINDING_TYPES} <= seen | NO_LEAK.keys()
+
+
+def test_each_leak_has_a_proof_and_each_question_has_a_value(full):
+    leaks = leaks_of(full)
+    assert len({x.id for x in leaks}) == len(leaks)
+    for x in leaks:
+        assert x.proof and x.fix.title, x.leak
+        assert x.sources, x.leak
+        if x.status == "undecided":
+            assert x.fix.skill == "confirm-identity" and x.fix.inputs["values"], x.leak
+
+
+def test_a_password_is_one_leak_also_with_two_sources(full):
+    adobe = [x for x in leaks_of(full) if "password from Adobe" in x.leak]
+    assert [len(x.pages) for x in adobe] == [2]
+
+
+def test_a_page_of_an_unknown_site_gives_no_form():
+    page = Account(
+        dedup_key="account:odd",
+        platform="Odd",
+        url="https://odd.test/jane",
+        confidence="confirmed",
+        payload={"profile": {"fullname": "Jane Doe", "email": "j@b.com"}},
+    )
+    [found] = leaks_of(ScanState(findings=[page]))
+    assert found.leak == (
+        "Odd shows your real name (Jane Doe) and your email address (j@b.com)"
+    )
+    assert found.fix.inputs == {
+        "site": "Odd",
+        "page": "https://odd.test/jane",
+        "facts": ["name: Jane Doe", "contact: j@b.com"],
+    }
+
+
+@pytest.mark.parametrize("answer, status", [("mine", "open"), ("not_mine", None)])
+def test_a_broker_page_without_a_person_can_be_decided(answer, status):
+    page = BrokerExposure(dedup_key="b", broker="Spokeo", domain="spokeo.com")
+    state = ScanState(findings=[page])
+    [question] = leaks_of(state)
+    state = state.model_copy(update={answer: question.fix.inputs["values"]})
+    leaks = leaks_of(decision_node(state))
+    assert [x.status for x in leaks] == ([status] if status else [])

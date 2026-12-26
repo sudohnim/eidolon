@@ -1,4 +1,4 @@
-"""What a user can do on a site: the pages in data/privacy_urls.json."""
+"""What a user can do on a site or in a register: the reviewed data files."""
 
 from __future__ import annotations
 
@@ -24,3 +24,22 @@ def _pages() -> dict[str, str]:
 def deletion_url(name: str) -> str:
     """The deletion page of the platform with exactly this name, or ""."""
     return _pages().get(_norm(name), "")
+
+
+@lru_cache
+def _registers() -> dict[str, dict[str, str]]:
+    data = load_data("registers.json")
+    assert isinstance(data, dict)
+    return {
+        r["label"]: {k: r[k] for k in ("kind", "holder", "page")}
+        | data["kinds"][r["kind"]]
+        for r in data["registers"]
+    }
+
+
+def register(label: str, kind: str = "") -> dict[str, str]:
+    """Who holds a register, and what stays, can change and prevents a new entry.
+    ``kind`` is for a record that is in no register of the file."""
+    data = load_data("registers.json")
+    assert isinstance(data, dict)
+    return _registers().get(label) or {"kind": kind, **data["kinds"].get(kind, {})}

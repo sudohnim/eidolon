@@ -16,6 +16,8 @@ from eidolon.core.findings import (
     BrokerExposure,
     BrokerRecord,
     Confidence,
+    CorporateRecord,
+    CourtRecord,
     Finding,
     PersonRecord,
     Provenance,
@@ -28,12 +30,23 @@ from eidolon.pipeline.collect import _apply_selector_confidence
 logger = logging.getLogger(__name__)
 
 
-def key_of(finding: Finding) -> str:
-    if isinstance(finding, Account):
-        return decision_key(finding.url)
+def decision_value(finding: Finding) -> str:
+    """The link or the text that names the result in an answer of the user."""
+    if isinstance(finding, (Account, CourtRecord)):
+        return finding.url
     if isinstance(finding, PersonRecord):
-        return decision_key(finding.address or finding.employer)
+        return finding.address or finding.employer
+    if isinstance(finding, CorporateRecord):
+        return finding.url or finding.company_name
+    if isinstance(finding, BrokerExposure):
+        return f"https://{finding.domain}"
+    if finding.kind == "phone_record":
+        return finding.payload.get("address") or finding.title
     return ""
+
+
+def key_of(finding: Finding) -> str:
+    return decision_key(decision_value(finding))
 
 
 def _record_keys(record: BrokerRecord) -> set[str]:
@@ -45,6 +58,12 @@ def _decide_people(state: ScanState, page: BrokerExposure) -> BrokerExposure | N
     mine, others = (
         {decision_key(x) for x in xs} for xs in (state.mine, state.not_mine)
     )
+    # a page without records has only its site as a name
+    site = set() if page.records else {decision_key(decision_value(page))}
+    if site & mine:
+        return page.model_copy(update={"confidence": Confidence.CONFIRMED})
+    if site & others:
+        return None
     if own := [r for r in page.records if _record_keys(r) & mine]:
         return page.model_copy(
             update={"records": own, "confidence": Confidence.CONFIRMED}
