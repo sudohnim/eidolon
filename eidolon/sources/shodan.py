@@ -50,18 +50,14 @@ def _query_internetdb(ip: str) -> dict | None:
 
 def _query_shodan_api(ip: str, api_key: str) -> dict | None:
     """The owner and the ports of a host. The free answer is enough without it."""
-    try:
-        with client() as http:
-            resp = http.get(API_URL.format(ip=ip), params={"key": api_key})
-        if resp.status_code in (401, 403):
-            raise SourceLocked({"SHODAN_API_KEY": "rejected"})
-        if resp.status_code == 404:
-            return None
-        resp.raise_for_status()
-        return resp.json()
-    except httpx.HTTPError as exc:
-        logger.warning("shodan: no answer from the API: %s", config.scrub(str(exc)))
+    with client() as http:
+        resp = http.get(API_URL.format(ip=ip), params={"key": api_key})
+    if resp.status_code in (401, 403):
+        raise SourceLocked({"SHODAN_API_KEY": "rejected"})
+    if resp.status_code == 404:
         return None
+    resp.raise_for_status()
+    return resp.json()
 
 
 def _build_host_result(ip: str, shodan_data: dict | None) -> ShodanHostResult | None:
@@ -149,5 +145,7 @@ class Shodan(Tool[IpInput, ShodanOutput]):
             api_data = _query_shodan_api(inp.ip, api_key)
         except SourceLocked as exc:
             self.locked_keys.update(exc.keys)
+        except httpx.HTTPError:
+            self.incomplete = "the Shodan API did not answer, only its free database"
         host = _build_host_result(inp.ip, api_data)
         return ShodanOutput(hosts=[host] if host else [])

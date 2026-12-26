@@ -79,21 +79,14 @@ class CommonCrawlOutput(BaseModel):
     checked: int = 0
 
 
-def _latest_index() -> tuple[str, str] | None:
+def _latest_index() -> tuple[str, str]:
     with client(
         timeout=httpx.Timeout(connect=5.0, read=20.0, write=20.0, pool=10.0)
     ) as http:
         resp = http.get(COLLINFO_URL)
     resp.raise_for_status()
-    collections = resp.json()
-    if not collections:
-        return None
-    newest = collections[0]
-    index_id = newest.get("id") or ""
-    cdx_api = newest.get("cdx-api") or ""
-    if not cdx_api:
-        return None
-    return index_id, cdx_api
+    newest = resp.json()[0]
+    return newest["id"], newest["cdx-api"]
 
 
 def _query_target(
@@ -230,16 +223,7 @@ class CommonCrawl(Tool[CommonCrawlInput, CommonCrawlOutput]):
             return CommonCrawlOutput()
 
         deadline = time.monotonic() + 0.9 * self.limit_s()
-        try:
-            latest = _latest_index()
-        except httpx.RequestError as exc:
-            log.warning("commoncrawl: failed to fetch index list", error=str(exc))
-            return CommonCrawlOutput()
-        if latest is None:
-            log.warning("commoncrawl: no usable index collection")
-            return CommonCrawlOutput()
-
-        index_id, cdx_api = latest
+        index_id, cdx_api = _latest_index()
         log.info("commoncrawl: querying index", index_id=index_id, targets=len(targets))
 
         matched: list[MatchedProperty] = []
@@ -259,6 +243,8 @@ class CommonCrawl(Tool[CommonCrawlInput, CommonCrawlOutput]):
             elif status == "error":
                 errored.append(target)
 
+        if len(errored) == len(targets):
+            raise RuntimeError("the index did not answer")
         if errored:
             self.incomplete = f"{len(errored)} of {len(targets)} sites not checked"
         total = sum(m.capture_count for m in matched)

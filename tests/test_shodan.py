@@ -46,3 +46,4 @@ def test_the_free_answer_stays_when_the_api_gives_nothing(ask, status, locked):
     result = ask(status)
     assert [h.ports for h in result.findings] == [[443]]
     assert (result.status, result.locked_keys) == ("ok", locked)
+    assert ("did not answer" in (result.detail or "")) == (status == 500)

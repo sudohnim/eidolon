@@ -1,10 +1,13 @@
-import os
+import time
 
-os.environ.setdefault("TEST_MODE", "true")
+import httpx
+import pytest
 
 from eidolon.core.findings import Account, Finding
 from eidolon.core.registry import commoncrawl_input
 from eidolon.core.state import ScanState
+from eidolon.sources import commoncrawl
+from eidolon.sources.base import collect
 from eidolon.sources.commoncrawl import (
     CommonCrawl,
     CommonCrawlInput,
@@ -253,3 +256,22 @@ def test_matched_property_model_defaults():
     m = MatchedProperty(target="x.com")
     assert m.capture_count == 0
     assert m.sample_url == ""
+
+
+@pytest.mark.parametrize("broken", ["collinfo", "/cdx"])
+def test_an_index_without_an_answer_is_an_error(broken, monkeypatch):
+    monkeypatch.setenv("TEST_MODE", "false")
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+
+    def answer(request):
+        if broken in str(request.url):
+            raise httpx.ConnectError("down")
+        index = {"id": "CC-1", "cdx-api": "https://index.example/cdx"}
+        return httpx.Response(200, json=[index])
+
+    transport = httpx.MockTransport(answer)
+    monkeypatch.setattr(
+        commoncrawl, "client", lambda **_: httpx.Client(transport=transport)
+    )
+    result = collect(CommonCrawl(), CommonCrawlInput(targets=["a.com"]))
+    assert (result.status, result.findings) == ("error", [])
