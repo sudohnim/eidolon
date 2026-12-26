@@ -236,7 +236,7 @@ The user does each login and each CAPTCHA.
 |---|---|---|---|---|
 | DOC-01 | done | `README.md` | Describe the leak list, the skills and the plugin. State that a cloud model reads what the MCP tools return. | No PDF, no LangGraph, no Ollama |
 | DOC-02 | open | `CLAUDE.md` | Correct the stack, the tools, the output and the project tree | Each path in the file exists |
-| DOC-03 | open | `docs/SETUP_CHECKLIST.md:80` | The commands fail, because two required flags are missing | Each command works |
+| DOC-03 | done | `docs/SETUP_CHECKLIST.md:80` | The commands fail, because two required flags are missing | Each command works |
 | DOC-04 | open | `docs/ROADMAP.md`, `docs/osint_agent_models_and_fixtures.md` | Both describe a version that does not exist | The files are gone, and Git keeps them |
 | DOC-05 | open | `drive-plan.sh` | The script counts checkboxes, and this plan has tables | It counts the rows with the status open |
 | DOC-06 | open | `scope.example.toml`, `.env.example` | Check the comments against the code | Each option exists |
