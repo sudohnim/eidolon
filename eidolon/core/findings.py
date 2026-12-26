@@ -13,7 +13,7 @@ source changes no other module.
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import datetime
 from enum import Enum
 from typing import Annotated, Any, Literal, Union
 
@@ -131,7 +131,8 @@ class Breach(Finding):
     """The target's data appeared in a named breach (HIBP)."""
 
     kind: Literal["breach"] = "breach"
-    breach_date: date | None = None
+    #: "2013-10-04", or "2013" when the source knows only the year
+    breach_date: str = ""
     data_classes: list[str] = Field(default_factory=list)
     #: spam-list breach (marketing lists, not a security incident)
     is_spam_list: bool = False

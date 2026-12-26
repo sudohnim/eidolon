@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from typing import Any
 
 from eidolon.analysis.normalize import _clean_addresses, _clean_handles
@@ -165,9 +165,7 @@ def _active_accounts(state: ScanState) -> list[str]:
 
 
 def newest_breaches(state: ScanState) -> list[Breach]:
-    return sorted(
-        state.findings_of(Breach), key=lambda b: b.breach_date or date.min, reverse=True
-    )
+    return sorted(state.findings_of(Breach), key=lambda b: b.breach_date, reverse=True)
 
 
 #: data that harms a person most, in this order
@@ -286,7 +284,7 @@ def _has_address(state: ScanState) -> bool:
 
 def _state_what_is_known(state: ScanState) -> WhatIsKnown:
     def described(b: Breach) -> str:
-        year = str(b.breach_date.year) if b.breach_date else ""
+        year = b.breach_date[:4]
         name = b.title if not year or year in b.title else f"{b.title} ({year})"
         return ": ".join(filter(None, [name, lost_data(b)]))
 

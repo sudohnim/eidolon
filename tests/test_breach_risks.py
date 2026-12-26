@@ -1,7 +1,5 @@
 """What a breach lost decides its place in the report, not only its name."""
 
-from datetime import date
-
 import pytest
 
 from eidolon.analysis.facts import (
@@ -27,7 +25,7 @@ def _breach(title, year, *lost, storage="", collection=False):
         title=title,
         dedup_key=title,
         confidence="confirmed",
-        breach_date=date(year, 1, 1),
+        breach_date=str(year),
         data_classes=["Email addresses", *lost],
     )
 
@@ -145,6 +143,12 @@ def test_false_data_is_no_risk():
         assert score_parts(state) == [] == _state_top_risks(state)
         assert _build_deterministic_remediation(state).change_passwords == []
         assert "is false" in _state_what_is_known(state).breach_history[0]
+
+
+@pytest.mark.parametrize("year, shown", [("2016", "2016"), ("0000", ""), ("", "")])
+def test_a_year_stays_a_year(year, shown):
+    out = XposedOrNotOutput(breaches=[XonBreach(name="Site", year=year)])
+    assert XposedOrNot().to_findings(out)[0].breach_date == shown
 
 
 def test_the_summary_says_what_was_lost():

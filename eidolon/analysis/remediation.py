@@ -123,7 +123,7 @@ def _build_deterministic_remediation(state: ScanState) -> Remediation:
     # Change passwords - only for breaches with password class
     sites, collections = [], []
     for f in breaches_that_lost(state, "password"):
-        year = str(f.breach_date.year) if f.breach_date else ""
+        year = f.breach_date[:4]
         name = f.title or f.payload.get("breach_name", "?")
         if f.payload.get("collection"):
             collections.append(name)

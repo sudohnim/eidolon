@@ -1,7 +1,5 @@
 """An address in many breaches must give a list that a person can use."""
 
-from datetime import date
-
 import httpx
 import pytest
 
@@ -22,7 +20,7 @@ def _state(count: int) -> ScanState:
             dedup_key=f"b{n}",
             title=f"Site{n}",
             data_classes=["Passwords"],
-            breach_date=date(2000 + n, 1, 1),
+            breach_date=str(2000 + n),
         )
         for n in range(count)
     ]

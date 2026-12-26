@@ -1,7 +1,7 @@
 """The rules of the Finding types."""
 
 import os
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 
 import pytest
 
@@ -31,16 +31,15 @@ from eidolon.utils import load_fixture  # noqa: E402
 
 def _hibp_findings() -> list[Breach]:
     """Map the HIBP fixture to findings - the shape Hibp.to_findings will take
-    (name to dedup_key, ISO date to date, spam flag)."""
+    (name to dedup_key, date, spam flag)."""
     out: list[Breach] = []
     for b in load_fixture("hibp")["breaches"]:
-        raw_date = b.get("breach_date") or ""
         out.append(
             Breach(
                 dedup_key=f"breach:{b['name']}",
                 title=b.get("title") or b["name"],
                 severity=Severity.HIGH,
-                breach_date=(date.fromisoformat(raw_date) if raw_date else None),
+                breach_date=b["breach_date"],
                 data_classes=b.get("data_classes") or [],
                 is_spam_list=bool(b.get("is_spam_list")),
             )
@@ -113,7 +112,7 @@ class TestDiscriminatedUnion:
             source="test", retrieved_at=datetime(2026, 9, 1, tzinfo=timezone.utc)
         )
         return [
-            Breach(dedup_key="breach:Adobe", provenance=provenance),
+            Breach(dedup_key="b", breach_date="2013-10-04", provenance=provenance),
             Credential(dedup_key="credential:dh:1", provenance=provenance),
             Account(dedup_key="account:github", platform="github", active=True),
             BrokerExposure(dedup_key="broker:spokeo", broker="Spokeo"),
@@ -150,9 +149,7 @@ class TestDiscriminatedUnion:
     def test_round_trip_preserves_typed_fields(self):
         findings = self._mixed()
         restored = FindingAdapter.validate_python(FindingAdapter.dump_python(findings))
-        assert restored[0].breach_date is None or isinstance(
-            restored[0].breach_date, date
-        )
+        assert restored[0].breach_date == "2013-10-04"
         assert restored[2].platform == "github"
         assert restored[9].ip == "1.2.3.4"
         # provenance rides along

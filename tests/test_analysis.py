@@ -8,7 +8,6 @@ os.environ.setdefault("APIFY_API_TOKEN", "test")
 os.environ.setdefault("APIFY_ACTOR_ID", "test")
 os.environ.setdefault("SCRAPFLY_API_KEY", "test")
 
-from datetime import date  # noqa: E402
 
 from eidolon.analysis.facts import _state_risk_floor  # noqa: E402
 from eidolon.analysis.normalize import _clean_addresses, _clean_handles  # noqa: E402
@@ -67,7 +66,7 @@ def _breach(name: str, year: int | None = None, password_class: bool = False) ->
     return Breach(
         dedup_key=f"breach:{name}",
         title=name,
-        breach_date=date(year, 1, 1) if year else None,
+        breach_date=str(year or ""),
         data_classes=(
             ["Email addresses", "Passwords"] if password_class else ["Email addresses"]
         ),

@@ -23,7 +23,7 @@ def test_fixture_maps_to_breach_findings():
     # password-class breaches rank HIGH
     linkedin = next(b for b in breaches if b.title == "LinkedIn")
     assert linkedin.severity == Severity.HIGH
-    assert linkedin.breach_date is not None and linkedin.breach_date.year == 2016
+    assert linkedin.breach_date == "2016"
     assert "Passwords" in linkedin.data_classes
     assert linkedin.dedup_key == "breach:LinkedIn"
 

@@ -1,4 +1,3 @@
-from datetime import date
 from urllib.parse import quote
 
 import structlog
@@ -54,11 +53,6 @@ class Hibp(Tool[EmailInput, HibpOutput]):
             name = b.name or b.title
             if not name:
                 continue
-            raw_date = (b.breach_date or "").strip()[:10]
-            try:
-                breach_date = date.fromisoformat(raw_date) if raw_date else None
-            except ValueError:  # malformed date — keep the fact, drop the date
-                breach_date = None
             pw_class = any("password" in c.lower() for c in b.data_classes)
             severity = (
                 Severity.LOW
@@ -79,7 +73,7 @@ class Hibp(Tool[EmailInput, HibpOutput]):
                     confidence=(
                         Confidence.POSSIBLE if b.is_fabricated else Confidence.CONFIRMED
                     ),
-                    breach_date=breach_date,
+                    breach_date=b.breach_date,
                     data_classes=list(b.data_classes),
                     is_spam_list=b.is_spam_list,
                     payload={k: v for k, v in facts.items() if v},

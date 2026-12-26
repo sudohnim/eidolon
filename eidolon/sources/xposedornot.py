@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+import re
 
 import structlog
 from pydantic import BaseModel
@@ -37,8 +37,6 @@ class XposedOrNot(Tool[EmailInput, XposedOrNotOutput]):
         for b in out.breaches:
             if not b.name:
                 continue
-            year = (b.year or "").strip()[:4]
-            breach_date = date(int(year), 1, 1) if year.isdigit() else None
             pw_class = any("password" in c.lower() for c in b.data_classes)
             findings.append(
                 Breach(
@@ -46,7 +44,7 @@ class XposedOrNot(Tool[EmailInput, XposedOrNotOutput]):
                     title=b.name,
                     severity=Severity.HIGH if pw_class else Severity.MEDIUM,
                     confidence=Confidence.CONFIRMED,
-                    breach_date=breach_date,
+                    breach_date=b.year if re.fullmatch(r"[12]\d{3}", b.year) else "",
                     data_classes=list(b.data_classes),
                     payload={
                         k: v

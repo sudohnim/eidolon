@@ -2,7 +2,6 @@
 
 import re
 import shlex
-from datetime import date
 
 import pytest
 
@@ -27,7 +26,7 @@ from eidolon.report.builders import build_report_model
 
 STATE = ScanState(
     findings=[
-        Breach(dedup_key="b", title="Adobe", breach_date=date(2013, 10, 4)),
+        Breach(dedup_key="b", title="Adobe", breach_date="2013-10-04"),
         Account(dedup_key="a", platform="Spotify", active=True),
         Account(dedup_key="u", platform="Guess", active=False),
         BrokerExposure(dedup_key="s", broker="Spokeo", data_points=["age"]),
