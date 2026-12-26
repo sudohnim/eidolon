@@ -21,7 +21,6 @@ class NumverifyOutput(BaseModel):
     valid: bool = False
     carrier: str = ""
     line_type: str = ""
-    country_name: str = ""
     location: str = ""
 
 
@@ -59,7 +58,6 @@ class Numverify(Tool[PhoneInput, NumverifyOutput]):
         return NumverifyOutput(
             valid=bool(data.get("valid")),
             carrier=data.get("carrier") or "",
-            line_type=(data.get("line_type") or "").lower(),
-            country_name=data.get("country_name") or "",
+            line_type=(data.get("line_type") or "").replace("_", "-"),
             location=data.get("location") or "",
         )

@@ -178,7 +178,7 @@ class TestPerSourceMapping:
         self._check_provenance(sr)
         assert len(sr.findings) == 1
         f = sr.findings[0]
-        assert f.kind == "phone_intel" and f.valid
+        assert (f.kind, f.line_type) == ("phone_intel", "mobile")
 
     def test_public_records(self):
         sr = collect(PublicRecords(), NameInput(name="John Doe", state="CA"))

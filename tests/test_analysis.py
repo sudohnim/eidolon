@@ -135,9 +135,7 @@ def test_enable_2fa_and_reviews_from_active_accounts():
 def test_sim_swap_when_phone_valid():
     state = ScanState()
     state.findings = [
-        PhoneIntel(
-            dedup_key="phone:+1555", phone="+1555", valid=True, line_type="mobile"
-        )
+        PhoneIntel(dedup_key="phone:+1555", phone="+1555", line_type="mobile")
     ]
     rem = _build_deterministic_remediation(state)
     assert rem.sim_swap_hardening

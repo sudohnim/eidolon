@@ -1,17 +1,10 @@
 {
   "phone": "+14155551234",
-  "valid": true,
-  "carrier": {
-    "name": "AT&T Mobility LLC",
-    "type": "mobile"
-  },
-  "line_type": "mobile",
+  "line_type": "mobile or landline",
+  "carrier": "",
   "country_code": "US",
-  "country_name": "United States of America",
-  "location": "San Francisco",
-  "geocode": "San Francisco, CA",
-  "timezone": [
+  "location": "San Francisco, CA",
+  "timezones": [
     "America/Los_Angeles"
-  ],
-  "is_voip": false
+  ]
 }

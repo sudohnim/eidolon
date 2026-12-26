@@ -3,102 +3,48 @@
 import structlog
 
 from eidolon.core.findings import Finding, PhoneIntel, Severity
+from eidolon.core.logging import get_logger
 from eidolon.sources.base import Tool, ask
 from eidolon.sources.inputs import PhoneInput
-from eidolon.sources.libphonenumber import (
-    Libphonenumber,
-    PhoneCarrierInfo,
-    PhoneLookupOutput,
-)
+from eidolon.sources.libphonenumber import Libphonenumber, PhoneLookupOutput
 from eidolon.sources.numverify import Numverify, NumverifyOutput
-
-_LINE_TYPES = ("mobile", "landline", "voip", "prepaid")
-
-
-def _merge_numverify(baseline: PhoneLookupOutput, nv: dict) -> PhoneLookupOutput:
-    """Merge Numverify's real-time carrier/line-type on top of the baseline."""
-    nv_carrier = nv.get("carrier") or ""
-    nv_line_type = (nv.get("line_type") or "").lower()
-    if nv_line_type not in _LINE_TYPES:
-        nv_line_type = baseline.line_type
-
-    carrier_info = baseline.carrier
-    if nv_carrier:
-        ctype = nv_line_type if nv_line_type in _LINE_TYPES else "unknown"
-        carrier_info = PhoneCarrierInfo(
-            name=nv_carrier,
-            type=ctype,  # type: ignore[arg-type]
-        )
-
-    return baseline.model_copy(
-        update={
-            "carrier": carrier_info,
-            "line_type": nv_line_type or baseline.line_type,
-            "country_name": nv.get("country_name") or baseline.country_name,
-            "location": nv.get("location") or baseline.location,
-            "is_voip": (nv_line_type == "voip"),
-        }
-    )
 
 
 class PhoneLookup(Tool[PhoneInput, PhoneLookupOutput]):
-    """Composite source: offline libphonenumber baseline + Numverify on top."""
-
     name = "phone_lookup"
     output_schema = PhoneLookupOutput
     #: the library; Numverify adds its host
     vendor = "offline"
 
     def run(self, inp: PhoneInput) -> PhoneLookupOutput:
-        # Composite: no single fixture — libphonenumber (offline) and numverify
-        # each take their own TEST_MODE path, so always run the real layers.
-        return self._run_layers(inp.phone)
-
-    def _run_layers(self, phone: str) -> PhoneLookupOutput:
-        baseline = Libphonenumber().run(PhoneInput(phone=phone))
-
-        numverify = Numverify()
-        if not baseline.valid:
-            return baseline
-        if not numverify.available():
-            self.locked_keys = numverify.missing_keys()
-            return baseline
-        result = ask(numverify, PhoneInput(phone=baseline.phone))
-        self.locked_keys = result.locked_keys
-        nv = result.output
-        if not isinstance(nv, NumverifyOutput) or not nv.valid:
-            return baseline
-        return _merge_numverify(baseline, nv.model_dump())
+        # each of the two parts has its own test fixture
+        return self._run(inp, get_logger(f"eidolon.sources.{self.name}"))
 
     def _run(
         self, inp: PhoneInput, log: structlog.stdlib.BoundLogger
     ) -> PhoneLookupOutput:
-        return self._run_layers(inp.phone)
+        out = Libphonenumber().run(inp)
+        result = ask(Numverify(), inp)
+        self.locked_keys = result.locked_keys
+        if result.status == "error":
+            self.incomplete = result.detail or ""
+        live = result.output
+        if not isinstance(live, NumverifyOutput) or not live.valid:
+            return out
+        fields = {"line_type", "carrier", "location"}
+        newer = {k: v for k, v in live.model_dump(include=fields).items() if v}
+        return out.model_copy(update=newer)
 
     def to_findings(self, out: PhoneLookupOutput) -> list[Finding]:
-        """One PhoneIntel per valid number — what the number itself reveals
-        (line type, carrier, location). An invalid number is the absence of a
-        fact, not a finding."""
-        if not out.valid:
-            return []
         return [
             PhoneIntel(
                 dedup_key=f"phone:{out.phone}",
                 title=out.phone,
                 severity=Severity.LOW,
-                phone=out.phone,
-                valid=out.valid,
-                line_type=out.line_type,
-                is_voip=out.is_voip,
-                carrier=(out.carrier.name if out.carrier else ""),
-                location=out.geocode or out.location,
-                timezones=list(out.timezone),
-                country_code=out.country_code,
+                **out.model_dump(),
             )
         ]
 
     def run_summary(self, out: PhoneLookupOutput) -> str:
-        if not out.valid:
-            return "invalid"
-        carrier = out.carrier.name if out.carrier else "unknown carrier"
-        return f"valid=true {out.line_type} via {carrier}"
+        facts = (f"{out.line_type} number", out.location, out.carrier)
+        return ", ".join(filter(None, facts))
