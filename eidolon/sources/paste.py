@@ -8,18 +8,15 @@ costs nothing extra and is far more reliable than scraping psbdmp.ws.
   Auth: hibp-api-key header
   200 -> list of paste objects (source, id, title, date, email_count)
   404 -> no pastes found (treat as success with empty list)
-  429 -> rate limited (retry with backoff -- breach_check fires concurrently)
 
 HIBP does not expose paste content, so credential extraction (email:password
 lines) is not possible here. What we get: which paste services the email
 appeared in, when, and approximately how many addresses were in each paste.
 """
 
-import time
 from datetime import datetime, timezone
 from urllib.parse import quote
 
-import httpx
 import structlog
 from pydantic import BaseModel
 
@@ -34,7 +31,6 @@ from eidolon.sources.inputs import EmailInput
 HIBP_PASTE_URL = "https://haveibeenpwned.com/api/v3/pasteaccount/{email}"
 
 _RECENT_DAYS = 90
-_MAX_RETRIES = 3
 
 
 def _is_recent(date_str: str) -> bool:
@@ -108,23 +104,8 @@ class Paste(Tool[EmailInput, PasteOutput]):
         email = inp.email
         headers = {"hibp-api-key": config.get("HIBP_API_KEY")}
 
-        resp = None
-        for attempt in range(1, _MAX_RETRIES + 1):
-            with client(
-                timeout=httpx.Timeout(connect=5.0, read=30.0, write=30.0, pool=10.0)
-            ) as http:
-                resp = http.get(
-                    HIBP_PASTE_URL.format(email=quote(email)), headers=headers
-                )
-            if resp.status_code == 429:
-                retry_after = int(resp.headers.get("retry-after", 2))
-                log.info("rate-limited", wait=retry_after, attempt=attempt)
-                time.sleep(retry_after + 0.5)
-                continue
-            break
-
-        if resp is None:
-            raise RuntimeError("no response after retries")
+        with client() as http:
+            resp = http.get(HIBP_PASTE_URL.format(email=quote(email)), headers=headers)
 
         if resp.status_code == 404:
             return PasteOutput()

@@ -73,7 +73,31 @@ def test_does_not_retry_client_error():
     assert calls["n"] == 1  # 404 is the caller's fault, never retried
 
 
-def test_retry_after_seconds_and_http_date():
-    r = httpx.Response(429, headers={"Retry-After": "5"})
-    assert _http._retry_after_seconds(r) == 5.0
-    assert _http._retry_after_seconds(httpx.Response(429)) is None
+@pytest.mark.parametrize(
+    "header, seconds",
+    [
+        ("5", 5.0),
+        ("1.5", 1.5),
+        ("", None),
+        ("soon", None),
+        ("Thu, 01 Jan 2015 00:00:00 GMT", 0.0),
+        ("Thu, 01 Jan 2015 00:00:00 -0000", 0.0),
+    ],
+)
+def test_the_time_that_a_vendor_asks_for(header, seconds):
+    r = httpx.Response(429, headers={"Retry-After": header})
+    assert _http._retry_after_seconds(r) == seconds
+
+
+@pytest.mark.parametrize("wait, tries", [("9", 4), ("3600", 1)])
+def test_a_long_wait_does_not_stop_the_scan(wait, tries, monkeypatch):
+    waits, calls = [], []
+    monkeypatch.setattr(_http.time, "sleep", waits.append)
+
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(429, headers={"Retry-After": wait})
+
+    with _client_over(handler) as c:
+        assert c.get("https://x.test").status_code == 429
+    assert (len(calls), waits) == (tries, [9.0] * (tries - 1))

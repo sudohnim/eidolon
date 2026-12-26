@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import email.utils
 import random
+import re
 import time
 from contextvars import ContextVar
+from datetime import datetime, timezone
 
 import anyio
 import httpx
@@ -23,7 +25,8 @@ _MAX_RETRIES = 3
 _BACKOFF_BASE = 0.5  # seconds
 _BACKOFF_CAP = 8.0
 _JITTER = 0.3
-_LONG_WAIT = 60.0
+#: a longer pause is for the user: the answer goes back as it is
+_LONGEST_WAIT = 15.0
 
 #: the hosts that the current source sent a request to, for the evidence
 contacted: ContextVar[set[str] | None] = ContextVar("contacted", default=None)
@@ -42,24 +45,21 @@ def _default_timeout() -> httpx.Timeout:
 
 def _retry_after_seconds(response: httpx.Response) -> float | None:
     """Parse a Retry-After header (delta-seconds or an HTTP date)."""
-    raw = response.headers.get("retry-after")
-    if not raw:
-        return None
-    raw = raw.strip()
-    if raw.isdigit():
+    raw = response.headers.get("retry-after", "").strip()
+    if re.fullmatch(r"\d+(\.\d+)?", raw):
         return float(raw)
-    dt = email.utils.parsedate_to_datetime(raw)
-    if dt is None:
+    try:
+        when = email.utils.parsedate_to_datetime(raw)
+    except ValueError:
         return None
-    import datetime as _dt
-
-    delta = (dt - _dt.datetime.now(_dt.timezone.utc)).total_seconds()
-    return max(0.0, delta)
+    # "-0000" gives a time without a zone
+    when = when if when.tzinfo else when.replace(tzinfo=timezone.utc)
+    return max(0.0, (when - datetime.now(timezone.utc)).total_seconds())
 
 
 def _asks_for_a_long_wait(response: httpx.Response) -> bool:
     """An hourly limit does not end in the seconds that a retry waits."""
-    return (_retry_after_seconds(response) or 0) > _LONG_WAIT
+    return (_retry_after_seconds(response) or 0) > _LONGEST_WAIT
 
 
 def _backoff_delay(attempt: int, response: httpx.Response | None) -> float:
@@ -67,7 +67,7 @@ def _backoff_delay(attempt: int, response: httpx.Response | None) -> float:
     if response is not None:
         ra = _retry_after_seconds(response)
         if ra is not None:
-            return min(ra, _BACKOFF_CAP)
+            return ra
     delay = min(_BACKOFF_BASE * (2**attempt), _BACKOFF_CAP)
     return delay + random.uniform(0, _JITTER)
 

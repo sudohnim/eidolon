@@ -1,8 +1,6 @@
-import time
 from datetime import date
 from urllib.parse import quote
 
-import httpx
 import structlog
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_pascal
@@ -81,21 +79,11 @@ class Hibp(Tool[EmailInput, HibpOutput]):
         headers = {"hibp-api-key": api_key}
         params = {"truncateResponse": "false"}
 
-        with client(
-            timeout=httpx.Timeout(connect=5.0, read=30.0, write=30.0, pool=10.0)
-        ) as http:
+        with client() as http:
             resp = http.get(url, headers=headers, params=params)
 
         if resp.status_code == 404:
             return HibpOutput()
-
-        if resp.status_code == 429:
-            retry_after = int(resp.headers.get("retry-after", 2))
-            time.sleep(retry_after)
-            with client(
-                timeout=httpx.Timeout(connect=5.0, read=30.0, write=30.0, pool=10.0)
-            ) as http:
-                resp = http.get(url, headers=headers, params=params)
 
         resp.raise_for_status()
         breaches = [BreachRecord.model_validate(b) for b in resp.json()]

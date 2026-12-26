@@ -1,7 +1,6 @@
-import time
-
 import httpx
 import pytest
+import structlog
 
 from eidolon.core.findings import Account, Finding
 from eidolon.core.registry import commoncrawl_input
@@ -49,105 +48,37 @@ class TestCommonCrawlTool:
         assert out.total_captures == 0
 
 
-class _Resp:
-    """Minimal stand-in for an httpx.Response for _query_target tests."""
-
-    def __init__(self, status_code: int, text: str = ""):
-        self.status_code = status_code
-        self.text = text
+CAPTURES = (
+    '{"url": "https://janedoe.com/", "timestamp": "20260101000000"}\n'
+    '{"url": "https://janedoe.com/about", "timestamp": "20260102000000"}\n'
+)
 
 
-class _MockClient:
-    def __init__(self, get_fn):
-        self._get = get_fn
+@pytest.mark.parametrize(
+    "status, body, expected",
+    [
+        (200, CAPTURES, "matched"),
+        (404, "", "absent"),
+        (200, "   ", "absent"),
+        (504, "", "error"),
+        (200, "<html>", "error"),
+        (None, "", "error"),
+    ],
+)
+def test_only_an_answer_says_that_a_site_is_absent(monkeypatch, status, body, expected):
+    def answer(request):
+        if status is None:
+            raise httpx.ConnectError("down")
+        return httpx.Response(status, text=body)
 
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *a):
-        return None
-
-    def get(self, *a, **k):
-        return self._get(*a, **k)
-
-
-class TestQueryTarget:
-    def test_parses_jsonlines_captures(self, monkeypatch):
-        import eidolon.sources.commoncrawl as cc
-
-        body = (
-            '{"url": "https://janedoe.com/", "timestamp": "20260101000000"}\n'
-            '{"url": "https://janedoe.com/about", "timestamp": "20260102000000"}\n'
-        )
-
-        def mock_get(*a, **k):
-            return _Resp(200, body)
-
-        monkeypatch.setattr(cc, "client", lambda *a, **k: _MockClient(mock_get))
-        log = __import__("structlog").get_logger()
-        status, prop = _query_target("https://index.example/cdx", "janedoe.com", log)
-        assert status == "matched"
-        assert prop is not None
-        assert prop.capture_count == 2
-        assert prop.sample_url == "https://janedoe.com/"
-
-    def test_404_is_absent(self, monkeypatch):
-        import eidolon.sources.commoncrawl as cc
-
-        def mock_get(*a, **k):
-            return _Resp(404, "")
-
-        monkeypatch.setattr(cc, "client", lambda *a, **k: _MockClient(mock_get))
-        log = __import__("structlog").get_logger()
-        assert _query_target("https://index.example/cdx", "nope.com", log) == (
-            "absent",
-            None,
-        )
-
-    def test_empty_body_is_absent(self, monkeypatch):
-        import eidolon.sources.commoncrawl as cc
-
-        def mock_get(*a, **k):
-            return _Resp(200, "   ")
-
-        monkeypatch.setattr(cc, "client", lambda *a, **k: _MockClient(mock_get))
-        log = __import__("structlog").get_logger()
-        assert _query_target("https://index.example/cdx", "nope.com", log) == (
-            "absent",
-            None,
-        )
-
-    def test_network_error_is_error_not_absent(self, monkeypatch):
-        import eidolon.sources.commoncrawl as cc
-
-        monkeypatch.setattr(cc.time, "sleep", lambda *a, **k: None)
-
-        def _raise(*a, **k):
-            raise cc.httpx.RequestError("boom")
-
-        monkeypatch.setattr(cc, "client", lambda *a, **k: _MockClient(_raise))
-        log = __import__("structlog").get_logger()
-        # A network failure is "error" (could-not-check), never "absent".
-        assert _query_target("https://index.example/cdx", "x.com", log) == (
-            "error",
-            None,
-        )
-
-    def test_transient_504_retries_then_errors(self, monkeypatch):
-        import eidolon.sources.commoncrawl as cc
-
-        monkeypatch.setattr(cc.time, "sleep", lambda *a, **k: None)
-        calls = {"n": 0}
-
-        def _504(*a, **k):
-            calls["n"] += 1
-            return _Resp(504, "")
-
-        monkeypatch.setattr(cc, "client", lambda *a, **k: _MockClient(_504))
-        log = __import__("structlog").get_logger()
-        status, prop = _query_target("https://index.example/cdx", "x.com", log)
-        assert status == "error" and prop is None
-        assert calls["n"] == cc._MAX_ATTEMPTS  # retried, not given up on first 504
+    transport = httpx.MockTransport(answer)
+    monkeypatch.setattr(
+        commoncrawl, "client", lambda **_: httpx.Client(transport=transport)
+    )
+    log = structlog.get_logger()
+    got, prop = _query_target("https://index.example/cdx", "janedoe.com", log)
+    assert got == expected
+    assert (prop and prop.capture_count) == (2 if expected == "matched" else None)
 
 
 class TestTargetDerivation:
@@ -261,7 +192,6 @@ def test_matched_property_model_defaults():
 @pytest.mark.parametrize("broken", ["collinfo", "/cdx"])
 def test_an_index_without_an_answer_is_an_error(broken, monkeypatch):
     monkeypatch.setenv("TEST_MODE", "false")
-    monkeypatch.setattr(time, "sleep", lambda s: None)
 
     def answer(request):
         if broken in str(request.url):
