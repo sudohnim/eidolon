@@ -207,7 +207,9 @@ class _Scan:
             f"Whoxy {self.company}", Whoxy(), CompanyInput(company=self.company)
         ):
             company = str(f.payload.get("company") or "")
-            if f.payload.get("active") and same_company(self.company, company):
+            if f.payload.get("active") is not False and same_company(
+                self.company, company
+            ):
                 text = f"its registration names {company}"
                 self.add_sign(registrable(f.title), "registration", text)
 

@@ -89,7 +89,7 @@ def find_leads(state: ScanState) -> list[OrgLead]:
             kind: Kind = "domain" if DOMAIN_RE.fullmatch(c.value) else "company"
             add(kind, c.value, "you confirmed it with --org", strong=True)
     for f in state.generic_findings("registered_domain"):
-        if f.payload.get("active"):
+        if f.payload.get("active") is not False:
             link = "its registration shows your email"
             add("domain", f.title.lower(), link, strong=True)
         company = str(f.payload.get("company") or "")
@@ -126,7 +126,7 @@ def _look_up_company(lead: OrgLead) -> tuple[dict[str, SourceResult], list[OrgLe
     more = [
         OrgLead(kind="domain", value=f.title.lower(), link=link)
         for f in domains
-        if f.payload.get("active")
+        if f.payload.get("active") is not False
     ]
     return results, more
 

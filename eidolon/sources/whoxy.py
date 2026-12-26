@@ -17,6 +17,7 @@ Requires: WHOXY_API_KEY in .env
 Pricing: free tier 100 queries/month; paid from $3/month for 500/month.
 """
 
+from collections import Counter
 from datetime import datetime, timezone
 
 import httpx
@@ -41,11 +42,15 @@ class WhoxyDomain(BaseModel):
     registrant_address: str = ""
 
 
+def _is_active(domain: WhoxyDomain) -> bool | None:
+    """None: some registries do not publish the end date."""
+    today = datetime.now(timezone.utc).date().isoformat()
+    return domain.expiry_date >= today if domain.expiry_date else None
+
+
 class WhoxyOutput(BaseModel):
     total_results: int = 0
     domains: list[WhoxyDomain] = []
-    active_domain_count: int = 0
-    expired_domain_count: int = 0
 
 
 WHOXY_URL = "https://api.whoxy.com/"
@@ -58,18 +63,17 @@ class Whoxy(Tool[EmailInput | CompanyInput, WhoxyOutput]):
     vendor = "api.whoxy.com"
 
     def to_findings(self, out: WhoxyOutput) -> list[Finding]:
-        today = datetime.now(timezone.utc).date().isoformat()
         findings: list[Finding] = []
         for d in out.domains:
             if not d.domain_name:
                 continue
-            active = bool(d.expiry_date) and d.expiry_date >= today
+            active = _is_active(d)
             findings.append(
                 Finding(
                     kind="registered_domain",
                     dedup_key=f"domain:{d.domain_name}",
                     title=d.domain_name,
-                    severity=Severity.LOW if active else Severity.INFO,
+                    severity=Severity.INFO if active is False else Severity.LOW,
                     payload={
                         "domain": d.domain_name,
                         "registrar": d.registrar_name,
@@ -86,10 +90,11 @@ class Whoxy(Tool[EmailInput | CompanyInput, WhoxyOutput]):
     def run_summary(self, out: WhoxyOutput) -> str:
         if not out.total_results:
             return ""
+        states = Counter(map(_is_active, out.domains))
+        unknown = f", {states[None]} without an end date" if states[None] else ""
         return (
-            f"{out.total_results} domains registered — "
-            f"{out.active_domain_count} active, "
-            f"{out.expired_domain_count} expired"
+            f"{out.total_results} domains registered - {states[True]} active, "
+            f"{states[False]} expired{unknown}"
         )
 
     def _run(
@@ -150,31 +155,8 @@ class Whoxy(Tool[EmailInput | CompanyInput, WhoxyOutput]):
                 page += 1
 
         self._note_missing(total, len(all_domains), "domains")
-        today = datetime.now(timezone.utc).date().isoformat()
-
-        active_count = 0
-        expired_count = 0
-
-        for d in all_domains:
-            if d.expiry_date and d.expiry_date >= today:
-                active_count += 1
-            else:
-                expired_count += 1
-
-        output = WhoxyOutput(
-            total_results=len(all_domains),
-            domains=all_domains,
-            active_domain_count=active_count,
-            expired_domain_count=expired_count,
-        )
-
-        log.info(
-            "ok",
-            total=output.total_results,
-            active=output.active_domain_count,
-            expired=output.expired_domain_count,
-        )
-        return output
+        log.info("ok", total=len(all_domains))
+        return WhoxyOutput(total_results=len(all_domains), domains=all_domains)
 
 
 def _format_address(contact: dict) -> str:
