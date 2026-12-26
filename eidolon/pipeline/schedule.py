@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pydantic import BaseModel
 
 from eidolon.core import progress
+from eidolon.core.logging import keep_private
 from eidolon.core.merge import merge_findings
 from eidolon.core.registry import REGISTRY, SourceSpec
 from eidolon.core.state import (
@@ -85,6 +86,7 @@ class _Schedule:
             return
         leads = [pivot_selector(pivot) for pivot in pivots]
         self.leads += leads
+        keep_private(*(s.value for s in leads))
         selectors = [*self.state.selectors, *leads]
         self.state = self.state.model_copy(update={"selectors": selectors})
         for pivot in pivots:

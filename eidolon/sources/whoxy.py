@@ -121,7 +121,6 @@ class Whoxy(Tool[EmailInput | CompanyInput, WhoxyOutput]):
                 # Whoxy reports every error as HTTP 200 with status 0
                 if data.get("status") != 1:
                     reason = str(data.get("status_reason", "unknown error"))
-                    log.warning("whoxy api error", reason=reason)
                     if any(s in reason for s in _KEY_ERRORS):
                         raise SourceLocked({"WHOXY_API_KEY": "rejected"})
                     if not all_domains:

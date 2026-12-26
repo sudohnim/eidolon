@@ -1,5 +1,3 @@
-import logging
-
 import httpx
 import structlog
 from pydantic import BaseModel
@@ -25,8 +23,6 @@ class ShodanOutput(BaseModel):
     hosts: list[ShodanHostResult] = []
 
 
-logger = logging.getLogger(__name__)
-
 INTERNETDB_URL = "https://internetdb.shodan.io/{ip}"
 API_URL = "https://api.shodan.io/shodan/host/{ip}"
 
@@ -42,7 +38,6 @@ def _query_internetdb(ip: str) -> dict | None:
     ) as http:
         resp = http.get(url)
     if resp.status_code == 404:
-        logger.info("shodan: IP %s not found in InternetDB", ip)
         return None
     resp.raise_for_status()
     return resp.json()

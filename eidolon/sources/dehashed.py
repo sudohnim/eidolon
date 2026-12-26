@@ -173,8 +173,6 @@ class Dehashed(Tool[EmailInput, DehashedOutput]):
                 },
             )
 
-        if not resp.is_success:
-            log.error("http error", status=resp.status_code, body=resp.text[:500])
         resp.raise_for_status()
         raw = resp.json()
 

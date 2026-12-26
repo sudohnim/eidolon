@@ -248,7 +248,7 @@ def collect(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
             result.summary = tool.run_summary(out)
         except Exception as exc:  # mapping must never sink the envelope
             log = get_logger(f"eidolon.sources.{tool.name}")
-            log.error("finding mapping failed", error=str(exc))
+            log.error("finding mapping failed", error=type(exc).__name__)
             findings = []
             result = _failed(tool, f"mapping: {exc}")
         result.output = None

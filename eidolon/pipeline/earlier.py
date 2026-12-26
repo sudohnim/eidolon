@@ -28,7 +28,7 @@ def carry_node(state: ScanState) -> ScanState:
         found = (last.get("found") or last).get("findings") or []
         old = FindingAdapter.validate_python(found)
     except Exception as exc:
-        logger.warning("carry: could not read the earlier scan - %s", exc)
+        logger.warning("carry: no earlier scan - %s", type(exc).__name__)
         return state
     oldest = datetime.now(timezone.utc) - MAX_AGE
     kept: list[Finding] = []

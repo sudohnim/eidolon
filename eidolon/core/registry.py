@@ -5,7 +5,6 @@ The company sources are in ``eidolon.pipeline.orgs``.
 
 from __future__ import annotations
 
-import logging
 from dataclasses import dataclass
 from typing import Callable
 
@@ -46,8 +45,6 @@ from eidolon.sources.websites import Websites
 from eidolon.sources.whoxy import Whoxy
 from eidolon.sources.xposedornot import XposedOrNot
 from eidolon.utils import clean_url
-
-logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -120,7 +117,6 @@ def resolve_name(state: ScanState) -> str | None:
 
     for g in state.findings_of(GoogleFootprint):
         if g.account_name:
-            logger.info("resolve_name: using GHunt name: %s", g.account_name)
             return g.account_name
 
     names = [

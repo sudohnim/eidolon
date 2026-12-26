@@ -258,9 +258,8 @@ def _run_batch(args: argparse.Namespace) -> None:
     )
     for state in states:
         logger.info(
-            "  complete scan_id=%s target=%r findings=%d",
+            "  complete scan_id=%s findings=%d",
             state.run_id,
-            state.classifications[0].value,
             len(state.findings),
         )
         _print_report(state.run_id)
@@ -360,7 +359,7 @@ def main():
 
     logger.info("Starting OSINT pipeline")
     for c in request.identifiers():
-        logger.info("  %-5s: %s", c.type, c.value)
+        logger.info("  input: %s", c.type)
 
     result = runner.run_scan(
         request, Authorization(operator=args.authorized_by, reason=args.reason)

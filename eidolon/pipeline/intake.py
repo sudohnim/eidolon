@@ -8,6 +8,7 @@ import uuid
 from eidolon.core import subjects
 from eidolon.core.authorization import Authorization
 from eidolon.core.findings import Confidence
+from eidolon.core.logging import keep_private
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import InputClassification, ScanState, Selector
 
@@ -42,6 +43,7 @@ def intake(
         Selector(kind=c.type, value=c.value, confidence=Confidence.CONFIRMED)
         for c in state.classifications
     ]
+    keep_private(*(s.value for s in selectors if s.kind != "org"))
     return state.model_copy(update={"selectors": selectors})
 
 
