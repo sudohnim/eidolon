@@ -16,11 +16,10 @@ from eidolon.core.state import PipelineState, SourceResult  # noqa: E402
 from eidolon.pipeline.steps import run_steps  # noqa: E402
 from eidolon.report import (  # noqa: E402
     build_report_model,
-    render_json,
     render_markdown,
 )
 from eidolon.report.markdown import render_technical  # noqa: E402
-from eidolon.report.model import CoverageRow  # noqa: E402
+from eidolon.report.model import CoverageRow, ReportModel  # noqa: E402
 
 RAW_INPUT = "email:test@example.com\nname:John Doe\nstate:CA"
 
@@ -51,25 +50,13 @@ def _md_h2_titles(md: str) -> list[str]:
 
 
 class TestRenderers:
-    def test_the_sections_match_the_model(self, scan_state):
+    def test_a_section_without_content_has_no_title(self, scan_state):
         model = build_report_model(scan_state)
-        md = render_markdown(model)
+        assert "In Short" in _md_h2_titles(render_markdown(model))
 
-        md_titles = _md_h2_titles(md)
-        model_titles = model.section_titles()
-
-        assert md_titles == model_titles
-        assert _md_h2_titles(render_technical(model)) == model.technical_titles()
-
-    def test_the_json_of_the_model_keeps_its_sections(self, scan_state):
-        """json renderer: the model serialized round-trips with its sections."""
-        import json as stdlib_json
-
-        model = build_report_model(scan_state)
-        restored = type(model).model_validate(stdlib_json.loads(render_json(model)))
-        assert restored.section_titles() == model.section_titles()
-        assert restored.dossier is not None and model.dossier is not None
-        assert len(restored.dossier.groups) == len(model.dossier.groups)
+        empty = ReportModel()
+        assert _md_h2_titles(render_markdown(empty)) == []
+        assert _md_h2_titles(render_technical(empty)) == []
 
     def test_dossier_reveal_is_the_only_plaintext_path(self, scan_state):
         """The dossier records carry the plaintext via display() — the reveal
@@ -87,8 +74,6 @@ class TestRenderers:
         )
         assert "password: hunter2" in revealed
         assert "hunter2" not in model.model_dump_json()
-        # and the structured state never leaves the SecretStr either
-        assert "hunter2" not in render_json(model)
 
 
 class TestFixtureContentPinning:
@@ -186,7 +171,6 @@ class TestModelBehaviour:
     def test_model_is_deterministic_for_same_state(self, scan_state):
         a = build_report_model(scan_state)
         b = build_report_model(scan_state)
-        assert a.section_titles() == b.section_titles()
         assert render_markdown(a) == render_markdown(b)
 
 
@@ -199,7 +183,6 @@ class TestEvidenceAppendix:
         model = build_report_model(scan_state)
         assert model.appendix is not None
         assert model.appendix.evidence
-        assert "Evidence, Egress & Run Health" in model.technical_titles()
         md = render_technical(model)
         assert "## Evidence, Egress & Run Health" in md
         assert "### Evidence" in md

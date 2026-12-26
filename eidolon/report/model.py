@@ -17,8 +17,6 @@ from __future__ import annotations
 
 from eidolon.report.builders import build_report_model  # noqa: F401
 from eidolon.report.sections import (  # noqa: F401
-    ActionItem,
-    Actions,
     BazzellOptOuts,
     Coverage,
     CoverageRow,
@@ -37,7 +35,6 @@ from eidolon.report.sections import (  # noqa: F401
 )
 from eidolon.report.text import (  # noqa: F401
     _KNOWN_GROUPS,
-    _MECH_LABELS,
     _REMEDIATION_GROUPS,
     _SOURCE_LABELS,
     _SOURCE_ORDER,
@@ -48,5 +45,4 @@ from eidolon.report.text import (  # noqa: F401
     _clean_cred_address,
     _clean_cred_hash,
     _clean_cred_username,
-    _rem_item,
 )

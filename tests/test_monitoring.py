@@ -79,7 +79,6 @@ class TestReportWithChanges:
         )
         model = build_report_model(state)
         assert model.changes is not None
-        assert "What Changed Since Last Scan" in model.section_titles()
 
         md = render_markdown(model)
         assert "## What Changed Since Last Scan" in md

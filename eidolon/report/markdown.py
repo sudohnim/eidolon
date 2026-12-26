@@ -10,7 +10,7 @@ bytes, or open code fences mid-report.
 
 from __future__ import annotations
 
-from eidolon.report.model import ActionItem, KnownGroup, OptOutItem, ReportModel
+from eidolon.report.model import KnownGroup, OptOutItem, ReportModel
 from eidolon.report.sanitize import sanitize_inline, sanitize_text, sanitize_url
 
 _t = sanitize_text  # paragraph slots (keep newlines)
@@ -169,26 +169,6 @@ def render_markdown(model: ReportModel) -> str:
             lines.append(f"- {_i(step)}")
         lines += [f"- {_i(tp.opt_out_note)}", ""]
 
-    # ── Actions (findings context) ────────────────────────────────────────
-    if model.actions:
-        a = model.actions
-        if a.active:
-            lines += ["---", "", "## Active Accounts — Take Action", ""]
-            lines += [f"_{_t(a.active_intro)}_", ""]
-            lines += _action_items(a.active)
-        if a.breach_only:
-            lines += ["---", "", "## Breach Records — Request Data Deletion", ""]
-            lines += [f"_{_t(a.breach_intro)}_", ""]
-            lines += _action_items(a.breach_only)
-        if a.no_action:
-            lines += ["---", "", "## No Action Available", ""]
-            lines += [f"_{_t(a.no_action_intro)}_", ""]
-            for nitem in a.no_action:
-                lines += [f"### {_i(nitem.name)}", ""]
-                if nitem.why_it_matters:
-                    lines.append(_t(nitem.why_it_matters))
-                lines.append("")
-
     # ── What changed since last scan ──────────────────────────────────────
     if model.changes and (
         model.changes.new_findings or model.changes.resolved_findings
@@ -338,23 +318,6 @@ def render_technical(model: ReportModel) -> str:
         lines.append("")
 
     return "\n".join(lines)
-
-
-def _action_items(items: list[ActionItem]) -> list[str]:
-    out: list[str] = []
-    for item in items:
-        out += [f"### {_i(item.name)}", ""]
-        if item.what_it_is:
-            out.append(f"**What it is:** {_i(item.what_it_is)}  ")
-        if item.why_it_matters:
-            out.append(f"**Why it matters:** {_i(item.why_it_matters)}  ")
-        if item.how_to_remove:
-            if item.removal_label:
-                out.append(f"**{_i(item.removal_label)}:** {_i(item.how_to_remove)}")
-            else:
-                out.append(f"**Action:** {_i(item.how_to_remove)}")
-        out.append("")
-    return out
 
 
 def _optout_line(item: OptOutItem, with_notes: bool = False) -> str:

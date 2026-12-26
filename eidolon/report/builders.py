@@ -7,7 +7,6 @@ import re
 import shlex
 from collections import Counter
 from datetime import datetime
-from pathlib import Path
 from typing import Iterable, cast
 from urllib.parse import quote, urlencode
 
@@ -35,8 +34,6 @@ from eidolon.core.registry import resolve_name
 from eidolon.core.state import ScanState
 from eidolon.pipeline.closing import path_line
 from eidolon.report.sections import (
-    ActionItem,
-    Actions,
     BazzellOptOuts,
     Changes,
     Coverage,
@@ -62,7 +59,6 @@ from eidolon.report.sections import (
 )
 from eidolon.report.text import (
     _KNOWN_GROUPS,
-    _MECH_LABELS,
     _REMEDIATION_GROUPS,
     _SOURCE_LABELS,
     _SOURCE_ORDER,
@@ -75,13 +71,9 @@ from eidolon.report.text import (
     _clean_cred_address,
     _clean_cred_hash,
     _clean_cred_username,
-    _rem_item,
 )
 from eidolon.sources.nvd import cpe_parts, product_label
 from eidolon.utils import load_data
-
-_BAZZELL_DB = Path(__file__).resolve().parent.parent / "data" / "bazzell_brokers.json"
-
 
 # ── Section builders (each returns None when the section has no content) ─────
 
@@ -175,51 +167,6 @@ def _build_training_pile(state: ScanState) -> TrainingPile | None:
         ],
         opt_out_steps=TRAINING_PILE_OPT_OUT_STEPS,
         opt_out_note=TRAINING_PILE_OPT_OUT_NOTE,
-    )
-
-
-def _build_actions(analysis: dict) -> Actions | None:
-    findings_ctx = analysis.get("findings_context") or []
-    active = [
-        f
-        for f in findings_ctx
-        if f.get("removable") is not False and f.get("account_is_active") is True
-    ]
-    breach_only = [
-        f
-        for f in findings_ctx
-        if f.get("removable") is not False and f.get("account_is_active") is not True
-    ]
-    no_action = [f for f in findings_ctx if f.get("removable") is False]
-
-    def _item(f: dict) -> ActionItem:
-        return ActionItem(
-            name=str(f.get("name", "")),
-            what_it_is=str(f.get("what_it_is", "")),
-            why_it_matters=str(f.get("why_it_matters", "")),
-            how_to_remove=str(f.get("how_to_remove") or ""),
-            removal_label=_MECH_LABELS.get(str(f.get("removal_mechanism") or ""), ""),
-        )
-
-    if not (active or breach_only or no_action):
-        return None
-    return Actions(
-        active_intro=(
-            "You have confirmed active accounts on these services. "
-            "Delete the account and/or submit a data deletion request."
-        ),
-        active=[_item(f) for f in active],
-        breach_intro=(
-            "Your data appeared in breaches from these services. You may not have an "
-            "active account, but you can still submit a CCPA or GDPR deletion request. "
-            "Breach archive copies held by third parties cannot be removed."
-        ),
-        breach_only=[_item(f) for f in breach_only],
-        no_action_intro=(
-            "These findings are in public archives or threat intel datasets. "
-            "No removal is possible."
-        ),
-        no_action=[_item(f) for f in no_action],
     )
 
 
@@ -1346,18 +1293,13 @@ def build_report_model(state: ScanState) -> ReportModel:
         top_risks=[str(r) for r in (analysis.get("top_risks") or [])],
         threat=_build_threat(state),
         training_pile=_build_training_pile(state),
-        actions=_build_actions(analysis),
         remediation_groups=[
-            RemediationGroup(
-                title=title, items=[_rem_item(i) for i in (remediation.get(key) or [])]
-            )
+            RemediationGroup(title=title, items=remediation[key])
             for key, title in _REMEDIATION_GROUPS
             if remediation.get(key)
         ],
         bazzell=_build_bazzell(findings),
-        no_action_items=[
-            _rem_item(i) for i in (remediation.get("no_action_available") or [])
-        ],
+        no_action_items=remediation.get("no_action_available", []),
         changes=_build_changes(state),
         coverage=_build_coverage(state, findings),
         appendix=_build_appendix(state),

@@ -1,8 +1,6 @@
 """Report section models (REFACTOR.6).
 
-The typed content of every report section, defined once. ``ReportModel``
-(section_titles) is the single source the renderers lay out; nothing in
-``markdown`` / ``json`` may invent or drop content. ``build_report_model``
+The typed content of every report section, defined once. ``build_report_model``
 lives in ``builders``; this module holds the shapes only.
 """
 
@@ -115,23 +113,6 @@ class TrainingPile(BaseModel):
     opt_out_title: str = "How to opt out of future AI training crawls"
     opt_out_steps: list[str] = Field(default_factory=list)
     opt_out_note: str = ""
-
-
-class ActionItem(BaseModel):
-    name: str = ""
-    what_it_is: str = ""
-    why_it_matters: str = ""
-    how_to_remove: str = ""
-    removal_label: str = ""
-
-
-class Actions(BaseModel):
-    active_intro: str = ""
-    active: list[ActionItem] = Field(default_factory=list)
-    breach_intro: str = ""
-    breach_only: list[ActionItem] = Field(default_factory=list)
-    no_action_intro: str = ""
-    no_action: list[ActionItem] = Field(default_factory=list)
 
 
 class RemediationGroup(BaseModel):
@@ -252,65 +233,9 @@ class ReportModel(BaseModel):
     top_risks: list[str] = Field(default_factory=list)
     threat: ThreatSection | None = None
     training_pile: TrainingPile | None = None
-    actions: Actions | None = None
     remediation_groups: list[RemediationGroup] = Field(default_factory=list)
     bazzell: BazzellOptOuts | None = None
     no_action_items: list[str] = Field(default_factory=list)
     changes: Changes | None = None
     coverage: Coverage | None = None
     appendix: ReportAppendix | None = None
-
-    def section_titles(self) -> list[str]:
-        """The ordered H2 titles of present sections — the one list every
-        renderer (and the parity test) must agree on. A section missing from
-        here must be missing from every renderer."""
-        titles: list[str] = []
-        if self.summary:
-            titles.append("In Short")
-        if self.locked:
-            titles.append(self.locked.title)
-        if self.top_risks:
-            titles.append("Top Risks")
-        if self.closing:
-            titles.append("How to Close the Leaks")
-        if self.remediation_groups or self.bazzell or self.no_action_items:
-            titles.append("What To Do")
-        if self.known_groups:
-            titles.append(self.known_title)
-        if self.dossier and self.dossier.groups:
-            titles.append("Your Actual Leaked Data")
-        if self.threat and self.threat.techniques:
-            titles.append("What Someone Could Do With This")
-        if self.training_pile and self.training_pile.properties:
-            titles.append("Your Content in the AI Training Pile")
-        if self.actions:
-            if self.actions.active:
-                titles.append("Active Accounts — Take Action")
-            if self.actions.breach_only:
-                titles.append("Breach Records — Request Data Deletion")
-            if self.actions.no_action:
-                titles.append("No Action Available")
-        if self.changes and (
-            self.changes.new_findings or self.changes.resolved_findings
-        ):
-            titles.append("What Changed Since Last Scan")
-        if self.unanswered:
-            titles.append("What We Could Not Check")
-        if self.next_scan:
-            titles.append("Make the Next Scan Better")
-        return titles
-
-    def technical_titles(self) -> list[str]:
-        """The titles of the separate file with the technical details."""
-        titles: list[str] = []
-        if self.coverage and (
-            self.coverage.rows or self.coverage.skipped or self.coverage.follow_ups
-        ):
-            titles.append("Where We Looked")
-        if self.appendix and (
-            self.appendix.evidence or self.appendix.egress or self.appendix.run_health
-        ):
-            titles.append("Evidence, Egress & Run Health")
-        if self.threat and self.threat.techniques:
-            titles.append("MITRE ATT&CK References")
-        return titles

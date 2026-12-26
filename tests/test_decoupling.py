@@ -133,34 +133,7 @@ class TestDecouplingProof:
 
 
 class TestNoRawDictConsumers:
-    LIVE_CONSUMERS = [
-        "eidolon/report/model.py",
-        "eidolon/report/markdown.py",
-        "eidolon/report/json.py",
-        "eidolon/report/__init__.py",
-        "eidolon/mcp/server.py",
-        "eidolon/core/runner.py",
-        "eidolon/core/jobs.py",
-        "eidolon/core/repository.py",
-        "eidolon/main.py",
-    ]
-
-    def test_no_consumer_reparses_toolresult_data(self):
-        root = Path(__file__).resolve().parents[1]
-        patterns = re.compile(r"\.data\.get\(|\.data\[")
-        offenders: list[str] = []
-        for rel in self.LIVE_CONSUMERS:
-            path = root / rel
-            assert path.exists(), rel
-            for i, line in enumerate(path.read_text().splitlines(), 1):
-                if patterns.search(line):
-                    offenders.append(f"{rel}:{i}: {line.strip()}")
-        assert (
-            not offenders
-        ), "raw ToolResult.data reads in live consumers:\n" + "\n".join(offenders)
-
     def test_no_package_file_reparses_toolresult_data(self):
-        """Sweep the whole package (not just the listed consumers)."""
         root = Path(__file__).resolve().parents[1]
         patterns = re.compile(r"\.data\.get\(|\.data\[")
         dirty = []

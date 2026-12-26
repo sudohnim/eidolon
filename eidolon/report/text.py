@@ -2,7 +2,7 @@
 
 The credential cleaners make raw (sometimes DeHashed-packed) values renderable;
 the framing constants are the exact strings and row orders every renderer
-shares. ``_rem_item`` normalizes remediation items defensively.
+shares.
 """
 
 from __future__ import annotations
@@ -158,26 +158,3 @@ _SOURCE_ORDER: list[str] = [
     "websites",
     "commoncrawl",
 ]
-
-_MECH_LABELS = {
-    "gdpr": "GDPR erasure (EU/UK)",
-    "ccpa": "CCPA deletion (US)",
-    "optout": "Opt-out",
-    "account_deletion": "Delete account",
-}
-
-
-def _rem_item(item: object) -> str:
-    """Normalize a remediation item (defensive against dict shapes)."""
-    if isinstance(item, dict):
-        if item.get("action"):
-            plats = item.get("platforms")
-            if isinstance(plats, list):
-                plats = ", ".join(str(p) for p in plats if p)
-            return f"{item['action']}: {plats}" if plats else str(item["action"])
-        service = item.get("service") or item.get("name") or ""
-        how = item.get("how_to_remove") or item.get("url") or ""
-        if service and how:
-            return f"{service}: {how}"
-        return service or ""
-    return str(item)

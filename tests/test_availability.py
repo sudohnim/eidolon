@@ -149,7 +149,7 @@ def test_report_opens_with_the_skipped_sources(vendor):
     model = build_report_model(state)
 
     md = render_markdown(model)
-    assert model.section_titles()[0] == "Not Searched: These Need Your Own Account"
+    assert "## Not Searched: These Need Your Own Account" in md
     assert "THIS REPORT IS INCOMPLETE" in md
     assert "Paid subscription: https://haveibeen" in md and "HIBP_API_KEY" in md
 
