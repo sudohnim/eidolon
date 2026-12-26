@@ -6,6 +6,7 @@ and the list of the scans.
 
 from __future__ import annotations
 
+import json
 import logging
 import threading
 import uuid
@@ -219,3 +220,35 @@ def not_searched(old: dict, state: ScanState) -> set[str]:
         if value not in now and (given or selector["derived_from"].lower() in gone):
             gone.add(value)
     return gone
+
+
+def scans_of(scan_id: str) -> set[str]:
+    """All scans of the person or company of this scan, and those of its staff."""
+    everyone()
+    same = {scan_id}
+    for path in repository.output_dir().glob("*subjects/*.json"):
+        scans = json.loads(path.read_text())["scans"]
+        same |= scans.keys() if scan_id in scans else set()
+    found = {x for x in same if repository.scan_path(x)}
+    staff = [repository.load_scan_state(x).get("staff") or [] for x in found]
+    return found | {
+        x["scan_id"] for row in staff for x in row if repository.scan_path(x["scan_id"])
+    }
+
+
+def forget(scan_ids: set[str]) -> None:
+    """Delete these scans, and the file of each person who has no other scan."""
+    everyone()
+    with _LOCK:
+        for scan_id in scan_ids:
+            repository.delete(scan_id)
+        for path in repository.output_dir().glob("*subjects/*.json"):
+            subject = Subject.model_validate_json(path.read_text())
+            if not scan_ids & subject.scans.keys():
+                continue
+            left = {k: v for k, v in subject.scans.items() if repository.scan_path(k)}
+            if left:
+                subject.scans = left
+                repository.write(path, subject.model_dump_json(indent=2))
+            else:
+                path.unlink()

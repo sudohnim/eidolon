@@ -111,6 +111,18 @@ def scan_path(scan_id: str) -> Path | None:
     return max(out.glob(f"*_{scan_id}.json"), default=None)
 
 
+def files(scan_id: str) -> list[Path]:
+    """The scan, and the reports that an older version wrote next to it."""
+    path = scan_path(scan_id)
+    return sorted(path.parent.glob(f"*_{scan_id}[._]*")) if path else []
+
+
+def delete(scan_id: str) -> None:
+    _live.pop(scan_id, None)
+    for path in files(scan_id):
+        path.unlink()
+
+
 def load_scan_state(scan_id: str) -> dict:
     """The file of a scan, as it is on the disk."""
     path = scan_path(scan_id)

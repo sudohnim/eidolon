@@ -1,4 +1,4 @@
-"""The commands for a finished scan: fix, undo, verify and report.
+"""The commands for a finished scan: fix, undo, verify, report and delete.
 
 No change happens without the answer "a" or "o" of the user to that change.
 """
@@ -11,6 +11,7 @@ import subprocess
 import sys
 import webbrowser
 from collections.abc import Callable
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Literal
 
@@ -196,6 +197,29 @@ def _report(scan_id: str | None, fmt: Literal["md", "technical", "json"]) -> Non
     print(state.model_dump_json(indent=2) if fmt == "json" else render(state, fmt))
 
 
+def _delete(args: argparse.Namespace) -> None:
+    if (args.scan_id is None) == (args.older_than is None):
+        sys.exit("Error: give the id of a scan, or --older-than.")
+    if args.older_than is not None and args.older_than < 1:
+        sys.exit("Error: --older-than needs 1 day or more.")
+    if args.older_than is not None:
+        last = f"{date.today() - timedelta(days=args.older_than)}"
+        gone = {s.scan_id for s in repository.list_scans() if s.date < last}
+    else:
+        gone = {args.scan_id} if repository.scan_path(args.scan_id) else set()
+        if gone and args.person:
+            gone = subjects.scans_of(args.scan_id)
+    if not gone:
+        sys.exit("Error: there is no such scan.")
+    for ref in repository.list_scans():
+        if ref.scan_id in gone:
+            print(f"  {ref.scan_id}  {sanitize_inline(ref.identifier)}, {ref.date}")
+    question = f"Delete {len(gone)} scans for good? [y]es [n]o:"
+    if args.yes or _ask(question, "yn") == "y":
+        subjects.forget(gone)
+        print(f"Deleted: {len(gone)} scans. The audit log still names the targets.")
+
+
 def main(argv: list[str]) -> None:
     parser = argparse.ArgumentParser(prog="eidolon")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -214,6 +238,17 @@ def main(argv: list[str]) -> None:
             command.add_argument(
                 "--format", choices=("md", "technical", "json"), default="md"
             )
+    delete = commands.add_parser("delete", help="Delete the data of scans")
+    delete.add_argument("scan_id", nargs="?", help="The scan to delete")
+    delete.add_argument(
+        "--person",
+        action="store_true",
+        help="Delete all scans of this person or company, and what you said about it",
+    )
+    delete.add_argument(
+        "--older-than", type=int, metavar="DAYS", help="Delete all scans of this age"
+    )
+    delete.add_argument("--yes", action="store_true", help="Do not ask")
     for flag in ("--authorized-by", "--reason"):
         commands.choices["verify"].add_argument(flag, help="Default: as in that scan")
     commands.choices["verify"].add_argument(
@@ -222,6 +257,8 @@ def main(argv: list[str]) -> None:
         help="Scan only if a change is old enough to check. Use it in a daily job",
     )
     args = parser.parse_args(argv)
+    if args.command == "delete":
+        return _delete(args)
     if args.command == "undo":
         return _undo()
     if args.command == "report":

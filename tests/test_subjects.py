@@ -1,9 +1,11 @@
 """One file for each person: it keeps what the user said over all scans."""
 
 import json
+from datetime import timedelta
 
 import pytest
 
+from eidolon import fix
 from eidolon.core import repository, subjects
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import Action
@@ -113,3 +115,25 @@ def test_a_deleted_scan_is_not_the_last_one():
     old, new = scan(username="janed"), scan(username="janed")
     repository.scan_path(new.run_id).unlink()
     assert subjects.last_scan(scan(username="janed"))["run_id"] == old.run_id
+
+
+def test_delete_removes_one_scan_then_the_person(folder, monkeypatch):
+    jane = {"email": "jane@b.com"}
+    first, second = scan(**jane).run_id, scan(**jane).run_id
+    other = scan(email="other@b.com")
+    old = repository.scan_path(first).with_suffix(".pdf")
+    old.write_text("a report of an older version")
+    monkeypatch.setattr("builtins.input", lambda _: "n")
+    fix.main(["delete", first])
+    assert repository.scan_path(first)
+    fix.main(["delete", first, "--yes"])
+    assert not repository.scan_path(first) and not old.exists()
+    assert repository.live_state(first) is None and files(folder) == 2
+    fix.main(["delete", scan(**jane).run_id, "--person", "--yes"])
+    assert not repository.scan_path(second) and files(folder) == 1
+    with pytest.raises(SystemExit, match="no such scan"):
+        fix.main(["delete", "--older-than", "1", "--yes"])
+    other.scanned_at -= timedelta(days=9)
+    repository.save(other)
+    fix.main(["delete", "--older-than", "7", "--yes"])
+    assert files(folder) == 0 and not repository.list_scans()
