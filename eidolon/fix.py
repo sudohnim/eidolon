@@ -13,6 +13,7 @@ from collections.abc import Callable
 from typing import Literal
 
 from eidolon.core import repository, runner
+from eidolon.core.authorization import Authorization
 from eidolon.core.state import Action, LeakPath, ScanState
 from eidolon.pipeline.closing import due, path_line, safe_link, undecided
 from eidolon.report.sanitize import sanitize_inline
@@ -164,6 +165,8 @@ def main(argv: list[str]) -> None:
             command.add_argument(
                 "--format", choices=("md", "technical", "json"), default="md"
             )
+    for flag in ("--authorized-by", "--reason"):
+        commands.choices["verify"].add_argument(flag, help="Default: as in that scan")
     commands.choices["verify"].add_argument(
         "--due",
         action="store_true",
@@ -182,7 +185,10 @@ def main(argv: list[str]) -> None:
         if args.due and not due(state):
             print("No change is due for a check.")
             return
-        result = runner.verify_scan(scan_id)
+        old = state.authorization or Authorization.unattested()
+        operator = args.authorized_by or old.operator
+        auth = Authorization(operator=operator, reason=args.reason or old.reason)
+        result = runner.verify_scan(scan_id, auth)
     except (FileNotFoundError, ValueError) as e:
         sys.exit(f"Error: {e}")
     _print(repository.load(result.scan_id))

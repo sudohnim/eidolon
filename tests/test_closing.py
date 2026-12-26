@@ -1,11 +1,12 @@
 """The paths to a private fact, the plan that breaks them, and the proof."""
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
 from eidolon import fix
 from eidolon.core import repository, runner
+from eidolon.core.authorization import Authorization
 from eidolon.core.findings import (
     Account,
     Breach,
@@ -269,7 +270,7 @@ def test_fix_never_changes_the_github_account_of_somebody_else(monkeypatch):
 def test_a_full_scan_writes_the_plan_and_the_next_one_continues_it():
     john = ScanRequest(name="John Smith", state="CA")
     first = runner.run_scan(john.model_copy(update={"hide": ["address"]}))
-    second = runner.verify_scan(first.scan_id)
+    second = runner.verify_scan(first.scan_id, Authorization.unattested())
     state = repository.load(second.scan_id)
     assert state.hide == ["address"]
     assert state.run_id != first.scan_id
@@ -277,6 +278,18 @@ def test_a_full_scan_writes_the_plan_and_the_next_one_continues_it():
     assert "## How to Close the Leaks" in text
     third = runner.run_scan(john)
     assert repository.load(third.scan_id).hide == ["address"]
+
+
+def test_verify_has_a_new_permission():
+    john = ScanRequest(name="John Smith", state="CA", hide=["address"])
+    old = datetime(2020, 1, 1, tzinfo=timezone.utc)
+    auth = Authorization(operator="op", reason="audit", authorized_at=old)
+    first = runner.run_scan(john, auth)
+    fix.main(["verify", first.scan_id, "--reason", "check"])
+    last = repository.load(repository.list_scans()[0].scan_id)
+    assert last.run_id != first.scan_id
+    assert (last.authorization.operator, last.authorization.reason) == ("op", "check")
+    assert last.authorization.authorized_at > old and last.diff.compared
 
 
 def test_the_mcp_tools_show_and_change_the_plan():

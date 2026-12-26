@@ -86,7 +86,7 @@ def start_scan(request: ScanRequest, authorization: Authorization) -> dict:
 
 
 def start_verify(scan_id: str, authorization: Authorization) -> dict:
-    return _start(partial(verify_scan, scan_id, authorization=authorization))
+    return _start(partial(verify_scan, scan_id, authorization))
 
 
 def start_scope_scan(scope: Scope, authorization: Authorization) -> dict:

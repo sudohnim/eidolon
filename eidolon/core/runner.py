@@ -68,15 +68,13 @@ def run_scan(
 
 
 def verify_scan(
-    scan_id: str,
-    run_id: str | None = None,
-    authorization: Authorization | None = None,
+    scan_id: str, authorization: Authorization, run_id: str | None = None
 ) -> ScanResult:
     """Scan the same person again, to prove which paths are closed."""
     state = repository.load(scan_id)
     if not state.hide:
         raise ValueError("this scan has no private facts: scan again with --hide")
-    return run_scan(ScanRequest.of(state), authorization or state.authorization, run_id)
+    return run_scan(ScanRequest.of(state), authorization, run_id)
 
 
 def decide(state: ScanState, mine: list[str], not_mine: list[str]) -> ScanState:
