@@ -580,7 +580,7 @@ dependencies = [
     { name = "trio" },
 ]
 
-[package.optional-dependencies]
+[package.dev-dependencies]
 dev = [
     { name = "black" },
     { name = "flake8" },
@@ -590,41 +590,32 @@ dev = [
     { name = "pytest" },
 ]
 
-[package.dev-dependencies]
-dev = [
-    { name = "hypothesis" },
-    { name = "pytest" },
-]
-
 [package.metadata]
 requires-dist = [
     { name = "anyio", specifier = ">=4.0.0" },
     { name = "apify-client", specifier = ">=3.0.2" },
-    { name = "black", marker = "extra == 'dev'", specifier = ">=24.4.0" },
     { name = "dnspython", specifier = ">=2.6.0" },
-    { name = "flake8", marker = "extra == 'dev'", specifier = ">=7.0.0" },
     { name = "ghunt", specifier = "==2.3.3" },
     { name = "holehe", specifier = ">=1.61" },
     { name = "httpx", specifier = ">=0.27.0" },
-    { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.0.0" },
-    { name = "isort", marker = "extra == 'dev'", specifier = ">=5.13.0" },
     { name = "maigret", specifier = "==0.6.1" },
     { name = "mcp", specifier = ">=1.30.0,<2" },
-    { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.9.0" },
     { name = "phonenumbers", specifier = ">=8.13.0" },
     { name = "pillow", specifier = ">=10.4.0" },
     { name = "pydantic", specifier = ">=2.0.0" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0.0" },
     { name = "python-dotenv", specifier = ">=1.0.0" },
     { name = "structlog", specifier = ">=24.1.0" },
     { name = "tldextract", specifier = ">=5.1.0" },
     { name = "trio", specifier = ">=0.25.0" },
 ]
-provides-extras = ["dev"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "black", specifier = ">=24.4.0" },
+    { name = "flake8", specifier = ">=7.0.0" },
     { name = "hypothesis", specifier = ">=6.0.0" },
+    { name = "isort", specifier = ">=5.13.0" },
+    { name = "mypy", specifier = ">=1.9.0" },
     { name = "pytest", specifier = ">=8.0.0" },
 ]
 

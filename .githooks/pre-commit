@@ -43,7 +43,7 @@ echo -e "${BOLD}pre-commit: linting staged Python files${NC}"
 run "black"  "$ALL_PY" uv run black --check
 run "isort"  "$ALL_PY" uv run isort --check-only
 run "flake8" "$SRC_PY" uv run flake8
-run "mypy"   "$SRC_PY" uv run --with mypy mypy
+run "mypy"   "$SRC_PY" uv run mypy
 
 rm -f "$TMP"
 

@@ -38,7 +38,7 @@ def test_the_dependencies_are_the_imports():
 
 
 def test_each_tool_uses_the_python_of_the_package():
-    text = (ROOT / "pyproject.toml").read_text() + (ROOT / "tox.ini").read_text()
+    text = (ROOT / "pyproject.toml").read_text()
     assert tomllib.loads((ROOT / "pyproject.toml").read_text())["project"][
         "requires-python"
     ].startswith(">=3.12")

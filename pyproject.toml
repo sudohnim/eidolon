@@ -23,7 +23,8 @@ dependencies = [
     "mcp>=1.30.0,<2",
 ]
 
-[project.optional-dependencies]
+# `uv sync` and `uv run` install these too
+[dependency-groups]
 dev = [
     "pytest>=8.0.0",
     "hypothesis>=6.0.0",
@@ -31,14 +32,6 @@ dev = [
     "flake8>=7.0.0",
     "isort>=5.13.0",
     "mypy>=1.9.0",
-]
-
-# PEP 735 dev group — installed by default by `uv run` / `uv sync`, so the
-# verify gate (`TEST_MODE=true uv run pytest`) works without extra flags.
-[dependency-groups]
-dev = [
-    "pytest>=8.0.0",
-    "hypothesis>=6.0.0",
 ]
 
 [project.scripts]

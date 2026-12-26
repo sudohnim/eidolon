@@ -43,7 +43,7 @@ fi
 echo ""
 echo "Installing Python dependencies..."
 cd "$(dirname "$0")/.."
-if uv sync --extra dev 2>&1 | tail -3; then
+if uv sync 2>&1 | tail -3; then
     ok "Python dependencies installed"
 else
     fail "uv sync failed"
