@@ -135,7 +135,7 @@ def _start(scan: Callable[..., ScanResult]) -> dict:
         except Exception as exc:  # never let the thread die silently
             with _LOCK:
                 _JOBS[scan_id]["status"] = "error"
-                _JOBS[scan_id]["error"] = str(exc)
+                _JOBS[scan_id]["error"] = config.scrub(str(exc))
         progress.forget(scan_id)
 
     threading.Thread(target=_work, daemon=True, name=f"scan-{scan_id}").start()

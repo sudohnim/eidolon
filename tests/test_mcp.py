@@ -511,3 +511,15 @@ def test_one_dead_scan_does_not_hide_the_others(monkeypatch):
     phone, email = wait(lambda s: s["status"] == "done")["scans"]
     assert (phone["status"], phone["error"]) == ("error", "scan died")
     assert email["risk_score"] is not None
+
+
+def test_the_error_of_a_scan_shows_no_key(monkeypatch):
+    def fail(*_, **__):
+        raise RuntimeError("bad answer from https://x.test/?key=s3cret-key")
+
+    monkeypatch.setenv("SHODAN_API_KEY", "s3cret-key")
+    monkeypatch.setattr(jobs, "run_scan", fail)
+    scan_id = call("scan_target", target={"username": "janed"}, **WHO)["scan_id"]
+    while (status := server.scan_status(scan_id))["status"] == "running":
+        time.sleep(0.01)
+    assert status["error"].startswith("bad answer") and "s3cret" not in str(status)
