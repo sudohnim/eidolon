@@ -253,6 +253,9 @@ def _people(state: ScanState, name: str, findings: list[Finding]) -> list[Person
                 person.contacts = set(r.phones)
                 people.append(person)
         elif isinstance(f, Credential) and _mailbox(f.email) in mailboxes:
+            shown = _in_order(f.name).strip()
+            if name and " " in shown and not same_person(name, shown):
+                continue  # an old owner of the address, or a typing error
             phone = e164(f.phone)
             person = Person(f, "a leaked record of your email", name, **_at(f.address))
             person.contacts = {phone} - {""}

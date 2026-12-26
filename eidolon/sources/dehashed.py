@@ -138,6 +138,7 @@ class Dehashed(Tool[EmailInput, DehashedOutput]):
                         hash_type(e.hashed_password) if e.hashed_password else ""
                     ),
                     source_breach=db,
+                    name=e.name,
                     address=e.address,
                     phone=e.phone,
                 )

@@ -96,6 +96,16 @@ def test_the_address_in_an_own_leak_proves_a_register_entry(email, level):
     assert levels(state)[1] == level
 
 
+@pytest.mark.parametrize(
+    "name, level",
+    [("", "probable"), ("DOE, JANE", "probable"), ("Rob Roe", "possible")],
+)
+def test_a_leak_with_another_name_proves_nothing(name, level):
+    leak = Credential(dedup_key="c", email="jane@a.com", address=HOME, name=name)
+    state = resolve(record(), leak, name="Jane Doe", state="NY", email="jane@a.com")
+    assert levels(state)[0] == level
+
+
 def test_the_facts_of_a_proven_profile_prove_the_next_one():
     facts = {"location": "Austin, TX", "company": "Acme Rockets"}
     own = account(site="Gravatar", **facts).model_copy(

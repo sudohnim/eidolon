@@ -154,6 +154,8 @@ class Credential(Finding):
     hash_algo: str = ""
     #: the breach database the record came from
     source_breach: str = ""
+    #: the person that the record names
+    name: str = ""
     address: str = ""
     phone: str = ""
 
