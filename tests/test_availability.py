@@ -19,22 +19,6 @@ HIBP = EmailInput(email="a@b.com")
 BROKER = NameInput(name="Jane Doe")
 
 
-@pytest.fixture
-def vendor(monkeypatch):
-    """Real mode, no keys, and every HTTP call answered by ``vendor["reply"]``."""
-    box = {"reply": httpx.Response(401, json={})}
-
-    def handle(self, request):
-        r = box["reply"]
-        return httpx.Response(r.status_code, content=r.content, request=request)
-
-    monkeypatch.setenv("TEST_MODE", "false")
-    for key in config.SOURCE_KEYS:
-        monkeypatch.setenv(key, "")
-    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)
-    return box
-
-
 def test_unconfigured_tool_is_skipped_not_empty(monkeypatch):
     # Real mode (not TEST_MODE) + missing key -> skipped, with a helpful reason.
     monkeypatch.setenv("TEST_MODE", "false")

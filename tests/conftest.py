@@ -6,6 +6,7 @@
 import os
 import tempfile
 
+import httpx
 import pytest
 
 os.environ["TEST_MODE"] = "true"
@@ -18,3 +19,25 @@ def output_folder(tmp_path_factory, monkeypatch):
     folder = tmp_path_factory.mktemp("output")
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(folder))
     return folder
+
+
+@pytest.fixture
+def vendor(monkeypatch):
+    """Real mode, no keys, and ``vendor["reply"]`` answers each HTTP request.
+
+    The reply is a response, or a function that makes one from the request.
+    """
+    from eidolon import config
+
+    box = {"reply": httpx.Response(401, json={})}
+
+    def handle(self, request):
+        reply = box["reply"]
+        r = reply(request) if callable(reply) else reply
+        return httpx.Response(r.status_code, content=r.content, request=request)
+
+    monkeypatch.setenv("TEST_MODE", "false")
+    for key in config.SOURCE_KEYS:
+        monkeypatch.setenv(key, "")
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)
+    return box

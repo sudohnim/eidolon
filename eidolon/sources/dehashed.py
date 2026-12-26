@@ -16,6 +16,7 @@ Skips gracefully if key is missing.
 """
 
 import hashlib
+from itertools import zip_longest
 
 import httpx
 import structlog
@@ -66,6 +67,16 @@ def hash_type(h: str) -> str:
     return "unknown"
 
 
+#: each value of a list is a fact of its own, also a second password
+_FIELDS = ("username", "password", "hashed_password", "phone", "name", "address")
+
+
+def _values(hit: dict, field: str) -> list[str]:
+    """A field is a list in the answer, or one text in an older record."""
+    value = hit.get(field) or []
+    return [str(v) for v in (value if isinstance(value, list) else [value]) if v]
+
+
 def _mailbox_key(email: str) -> tuple[str, str]:
     """(local, domain) normalized to identify the same mailbox.
 
@@ -100,6 +111,7 @@ class Dehashed(Tool[EmailInput, DehashedOutput]):
         """One Credential per leaked record, with a key that stays the same in
         later scans. Passwords and hashes are masked in every file."""
         findings: list[Finding] = []
+        used: set[str] = set()
         for e in out.entries:
             db = e.database_name or "Unknown source"
             secret_part = "nosec"
@@ -107,9 +119,13 @@ class Dehashed(Tool[EmailInput, DehashedOutput]):
                 # too short to confirm a guess of the password
                 mark = hashlib.sha256(secret.encode("utf-8")).hexdigest()[:4]
                 secret_part = f"{'pw' if e.password else 'hash'}:{mark}"
+            key = f"credential:{db}:{e.email}:{e.username}:{secret_part}"
+            if key in used:
+                key += f":{e.phone or e.address}"
+            used.add(key)
             findings.append(
                 Credential(
-                    dedup_key=(f"credential:{db}:{e.email}:{e.username}:{secret_part}"),
+                    dedup_key=key,
                     title=f"Leaked record in {db}",
                     severity=(
                         Severity.CRITICAL
@@ -164,32 +180,22 @@ class Dehashed(Tool[EmailInput, DehashedOutput]):
 
         entries: list[DehashedEntry] = []
 
-        def _str(val: object) -> str:
-            """v2 API returns some fields as lists instead of strings."""
-            if isinstance(val, list):
-                return ", ".join(str(v) for v in val if v)
-            return str(val) if val else ""
-
         dropped = 0
         for hit in raw.get("entries") or []:
-            entry = DehashedEntry(
-                database_name=_str(hit.get("database_name")),
-                email=_str(hit.get("email")),
-                username=_str(hit.get("username")),
-                password=_str(hit.get("password")),
-                hashed_password=_str(hit.get("hashed_password")),
-                phone=_str(hit.get("phone")),
-                name=_str(hit.get("name")),
-                address=_str(hit.get("address")),
-            )
-
-            # DeHashed matches loosely on the local-part, so the result set
-            # mixes in OTHER mailboxes that share it (different people). Keep
-            # only records for the exact mailbox (Gmail dot/+alias aware).
-            if not same_mailbox(entry.email, email):
+            # it matches loosely on the part before the "@": another person
+            mine = [e for e in _values(hit, "email") if same_mailbox(e, email)]
+            if not mine:
                 dropped += 1
                 continue
-            entries.append(entry)
+            columns = [_values(hit, field) for field in _FIELDS]
+            for row in zip_longest(*columns, fillvalue="") if any(columns) else [()]:
+                entries.append(
+                    DehashedEntry(
+                        database_name=", ".join(_values(hit, "database_name")),
+                        email=mine[0],
+                        **dict(zip(_FIELDS, row)),
+                    )
+                )
 
         log.info("ok", total=len(entries), dropped_other_mailbox=dropped)
         return DehashedOutput(entries=entries)
