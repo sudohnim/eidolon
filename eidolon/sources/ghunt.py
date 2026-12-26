@@ -102,7 +102,7 @@ class Ghunt(Tool[EmailInput, GHuntOutput]):
                 capture_output=True,
                 text=True,
                 timeout=self.limit_s(),
-                env=subprocess_env("ghunt"),
+                env=subprocess_env(),
             )
             text = answer.read_text() if answer.exists() else ""
         if not text:

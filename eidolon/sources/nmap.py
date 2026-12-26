@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 import structlog
 from pydantic import BaseModel
 
+from eidolon.core.egress import subprocess_env
 from eidolon.core.findings import ExposedHost, Finding, Severity
 from eidolon.sources.base import Tool
 
@@ -150,6 +151,7 @@ class Nmap(Tool[NmapInput, NmapOutput]):
             command.append("-Pn")
         proc = subprocess.run(
             command,
+            env=subprocess_env(),
             input="\n".join(inp.ips),
             capture_output=True,
             text=True,

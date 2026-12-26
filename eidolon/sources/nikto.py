@@ -14,6 +14,7 @@ from pathlib import Path
 import structlog
 from pydantic import BaseModel
 
+from eidolon.core.egress import subprocess_env
 from eidolon.core.findings import Finding, HostIssue, Severity
 from eidolon.sources.base import Tool
 
@@ -92,6 +93,7 @@ class Nikto(Tool[NiktoInput, NiktoOutput]):
             command += ["-Format", "json", "-output", str(report)]
             proc = subprocess.run(
                 command,
+                env=subprocess_env(),
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,

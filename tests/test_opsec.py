@@ -2,6 +2,7 @@
 
 import os
 import time
+from pathlib import Path
 
 import pytest
 
@@ -402,11 +403,11 @@ class TestSubprocessEgress:
         monkeypatch.delenv("HTTPS_PROXY", raising=False)
         token = bind_policy(EgressPolicy(proxy="http://proxy:8080"))
         try:
-            env = subprocess_env("ghunt", {"PATH": "/bin"})
+            env = subprocess_env(PATH="/bin")
             assert env["HTTPS_PROXY"] == "http://proxy:8080"
             assert env["HTTP_PROXY"] == "http://proxy:8080"
             assert env["ALL_PROXY"] == "http://proxy:8080"
-            assert env["PATH"] == "/bin"  # base env preserved
+            assert env["PATH"] == "/bin"
         finally:
             unbind_policy(token)
 
@@ -415,8 +416,20 @@ class TestSubprocessEgress:
 
         monkeypatch.delenv("EIDOLON_PROXY", raising=False)
         monkeypatch.delenv("HTTPS_PROXY", raising=False)
-        env = subprocess_env("ghunt", {"PATH": "/bin"})
-        assert "HTTPS_PROXY" not in env
+        assert "HTTPS_PROXY" not in subprocess_env()
+
+    def test_a_child_process_gets_no_key(self, monkeypatch):
+        from eidolon.core.egress import subprocess_env
+
+        monkeypatch.setenv("HIBP_API_KEY", "s3cret")
+        monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "s3cret")
+        env = subprocess_env()
+        assert env["PATH"] == os.environ["PATH"] and "s3cret" not in env.values()
+
+    def test_each_child_process_gets_these_variables_only(self):
+        for path in Path("eidolon/sources").glob("*.py"):
+            text = path.read_text()
+            assert text.count("subprocess.run(") == text.count("subprocess_env("), path
 
     def test_require_proxy_without_proxy_skips(self, monkeypatch):
         """Boundary returns 'skipped' — never egresses in the clear, and never

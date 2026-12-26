@@ -1,6 +1,5 @@
 import glob
 import json
-import os
 import re
 import subprocess
 import sys
@@ -10,6 +9,7 @@ from pathlib import Path
 import structlog
 from pydantic import BaseModel
 
+from eidolon.core.egress import subprocess_env
 from eidolon.core.findings import Account, Confidence, Finding, Severity
 from eidolon.sources.base import Tool
 from eidolon.sources.inputs import EmailInput
@@ -66,12 +66,8 @@ class Blackbird(Tool[EmailInput, BlackbirdOutput]):
     def _run(
         self, inp: EmailInput, log: structlog.stdlib.BoundLogger
     ) -> BlackbirdOutput:
-        from eidolon.core.egress import subprocess_env
-
         # it cuts its lines at the width of the terminal
-        base_env = {"PYTHONPATH": str(BLACKBIRD_DIR / "src"), "COLUMNS": "1000"}
-        base_env.update({k: v for k, v in os.environ.items() if k not in base_env})
-        env = subprocess_env("blackbird", base_env)
+        env = subprocess_env(PYTHONPATH=str(BLACKBIRD_DIR / "src"), COLUMNS="1000")
 
         command = [sys.executable, "blackbird.py", "--json", "--no-update", "--verbose"]
         started = time.time()
