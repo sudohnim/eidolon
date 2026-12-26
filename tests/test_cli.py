@@ -121,3 +121,11 @@ def test_targets_file_rejects_single_target_flags(monkeypatch):
     with pytest.raises(SystemExit) as exc:
         cli.main()
     assert exc.value.code == 2
+
+
+def test_a_place_without_a_name_gives_no_warning(monkeypatch, capsys):
+    who = ["--authorized-by", "op", "--reason", "test"]
+    argv = ["eidolon", "--email", "test@example.com", "--city", "Reno", "--state", "NV"]
+    monkeypatch.setattr("sys.argv", [*argv, *who])
+    cli.main()
+    assert "no effect" not in capsys.readouterr().out

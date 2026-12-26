@@ -78,7 +78,7 @@ a ';' separates them. A key can come two times when its flag is repeatable.
     p.add_argument(
         "--city",
         metavar="CITY",
-        help="Target city (used with --name for broker search)",
+        help="Target city",
     )
     p.add_argument(
         "--state",
@@ -89,7 +89,7 @@ a ';' separates them. A key can come two times when its flag is repeatable.
         "--zip",
         dest="zip_code",
         metavar="ZIP",
-        help="Target zip code (used with --name for broker search)",
+        help="Target zip code",
     )
     p.add_argument(
         "--org",
@@ -357,12 +357,6 @@ def main():
         request = ScanRequest.model_validate(given)
     except ValidationError as e:
         parser.error(problems(e))
-
-    # Location flags only make sense alongside --name
-    if any([request.city, request.state, request.zip_code]) and not request.name:
-        print(
-            "Warning: --city/--state/--zip have no effect without --name. Continuing."
-        )
 
     logger.info("Starting OSINT pipeline")
     for c in request.identifiers():

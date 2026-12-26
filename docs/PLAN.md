@@ -131,7 +131,7 @@ Proof: `run` = a run on 2026-12-26 shows the problem, `read` = the code shows it
 | BUG-28 | done | run | `pipeline/hosts.py:138` | The top risks of a scope scan do not have OpenVAS issues and open services | Use the same function as the company scan | A critical issue is in the top risks |
 | BUG-29 | done | run | `core/monitoring.py:50` | A finding that was not checked loses the fields of its type | Read it with its type | The next JSON has all fields |
 | BUG-30 | done | run | `core/runner.py:304`, `mcp/server.py:148`, `mcp/server.py:421` | A scan of an old version gives a raw error in 5 tools | One clear error: "scan again" | Each tool returns an error text |
-| BUG-31 | open | run | `main.py:455` | The CLI says that `--city` has no effect without `--name`, but the scan can find the name | Remove the warning | The place works with an email only |
+| BUG-31 | done | run | `main.py:455` | The CLI says that `--city` has no effect without `--name`, but the scan can find the name | Remove the warning | The place works with an email only |
 | BUG-32 | open | run | `config.py:6`, `config.py:89` | A server that Claude Desktop starts cannot write to `output/`, and does not find `.env` | Use a folder in the home of the user when no folder is set. Read `.env` from the working folder and from that folder. | A scan from the folder `/` works |
 | BUG-33 | open | run | `sources/state_registers.py:1119`, `pyproject.toml:7` | The code does not start on Python 3.11, but the package permits it | Require Python 3.12, also in mypy, black and tox | The package does not install on 3.11 |
 | BUG-34 | open | read | `pipeline/company.py:167` | Many threads change the same dicts without a lock | Change them in one thread, or use a lock | A test with 100 names is stable |
