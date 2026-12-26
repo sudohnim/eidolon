@@ -19,7 +19,7 @@ from pydantic import ValidationError
 from eidolon import config
 from eidolon.core import jobs, progress, repository
 from eidolon.core.authorization import Authorization, record_reveal
-from eidolon.core.leaks import Leak
+from eidolon.core.leaks import Leak, Skill
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest, normalize_decision, problems
 from eidolon.core.runner import add_page as record_page
@@ -27,6 +27,7 @@ from eidolon.core.runner import answer, decide, plan_of, result_of
 from eidolon.core.scope import Scope
 from eidolon.core.state import ScanState
 from eidolon.pipeline.look import places_to_look
+from eidolon.utils import PACKAGE_DIR
 
 
 @asynccontextmanager
@@ -59,7 +60,8 @@ WORKFLOW = """eidolon finds what strangers see about a person, and helps to remo
 1. scan_target starts a scan. Poll scan_status until it is done.
 2. get_plan gives the leaks, the most important first. For an undecided one, ask the
    user, then call update_plan.
-3. Do one leak at a time: show the proof, prepare the change, get the OK of the user,
+3. Do one leak at a time. Read its steps: the skill that its fix names, or get_steps.
+   Always show the proof, prepare the change, get the OK of the user,
    do it, then record it with update_plan. The user does each login and CAPTCHA.
 4. verify_plan scans again. Only a new scan closes a leak.
 
@@ -114,6 +116,14 @@ def get_plan(scan_id: str) -> dict:
     browser, open them with the USER, and record each page about them with add_page.
     """
     return _plan_of(plan_of(scan_id))
+
+
+@mcp.tool(annotations=READS)
+def get_steps(skill: Skill) -> str:
+    """The steps of a fix: the text of the skill that ``fix.skill`` in a leak names.
+    Read it before you start the fix, unless you have the skill itself."""
+    text = (PACKAGE_DIR / "skills" / skill / "SKILL.md").read_text()
+    return text.split("---\n", 2)[2].strip()
 
 
 @mcp.tool(annotations=WRITES)

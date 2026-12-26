@@ -25,6 +25,7 @@ from eidolon.core.state import ScanState  # noqa: E402
 from eidolon.mcp import server  # noqa: E402
 from eidolon.report.builders import build_report_model  # noqa: E402
 from eidolon.report.markdown import render_markdown  # noqa: E402
+from eidolon.utils import PACKAGE_DIR  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -53,6 +54,7 @@ def test_all_tools_registered():
         "get_plan",
         "update_plan",
         "add_page",
+        "get_steps",
         "cancel_scan",
         "verify_plan",
     }
@@ -64,13 +66,30 @@ def test_a_client_can_see_which_tool_changes_or_sends_something():
     reads = {name for name, hint in hints.items() if hint.readOnlyHint}
     sends = {name for name, hint in hints.items() if hint.openWorldHint}
     assert reads == {
-        *("scan_status", "list_scans", "get_plan", "get_report", "get_evidence")
+        *(
+            "scan_status",
+            "list_scans",
+            "get_plan",
+            "get_steps",
+            "get_report",
+            "get_evidence",
+        )
     }
     assert sends == {
         *("scan_target", "scan_batch", "scan_scope", "scan_company", "verify_plan")
     }
     for name in ("get_plan", "update_plan", "scan_status", "verify_plan"):
         assert name in server.mcp.instructions
+
+
+def test_a_client_without_plugins_gets_the_steps_of_a_fix():
+    out = asyncio.run(server.mcp.call_tool("get_steps", {"skill": "breach-response"}))
+    text = out[0][0].text
+    assert text.startswith("# After a breach")
+    file = PACKAGE_DIR / "skills" / "breach-response" / "SKILL.md"
+    assert file.read_text().endswith(text + "\n")
+    with pytest.raises(ToolError):
+        asyncio.run(server.mcp.call_tool("get_steps", {"skill": "../../.env"}))
 
 
 def _schema(name: str) -> dict:
