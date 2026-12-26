@@ -194,7 +194,7 @@ The user does each login and each CAPTCHA.
 | SKILL-04 | done | `eidolon/skills/broker-optout/SKILL.md` | Search the broker sites, record the pages, and fill the opt-out forms in the browser | Each site has its data in the data file |
 | SKILL-05 | done | `eidolon/skills/profile-cleanup/SKILL.md` | Remove facts from a profile, change a username, and stop AI training | The skill names each fact and its page |
 | SKILL-06 | done | `eidolon/skills/account-delete/SKILL.md` | Delete accounts that the user does not need | The link comes from the data file |
-| SKILL-07 | open | `eidolon/skills/search-removal/SKILL.md` | Ask Google to remove a result, and stop archive copies | The skill has the official forms |
+| SKILL-07 | done | `eidolon/skills/search-removal/SKILL.md` | Ask Google to remove a result, and stop archive copies | The skill has the official forms |
 | SKILL-08 | open | `eidolon/skills/breach-response/SKILL.md` | Clean the computer, change passwords, turn on 2FA, freeze the credit | The order is correct for stolen logins |
 | SKILL-09 | open | `mcp/server.py` | `get_steps` returns the text of a skill to clients without plugins | The text is the same file |
 | SKILL-10 | open | `tests/test_skills.py` | Test the skills: the header, the names of the tools, and one skill for each fix | A wrong tool name makes a test fail |
