@@ -93,9 +93,11 @@ def test_a_source_that_did_not_finish_resolves_nothing():
 
 
 def test_an_unchecked_finding_is_not_new_in_the_next_scan():
-    diff = ScanDiff(compared=True, unchecked_findings=[_breach("A")])
+    lost = _breach("A").model_copy(update={"data_classes": ["Passwords"]})
+    diff = ScanDiff(compared=True, unchecked_findings=[lost])
     old = ScanState(diff=diff).model_dump(mode="json")
     prior = previous_findings(old)
+    assert prior == [lost]
     assert apply_temporal(prior, [_breach("A")]).new_findings == []
 
 

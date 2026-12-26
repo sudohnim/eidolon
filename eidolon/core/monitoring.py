@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from eidolon.core.findings import Finding
+from eidolon.core.findings import Finding, FindingAdapter
 from eidolon.core.state import ScanDiff
 
 
@@ -23,7 +23,7 @@ def previous_findings(old: dict) -> list[Finding]:
     out: list[Finding] = []
     for item in (*(old.get("findings") or []), *unchecked):
         try:
-            out.append(Finding.model_validate(item))
+            out += FindingAdapter.validate_python([item])
         except ValueError:  # a finding of an old version must not stop the rest
             continue
     return out
