@@ -13,6 +13,8 @@ from urllib.parse import urlsplit
 from eidolon.analysis.facts import confirmed_usernames
 from eidolon.core.findings import (
     Account,
+    BrokerExposure,
+    BrokerRecord,
     Confidence,
     Finding,
     PersonRecord,
@@ -44,7 +46,26 @@ def key_of(finding: Finding) -> str:
     return ""
 
 
+def _record_keys(record: BrokerRecord) -> set[str]:
+    return {_key(x) for x in (record.url, *record.addresses) if x}
+
+
+def _decide_people(state: ScanState, page: BrokerExposure) -> BrokerExposure | None:
+    """The page with the people who can be the target, or None if there are none."""
+    mine, others = ({_key(x) for x in xs} for xs in (state.mine, state.not_mine))
+    if own := [r for r in page.records if _record_keys(r) & mine]:
+        return page.model_copy(
+            update={"records": own, "confidence": Confidence.CONFIRMED}
+        )
+    left = [r for r in page.records if not _record_keys(r) & others]
+    if page.records and not left:
+        return None
+    return page.model_copy(update={"records": left})
+
+
 def rejected(state: ScanState, finding: Finding) -> bool:
+    if isinstance(finding, BrokerExposure):
+        return _decide_people(state, finding) is None
     key = key_of(finding)
     return bool(key) and key in {_key(x) for x in state.not_mine}
 
@@ -121,7 +142,15 @@ def decision_node(state: ScanState) -> ScanState:
         for f in (*state.rejected, *(f for f in state.findings if rejected(state, f)))
     }
     findings = [_own(f) if key_of(f) in mine else f for f in kept]
-    for key in mine.keys() - {key_of(f) for f in findings}:
+    findings = [
+        (_decide_people(state, f) or f) if isinstance(f, BrokerExposure) else f
+        for f in findings
+    ]
+    known = {key_of(f) for f in findings}
+    for page in findings:
+        if isinstance(page, BrokerExposure):
+            known |= {key for r in page.records for key in _record_keys(r)}
+    for key in mine.keys() - known:
         url = mine[key]
         if not url.startswith("https://"):
             logger.warning("decisions: no result has one of the addresses given")

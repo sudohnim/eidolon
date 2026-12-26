@@ -39,6 +39,7 @@ from eidolon.core.findings import (
 )
 from eidolon.core.registry import resolve_name
 from eidolon.core.state import ScanState
+from eidolon.pipeline.closing import path_line
 from eidolon.report.sections import (
     ActionItem,
     Actions,
@@ -644,6 +645,57 @@ def _link_groups(state: ScanState) -> list[KnownGroup]:
     if not items:
         return []
     return [KnownGroup(title="Other Names and Emails", items=items[:MAX_ISSUES])]
+
+
+def _closing_groups(state: ScanState) -> list[KnownGroup]:
+    """The paths to the private facts, and the plan."""
+
+    def lines(status: str, fixable: bool = True) -> list[str]:
+        found = [p for p in state.paths if (p.status, p.fixable) == (status, fixable)]
+        items = [path_line(p) + " (it is back)" * p.back for p in found]
+        return _first(items, MAX_ISSUES, "{} more. The results file has all")
+
+    def steps(status: str) -> list[str]:
+        when = {"done": "Look again on {}", "open": "", "proven": ""}[status]
+        return [
+            ". ".join(filter(None, [a.title, a.how, when.format(a.check_on)]))
+            + (f": {a.url}" if a.url and status == "open" else "")
+            for a in state.actions
+            if a.status == status
+        ]
+
+    if not state.hide:
+        return []
+    plan = steps("open")
+    if plan:
+        plan.append(
+            f"To go through them one at a time: uv run eidolon fix {state.run_id}"
+        )
+    maybe = lines("undecided")
+    if maybe:
+        maybe.append(
+            "The plan leaves these out until you say if they are about you: "
+            f"uv run eidolon fix {state.run_id}"
+        )
+    groups = [
+        KnownGroup(title="The Easiest Changes That Close the Paths", items=plan),
+        KnownGroup(title="Changes That Wait for Proof", items=steps("done")),
+        KnownGroup(title="Changes That Worked", items=steps("proven")),
+        KnownGroup(title="Open Paths", items=lines("open")),
+        KnownGroup(title="Paths That No Change Closes", items=lines("open", False)),
+        KnownGroup(title="Closed Paths", items=lines("closed")),
+        KnownGroup(title="Paths Not Checked This Time", items=lines("unchecked")),
+        KnownGroup(title="Is This You?", items=maybe),
+    ]
+    return [g for g in groups if g.items] or [
+        KnownGroup(
+            title="No Path Found",
+            items=[
+                "No source of this scan leads a stranger to your "
+                f"{', '.join(state.hide)}. A source that did not run can still show it."
+            ],
+        )
+    ]
 
 
 def _search_group(state: ScanState) -> list[KnownGroup]:
@@ -1295,6 +1347,7 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
         + _candidate_groups(state)
         + _org_groups(state),
         unanswered=_unanswered(state),
+        closing=_closing_groups(state),
         next_scan=_decide_group(state) + _search_group(state),
         dossier=_build_dossier(findings),
         top_risks=[str(r) for r in (analysis.get("top_risks") or [])],

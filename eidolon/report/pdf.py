@@ -19,6 +19,7 @@ _SECTIONS = (
     _sections.in_short,
     _sections.locked_sources,
     _sections.top_risks,
+    _sections.closing,
     _sections.remediation,
     _sections.internet_knows,
     _sections.leaked_dossier,

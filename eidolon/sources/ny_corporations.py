@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from eidolon.core.findings import Confidence, CorporateRecord, Finding
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
+from eidolon.sources.places import WHOLE_CITY
 from eidolon.utils import fold, given_names
 
 NY_URL = "https://data.ny.gov/resource/n9v6-gdp6.json"
@@ -160,7 +161,10 @@ class NyCorporations(Tool[NyCorporationsInput, NyCorporationsOutput]):
             resp = http.get(NY_URL, params={"$where": where, "$limit": "1000"})
         resp.raise_for_status()
 
-        city = inp.city.lower()
+        city = inp.city.strip().lower()
+        near = {city, _COUNTIES.get(city, city)}
+        if city in WHOLE_CITY:
+            near = {"new york", "queens", "bronx", "kings", "richmond"}
         records = []
         for row in resp.json():
             if inp.company:
@@ -176,7 +180,7 @@ class NyCorporations(Tool[NyCorporationsInput, NyCorporationsOutput]):
                 continue
             record = _company(row, prefix)
             places = {row.get(f"{prefix}_city", "").lower(), record.county.lower()}
-            record.same_area = bool({city, _COUNTIES.get(city, city)} & places - {""})
+            record.same_area = bool(near & places - {""})
             records.append(record)
         records.sort(key=lambda r: (not r.same_area, r.company_name))
         if len(records) > MAX_RECORDS:

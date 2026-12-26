@@ -23,7 +23,7 @@ from datetime import datetime
 from pathlib import Path
 
 from eidolon import config
-from eidolon.core.repository import remember
+from eidolon.core.repository import remember, report_paths
 from eidolon.core.state import PipelineState
 from eidolon.report.json import render_json
 from eidolon.report.markdown import render_markdown, render_technical
@@ -91,6 +91,8 @@ def write_report(state: PipelineState) -> str:
     # Reuse the run_id bound at intake so logs and the report filename match.
     run_id = state.run_id or uuid.uuid4().hex[:8]
     base_name = f"{identifier}_{date_str}_{run_id}"
+    if earlier := report_paths(run_id).get("json"):
+        base_name = Path(earlier).stem
 
     json_path = output_dir / f"{base_name}.json"
     md_path = output_dir / f"{base_name}.md"

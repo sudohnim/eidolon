@@ -32,6 +32,7 @@ from eidolon.core.runner import (
     run_company_scan,
     run_scan,
     run_scope_scan,
+    verify_scan,
 )
 from eidolon.core.scope import Scope
 from eidolon.core.state import ScanState
@@ -98,6 +99,8 @@ def start_scan(
     past_places: list[str] | None = None,
     middle_name: str | None = None,
     birth_year: int | str | None = None,
+    hide: list[str] | None = None,
+    start_from: list[str] | None = None,
     authorization: Authorization | None = None,
 ) -> dict:
     target: dict[str, Any] = {
@@ -116,12 +119,18 @@ def start_scan(
         "past_places": past_places,
         "middle_name": middle_name,
         "birth_year": birth_year,
+        "hide": hide,
+        "start_from": start_from,
     }
     try:
         build_raw_input(**target)
     except ValueError as exc:
         return {"status": "error", "error": str(exc)}
     return _start(partial(run_scan, **target, authorization=authorization))
+
+
+def start_verify(scan_id: str, authorization: Authorization) -> dict:
+    return _start(partial(verify_scan, scan_id, authorization=authorization))
 
 
 def start_scope_scan(scope: Scope, authorization: Authorization) -> dict:

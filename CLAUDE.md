@@ -146,6 +146,7 @@ orgs
 mitre
 analysis      # deterministic; Ollama writes the summary only with AI_SUMMARY=true
 monitoring    # what is new since the last scan
+closing       # pipeline/closing.py + paths.py: the paths to what --hide names, and the plan
 report        # .md, .pdf, .json and a technical .txt in output/
 ```
 
@@ -156,6 +157,11 @@ At the end, all results are applied again in a fixed order, so the order of arri
 
 **Matching:** each fact that two results share has a weight (`people.WEIGHTS`), and the number of people with the name (`data/surnames.json`, US Census 2000) lowers the total.
 Results that share enough are one person. A group that holds a proven result lifts the others.
+
+**Closing the leaks:** `--hide` names the private facts, and `--from` what a stranger knows.
+`pipeline/paths.py` lets that stranger go from page to page with only the facts that they saw, removes facts on paper, and keeps the easiest set of changes after which no path is left.
+`eidolon fix` goes through the changes and `eidolon verify` scans again. A path is closed only when its sources answered.
+A page that is only "possible" gets no change before the user says that it is theirs.
 
 **Staff of a company:** `staff` in a scope file permits `pipeline/staff.py` to look up the leaked data of an email domain, and to do a personal scan of each person in it (at most 20).
 The scan ignores a domain that it cannot prove to be the company's.
@@ -362,7 +368,7 @@ TEST_MODE=true uv run pytest -x -q
 ```
 
 `TEST_MODE=true` makes all tools return fixtures (validated as the output schema).
-Full pipeline must pass in TEST_MODE. Currently: **869 tests**.
+Full pipeline must pass in TEST_MODE. Currently: **896 tests**.
 
 Build order (follow strictly for new tools):
 1. Fixture (`tests/fixtures/<tool>_response.json`) — the **output-schema payload**
@@ -421,7 +427,7 @@ eidolon/                      # repo root
 ├── docker-compose.yml
 ├── pyproject.toml                # packages = ["eidolon-osint"] (PyPI name)
 ├── bin/
-│   ├── run.sh / check.sh / lint.sh / setup.sh / removal.py
+│   ├── run.sh / check.sh / lint.sh / setup.sh
 ├── .githooks/pre-commit          # lint gate on staged files
 ├── tests/
 │   ├── fixtures/                 # one JSON per tool — the OUTPUT-SCHEMA payload

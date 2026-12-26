@@ -82,6 +82,9 @@ def test_the_report_leads_with_the_address(scan):
     [
         ("Astoria", "11102", "Queens", "", True),
         ("New York", "10001", "Queens", "", False),
+        ("Long Island City", "11102", "New York", "", True),
+        ("Queens", "", "New York City", "", True),
+        ("Mineola", "11501", "New York", "", False),
         ("Reno", "89501", "reno", "", True),
         ("Sparks", "89431-01", "Reno", "89431", True),
         ("Reno", "89501", "", "", False),

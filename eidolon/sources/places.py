@@ -11,11 +11,15 @@ BOROUGH_ZIPS = {
     "queens": ("11004", "11005", "111", "113", "114", "116"),
     "brooklyn": ("112",),
     "manhattan": ("100", "101", "102"),
-    "new york": ("100", "101", "102"),
     "bronx": ("104",),
     "the bronx": ("104",),
     "staten island": ("103",),
 }
+
+_ALL_ZIPS = tuple(z for zips in BOROUGH_ZIPS.values() for z in zips)
+#: these names mean the five boroughs together
+WHOLE_CITY = ("new york", "new york city", "nyc")
+BOROUGH_ZIPS |= dict.fromkeys(WHOLE_CITY, _ALL_ZIPS)
 
 BOROUGHS = frozenset(BOROUGH_ZIPS)
 
@@ -27,6 +31,8 @@ def in_area(city: str, zip_code: str, near_city: str, near_zip: str = "") -> boo
     near = near_city.strip().lower()
     if not near:
         return False
+    if near in WHOLE_CITY and city.strip().lower() in BOROUGHS:
+        return True
     return city.strip().lower() == near or zip_code.startswith(
         BOROUGH_ZIPS.get(near, ("none",))
     )

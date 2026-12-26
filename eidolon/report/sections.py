@@ -247,6 +247,8 @@ class ReportModel(BaseModel):
     next_scan: list[KnownGroup] = Field(default_factory=list)
     summary_narrative: str = ""
     known_groups: list[KnownGroup] = Field(default_factory=list)
+    #: the paths to the private facts, and the changes that break them
+    closing: list[KnownGroup] = Field(default_factory=list)
     dossier: Dossier | None = None
     top_risks: list[str] = Field(default_factory=list)
     threat: ThreatSection | None = None
@@ -270,6 +272,8 @@ class ReportModel(BaseModel):
             titles.append(self.locked.title)
         if self.top_risks:
             titles.append("Top Risks")
+        if self.closing:
+            titles.append("How to Close the Leaks")
         if self.remediation_groups or self.bazzell or self.no_action_items:
             titles.append("What To Do")
         if self.known_groups:

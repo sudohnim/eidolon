@@ -1,5 +1,4 @@
-# Two images from one file: the scan (default) and the opt-out browser
-# automation (--target removal). To move to a newer base, change the digest.
+# To move to a newer base, change the digest.
 FROM cgr.dev/chainguard/wolfi-base@sha256:2784fca8e78c1f0625487a63bc01b0c86c5fe66c1f3f67ed6bbed48aa6f16200 AS base
 RUN apk add --no-cache python-3.12
 
@@ -33,9 +32,6 @@ RUN git clone -q https://github.com/sullo/nikto /tmp/nikto \
 COPY . .
 RUN uv sync --no-dev --frozen && .venv/bin/python bin/patch-ghunt.py
 
-FROM build AS build-removal
-RUN uv sync --no-dev --frozen --extra removal
-
 # World-writable, because bin/run.sh runs the image with the uid of the user
 FROM base AS runtime
 RUN install -d -m 1777 /app/output /opt/blackbird/results /opt/blackbird/logs \
@@ -44,14 +40,6 @@ RUN install -d -m 1777 /app/output /opt/blackbird/results /opt/blackbird/logs \
 ENV HOME=/home/nonroot PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
 USER 65532:65532
-
-FROM runtime AS removal
-USER root
-RUN apk add --no-cache chromium
-USER 65532:65532
-ENV CHROMIUM_PATH=/usr/bin/chromium
-COPY --from=build-removal /app /app
-ENTRYPOINT ["/app/.venv/bin/python", "bin/removal.py"]
 
 FROM runtime AS scan
 USER root

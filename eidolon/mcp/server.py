@@ -26,8 +26,16 @@ from mcp.server.fastmcp import FastMCP
 
 from eidolon.core import jobs, progress, repository
 from eidolon.core.authorization import Authorization
-from eidolon.core.runner import result_of
+from eidolon.core.runner import (
+    decide,
+    load_state,
+    mark_action,
+    normalize_decision,
+    result_of,
+)
 from eidolon.core.scope import Scope
+from eidolon.core.state import ScanState
+from eidolon.pipeline.closing import path_line, undecided
 
 
 @asynccontextmanager
@@ -78,6 +86,8 @@ def scan_target(
     past_places: list[str] | None = None,
     middle_name: str | None = None,
     birth_year: int | None = None,
+    hide: list[str] | None = None,
+    start_from: list[str] | None = None,
 ) -> dict:
     """Start a privacy-OSINT scan. Returns immediately with a scan_id.
 
@@ -95,7 +105,11 @@ def scan_target(
     or are not; later scans of the same target remember them. ``employers``,
     ``schools``, ``past_places``, ``middle_name`` and ``birth_year`` are facts
     that the USER gave about the target. The scan compares them with the results
-    to tell namesakes apart, sends them to no source, and remembers them. Leaked
+    to tell namesakes apart, sends them to no source, and remembers them.
+    ``hide`` lists what the USER wants to keep private (address, phone, email,
+    name, employer, relatives), and ``start_from`` the identifiers of this scan
+    that a stranger knows. The scan then finds the paths between them: see
+    get_plan. Leaked
     credentials are never in the headline result: use
     reveal_credentials(scan_id) for those.
     """
@@ -118,8 +132,84 @@ def scan_target(
         past_places=past_places,
         middle_name=middle_name,
         birth_year=birth_year,
+        hide=hide,
+        start_from=start_from,
         authorization=auth,
     )
+
+
+@mcp.tool()
+def get_plan(scan_id: str) -> dict:
+    """The paths from what a stranger knows to what the user hides, and the
+    easiest changes that break them. ``decide`` lists the pages that can be about
+    another person: ask the USER, then call update_plan. You cannot do a change
+    yourself: give the user its link.
+    """
+    try:
+        return _plan_of(load_state(scan_id))
+    except FileNotFoundError as exc:
+        return {"status": "error", "error": str(exc)}
+
+
+@mcp.tool()
+def update_plan(
+    scan_id: str,
+    done: list[str] | None = None,
+    skipped: list[str] | None = None,
+    mine: list[str] | None = None,
+    not_mine: list[str] | None = None,
+) -> dict:
+    """Record what the USER said about a plan, and return the new plan.
+
+    ``done`` and ``skipped`` list ids of changes that the user did, or does not
+    want: the plan then finds another way. ``mine`` and ``not_mine`` list values
+    from ``decide``. Never answer for the user. Sends nothing to any source.
+    """
+    try:
+        state = load_state(scan_id)
+        if mine or not_mine:
+            values = [normalize_decision(x) for x in [*(mine or []), *(not_mine or [])]]
+            cut = len(mine or [])
+            state = decide(state, values[:cut], values[cut:])
+        for status, ids in (("done", done), ("skipped", skipped)):
+            for action_id in ids or []:
+                state = mark_action(state, action_id, status)
+    except (FileNotFoundError, ValueError) as exc:
+        return {"status": "error", "error": str(exc)}
+    return _plan_of(state)
+
+
+@mcp.tool()
+def verify_plan(authorized_by: str, reason: str, scan_id: str) -> dict:
+    """Scan the same person again, to prove which paths of a plan are closed.
+    Returns a new scan_id at once: poll scan_status, then call get_plan with it.
+    ``authorized_by`` and ``reason`` are REQUIRED and audit-logged.
+    """
+    auth = _authorization(authorized_by, reason)
+    if auth is None:
+        return _authorization_error()
+    try:
+        if not load_state(scan_id).hide:
+            return {"status": "error", "error": "this scan has no plan"}
+    except FileNotFoundError as exc:
+        return {"status": "error", "error": str(exc)}
+    return jobs.start_verify(scan_id, auth)
+
+
+def _plan_of(state: ScanState) -> dict:
+    return {
+        "scan_id": state.run_id,
+        "hide": state.hide,
+        "paths": [
+            {"path": path_line(p)}
+            | p.model_dump(include={"id", "status", "fixable", "back"})
+            for p in state.paths
+        ],
+        "changes": [a.model_dump(exclude={"github"}) for a in state.actions],
+        "decide": [
+            {"page": step.label, "value": value} for step, value in undecided(state)
+        ],
+    }
 
 
 @mcp.tool()
@@ -287,8 +377,6 @@ def _batch_status(batch: jobs.BatchJob) -> dict:
 
 
 def _saved_result(scan_id: str) -> dict | None:
-    from eidolon.core.state import ScanState
-
     try:
         state = ScanState.model_validate(repository.load_scan_state(scan_id))
     except Exception:
@@ -303,8 +391,6 @@ def _skipped_sources(scan_id: str) -> list[str]:
     domain API. Old (pre-Finding-domain) artifacts fall back to scanning the
     legacy ``*_result`` entries.
     """
-    from eidolon.core.state import ScanState
-
     try:
         data = repository.load_scan_state(scan_id)
     except Exception:
@@ -349,7 +435,7 @@ def reveal_credentials(scan_id: str) -> str:
     This is the explicit gate for the most sensitive output — only call it when
     the user has clearly asked to see the actual leaked credentials.
     """
-    from eidolon.core.state import ScanState
+
     from eidolon.report import dossier_lines
 
     live = repository.live_state(scan_id)
@@ -375,8 +461,6 @@ def get_evidence(scan_id: str, source: str | None = None) -> dict:
     filters to one source name. Never contains the target's harvested data —
     provenance only.
     """
-    from eidolon.core.state import ScanState
-
     try:
         state = ScanState.model_validate(repository.load_scan_state(scan_id))
     except Exception as exc:

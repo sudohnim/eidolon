@@ -17,13 +17,14 @@ Eidolon is a privacy-first approach to finding and understanding your digital fo
 - Rates each result as confirmed, probable, possible or unverified. Unverified results never change the risk score.
 - Flags **AI-training exposure** (which platforms may train on your data, and how to opt out).
 - Risk scoring and the leaked-credential dossier are **deterministic** — built from scan state, not the LLM — so the report survives an LLM hiccup. The model suggests follow-up searches. With `AI_SUMMARY=true` it also writes the summary, but a small model can state wrong facts.
+- Finds the paths from what a stranger knows to what you hide, plans the easiest changes that break them, and scans again to prove it. You approve each change.
 - Outputs Markdown, PDF, and JSON.
 
 ## MCP-native
 
 Eidolon runs as an [MCP](https://modelcontextprotocol.io) server, so you can drive it from any MCP client (Claude Desktop, Claude Code) — scan a target, list past scans, and read reports conversationally. It runs locally over stdio, and the results stay on your machine unless your MCP client sends them to its own model.
 
-Tools: `scan_target`, `scan_scope`, `scan_company`, `scan_status`, `list_scans`, `get_report`, `reveal_credentials`. A scan takes minutes, so `scan_target` returns a `scan_id` immediately and runs in the background — poll `scan_status(scan_id)` until it reports `done`, then `get_report(scan_id)`. The leaked-credential dossier (plaintext passwords from breach dumps) is **redacted by default** and only returned when you explicitly call `reveal_credentials`.
+Tools: `scan_target`, `scan_scope`, `scan_company`, `scan_status`, `list_scans`, `get_report`, `get_plan`, `update_plan`, `verify_plan`, `reveal_credentials`. A scan takes minutes, so `scan_target` returns a `scan_id` immediately and runs in the background — poll `scan_status(scan_id)` until it reports `done`, then `get_report(scan_id)`. The leaked-credential dossier (plaintext passwords from breach dumps) is **redacted by default** and only returned when you explicitly call `reveal_credentials`.
 
 ## Requirements
 
@@ -69,6 +70,12 @@ uv run eidolon --company "Example Inc" --domain example.com --scope scope.toml -
 
 # "staff" in the scope file adds the leaked data of the people in an email domain,
 # and a personal scan of each one. Use it only with their consent or a contract.
+
+# close the leaks: how does a stranger get from your username to your address?
+uv run eidolon --name "Your Name" --state NY --username yourhandle --from yourhandle --hide address --authorized-by "you" --reason "self"
+uv run eidolon fix            # go through the easiest changes, one at a time
+uv run eidolon verify         # scan again, and show which paths are closed
+uv run eidolon verify --due   # for a daily job: scan only when a change is due
 
 # or run the MCP server (stdio)
 uv run eidolon-mcp
@@ -130,7 +137,7 @@ Add only the keys you have — the rest skip cleanly. Then ask Claude to "scan m
 
 ## How it works
 
-A LangGraph pipeline: `intake → scan → matching → MITRE mapping → analysis → monitoring → report`. Each source starts as soon as its input is ready. Both the CLI and the MCP server call the same `run_scan()` core; reads go through a small repository layer. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the architecture and where it's headed (stateful history, continuous monitoring).
+A LangGraph pipeline: `intake → scan → matching → MITRE mapping → analysis → monitoring → closing → report`. Each source starts as soon as its input is ready. Both the CLI and the MCP server call the same `run_scan()` core; reads go through a small repository layer. See [`docs/ROADMAP.md`](docs/ROADMAP.md) for the architecture and where it's headed (stateful history, continuous monitoring).
 
 ## Intended use
 

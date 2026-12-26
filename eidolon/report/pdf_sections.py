@@ -219,6 +219,10 @@ def internet_knows(model: ReportModel, L: PdfLayout) -> list:
     return _groups(model.known_title, model.known_groups, L)
 
 
+def closing(model: ReportModel, L: PdfLayout) -> list:
+    return _groups("How to Close the Leaks", model.closing, L)
+
+
 def next_scan(model: ReportModel, L: PdfLayout) -> list:
     return _groups("Make the Next Scan Better", model.next_scan, L)
 

@@ -170,6 +170,55 @@ class StaffScan(BaseModel):
     top_risks: list[str] = []
 
 
+HideKind = Literal["address", "phone", "email", "name", "employer", "relatives"]
+
+
+class PathStep(BaseModel):
+    """One page on a path, and how a stranger gets there."""
+
+    page: str
+    label: str
+    url: str = ""
+    #: "same username as your GitHub profile"
+    why: list[str] = []
+    sources: list[str] = []
+
+
+class LeakPath(BaseModel):
+    """How a stranger gets from a fact that they know to one that is private."""
+
+    id: str
+    start: str
+    hide: HideKind
+    #: the private fact, as the last page shows it
+    shown: str
+    steps: list[PathStep]
+    #: undecided: a page on the path can be about another person
+    status: Literal["open", "closed", "unchecked", "undecided"] = "open"
+    #: False: no change by the user can break it
+    fixable: bool = True
+    closed_on: str = ""
+    #: it was closed before
+    back: bool = False
+
+
+class Action(BaseModel):
+    """One change that breaks one or more paths."""
+
+    id: str
+    title: str
+    how: str = ""
+    url: str = ""
+    #: the GitHub profile fields that the tool can clear
+    github: list[str] = []
+    paths: list[str] = []
+    #: done: the user did it; proven: a later scan does not find the path
+    status: Literal["open", "done", "proven", "skipped"] = "open"
+    days: int = 1
+    done_on: str = ""
+    check_on: str = ""
+
+
 class ScanState(BaseModel):
     """The scan's state: classifications in, the Finding domain out.
 
@@ -190,6 +239,11 @@ class ScanState(BaseModel):
     known: KnownFacts = KnownFacts()
     #: the results that the user rejected: they describe another person
     rejected: list[FindingUnion] = []
+    #: what must stay private, and the facts that a stranger starts from
+    hide: list[HideKind] = []
+    start_from: list[str] = []
+    paths: list[LeakPath] = []
+    actions: list[Action] = []
     location_city: str | None = None
     location_state: str | None = None
     location_zip: str | None = None

@@ -13,6 +13,7 @@ from eidolon.analysis.threat import mitre_node
 from eidolon.core import progress
 from eidolon.core.state import ScanState
 from eidolon.pipeline.classify import intake_node
+from eidolon.pipeline.closing import closing_node
 from eidolon.pipeline.decisions import decision_node, rejected
 from eidolon.pipeline.earlier import carry_node
 from eidolon.pipeline.matching import match_node
@@ -75,6 +76,7 @@ def build_graph() -> CompiledStateGraph:
         ("mitre", mitre_node),
         ("analysis", partial(_staged, "write the summary", analysis_node)),
         ("monitoring", monitoring_node),
+        ("closing", closing_node),
         ("report", report_node),
     ]
     builder = StateGraph(ScanState)

@@ -41,6 +41,7 @@ _validate_org = _argtype(runner.normalize_org)
 _validate_username = _argtype(runner.normalize_username)
 _validate_decision = _argtype(runner.normalize_decision)
 _validate_fact = _argtype(runner.normalize_fact)
+_validate_hide = _argtype(runner.normalize_hide)
 _validate_middle = _argtype(runner.normalize_middle)
 _validate_birth_year = _argtype(runner.normalize_birth_year)
 
@@ -81,6 +82,7 @@ Examples (add --authorized-by and --reason to each one):
   eidolon --name "John Smith" --state CA --mine https://github.com/jsmith
   eidolon --targets-file targets.txt --max-concurrency 3
   eidolon --scope scope.toml
+  eidolon --name "John Smith" --state CA --username jsmith --from jsmith --hide address
   eidolon --company "Example Inc" --domain example.com --every 24
 
 targets.txt format: one target per line, "key:value" tokens separated by ';'
@@ -168,6 +170,27 @@ targets.txt format: one target per line, "key:value" tokens separated by ';'
         metavar="YEAR",
         type=_validate_birth_year,
         help="The birth year of the target",
+    )
+    closing = p.add_argument_group(
+        "close the leaks",
+        "The report shows how a stranger gets to a private fact, and the easiest "
+        "changes that stop it. Then use 'eidolon fix' and 'eidolon verify'.",
+    )
+    closing.add_argument(
+        "--hide",
+        metavar="FACT",
+        type=_validate_hide,
+        action="append",
+        help="What must stay private: address, phone, email, name, employer or "
+        "relatives (repeatable, remembered)",
+    )
+    closing.add_argument(
+        "--from",
+        dest="start_from",
+        metavar="IDENTIFIER",
+        action="append",
+        help="What the stranger knows: an identifier of this scan. Without it, each "
+        "one (repeatable, remembered)",
     )
     p.add_argument(
         "--targets-file",
@@ -346,6 +369,10 @@ def _run_company(args: argparse.Namespace) -> None:
 
 def main():
     os.umask(0o077)  # reports hold personal data
+    if sys.argv[1:2] in (["fix"], ["verify"]):
+        from eidolon import fix
+
+        return fix.main(sys.argv[1:])
     config.validate()
 
     parser = _build_parser()
@@ -367,6 +394,8 @@ def main():
         args.past_place,
         args.middle_name,
         args.birth_year,
+        args.hide,
+        args.start_from,
     ]
     if args.company or args.domain or args.every:
         others = [v for v in input_flags if v and v is not args.not_mine]
@@ -440,6 +469,16 @@ def main():
         if value:
             logger.info("  %-5s: %s", label, value)
 
+    try:
+        runner.build_raw_input(
+            email=args.email,
+            phone=args.phone,
+            name=args.name,
+            username=args.username,
+            start_from=args.start_from,
+        )
+    except ValueError as e:
+        sys.exit(f"Error: {e}")
     result = runner.run_scan(
         email=args.email,
         phone=args.phone,
@@ -456,6 +495,8 @@ def main():
         past_places=args.past_place,
         middle_name=args.middle_name,
         birth_year=args.birth_year,
+        hide=args.hide,
+        start_from=args.start_from,
         authorization=Authorization(operator=args.authorized_by, reason=args.reason),
     )
     logger.info("Pipeline complete (scan_id=%s)", result.scan_id)

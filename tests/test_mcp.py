@@ -49,6 +49,9 @@ def test_all_tools_registered():
         "get_report",
         "reveal_credentials",
         "get_evidence",
+        "get_plan",
+        "update_plan",
+        "verify_plan",
     }
 
 
@@ -97,6 +100,8 @@ def test_tool_schemas_pinned():
         "past_places": "array",
         "middle_name": "string",
         "birth_year": "integer",
+        "hide": "array",
+        "start_from": "array",
     }
     assert props("scan_target") == single
     assert required("scan_target") == ["authorized_by", "reason"]

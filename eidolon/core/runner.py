@@ -16,7 +16,7 @@ import logging
 import re
 import uuid
 from datetime import date
-from typing import Any
+from typing import Any, get_args
 
 from pydantic import BaseModel
 
@@ -24,7 +24,7 @@ from eidolon.core.assets import new_assets
 from eidolon.core.authorization import Authorization
 from eidolon.core.findings import HostIssue, Severity, StaffLeak, Vulnerability
 from eidolon.core.scope import Scope
-from eidolon.core.state import ScanState
+from eidolon.core.state import HideKind, ScanState
 
 logger = logging.getLogger(__name__)
 
@@ -88,6 +88,14 @@ def normalize_birth_year(value: int | str) -> int:
     if not re.fullmatch(r"(19|20)\d\d", v) or int(v) > date.today().year:
         raise ValueError(f"birth year must have 4 digits: {value!r}")
     return int(v)
+
+
+def normalize_hide(value: str) -> str:
+    """The type of a fact that must stay private."""
+    v = (value or "").strip().lower()
+    if v not in get_args(HideKind):
+        raise ValueError(f"hide must be one of {', '.join(get_args(HideKind))}")
+    return v
 
 
 def normalize_username(value: str) -> str:
@@ -163,6 +171,8 @@ def build_raw_input(
     past_places: list[str] | None = None,
     middle_name: str | None = None,
     birth_year: int | str | None = None,
+    hide: list[str] | None = None,
+    start_from: list[str] | None = None,
 ) -> str:
     """Normalize inputs into the ``type:value`` line format intake_node parses."""
     parts: list[str] = []
@@ -190,6 +200,16 @@ def build_raw_input(
         parts.append(f"middle:{normalize_middle(middle_name)}")
     if birth_year:
         parts.append(f"born:{normalize_birth_year(birth_year)}")
+    parts += [f"hide:{normalize_hide(x)}" for x in hide or []]
+    kinds = ("email", "phone", "name", "username")
+    given = [v for k, _, v in (p.partition(":") for p in parts) if k in kinds]
+    typed = [x for x in (email, phone, name, username) if x]
+    known = {x.strip().lstrip("@").lower(): v for x, v in zip(typed, given)}
+    known |= {v.lower(): v for v in given}
+    for fact in start_from or []:
+        if not (start := known.get(fact.strip().lstrip("@").lower())):
+            raise ValueError(f"the start must be an identifier of the scan: {fact!r}")
+        parts.append(f"from:{start}")
     if not any([email, phone, name, username]):
         raise ValueError("at least one of email, phone, name or username is required")
     return "\n".join(parts)
@@ -212,6 +232,8 @@ def run_scan(
     past_places: list[str] | None = None,
     middle_name: str | None = None,
     birth_year: int | str | None = None,
+    hide: list[str] | None = None,
+    start_from: list[str] | None = None,
     run_id: str | None = None,
     authorization: Authorization | None = None,
 ) -> ScanResult:
@@ -230,9 +252,6 @@ def run_scan(
     minutes). Artifacts are written by report_node; the
     repository locates them by ``scan_id``.
     """
-    from eidolon.core.authorization import record_authorization
-    from eidolon.pipeline.graph import build_graph
-
     raw_input = build_raw_input(
         email=email,
         phone=phone,
@@ -249,7 +268,18 @@ def run_scan(
         past_places=past_places,
         middle_name=middle_name,
         birth_year=birth_year,
+        hide=hide,
+        start_from=start_from,
     )
+    return _scan_person(raw_input, authorization, run_id)
+
+
+def _scan_person(
+    raw_input: str, authorization: Authorization | None, run_id: str | None
+) -> ScanResult:
+    from eidolon.core.authorization import record_authorization
+    from eidolon.pipeline.classify import _classify_input
+    from eidolon.pipeline.graph import build_graph
 
     auth = authorization or Authorization.unattested()
     if not auth.is_attested:
@@ -259,9 +289,8 @@ def run_scan(
         )
 
     run_id = run_id or uuid.uuid4().hex[:8]
-    record_authorization(
-        auth, scan_id=run_id, target=email or phone or name or username or "unknown"
-    )
+    target = next((c.value for c in _classify_input(raw_input)), "unknown")
+    record_authorization(auth, scan_id=run_id, target=target)
     graph = build_graph()
     final = graph.invoke(
         ScanState(raw_input=raw_input, run_id=run_id, authorization=auth)
@@ -270,6 +299,69 @@ def run_scan(
         final if isinstance(final, ScanState) else ScanState.model_validate(final)
     )
     return result_of(scan_state)
+
+
+def load_state(scan_id: str) -> ScanState:
+    """A finished scan. Raises FileNotFoundError if there is none."""
+    from eidolon.core import repository
+
+    live = repository.live_state(scan_id)
+    return live or ScanState.model_validate(repository.load_scan_state(scan_id))
+
+
+def verify_scan(
+    scan_id: str,
+    run_id: str | None = None,
+    authorization: Authorization | None = None,
+) -> ScanResult:
+    """Scan the same person again, to prove which paths are closed."""
+    state = load_state(scan_id)
+    if not state.hide:
+        raise ValueError("this scan has no private facts: scan again with --hide")
+    # the plan can have a goal that an earlier scan gave
+    lines = [f"hide:{x}" for x in state.hide] + [f"from:{x}" for x in state.start_from]
+    raw = "\n".join(dict.fromkeys([*state.raw_input.splitlines(), *lines]))
+    return _scan_person(raw, authorization or state.authorization, run_id)
+
+
+def decide(state: ScanState, mine: list[str], not_mine: list[str]) -> ScanState:
+    """Apply the decisions of the user to a finished scan, with no new search."""
+    from eidolon.analysis.narrative import analysis_node
+    from eidolon.analysis.threat import mitre_node
+    from eidolon.pipeline.decisions import decision_node
+    from eidolon.pipeline.matching import match_node
+
+    state = state.model_copy(
+        update={
+            "mine": [*state.mine, *mine],
+            "not_mine": [*state.not_mine, *not_mine],
+        }
+    )
+    state = match_node(decision_node(state))
+    return replan(analysis_node(mitre_node(state)))
+
+
+def mark_action(state: ScanState, action_id: str, status: str) -> ScanState:
+    """Record that the user did or refused a change, and plan again."""
+    from eidolon.pipeline.closing import mark
+
+    if status not in ("open", "done", "skipped"):
+        raise ValueError("status must be open, done or skipped")
+    if action_id not in {a.id for a in state.actions}:
+        raise ValueError(f"no change {action_id!r} in this plan")
+    actions = [mark(a, status) if a.id == action_id else a for a in state.actions]
+    return replan(state.model_copy(update={"actions": actions}))
+
+
+def replan(state: ScanState) -> ScanState:
+    """Plan again from the same results, and write the report again."""
+    from eidolon.pipeline.closing import close
+    from eidolon.report import write_report
+
+    old = {"paths": state.paths, "actions": state.actions}
+    state = close(state, old, scanned=False)
+    write_report(state)
+    return state
 
 
 def run_scope_scan(

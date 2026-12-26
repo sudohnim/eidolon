@@ -1,0 +1,292 @@
+"""The paths to a private fact, the plan that breaks them, and the proof."""
+
+from datetime import date, timedelta
+
+import pytest
+
+from eidolon import fix
+from eidolon.core import runner
+from eidolon.core.findings import (
+    Account,
+    Breach,
+    BrokerExposure,
+    BrokerRecord,
+    PersonRecord,
+)
+from eidolon.core.runner import build_raw_input
+from eidolon.core.state import ScanState, SourceResult
+from eidolon.mcp import server
+from eidolon.pipeline import paths as search
+from eidolon.pipeline.classify import intake_node
+from eidolon.pipeline.closing import close, due, mark, path_line, undecided
+from eidolon.pipeline.decisions import decision_node
+from eidolon.pipeline.paths import Fix, cheapest
+from eidolon.report.builders import build_report_model
+from eidolon.report.markdown import render_markdown
+
+HOME = "12 Oak St, Albany, NY 12207"
+
+
+@pytest.fixture(autouse=True)
+def output(tmp_path, monkeypatch):
+    monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
+
+
+def account(site, handle="nightowl", links=(), level="confirmed", **profile):
+    return Account(
+        dedup_key=f"account:{site}",
+        platform=site,
+        url=f"https://{site.lower()}.com/{handle}",
+        confidence=level,
+        sources=["maigret"],
+        payload={"profile": profile, "links": list(links)},
+    )
+
+
+def broker(level="probable", name="Jane Quackenbush"):
+    return BrokerExposure(
+        dedup_key="broker:spokeo.com",
+        broker="Spokeo",
+        domain="spokeo.com",
+        opt_out_url="https://www.spokeo.com/optout",
+        confidence=level,
+        sources=["broker_scan"],
+        records=[BrokerRecord(name=name, addresses=[HOME])],
+    )
+
+
+def record(level="confirmed"):
+    return PersonRecord(
+        dedup_key="voter",
+        register_name="Voters",
+        person="Jane Quackenbush",
+        address=HOME,
+        confidence=level,
+        sources=["state_registers"],
+    )
+
+
+def scan(*findings, old=None, ran=("maigret", "broker_scan"), failed=(), **target):
+    target = target or {"username": "nightowl"}
+    raw = build_raw_input(**({"hide": ["address"]} | target))
+    state = intake_node(ScanState(raw_input=raw, run_id="abcd1234"))
+    results = {n: SourceResult(name=n) for n in ran}
+    results |= {n: SourceResult(name=n, status="error") for n in failed}
+    state = state.model_copy(update={"findings": list(findings), "results": results})
+    earlier = {"paths": old.paths, "actions": old.actions} if old else {}
+    return close(state, earlier)
+
+
+NAMED = {"fullname": "Jane Quackenbush", "location": "Albany, NY"}
+
+
+def titles(state, status="open"):
+    return [a.title for a in state.actions if a.status == status]
+
+
+def test_the_path_goes_from_the_username_over_the_name_to_the_address():
+    state = scan(account("GitHub", **NAMED), broker())
+    assert [path_line(p) for p in state.paths] == [
+        "your username > GitHub (your username) > Spokeo (same name as GitHub, same "
+        f"city as GitHub) > your address: {HOME}"
+    ]
+    assert titles(state) == ["Remove your real name from GitHub"]
+
+
+def test_a_common_name_hides_the_person():
+    page = broker(name="John Smith")
+    state = scan(account("GitHub", fullname="John Smith"), page)
+    assert state.paths == []
+
+
+def test_the_plan_closes_the_longer_way_too():
+    links = ["https://gitlab.com/other"]
+    first = account("GitHub", links=links, **NAMED)
+    second = account("GitLab", "other", **NAMED)
+    state = scan(first, second, broker())
+    assert titles(state) == ["Ask Spokeo to remove your page"]
+    found = search.pages(state, "")
+    start = search.start_page(state, state.classifications[0])
+    left = [search.without(p, {Fix("edit", first.dedup_key, "name")}) for p in found]
+    assert "account:GitLab" in search.reach(start, left)
+    assert any(k.startswith("broker") for k in search.reach(start, left))
+
+
+def test_no_change_closes_a_public_register():
+    state = scan(record(), name="Jane Quackenbush", state="NY")
+    assert [p.fixable for p in state.paths] == [False]
+    assert state.actions == []
+    assert "Paths That No Change Closes" in render_markdown(build_report_model(state))
+
+
+def test_a_leak_shows_the_address_and_cannot_be_closed():
+    leak = Breach(
+        dedup_key="b",
+        title="ParkMobile",
+        data_classes=["Physical addresses"],
+        confidence="confirmed",
+        selector="j@b.com",
+    )
+    state = scan(leak, email="j@b.com")
+    assert [(p.steps[0].label, p.fixable) for p in state.paths] == [
+        ("the ParkMobile leak", False)
+    ]
+
+
+def test_a_possible_page_gets_no_change_before_the_user_decides():
+    target = {"name": "Jane Quackenbush", "city": "Albany", "state": "NY"}
+    state = scan(broker("possible"), **target)
+    assert [p.status for p in state.paths] == ["undecided"]
+    assert state.actions == []
+    assert [value for _, value in undecided(state)] == [HOME]
+
+
+def test_a_neighborhood_is_in_the_area_of_the_city():
+    entry = record("possible")
+    entry.address = "12 Oak St, Astoria, NY 11102"
+    entry.payload = {"in_area": True}
+    entry.person = "MAI, JANE"
+    state = scan(entry, name="Jane Mai", city="New York", state="NY")
+    assert [p.steps[0].why for p in state.paths] == [["your name and area"]]
+
+
+@pytest.mark.parametrize("mine", [True, False])
+def test_the_user_decides_on_a_broker_page(mine):
+    other = BrokerRecord(name="Jane Quackenbush", addresses=["9 Elm St, Troy, NY"])
+    page = broker("possible")
+    page.records.append(other)
+    key = "mine" if mine else "not_mine"
+    state = scan(page).model_copy(update={key: [HOME]})
+    found = decision_node(state).findings
+    assert [r.addresses[0] for r in found[0].records] == [
+        HOME if mine else "9 Elm St, Troy, NY"
+    ]
+    assert len(found) == 1
+
+
+def test_a_refused_change_gives_another_way():
+    pages = account("GitHub", **NAMED), broker()
+    first = scan(*pages)
+    first.actions = [mark(first.actions[0], "skipped")]
+    second = scan(*pages, old=first)
+    assert titles(second) and titles(second) != titles(first, "skipped")
+    assert titles(second, "skipped") == titles(first, "skipped")
+
+
+def done(state):
+    state.actions = [mark(a, "done") for a in state.actions]
+    return state
+
+
+def test_the_next_scan_proves_the_change():
+    first = done(scan(account("GitHub", **NAMED), broker()))
+    second = scan(account("GitHub"), broker(), old=first)
+    assert [p.status for p in second.paths] == ["closed"]
+    assert titles(second, "proven") == ["Remove your real name from GitHub"]
+    third = scan(account("GitHub", **NAMED), broker(), old=second)
+    assert [(p.status, p.back) for p in third.paths] == [("open", True)]
+    assert titles(third) == ["Remove your real name from GitHub"]
+
+
+def test_a_failed_source_is_no_proof():
+    first = done(scan(account("GitHub", **NAMED), broker()))
+    second = scan(
+        account("GitHub", **NAMED),
+        old=first,
+        ran=["maigret"],
+        failed=["broker_scan"],
+    )
+    assert [p.status for p in second.paths] == ["unchecked"]
+    assert titles(second, "done") and not titles(second, "proven")
+
+
+def test_a_start_that_the_scan_does_not_have_is_no_proof():
+    first = scan(account("GitHub", **NAMED), broker())
+    second = scan(old=first, email="j@b.com")
+    assert [p.status for p in second.paths] == ["unchecked"]
+
+
+def test_a_result_of_another_person_is_not_closed():
+    target = {"name": "Jane Quackenbush", "state": "NY"}
+    first = scan(record(), **target)
+    second = scan(old=first, not_mine=[HOME], ran=["state_registers"], **target)
+    assert second.paths == []
+
+
+def test_a_change_waits_before_the_check():
+    state = done(scan(account("GitHub", **NAMED), broker()))
+    assert not due(state)
+    state.actions[0].check_on = (date.today() - timedelta(days=1)).isoformat()
+    assert due(state)
+
+
+def test_one_change_that_breaks_two_paths_is_cheaper():
+    a, b, both = (Fix("edit", x, "name") for x in ("a", "b", "both"))
+    assert cheapest([{a, both}, {b, both}], set()) == {both}
+
+
+def test_many_separate_paths_are_fast():
+    ways = [{Fix(m, str(n)) for m in ("edit", "delete", "ask")} for n in range(60)]
+    assert {f.method for f in cheapest(ways, set())} == {"edit"}
+
+
+def test_the_start_must_be_in_the_scan():
+    with pytest.raises(ValueError, match="identifier of the scan"):
+        build_raw_input(username="nightowl", start_from=["someone"])
+    raw = build_raw_input(phone="4155550100", start_from=["4155550100"])
+    assert "from:+14155550100" in raw
+
+
+def test_fix_asks_before_each_change(monkeypatch, capsys):
+    page = account("GitHub", **NAMED)
+    state = scan(page, broker())
+    calls, answers = [], iter(["a"])
+
+    class Done:
+        returncode, stderr, stdout = 0, "", "nightowl\n"
+
+    monkeypatch.setattr(fix.subprocess, "run", lambda c, **_: calls.append(c) or Done)
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+    fix._fix(state)
+    assert calls[-1][3:] == ["PATCH", "/user", "--silent", "-f", "name="]
+    saved = runner.load_state("abcd1234")
+    assert [a.status for a in saved.actions] == ["done"]
+    assert "eidolon verify" in capsys.readouterr().out
+
+
+def test_fix_never_changes_the_github_account_of_somebody_else(monkeypatch):
+    state = scan(account("GitHub", **NAMED), broker())
+    asked = []
+
+    class Done:
+        returncode, stderr, stdout = 0, "", "another\n"
+
+    monkeypatch.setattr(fix.subprocess, "run", lambda *_, **__: Done)
+    monkeypatch.setattr("builtins.input", lambda q: asked.append(q) or "q")
+    fix._fix(state)
+    assert "[a]pply" not in asked[0]
+
+
+def test_a_full_scan_writes_the_plan_and_the_next_one_continues_it():
+    first = runner.run_scan(name="John Smith", state="CA", hide=["address"])
+    second = runner.verify_scan(first.scan_id)
+    state = runner.load_state(second.scan_id)
+    assert state.hide == ["address"]
+    assert state.run_id != first.scan_id
+    text = render_markdown(build_report_model(state))
+    assert "## How to Close the Leaks" in text
+    third = runner.run_scan(name="John Smith", state="CA")
+    assert runner.load_state(third.scan_id).hide == ["address"]
+
+
+def test_the_mcp_tools_show_and_change_the_plan():
+    first = scan(account("GitHub", **NAMED), broker())
+    runner.replan(first)
+    plan = server.get_plan("abcd1234")
+    change = plan["changes"][0]["id"]
+    after = server.update_plan("abcd1234", done=[change])
+    assert after["changes"][0]["status"] == "done"
+    assert server.update_plan("abcd1234", done=["nope"])["status"] == "error"
+    after = server.update_plan("abcd1234", not_mine=[HOME])
+    assert after["paths"] == []
+    assert server.get_plan("missing")["status"] == "error"

@@ -31,17 +31,6 @@ services:
     profiles:
       - run  # only starts explicitly via `docker compose run` or --profile run
 
-  removal:
-    build:
-      context: .
-      target: removal
-    image: eidolon-removal
-    user: "${EIDOLON_UID:-65532}"
-    volumes:
-      - ./output:/app/output
-    profiles:
-      - removal  # run with: docker compose --profile removal run removal [results_file]
-
 volumes:
   ollama_models:
   ghunt_login:

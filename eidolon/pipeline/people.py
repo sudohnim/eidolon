@@ -106,6 +106,12 @@ def _plain(text: str) -> str:
     return " ".join(w for w in _words(text) if w not in _LEGAL)
 
 
+def _in_order(name: str) -> str:
+    """DOE, JANE B -> JANE B DOE"""
+    last, _, first = name.partition(",")
+    return f"{first.strip()} {last}" if first.strip() else name
+
+
 def _employer(text: str) -> str:
     """The words that identify the employer, or "" if many people share it."""
     name = _plain(text)
@@ -233,7 +239,7 @@ def _people(state: ScanState, name: str, findings: list[Finding]) -> list[Person
             people.append(_of_account(f))
         elif isinstance(f, PersonRecord):
             jobs = {_employer(j.rpartition(" at ")[2]) for j in f.jobs if " at " in j}
-            person = Person(f, f.register_name, f.person, **_at(f.address))
+            person = Person(f, f.register_name, _in_order(f.person), **_at(f.address))
             person.jobs = jobs - {""}
             people.append(person)
         elif isinstance(f, BrokerExposure):

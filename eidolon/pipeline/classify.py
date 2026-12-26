@@ -16,6 +16,7 @@ PHONE_RE = re.compile(r"^\+?1?\d{10}$")
 _OTHER_LINES = (
     *("city:", "state:", "zip:", "mine:", "not-mine:"),
     *("employer:", "school:", "past-place:", "middle:", "born:"),
+    *("hide:", "from:"),
 )
 
 
@@ -120,6 +121,8 @@ def intake_node(state: ScanState) -> ScanState:
         update={
             "mine": _decisions(state.raw_input, "mine"),
             "not_mine": _decisions(state.raw_input, "not-mine"),
+            "hide": _decisions(state.raw_input, "hide"),
+            "start_from": _decisions(state.raw_input, "from"),
             "known": _known(state.raw_input),
             "classifications": classifications,
             "selectors": selectors,

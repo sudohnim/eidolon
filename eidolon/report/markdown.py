@@ -59,6 +59,11 @@ def render_markdown(model: ReportModel) -> str:
             lines.append(f"- {_i(risk_item)}")
         lines.append("")
 
+    # ── The paths and the plan ────────────────────────────────────────────
+    if model.closing:
+        lines += ["---", "", "## How to Close the Leaks", ""]
+        lines += _groups(model.closing)
+
     # ── What to do (remediation) ──────────────────────────────────────────
     if model.remediation_groups or model.bazzell or model.no_action_items:
         lines += ["---", "", "## What To Do", ""]

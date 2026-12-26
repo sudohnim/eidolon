@@ -108,6 +108,14 @@ def test_the_facts_of_a_proven_profile_prove_the_next_one():
     assert levels(state) == ["confirmed", "probable", "unverified"]
 
 
+def test_a_register_can_write_the_last_name_first():
+    mine = record(person="DOE, JANE", confidence="confirmed", jobs=["Cook at Zyx Bar"])
+    other = record("9 Elm St, Troy, NY 12180", "DOE, JANE", "o", confidence="possible")
+    other.jobs = mine.jobs
+    state = resolve(mine, other, name="Jane Doe", state="NY")
+    assert levels(state) == ["confirmed", "probable"]
+
+
 def test_a_parent_at_the_same_address_is_another_person():
     son = record(person="John Q Doe", key="son", confidence="confirmed")
     father = record(person="John R Doe", key="father", confidence="possible")
