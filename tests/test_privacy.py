@@ -1,6 +1,7 @@
 """Keys, leaked values and personal data do not leave through a side door."""
 
 import json
+from unittest.mock import MagicMock
 
 import httpx
 import pytest
@@ -101,7 +102,7 @@ def test_the_apify_actor_gets_the_scrapfly_key_only_on_request(monkeypatch, opt_
         def actor(self, _):
             return self
 
-        def call(self, run_input):
+        def call(self, run_input, **_):
             sent.update(run_input)
 
     monkeypatch.setattr(apify, "ApifyClient", Client)
@@ -113,3 +114,22 @@ def test_the_apify_actor_gets_the_scrapfly_key_only_on_request(monkeypatch, opt_
     inp = NameInput(name="Jane Doe", state="NV")
     collect(Apify(), inp)
     assert ("scrapFlyApiKey" in sent) == (opt_in == "true")
+
+
+@pytest.mark.parametrize("status", ["SUCCEEDED", "RUNNING"])
+def test_the_apify_account_keeps_no_data_of_the_person(monkeypatch, status):
+    from eidolon.sources import apify
+
+    client = MagicMock()
+    client.actor().call.return_value = MagicMock(status=status)
+    client.dataset().iterate_items.return_value = [{"source": "X", "domain": "x.com"}]
+    monkeypatch.setattr(apify, "ApifyClient", lambda _: client)
+    monkeypatch.setenv("TEST_MODE", "false")
+    monkeypatch.setenv("APIFY_API_TOKEN", "t")
+    monkeypatch.setenv("APIFY_ACTOR_ID", "a")
+    result = collect(Apify(), NameInput(name="Jane Doe", state="NV"))
+    assert result.status == ("ok" if status == "SUCCEEDED" else "error")
+    assert client.actor().call.call_args.kwargs["run_timeout"].total_seconds() == 90
+    for store in (client.dataset, client.key_value_store, client.request_queue):
+        store().delete.assert_called_once()
+    assert client.run().abort.called == (status == "RUNNING")
