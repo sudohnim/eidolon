@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import Literal
 
 from eidolon.core.state import ScanState
+from eidolon.report.builders import build_report_model
 from eidolon.report.markdown import render_markdown, render_technical
-from eidolon.report.model import ReportModel, build_report_model  # noqa: F401
 
 
 def dossier_lines(state: ScanState) -> list[str]:

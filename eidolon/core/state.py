@@ -309,11 +309,6 @@ class ScanState(BaseModel):
         ]
 
 
-#: Backward-compatible alias — the state was renamed to ScanState in
-#: REFACTOR.5 when the flat per-tool result fields were removed.
-PipelineState = ScanState
-
-
 class WhatIsKnown(BaseModel):
     handles_and_usernames: list[str] = []
     platforms_with_accounts: list[str] = []

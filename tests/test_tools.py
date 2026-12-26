@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta, timezone
 
 from eidolon.core.findings import Credential
-from eidolon.core.state import InputClassification, PipelineState
+from eidolon.core.state import InputClassification, ScanState
 from eidolon.pipeline.correlate import _valid_pivot_value, new_pivots
 from eidolon.sources.paste import _is_recent, _paste_url
 
@@ -29,7 +29,7 @@ class TestDeterministicPivots:
             )
             for e in dehashed_entries
         ]
-        return PipelineState(
+        return ScanState(
             raw_input=primary_email,
             classifications=[
                 InputClassification(
@@ -102,7 +102,7 @@ class TestDeterministicPivots:
         assert len(pivots) == 3
 
     def test_no_dehashed_result_returns_empty(self):
-        state = PipelineState(
+        state = ScanState(
             raw_input="user@gmail.com",
             classifications=[
                 InputClassification(

@@ -12,14 +12,14 @@ os.environ.setdefault("APIFY_API_TOKEN", "test")
 os.environ.setdefault("APIFY_ACTOR_ID", "test")
 os.environ["AI_PLATFORMS"] = "claude,chatgpt,gemini,grok"
 
-from eidolon.core.state import PipelineState, SourceResult  # noqa: E402
+from eidolon.core.state import ScanState, SourceResult  # noqa: E402
 from eidolon.pipeline.steps import run_steps  # noqa: E402
 from eidolon.report import (  # noqa: E402
     build_report_model,
     render_markdown,
 )
 from eidolon.report.markdown import render_technical  # noqa: E402
-from eidolon.report.model import CoverageRow, ReportModel  # noqa: E402
+from eidolon.report.sections import CoverageRow, ReportModel  # noqa: E402
 
 RAW_INPUT = "email:test@example.com\nname:John Doe\nstate:CA"
 
@@ -31,7 +31,7 @@ def scan_state(tmp_path_factory):
     env = pytest.MonkeyPatch()
     env.setenv("RESULTS_OUTPUT_PATH", str(out))
     try:
-        yield run_steps(PipelineState(raw_input=RAW_INPUT))
+        yield run_steps(ScanState(raw_input=RAW_INPUT))
     finally:
         env.undo()
         shutil.rmtree(out, ignore_errors=True)
@@ -148,7 +148,7 @@ class TestModelBehaviour:
     def test_skipped_source_renders_not_checked_never_zero_found(self):
         """The honesty gate: a skipped source's coverage row carries its
         reason; it never reads as a count."""
-        state = PipelineState(
+        state = ScanState(
             raw_input=RAW_INPUT,
             results={
                 "hibp": SourceResult(
@@ -220,7 +220,7 @@ class TestEvidenceAppendix:
         assert h.wall_time_ms >= 0
 
     def test_skipped_only_state_still_produces_health_rollup(self):
-        state = PipelineState(
+        state = ScanState(
             raw_input=RAW_INPUT,
             results={
                 "hibp": SourceResult(

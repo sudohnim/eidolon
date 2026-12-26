@@ -5,7 +5,7 @@ os.environ.setdefault("TEST_MODE", "true")
 
 from eidolon.core.findings import Account, Finding
 from eidolon.core.registry import commoncrawl_input
-from eidolon.core.state import PipelineState, ToolResult
+from eidolon.core.state import ScanState, ToolResult
 from eidolon.sources.base import run_to_result
 from eidolon.sources.commoncrawl import (
     CommonCrawl,
@@ -180,7 +180,7 @@ class TestTargetDerivation:
         return list(inp.targets) if inp is not None else []
 
     def test_no_candidates_returns_empty(self):
-        state = PipelineState(raw_input="test@example.com")
+        state = ScanState(raw_input="test@example.com")
         assert self._targets(state) == []
 
     def _domain_finding(self, domain: str) -> Finding:
@@ -192,7 +192,7 @@ class TestTargetDerivation:
         )
 
     def test_whoxy_domains_first(self):
-        state = PipelineState(
+        state = ScanState(
             raw_input="test@example.com",
             findings=[
                 self._domain_finding("janedoe.com"),
@@ -203,7 +203,7 @@ class TestTargetDerivation:
         assert targets[:2] == ["janedoe.com", "jd.io"]
 
     def test_maigret_profile_urls_included(self):
-        state = PipelineState(
+        state = ScanState(
             raw_input="test@example.com",
             findings=[
                 Account(
@@ -218,7 +218,7 @@ class TestTargetDerivation:
 
     def test_blackbird_probe_urls_filtered(self):
         # Internal API probe URLs (api., /lookup, ?email=) are dropped by _clean_url.
-        state = PipelineState(
+        state = ScanState(
             raw_input="test@example.com",
             findings=[
                 Account(
@@ -240,7 +240,7 @@ class TestTargetDerivation:
         assert all("lookup" not in x for x in targets)
 
     def test_dedupe_and_cap_at_five(self):
-        state = PipelineState(
+        state = ScanState(
             raw_input="test@example.com",
             findings=[self._domain_finding(f"site{i}.com") for i in range(8)]
             + [self._domain_finding("SITE0.com")],  # case-insensitive dup
@@ -253,14 +253,14 @@ class TestTargetDerivation:
 
 class TestCommonCrawlNode:
     def test_skips_when_no_targets(self):
-        state = PipelineState(raw_input="test@example.com")
+        state = ScanState(raw_input="test@example.com")
         inp = commoncrawl_input(state)
         assert inp is None  # not applicable -> absent from coverage
 
     def test_runs_and_stores_result_in_test_mode(self):
         # With a candidate target, the node runs the tool (TEST_MODE fixture) and
         # stores a successful ToolResult.
-        state = PipelineState(
+        state = ScanState(
             raw_input="test@example.com",
             findings=[
                 Finding(

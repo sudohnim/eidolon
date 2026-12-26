@@ -25,8 +25,8 @@ os.environ["AI_PLATFORMS"] = "claude,chatgpt,gemini,grok"
 import structlog  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
-import eidolon.analysis.risk as risk  # noqa: E402
 import eidolon.pipeline.schedule as nodes  # noqa: E402
+from eidolon.analysis.facts import _state_what_is_known  # noqa: E402
 from eidolon.core.findings import (  # noqa: E402
     Breach,
     Finding,
@@ -128,7 +128,7 @@ class TestDecouplingProof:
 
         # 4. the ANALYSIS consumer is generic over kinds too: what_is_known
         #    (the breach-history section of every report) derives from findings
-        known = risk._state_what_is_known(state)
+        known = _state_what_is_known(state)
         assert any("FakeCorp" in entry for entry in known["breach_history"])
 
 

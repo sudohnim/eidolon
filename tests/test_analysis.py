@@ -10,7 +10,9 @@ os.environ.setdefault("SCRAPFLY_API_KEY", "test")
 
 from datetime import date  # noqa: E402
 
-from eidolon.analysis import risk as nodes  # noqa: E402
+from eidolon.analysis.facts import _state_risk_floor  # noqa: E402
+from eidolon.analysis.normalize import _clean_addresses, _clean_handles  # noqa: E402
+from eidolon.analysis.remediation import _build_deterministic_remediation  # noqa: E402
 from eidolon.analysis.summary import analyze  # noqa: E402
 from eidolon.core.findings import (
     Account,
@@ -21,11 +23,11 @@ from eidolon.core.findings import (
     InfostealerLog,
     PhoneIntel,
 )
-from eidolon.core.state import InputClassification, PipelineState  # noqa: E402
+from eidolon.core.state import InputClassification, ScanState  # noqa: E402
 
 
 def test_clean_handles_drops_junk():
-    out = nodes._clean_handles(
+    out = _clean_handles(
         [
             "ramiemilo",
             "1",
@@ -54,7 +56,7 @@ def test_clean_addresses_keeps_real_drops_geo_fragments():
         "US, san diego ca us 92115",
         "us, ca, 803, los angeles, 90013",
     ]
-    out = nodes._clean_addresses(addrs)
+    out = _clean_addresses(addrs)
     assert out == ["519 Idaho Ave Apt 4, Santa Monica, 90403"]
 
 
@@ -73,7 +75,7 @@ def _breach(name: str, year: int | None = None, password_class: bool = False) ->
 
 
 def test_top_risks_come_from_the_findings_only():
-    state = PipelineState(raw_input="x@example.com")
+    state = ScanState(raw_input="x@example.com")
     state.findings = [
         _breach("Trello"),
         Credential(dedup_key="c", password="hunter2", source_breach="EatStreet"),
@@ -96,31 +98,31 @@ def test_top_risks_come_from_the_findings_only():
 
 
 def test_monitoring_always_present():
-    state = PipelineState(raw_input="x@example.com")
-    rem = nodes._build_deterministic_remediation(state)
+    state = ScanState(raw_input="x@example.com")
+    rem = _build_deterministic_remediation(state)
     assert rem["monitoring"]  # non-empty regardless of findings
 
 
 def test_change_passwords_from_breaches():
-    state = PipelineState(raw_input="x@example.com")
+    state = ScanState(raw_input="x@example.com")
     state.findings = [
         _breach("LinkedIn", 2012, password_class=True),
         _breach("SomeForum", 2018, password_class=False),
     ]
-    rem = nodes._build_deterministic_remediation(state)
+    rem = _build_deterministic_remediation(state)
     assert rem["change_passwords"]
     assert "LinkedIn (2012)" in rem["change_passwords"][0]
     assert "SomeForum" not in rem["change_passwords"][0]  # no password class
 
 
 def test_enable_2fa_and_reviews_from_active_accounts():
-    state = PipelineState(raw_input="x@example.com")
+    state = ScanState(raw_input="x@example.com")
     state.findings = [
         Account(dedup_key="account:spotify", platform="Spotify", active=True),
         Account(dedup_key="account:eventbrite", platform="Eventbrite", active=True),
         Account(dedup_key="account:plurk", platform="Plurk", active=True),
     ]
-    rem = nodes._build_deterministic_remediation(state)
+    rem = _build_deterministic_remediation(state)
     assert "Spotify" in rem["enable_2fa"][0]
     assert "Eventbrite" in rem["enable_2fa"][0]
     spotify, eventbrite, others, keep = rem["account_hygiene"]
@@ -131,33 +133,33 @@ def test_enable_2fa_and_reviews_from_active_accounts():
 
 
 def test_sim_swap_when_phone_valid():
-    state = PipelineState(raw_input="x@example.com")
+    state = ScanState(raw_input="x@example.com")
     state.findings = [
         PhoneIntel(
             dedup_key="phone:+1555", phone="+1555", valid=True, line_type="mobile"
         )
     ]
-    rem = nodes._build_deterministic_remediation(state)
+    rem = _build_deterministic_remediation(state)
     assert rem["sim_swap_hardening"]
 
 
 def test_broker_optouts_when_brokers_found():
-    state = PipelineState(raw_input="x@example.com")
+    state = ScanState(raw_input="x@example.com")
     state.findings = [
         BrokerExposure(dedup_key=f"broker:{d}", broker=d)
         for d in ("a.com", "b.com", "c.com")
     ]
-    rem = nodes._build_deterministic_remediation(state)
+    rem = _build_deterministic_remediation(state)
     assert rem["broker_optouts"]
     assert "a.com, b.com, c.com" in rem["broker_optouts"][0]
 
 
 def test_malware_comes_before_the_passwords():
-    state = PipelineState(raw_input="x@example.com")
+    state = ScanState(raw_input="x@example.com")
     state.findings = [
         InfostealerLog(dedup_key="stealer:pc:2024:RedLine", malware_family="RedLine")
     ]
-    rem = nodes._build_deterministic_remediation(state)
+    rem = _build_deterministic_remediation(state)
     assert "Malware copied" in rem["malware_cleanup"][0]
     from eidolon.report.text import _REMEDIATION_GROUPS
 
@@ -168,8 +170,8 @@ def test_malware_comes_before_the_passwords():
     assert rem["sim_swap_hardening"]  # also triggered by stealer
 
 
-def _breach_heavy_state() -> PipelineState:
-    state = PipelineState(raw_input="x@example.com")
+def _breach_heavy_state() -> ScanState:
+    state = ScanState(raw_input="x@example.com")
     state.findings = [
         _breach("Adobe", 2013, password_class=True),
         Account(dedup_key="account:spotify", platform="Spotify", active=True),
@@ -200,8 +202,8 @@ def _breach_heavy_state() -> PipelineState:
 
 
 def test_state_risk_floor_high_for_breach_heavy_target():
-    assert nodes._state_risk_floor(_breach_heavy_state()) >= 67
-    assert nodes._state_risk_floor(PipelineState(raw_input="x@example.com")) == 0
+    assert _state_risk_floor(_breach_heavy_state()) >= 67
+    assert _state_risk_floor(ScanState(raw_input="x@example.com")) == 0
 
 
 def test_a_scan_with_many_breaches_has_a_high_score_and_each_section():
@@ -215,7 +217,7 @@ def test_a_scan_with_many_breaches_has_a_high_score_and_each_section():
 
 
 def test_accounts_alone_do_not_make_a_high_score():
-    state = PipelineState(raw_input="x@example.com")
+    state = ScanState(raw_input="x@example.com")
     state.findings = [
         Account(dedup_key=f"a{n}", platform=f"Site{n}", active=True) for n in range(50)
     ]
@@ -227,9 +229,7 @@ def test_accounts_alone_do_not_make_a_high_score():
 def _advice(raw):
     from eidolon.pipeline.classify import intake_node
 
-    return nodes._build_deterministic_remediation(
-        intake_node(PipelineState(raw_input=raw))
-    )
+    return _build_deterministic_remediation(intake_node(ScanState(raw_input=raw)))
 
 
 def test_a_us_scan_without_broker_results_gives_the_removal_pages():
@@ -255,14 +255,14 @@ def test_a_scan_without_an_email_says_what_it_cannot_find():
 
 
 def test_a_leaked_password_is_in_the_list_once():
-    state = PipelineState(raw_input="x@example.com")
+    state = ScanState(raw_input="x@example.com")
     state.findings = [
         Credential(dedup_key="c1", password="hunter2", source_breach="EatStreet"),
         Credential(dedup_key="c2", password_hash="ab" * 16, source_breach="Adobe"),
         Breach(dedup_key="b1", title="Adobe", data_classes=["Passwords"]),
         Breach(dedup_key="b2", title="Trello", data_classes=["Passwords"]),
     ]
-    items = nodes._build_deterministic_remediation(state)["change_passwords"]
+    items = _build_deterministic_remediation(state)["change_passwords"]
     assert [i.split(" is public")[0] for i in items] == [
         "Your password from EatStreet",
         "Your password from Adobe",

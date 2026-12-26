@@ -10,8 +10,8 @@ bytes, or open code fences mid-report.
 
 from __future__ import annotations
 
-from eidolon.report.model import KnownGroup, OptOutItem, ReportModel
 from eidolon.report.sanitize import sanitize_inline, sanitize_text, sanitize_url
+from eidolon.report.sections import KnownGroup, OptOutItem, ReportModel
 
 _t = sanitize_text  # paragraph slots (keep newlines)
 _i = sanitize_inline  # single-line slots (titles, bullets, items)

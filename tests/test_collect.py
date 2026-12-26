@@ -22,7 +22,7 @@ from eidolon.core.findings import (  # noqa: E402
     Severity,
     merge_findings,
 )
-from eidolon.core.state import PipelineState, SourceResult  # noqa: E402
+from eidolon.core.state import ScanState, SourceResult  # noqa: E402
 from eidolon.sources.ai_audit import AiAudit, AiAuditInput  # noqa: E402
 from eidolon.sources.base import collect  # noqa: E402
 from eidolon.sources.blackbird import Blackbird, BlackbirdInput  # noqa: E402
@@ -310,7 +310,7 @@ class TestPipelinePopulation:
         from eidolon.pipeline.steps import run_steps
 
         raw = "email:test@example.com\nname:John Doe\nstate:CA"
-        return run_steps(PipelineState(raw_input=raw))
+        return run_steps(ScanState(raw_input=raw))
 
     def test_findings_and_results_populated(self):
         state = self._run()
@@ -407,7 +407,7 @@ class TestPipelinePopulation:
 
         state = self._run()
         dumped = json.loads(json.dumps(state.model_dump(), default=str))
-        restored = PipelineState.model_validate(dumped)
+        restored = ScanState.model_validate(dumped)
         assert len(restored.findings) == len(state.findings)
         assert [type(f) for f in restored.findings] == [type(f) for f in state.findings]
         assert set(restored.results.keys()) == set(state.results.keys())
