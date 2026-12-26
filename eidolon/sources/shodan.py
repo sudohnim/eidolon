@@ -1,12 +1,10 @@
 import logging
-import re
 
 import httpx
 import structlog
 from pydantic import BaseModel
 
 from eidolon import config
-from eidolon.core.egress import get_active_policy
 from eidolon.core.findings import ExposedHost, Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import SourceLocked, Tool
@@ -40,6 +38,7 @@ class ShodanOutput(BaseModel):
 logger = logging.getLogger(__name__)
 
 INTERNETDB_URL = "https://internetdb.shodan.io/{ip}"
+API_URL = "https://api.shodan.io/shodan/host/{ip}"
 
 
 def _query_internetdb(ip: str) -> dict | None:
@@ -60,24 +59,18 @@ def _query_internetdb(ip: str) -> dict | None:
 
 
 def _query_shodan_api(ip: str, api_key: str) -> dict | None:
-    """Query the official Shodan API for richer host data."""
+    """The owner and the ports of a host. The free answer is enough without it."""
     try:
-        import shodan  # type: ignore[import-untyped]
-
-        policy = get_active_policy()
-        proxies = (
-            {"http": policy.proxy, "https": policy.proxy}
-            if policy and policy.proxy
-            else None
-        )
-        api = shodan.Shodan(api_key, proxies=proxies)  # type: ignore[call-arg]
-        return api.host(ip)  # type: ignore[return-value,attr-defined]
-    except Exception as exc:
-        if re.search("invalid api key|access denied", str(exc), re.I):
+        with client() as http:
+            resp = http.get(API_URL.format(ip=ip), params={"key": api_key})
+        if resp.status_code in (401, 403):
             raise SourceLocked({"SHODAN_API_KEY": "rejected"})
-        logger.warning(
-            "shodan: Shodan API request failed for %s: %s", ip, config.scrub(str(exc))
-        )
+        if resp.status_code == 404:
+            return None
+        resp.raise_for_status()
+        return resp.json()
+    except httpx.HTTPError as exc:
+        logger.warning("shodan: no answer from the API: %s", config.scrub(str(exc)))
         return None
 
 
