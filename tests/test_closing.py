@@ -20,7 +20,7 @@ from eidolon.core.request import ScanRequest
 from eidolon.core.state import SourceResult
 from eidolon.mcp import server
 from eidolon.pipeline import paths as search
-from eidolon.pipeline.closing import close, due, mark, path_line, undecided
+from eidolon.pipeline.closing import close, due, path_line
 from eidolon.pipeline.decisions import decision_node
 from eidolon.pipeline.intake import intake
 from eidolon.pipeline.paths import Fix, cheapest
@@ -76,14 +76,19 @@ def scan(*findings, old=None, ran=("maigret", "broker_scan"), failed=(), **targe
     results = {n: SourceResult(name=n) for n in ran}
     results |= {n: SourceResult(name=n, status="error") for n in failed}
     state = state.model_copy(update={"findings": list(findings), "results": results})
-    return close(state, *((old.paths, old.actions) if old else ([], [])))
+    return close(state, *((old.paths, old.leaks) if old else ([], [])))
 
 
 NAMED = {"fullname": "Jane Quackenbush", "location": "Albany, NY"}
 
 
 def titles(state, status="open"):
-    return [a.title for a in state.actions if a.status == status]
+    """The changes that close a path."""
+    return [x.fix.title for x in state.leaks if x.status == status and x.paths]
+
+
+def change(state):
+    return next(x for x in state.leaks if x.status == "open" and x.paths)
 
 
 def test_the_path_goes_from_the_username_over_the_name_to_the_address():
@@ -93,6 +98,19 @@ def test_the_path_goes_from_the_username_over_the_name_to_the_address():
         f"city as GitHub) > your address: {HOME}"
     ]
     assert titles(state) == ["Remove your real name from GitHub"]
+    first = state.leaks[0]
+    assert first.leak == (
+        "A stranger who knows your username can find your home address through GitHub"
+    )
+    assert [p.text for p in first.proof] == [
+        "GitHub (your username)",
+        f"Spokeo (same name as GitHub, same city as GitHub) shows your home address: "
+        f"{HOME}",
+    ]
+    assert first.fix.inputs["github"] == ["name"]
+    # the page is in the list one time
+    pages = [p for x in state.leaks for p in x.pages]
+    assert sorted(pages) == ["account:GitHub", "broker:spokeo.com"]
 
 
 def test_a_common_name_hides_the_person():
@@ -117,8 +135,11 @@ def test_the_plan_closes_the_longer_way_too():
 def test_no_change_closes_a_public_register():
     state = scan(record(), name="Jane Quackenbush", state="NY")
     assert [p.fixable for p in state.paths] == [False]
-    assert state.actions == []
-    assert "Paths That No Change Closes" in render_markdown(build_report_model(state))
+    [leak] = state.leaks
+    assert leak.leak.endswith(
+        "can find your home address, and no change closes this path"
+    )
+    assert leak.fix.skill == "public-record" and leak.pages == ["voter"]
 
 
 def test_a_leak_shows_the_address_and_cannot_be_closed():
@@ -139,8 +160,9 @@ def test_a_possible_page_gets_no_change_before_the_user_decides():
     target = {"name": "Jane Quackenbush", "city": "Albany", "state": "NY"}
     state = scan(broker("possible"), **target)
     assert [p.status for p in state.paths] == ["undecided"]
-    assert state.actions == []
-    assert [value for _, value in undecided(state)] == [HOME]
+    [leak] = state.leaks
+    assert leak.status == "undecided" and leak.fix.inputs["values"] == [HOME]
+    assert "If yes, a stranger who knows your name and area can find" in leak.leak
 
 
 def test_a_neighborhood_is_in_the_area_of_the_city():
@@ -169,25 +191,55 @@ def test_the_user_decides_on_a_broker_page(mine):
 def test_a_refused_change_gives_another_way():
     pages = account("GitHub", **NAMED), broker()
     first = scan(*pages)
-    first.actions = [mark(first.actions[0], "skipped")]
+    first = answered(first, "accepted")
     second = scan(*pages, old=first)
-    assert titles(second) and titles(second) != titles(first, "skipped")
-    assert titles(second, "skipped") == titles(first, "skipped")
+    assert titles(second) and titles(second) != titles(first, "accepted")
+    assert titles(second, "accepted") == titles(first, "accepted")
 
 
-def done(state):
-    state.actions = [mark(a, "done") for a in state.actions]
-    return state
+def answered(state, status, days_ago=0):
+    leak = change(state).answered(status)
+    if days_ago:
+        leak.check_on = f"{date.today() - timedelta(days=days_ago)}"
+    leaks = [leak if x.id == leak.id else x for x in state.leaks]
+    return state.model_copy(update={"leaks": leaks})
+
+
+def done(state, days_ago=0):
+    return answered(state, "done", days_ago)
 
 
 def test_the_next_scan_proves_the_change():
     first = done(scan(account("GitHub", **NAMED), broker()))
     second = scan(account("GitHub"), broker(), old=first)
     assert [p.status for p in second.paths] == ["closed"]
-    assert titles(second, "proven") == ["Remove your real name from GitHub"]
+    assert titles(second, "closed") == ["Remove your real name from GitHub"]
     third = scan(account("GitHub", **NAMED), broker(), old=second)
     assert [(p.status, p.back) for p in third.paths] == [("open", True)]
     assert titles(third) == ["Remove your real name from GitHub"]
+    assert change(third).back
+
+
+def test_a_change_that_did_not_work_opens_again_after_its_check_date():
+    pages = account("GitHub", **NAMED), broker()
+    early = scan(*pages, old=done(scan(*pages)))
+    assert titles(early, "done") and not titles(early)
+    late = scan(*pages, old=done(scan(*pages), days_ago=1))
+    assert titles(late) and change(late).back
+
+
+def test_a_page_that_is_gone_is_closed_only_if_its_source_answered():
+    page = account("GitHub", **NAMED)
+    first = scan(page, username="nightowl", hide=[])
+    assert [x.status for x in first.leaks] == ["open"]
+    for ran, failed, status in (
+        (["maigret"], [], "closed"),
+        ([], ["maigret"], "unchecked"),
+    ):
+        after = scan(old=first, ran=ran, failed=failed, username="nightowl", hide=[])
+        assert [x.status for x in after.leaks] == [status]
+    back = scan(page, old=after, username="nightowl", hide=[])
+    assert [(x.status, x.back) for x in back.leaks] == [("open", False)]
 
 
 def test_a_failed_source_is_no_proof():
@@ -199,7 +251,7 @@ def test_a_failed_source_is_no_proof():
         failed=["broker_scan"],
     )
     assert [p.status for p in second.paths] == ["unchecked"]
-    assert titles(second, "done") and not titles(second, "proven")
+    assert titles(second, "done") and not titles(second, "closed")
 
 
 def test_a_start_that_the_scan_does_not_have_is_no_proof():
@@ -218,8 +270,7 @@ def test_a_result_of_another_person_is_not_closed():
 def test_a_change_waits_before_the_check():
     state = done(scan(account("GitHub", **NAMED), broker()))
     assert not due(state)
-    state.actions[0].check_on = (date.today() - timedelta(days=1)).isoformat()
-    assert due(state)
+    assert due(done(scan(account("GitHub", **NAMED), broker()), days_ago=1))
 
 
 def test_one_change_that_breaks_two_paths_is_cheaper():
@@ -257,12 +308,12 @@ def github(monkeypatch):
 
 def test_fix_asks_before_each_change(monkeypatch, capsys, github):
     state = scan(account("GitHub", **NAMED), broker())
-    answers = iter(["a", "y"])
+    answers = iter(["a", "q", "y"])
     monkeypatch.setattr("builtins.input", lambda _: next(answers))
     fix._fix(state)
     assert github["name"] == ""
     saved = repository.load("abcd1234")
-    assert [a.status for a in saved.actions] == ["done"]
+    assert titles(saved, "done") == ["Remove your real name from GitHub"]
     assert "eidolon verify" in capsys.readouterr().out
     fix.main(["undo"])
     assert github["name"] == "Jane Doe"
@@ -271,18 +322,28 @@ def test_fix_asks_before_each_change(monkeypatch, capsys, github):
 
 
 def test_nothing_changes_when_the_old_values_are_not_saved(monkeypatch, github):
-    state = scan(account("GitHub", **NAMED), broker())
-
     def full(*_):
         raise OSError("disk full")
 
     monkeypatch.setattr(repository, "write", full)
-    assert not fix._github(state.actions[0]) and github["name"] == "Jane Doe"
+    assert not fix._github(["name"]) and github["name"] == "Jane Doe"
+
+
+def test_fix_asks_which_pages_are_about_the_user(monkeypatch, capsys):
+    pages = [account(x, level="unverified") for x in ("Chess", "Reddit")]
+    state = scan(*pages, hide=[], username="nightowl")
+    answers = iter(["7", "2", "q"])
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+    fix._fix(state)
+    out = capsys.readouterr().out
+    assert "1. https://chess.com/nightowl\n  2. https://reddit.com/nightowl" in out
+    levels = {f.platform: f.confidence for f in repository.load("abcd1234").findings}
+    assert levels == {"Chess": "unverified", "Reddit": "confirmed"}
 
 
 def test_fix_does_not_choose_between_two_people(monkeypatch):
     for name in ("John Smith", "Mary Jones"):
-        runner.run_scan(ScanRequest(name=name, state="CA", hide=["address"]))
+        runner.run_scan(ScanRequest(name=name, state="CA"))
     monkeypatch.setattr("builtins.input", lambda _: pytest.fail("it asked"))
     with pytest.raises(SystemExit, match="more than one person"):
         fix.main(["fix"])
@@ -329,13 +390,13 @@ def test_verify_has_a_new_permission():
 def test_the_mcp_tools_show_and_change_the_plan():
     first = scan(account("GitHub", **NAMED), broker())
     runner.replan(first)
-    plan = server.get_plan("abcd1234")
-    change = plan["changes"][0]["id"]
-    after = server.update_plan("abcd1234", done=[change])
-    assert after["changes"][0]["status"] == "done"
-    with pytest.raises(ValueError, match="no change 'nope'"):
+    first = server.get_plan("abcd1234")["leaks"][0]
+    after = server.update_plan("abcd1234", done=[first["id"]])
+    assert {x["id"]: x["status"] for x in after["leaks"]}[first["id"]] == "done"
+    with pytest.raises(ValueError, match="no leak nope"):
         server.update_plan("abcd1234", done=["nope"])
-    after = server.update_plan("abcd1234", not_mine=[HOME])
-    assert after["paths"] == []
+    server.update_plan("abcd1234", not_mine=[HOME])
+    after = repository.load("abcd1234")
+    assert after.paths == [] and titles(after) == []
     with pytest.raises(FileNotFoundError):
         server.get_plan("missing")

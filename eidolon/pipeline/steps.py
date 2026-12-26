@@ -58,11 +58,11 @@ def save_node(state: ScanState) -> ScanState:
     repository.save(state)
     said = subjects.Subject(
         signs=sorted(subjects.signs(state)),
-        actions=state.actions,
         scans={state.run_id: state.scanned_at},
     )
     with subjects.edit(state) as subject:
         subject.add(said)
+        subject.leaks = state.leaks
     return state
 
 

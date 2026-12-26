@@ -543,7 +543,7 @@ def _records(state: ScanState) -> Iterator[Leak]:
         yield ask(
             key,
             found,
-            f"{texts[0]}. It can be about you",
+            f"{texts[0].rstrip('.')}. It can be about you",
             severity=found[0].severity,
             proof=[_seen(f, t, _url(f)) for f, t in zip(found, texts)][:5],
         )

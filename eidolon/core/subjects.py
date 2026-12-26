@@ -19,16 +19,17 @@ from pydantic import BaseModel, Field
 
 from eidolon.config import is_test_mode
 from eidolon.core import repository
+from eidolon.core.leaks import Leak
 from eidolon.core.names import name_words
 from eidolon.core.places import WHOLE_CITY, state_code
 from eidolon.core.request import decision_key
-from eidolon.core.state import Action, HideKind, KnownFacts, ScanState
+from eidolon.core.state import HideKind, KnownFacts, ScanState
 
 logger = logging.getLogger(__name__)
 
 #: the fields that an old scan and this version have in common
 _KEPT = {
-    *("scanned_at", "classifications", "assets", "actions", "known", "hide"),
+    *("scanned_at", "classifications", "assets", "leaks", "known", "hide"),
     *("mine", "not_mine", "start_from"),
     *("location_city", "location_state", "location_zip"),
 }
@@ -47,8 +48,8 @@ class Subject(BaseModel):
     known: KnownFacts = KnownFacts()
     hide: list[HideKind] = []
     start_from: list[str] = []
-    #: each change that is not open
-    actions: list[Action] = []
+    #: the list of the newest scan, with the answers of the user
+    leaks: list[Leak] = []
     #: the id and the time of each scan
     scans: dict[str, datetime] = {}
 
@@ -64,7 +65,7 @@ class Subject(BaseModel):
             known=state.known,
             hide=state.hide,
             start_from=state.start_from,
-            actions=state.actions,
+            leaks=state.leaks,
         )
 
     def add(self, newer: Subject) -> None:
@@ -87,8 +88,7 @@ class Subject(BaseModel):
         self.known = self.known.model_copy(update=facts)
         self.hide = newer.hide or self.hide
         self.start_from = newer.start_from or self.start_from
-        actions = {a.id: a for a in (*self.actions, *newer.actions)}
-        self.actions = [a for a in actions.values() if a.status != "open"]
+        self.leaks = list({x.id: x for x in (*self.leaks, *newer.leaks)}.values())
         self.scans |= newer.scans
 
 

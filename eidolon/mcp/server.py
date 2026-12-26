@@ -19,10 +19,9 @@ from eidolon import config
 from eidolon.core import jobs, progress, repository
 from eidolon.core.authorization import Authorization, record_reveal
 from eidolon.core.request import ScanRequest, normalize_decision, problems
-from eidolon.core.runner import decide, mark_action, result_of
+from eidolon.core.runner import answer, decide, plan_of, result_of
 from eidolon.core.scope import Scope
 from eidolon.core.state import ScanState
-from eidolon.pipeline.closing import path_line, undecided
 
 
 @asynccontextmanager
@@ -79,7 +78,7 @@ def get_plan(scan_id: str) -> dict:
     another person: ask the USER, then call update_plan. You cannot do a change
     yourself: give the user its link.
     """
-    return _plan_of(repository.load(scan_id))
+    return _plan_of(plan_of(scan_id))
 
 
 @mcp.tool()
@@ -96,14 +95,14 @@ def update_plan(
     want: the plan then finds another way. ``mine`` and ``not_mine`` list values
     from ``decide``. Never answer for the user. Sends nothing to any source.
     """
-    state = repository.load(scan_id)
+    state = plan_of(scan_id)
     if mine or not_mine:
         values = [normalize_decision(x) for x in [*(mine or []), *(not_mine or [])]]
         cut = len(mine or [])
         state = decide(state, values[:cut], values[cut:])
-    for status, ids in (("done", done), ("skipped", skipped)):
-        for action_id in ids or []:
-            state = mark_action(state, action_id, status)
+    for status, ids in (("done", done), ("accepted", skipped)):
+        if ids:
+            state = answer(state, ids, status)
     return _plan_of(state)
 
 
@@ -114,8 +113,7 @@ def verify_plan(authorized_by: str, reason: str, scan_id: str) -> dict:
     ``authorized_by`` and ``reason`` are REQUIRED and audit-logged.
     """
     auth = Authorization(operator=authorized_by, reason=reason)
-    if not repository.load(scan_id).hide:
-        raise ValueError("this scan has no plan")
+    plan_of(scan_id)
     return jobs.start_verify(scan_id, auth)
 
 
@@ -124,16 +122,7 @@ def _plan_of(state: ScanState) -> dict:
         "scan_id": state.run_id,
         "note": UNTRUSTED,
         **({"warning": state.warning} if state.warning else {}),
-        "hide": state.hide,
-        "paths": [
-            {"path": path_line(p)}
-            | p.model_dump(include={"id", "status", "fixable", "back"})
-            for p in state.paths
-        ],
-        "changes": [a.model_dump(exclude={"github"}) for a in state.actions],
-        "decide": [
-            {"page": step.label, "value": value} for step, value in undecided(state)
-        ],
+        "leaks": [x.model_dump(mode="json") for x in state.leaks],
     }
 
 

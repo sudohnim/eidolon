@@ -30,9 +30,9 @@ from eidolon.core.findings import (
     Vulnerability,
     confidence_rank,
 )
+from eidolon.core.leaks import Leak
 from eidolon.core.registry import LABELS, resolve_name
 from eidolon.core.state import Remediation, ScanState, SourceResult, WhatIsKnown
-from eidolon.pipeline.closing import path_line
 from eidolon.report.sections import (
     BazzellOptOuts,
     Changes,
@@ -592,54 +592,35 @@ def _link_groups(state: ScanState) -> list[KnownGroup]:
     return [KnownGroup(title="Other Names and Emails", items=items[:MAX_ISSUES])]
 
 
+_STATUS = {
+    "open": "Open Leaks, the Easiest Fix First",
+    "undecided": "Is This You?",
+    "unchecked": "Not Checked This Time",
+    "done": "Changes That Wait for Proof",
+    "accepted": "Changes That You Do Not Want",
+    "closed": "Closed Leaks",
+}
+
+
 def _closing_groups(state: ScanState) -> list[KnownGroup]:
-    """The paths to the private facts, and the plan."""
+    """The list of the leaks, with the change for each one that is open."""
 
-    def lines(status: str, fixable: bool = True) -> list[str]:
-        found = [p for p in state.paths if (p.status, p.fixable) == (status, fixable)]
-        items = [path_line(p) + " (it is back)" * p.back for p in found]
-        return _first(items, MAX_ISSUES, "{} more. The results file has all")
+    def line(leak: Leak) -> str:
+        fix, link = leak.fix, leak.fix.inputs.get("form") or leak.fix.inputs.get("page")
+        parts = [leak.leak + " (it is back)" * leak.back]
+        if leak.status == "open":
+            parts += [f"Fix: {fix.title}", fix.how]
+        elif leak.status == "done":
+            parts.append(f"Look again on {leak.check_on}" * bool(leak.check_on))
+        elif leak.status == "undecided":
+            link = next((p.url for p in leak.proof if p.url), "")
+        text = ". ".join(filter(None, parts))
+        return f"{text}: {link}" if link and leak.status != "closed" else text
 
-    def steps(status: str) -> list[str]:
-        when = {"done": "Look again on {}", "open": "", "proven": ""}[status]
-        return [
-            ". ".join(filter(None, [a.title, a.how, when.format(a.check_on)]))
-            + (f": {a.url}" if a.url and status == "open" else "")
-            for a in state.actions
-            if a.status == status
-        ]
-
-    if not state.hide:
-        return []
-    plan = steps("open")
-    if plan:
-        plan.append(
-            f"To go through them one at a time: uv run eidolon fix {state.run_id}"
-        )
-    maybe = lines("undecided")
-    if maybe:
-        maybe.append(
-            "The plan leaves these out until you say if they are about you: "
-            f"uv run eidolon fix {state.run_id}"
-        )
-    groups = [
-        KnownGroup(title="The Easiest Changes That Close the Paths", items=plan),
-        KnownGroup(title="Changes That Wait for Proof", items=steps("done")),
-        KnownGroup(title="Changes That Worked", items=steps("proven")),
-        KnownGroup(title="Open Paths", items=lines("open")),
-        KnownGroup(title="Paths That No Change Closes", items=lines("open", False)),
-        KnownGroup(title="Closed Paths", items=lines("closed")),
-        KnownGroup(title="Paths Not Checked This Time", items=lines("unchecked")),
-        KnownGroup(title="Is This You?", items=maybe),
-    ]
-    return [g for g in groups if g.items] or [
-        KnownGroup(
-            title="No Path Found",
-            items=[
-                "No source of this scan leads a stranger to your "
-                f"{', '.join(state.hide)}. A source that did not run can still show it."
-            ],
-        )
+    return [
+        KnownGroup(title=title, items=[line(x) for x in state.leaks if x.status == s])
+        for s, title in _STATUS.items()
+        if any(x.status == s for x in state.leaks)
     ]
 
 

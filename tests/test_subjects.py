@@ -7,13 +7,20 @@ import pytest
 
 from eidolon import fix
 from eidolon.core import repository, subjects
+from eidolon.core.leaks import Leak
 from eidolon.core.request import ScanRequest
-from eidolon.core.state import Action
 from eidolon.pipeline.intake import intake
 from eidolon.pipeline.steps import save_node
 
 JANE = {"name": "Jane Doe", "city": "Queens", "state": "NY"}
 PAGE = "https://x.com/janed"
+
+MARK = {
+    "id": "a",
+    "leak": "A",
+    "status": "done",
+    "fix": {"skill": "broker-optout", "title": "A"},
+}
 
 
 @pytest.fixture(autouse=True)
@@ -80,7 +87,6 @@ def test_a_scan_with_the_identifiers_of_two_files_joins_them(folder):
 
 
 def test_the_scans_of_an_older_version_make_the_files(folder):
-    marks = [{"id": "a", "title": "A", "status": "done"}, {"id": "b", "title": "B"}]
     for number, place in enumerate(("NY", "NY", "CA")):
         data = {
             "run_id": f"0000000{number}",
@@ -89,7 +95,7 @@ def test_the_scans_of_an_older_version_make_the_files(folder):
             "location_state": place,
             "findings": [{"kind": "of an old version"}],
             "mine": [PAGE] * (number == 0),
-            "actions": marks * (number == 0),
+            "leaks": [MARK] * (number == 0),
             "scanned_at": f"2026-01-0{number + 1}T00:00:00Z",
         }
         (folder / f"x_0000000{number}.json").write_text(json.dumps(data))
@@ -99,16 +105,16 @@ def test_the_scans_of_an_older_version_make_the_files(folder):
     assert (state.mine, files(folder)) == ([PAGE], 2)
     assert subjects.last_scan(state)["run_id"] == "00000001"
     with subjects.edit(state) as subject:
-        assert [a.id for a in subject.actions] == ["a"]
+        assert [x.id for x in subject.leaks] == ["a"]
 
 
-def test_an_open_change_leaves_the_file():
+def test_the_file_keeps_the_last_answer_to_a_leak():
     state = scan(username="janed")
-    for status, kept in (("done", 1), ("open", 0)):
+    for status in ("done", "open"):
         with subjects.edit(state) as subject:
-            action = Action(id="a", title="A", status=status)
-            subject.add(subjects.Subject(actions=[action]))
-        assert len(subject.actions) == kept
+            leak = Leak(**MARK | {"status": status})
+            subject.add(subjects.Subject(leaks=[leak]))
+        assert [x.status for x in subject.leaks if x.id == "a"] == [status]
 
 
 def test_a_deleted_scan_is_not_the_last_one():

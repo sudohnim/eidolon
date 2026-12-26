@@ -17,7 +17,7 @@ from eidolon.core.authorization import Authorization
 from eidolon.core.findings import HostIssue, Severity, StaffLeak, Vulnerability
 from eidolon.core.request import ScanRequest, normalize_domain, normalize_fact
 from eidolon.core.scope import Scope
-from eidolon.core.state import ScanState
+from eidolon.core.state import InputClassification, ScanState
 
 logger = logging.getLogger(__name__)
 
@@ -72,10 +72,8 @@ def run_scan(
 def verify_scan(
     scan_id: str, authorization: Authorization, run_id: str | None = None
 ) -> ScanResult:
-    """Scan the same person again, to prove which paths are closed."""
-    state = repository.load(scan_id)
-    if not state.hide:
-        raise ValueError("this scan has no private facts: scan again with --hide")
+    """Scan the same person again, to prove which leaks are closed."""
+    state = plan_of(scan_id)
     return run_scan(ScanRequest.of(state), authorization, run_id)
 
 
@@ -89,26 +87,41 @@ def decide(state: ScanState, mine: list[str], not_mine: list[str]) -> ScanState:
     return replan(judge_again(state.model_copy(update=said)))
 
 
-def mark_action(state: ScanState, action_id: str, status: str) -> ScanState:
-    """Record that the user did or refused a change, and plan again."""
-    from eidolon.pipeline.closing import mark
-
-    if status not in ("open", "done", "skipped"):
-        raise ValueError("status must be open, done or skipped")
-    if action_id not in {a.id for a in state.actions}:
-        raise ValueError(f"no change {action_id!r} in this plan")
-    actions = [mark(a, status) if a.id == action_id else a for a in state.actions]
+def answer(state: ScanState, leak_ids: list[str], status: str) -> ScanState:
+    """Record that the user did a change, does not want it, or opens it again."""
+    if wrong := set(leak_ids) - {x.id for x in state.leaks}:
+        raise ValueError(f"no leak {', '.join(sorted(wrong))} in this scan")
+    leaks = [x.answered(status) if x.id in leak_ids else x for x in state.leaks]
+    said = [x for x in leaks if x.id in leak_ids]
     with subjects.edit(state) as subject:
-        subject.add(subjects.Subject(actions=[a for a in actions if a.id == action_id]))
-    return replan(state.model_copy(update={"actions": actions}))
+        subject.add(subjects.Subject(leaks=said))
+    return replan(state.model_copy(update={"leaks": leaks}))
+
+
+def plan_of(scan_id: str) -> ScanState:
+    """A finished personal scan with its list of leaks."""
+    state = repository.load(scan_id)
+    if not is_personal(state.classifications):
+        raise ValueError("this is not a scan of a person: read its report")
+    # a scan of an older version has no list
+    return state if state.leaks else replan(state)
+
+
+def is_personal(given: list[InputClassification]) -> bool:
+    return not {c.type for c in given} & {"scope", "company"}
 
 
 def replan(state: ScanState) -> ScanState:
-    """Plan again from the same results, and write the report again."""
+    """Make the list again from the same results, and save it."""
     from eidolon.pipeline.closing import close
 
-    state = close(state, state.paths, state.actions, scanned=False)
+    state = close(state, state.paths, state.leaks, scanned=False)
     repository.save(state)
+    with subjects.edit(state) as subject:
+        if state.run_id == max(
+            subject.scans, key=lambda x: subject.scans[x], default=""
+        ):
+            subject.leaks = state.leaks
     return state
 
 

@@ -10,15 +10,15 @@ import json
 import subprocess
 import sys
 import webbrowser
-from collections.abc import Callable
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Literal
 
 from eidolon.core import repository, runner, subjects
 from eidolon.core.authorization import Authorization
-from eidolon.core.state import Action, LeakPath, ScanState
-from eidolon.pipeline.closing import due, path_line, safe_link, undecided
+from eidolon.core.leaks import Leak
+from eidolon.core.state import InputClassification, ScanState
+from eidolon.pipeline.closing import due, safe_link
 from eidolon.report.sanitize import sanitize_inline
 
 
@@ -41,19 +41,19 @@ def _undo_file(login: str) -> Path:
     return repository.output_dir() / "undo" / f"github-{login.lower()}.json"
 
 
-def _github(action: Action) -> bool:
+def _github(fields: list[str]) -> bool:
     """Clear the fields with the GitHub login of the user, and keep the old values."""
     try:
         old = json.loads(_gh("/user").stdout)
         path = _undo_file(old["login"])
         first = json.loads(path.read_text()) if path.exists() else {}
         # the oldest value is the one of the user
-        kept = {name: old.get(name) or "" for name in action.github} | first
+        kept = {name: old.get(name) or "" for name in fields} | first
         repository.write(path, json.dumps(kept, indent=2))
     except (OSError, ValueError, KeyError):
         print("  The old values could not be saved, so nothing changed.")
         return False
-    if done := _set_github(dict.fromkeys(action.github, "")):
+    if done := _set_github(dict.fromkeys(fields, "")):
         print("  To get the old values back: eidolon undo")
     return done
 
@@ -90,26 +90,39 @@ def _github_login() -> str:
         return ""
 
 
-def _do(action: Action) -> str:
-    """Do one change with the user. Returns done, skipped, later or quit."""
-    print(f"\n{sanitize_inline(action.title)}  (breaks {len(action.paths)})")
-    if action.how:
-        print(f"  {sanitize_inline(action.how)}.")
-    if action.url:
-        print(f"  {action.url}")
-    options, keys = "[d]one  [s]kip, find another way  [l]ater  [q]uit", "dsl"
-    if safe_link(action.url):
+def _show(leak: Leak) -> None:
+    print(f"\n{sanitize_inline(leak.leak)}.")
+    for proof in leak.proof:
+        print(f"  - {sanitize_inline(proof.text)}{f': {proof.url}' * bool(proof.url)}")
+
+
+def _do(leak: Leak) -> str:
+    """Do one change with the user. Returns the new status, later or quit."""
+    _show(leak)
+    fix = leak.fix
+    print(f"  FIX: {sanitize_inline(fix.title)}.")
+    if fix.how:
+        print(f"  {sanitize_inline(fix.how)}.")
+    page = str(fix.inputs.get("form") or fix.inputs.get("page") or "")
+    for name, value in fix.inputs.items():
+        if isinstance(value, list) and name not in ("facts", "github"):
+            print("\n".join(f"  {sanitize_inline(x)}" for x in value))
+    options, keys = "[d]one  [n]ot wanted  [l]ater  [q]uit", "dnl"
+    if safe_link(page):
+        print(f"  {page}")
         options, keys = "[o]pen the page  " + options, keys + "o"
     # the login must be the one of the page in the report
-    if action.github and _github_login().lower() == _owner(action.url):
-        print(f"  The tool can clear these GitHub fields: {', '.join(action.github)}.")
+    fields = fix.inputs.get("github") or []
+    owner = _owner(str(fix.inputs.get("page")))
+    if isinstance(fields, list) and fields and _github_login().lower() == owner:
+        print(f"  The tool can clear these GitHub fields: {', '.join(fields)}.")
         options, keys = "[a]pply it now  " + options, keys + "a"
     while True:
         answer = _ask(f"  {options}:", keys)
         if answer == "o":
-            webbrowser.open(action.url)
-        elif answer != "a" or _github(action):
-            names = {"a": "done", "d": "done", "s": "skipped", "l": "later"}
+            webbrowser.open(page)
+        elif answer != "a" or _github(list(fields)):
+            names = {"a": "done", "d": "done", "n": "accepted", "l": "later"}
             return names.get(answer, "quit")
 
 
@@ -117,65 +130,93 @@ def _owner(url: str) -> str:
     return url.rstrip("/").rpartition("/")[2].lower()
 
 
+def _numbers(count: int) -> list[int] | None:
+    """The answer of the user to a numbered list. None: no answer now."""
+    question = "  Which are about you? Numbers, [n]one, [l]ater or [q]uit: "
+    while True:
+        try:
+            said = input(question).strip().lower().replace(",", " ")
+        except EOFError:
+            return None
+        if said[:1] in ("l", "q"):
+            return None
+        if said[:1] == "n":
+            return []
+        numbers = [int(x) for x in said.split() if x.isdecimal()]
+        if numbers and all(1 <= x <= count for x in numbers):
+            return numbers
+
+
 def _decide(state: ScanState) -> ScanState:
-    """Ask about the pages that can be about another person."""
-    answers: dict[str, list[str]] = {"y": [], "n": []}
-    if pages := undecided(state):
-        print(f"{len(pages)} pages can be about you, or about another person.")
-    for step, value in pages:
-        print(f"\n{sanitize_inline(step.label)}: {sanitize_inline(value)}")
-        answer = _ask("  Is this you? [y]es  [n]o  [l]ater  [q]uit:", "ynl")
-        if answer == "q":
-            break
-        answers.setdefault(answer, []).append(value)
-    if answers["y"] or answers["n"]:
-        return runner.decide(state, answers["y"], answers["n"])
-    return state
+    """Ask about the results that can be about another person."""
+    mine: list[str] = []
+    others: list[str] = []
+    for leak in [x for x in state.leaks if x.status == "undecided"]:
+        _show(leak)
+        values = list(leak.fix.inputs.get("values") or [])
+        if len(values) < 2:
+            said = _ask("  Is this about you? [y]es  [n]o  [l]ater  [q]uit:", "ynl")
+            if said == "q":
+                break
+            {"y": mine, "n": others}.get(said, []).extend(values)
+            continue
+        for number, value in enumerate(values, 1):
+            print(f"  {number}. {sanitize_inline(value)}")
+        numbers = _numbers(len(values))
+        # the pages that the user did not name stay open
+        mine += [values[x - 1] for x in numbers or []]
+        others += values if numbers == [] else []
+    return runner.decide(state, mine, others) if mine or others else state
 
 
 def _fix(state: ScanState) -> None:
     state = _decide(state)
     seen: set[str] = set()
-    while action := next(
-        (a for a in state.actions if a.status == "open" and a.id not in seen), None
+    while leak := next(
+        (x for x in state.leaks if x.status == "open" and x.id not in seen), None
     ):
-        seen.add(action.id)
-        result = _do(action)
+        seen.add(leak.id)
+        result = _do(leak)
         if result == "quit":
             break
         if result != "later":
-            state = runner.mark_action(state, action.id, result)
+            state = runner.answer(state, [leak.id], result)
     _print(state)
 
 
-def _print(state: ScanState) -> None:
-    def show(title: str, keep: Callable[[LeakPath], bool]) -> None:
-        if lines := [sanitize_inline(path_line(p)) for p in state.paths if keep(p)]:
-            print(f"\n{title}: {len(lines)}")
-            print("\n".join(f"  {line}" for line in lines[:20]))
-            if len(lines) > 20:
-                print(f"  {len(lines) - 20} more in the report")
+_TITLES = {
+    "closed": "CLOSED",
+    "open": "OPEN",
+    "undecided": "NOT DECIDED, is this about you?",
+    "unchecked": "NOT CHECKED, a source did not answer",
+    "done": "DONE, a new scan must prove it",
+    "accepted": "NOT WANTED",
+}
 
+
+def _print(state: ScanState) -> None:
     if state.warning:
         print(f"\n{state.warning}")
-    show("CLOSED", lambda p: p.status == "closed")
-    show("OPEN", lambda p: p.status == "open" and p.fixable)
-    show("OPEN, no change closes it", lambda p: p.status == "open" and not p.fixable)
-    show("NOT CHECKED, a source did not answer", lambda p: p.status == "unchecked")
-    show("NOT DECIDED, is this you?", lambda p: p.status == "undecided")
-    if waits := [a.check_on for a in state.actions if a.status == "done"]:
+    for status, title in _TITLES.items():
+        if found := [x for x in state.leaks if x.status == status]:
+            print(f"\n{title}: {len(found)}")
+            for leak in found:
+                back = " (it is back)" * leak.back
+                print(f"  {sanitize_inline(leak.leak)}{back}")
+    if waits := [x.check_on for x in state.leaks if x.status == "done" and x.check_on]:
         print(f"\nTo prove the changes, run 'eidolon verify' on {min(waits)} or later.")
 
 
 def _newest() -> str:
-    """The newest scan with a plan, if only one person has a plan."""
+    """The newest scan of a person, if there are scans of one person only."""
     newest: dict[str, repository.ScanRef] = {}
     owners = {x: s.id for s in subjects.everyone() for x in s.scans}
     for ref in repository.list_scans():
-        if repository.load_scan_state(ref.scan_id).get("hide"):
+        given = repository.load_scan_state(ref.scan_id).get("classifications") or []
+        if runner.is_personal([InputClassification(**c) for c in given]):
             newest.setdefault(owners.get(ref.scan_id, ref.identifier), ref)
     if not newest:
-        sys.exit("Error: no scan has a plan. Scan with --hide first.")
+        sys.exit("Error: there is no scan of a person.")
     if len(newest) > 1:
         rows = [f"  {r.scan_id}  {r.identifier}, {r.date}" for r in newest.values()]
         sys.exit(
@@ -224,15 +265,15 @@ def main(argv: list[str]) -> None:
     parser = argparse.ArgumentParser(prog="eidolon")
     commands = parser.add_subparsers(dest="command", required=True)
     for name, text in (
-        ("fix", "Go through the plan of a scan, one change at a time"),
-        ("verify", "Scan again, and show which paths are closed"),
+        ("fix", "Go through the leaks of a scan, one at a time"),
+        ("verify", "Scan again, and show which leaks are closed"),
         ("report", "Print the report of a scan"),
         ("undo", "Write the old values of your GitHub profile again"),
     ):
         command = commands.add_parser(name, help=text, description=text)
         if name == "undo":
             continue
-        newest = "the newest scan" + (" with a plan" if name != "report" else "")
+        newest = "the newest scan" + (" of a person" if name != "report" else "")
         command.add_argument("scan_id", nargs="?", help=f"Default: {newest}")
         if name == "report":
             command.add_argument(
@@ -265,9 +306,7 @@ def main(argv: list[str]) -> None:
         return _report(args.scan_id, args.format)
     scan_id = args.scan_id or _newest()
     try:
-        state = repository.load(scan_id)
-        if not state.hide:
-            sys.exit("Error: this scan has no plan. Scan with --hide first.")
+        state = runner.plan_of(scan_id)
         if args.command == "fix":
             return _fix(state)
         if args.due and not due(state):

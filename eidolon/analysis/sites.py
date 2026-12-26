@@ -31,7 +31,7 @@ def _registers() -> dict[str, dict[str, str]]:
     data = load_data("registers.json")
     assert isinstance(data, dict)
     return {
-        r["label"]: {k: r[k] for k in ("kind", "holder", "page")}
+        r["label"]: {k: r.get(k, "") for k in ("kind", "holder", "page")}
         | data["kinds"][r["kind"]]
         for r in data["registers"]
     }

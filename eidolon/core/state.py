@@ -7,6 +7,7 @@ from eidolon.config import SOURCE_KEYS, is_test_mode
 from eidolon.core.assets import Asset
 from eidolon.core.authorization import Authorization
 from eidolon.core.findings import Confidence, Finding, FindingUnion, Provenance
+from eidolon.core.leaks import Leak
 
 F = TypeVar("F", bound=Finding)
 
@@ -151,6 +152,8 @@ class PathStep(BaseModel):
     #: "same username as your GitHub profile"
     why: list[str] = []
     sources: list[str] = []
+    #: the identifier that the sources searched for
+    searched: str = ""
 
 
 class LeakPath(BaseModel):
@@ -169,23 +172,6 @@ class LeakPath(BaseModel):
     closed_on: str = ""
     #: it was closed before
     back: bool = False
-
-
-class Action(BaseModel):
-    """One change that breaks one or more paths."""
-
-    id: str
-    title: str
-    how: str = ""
-    url: str = ""
-    #: the GitHub profile fields that the tool can clear
-    github: list[str] = []
-    paths: list[str] = []
-    #: done: the user did it; proven: a later scan does not find the path
-    status: Literal["open", "done", "proven", "skipped"] = "open"
-    days: int = 1
-    done_on: str = ""
-    check_on: str = ""
 
 
 class WhatIsKnown(BaseModel):
@@ -270,7 +256,7 @@ class ScanState(BaseModel):
     hide: list[HideKind] = []
     start_from: list[str] = []
     paths: list[LeakPath] = []
-    actions: list[Action] = []
+    leaks: list[Leak] = []
     location_city: str | None = None
     location_state: str | None = None
     location_zip: str | None = None

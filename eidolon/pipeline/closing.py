@@ -1,45 +1,46 @@
-"""The plan that closes the paths to the private facts, and the proof that it did.
+"""One list of leaks: what the results show, and the paths to the private facts.
 
-Each scan searches the paths again, so the next scan is the proof.
+Each scan makes the list again, so the next scan is the proof of a change.
 """
 
 from __future__ import annotations
 
-import hashlib
 import logging
-from collections.abc import Iterable
-from datetime import date, timedelta
+from collections.abc import Collection
+from datetime import date
 from typing import cast
 from urllib.parse import urlsplit
 
 from eidolon.analysis.sites import deletion_url
 from eidolon.core import subjects
-from eidolon.core.findings import Account, BrokerExposure
+from eidolon.core.findings import Account, BrokerExposure, Severity
+from eidolon.core.leaks import AGENT, Leak, LeakFix, Proof, in_order
 from eidolon.core.registry import resolve_name
 from eidolon.core.request import decision_key
-from eidolon.core.state import (
-    Action,
-    InputClassification,
-    LeakPath,
-    PathStep,
-    ScanState,
-)
+from eidolon.core.state import InputClassification, LeakPath, PathStep, ScanState
 from eidolon.pipeline import paths as search
+from eidolon.pipeline.leaks import (
+    FACETS,
+    broker_fix,
+    leak_id,
+    leaks_of,
+    listed,
+    make,
+    page_id,
+    website_fix,
+    whois_fix,
+)
 from eidolon.pipeline.paths import Fix, Page, Tie
 
 logger = logging.getLogger(__name__)
 
 #: a private fact of the same type is no path
 _SAME = {"email": "email", "phone": "phone", "name": "name"}
-_FACET_WORDS = {
-    "contact": "your email and phone number",
-    "address": "your address",
-    "place": "your place",
-    "relatives": "your relatives",
-    "age": "your birth date",
-    "picture": "your picture",
-    "link": "the links to your other pages",
-    "name": "your real name",
+_PRIVATE = {
+    "address": "home address",
+    "phone": "phone number",
+    "name": "real name",
+    "relatives": "relatives",
 }
 #: page part -> the fields of a GitHub profile
 _GITHUB = {
@@ -48,14 +49,6 @@ _GITHUB = {
     "employer": ["company", "bio"],
     "link": ["blog", "twitter_username"],
 }
-
-
-def _id(*parts: str) -> str:
-    return hashlib.sha256("|".join(parts).encode()).hexdigest()[:6]
-
-
-def _fix_id(fix: Fix) -> str:
-    return _id(*fix)
 
 
 def starts(state: ScanState) -> list[InputClassification]:
@@ -83,6 +76,7 @@ def _steps(key: str, reached: dict[str, list[Tie]], pages: dict[str, Page]) -> l
             why=list(dict.fromkeys(_why(t) for t in reached[step])),
             sources=pages[step].finding.sources
             or [pages[step].finding.provenance.source],
+            searched=pages[step].finding.selector.lower(),
         )
         for step in search.route(key, reached)
     ]
@@ -98,7 +92,7 @@ def _find(state: ScanState, pages: list[Page]) -> list[LeakPath]:
         for kind, key in search.ends(hide, reached, by_key):
             out.append(
                 LeakPath(
-                    id=_id(start.person.label, kind, key),
+                    id=leak_id(start.person.label, kind, key),
                     start=start.person.label,
                     hide=kind,
                     shown=by_key[key].shows[kind],
@@ -108,50 +102,64 @@ def _find(state: ScanState, pages: list[Page]) -> list[LeakPath]:
     return out
 
 
-def _action(fix: Fix, page: Page, broken: Iterable[str]) -> Action:
+def _change(fix: Fix, page: Page) -> LeakFix:
     f, label = page.finding, page.person.label
-    action = Action(id=_fix_id(fix), title="", paths=sorted(broken))
     site = getattr(f, "platform", "") or label
-    action.url = getattr(f, "url", "")
-    if fix.method == "optout":
-        assert isinstance(f, BrokerExposure)
-        action.title = f"Ask {f.broker or f.domain} to remove your page"
-        action.how = (
-            "Give only the data that the page already shows. Use a separate email "
-            "address. The site can keep your data for other buyers, such as the police"
+    url = getattr(f, "url", "")
+    if isinstance(f, BrokerExposure):
+        return broker_fix(f)
+    if fix.method == "whois":
+        return whois_fix(f)
+    if fix.method == "ask":
+        return website_fix(cast(Account, f))
+    if fix.method == "delete":
+        return LeakFix(
+            skill="account-delete",
+            title=f"Delete your {site} account",
+            how="Save what you want to keep first",
+            inputs={"site": site, "page": url, "form": deletion_url(site)},
+            done_by=AGENT,
+            effort=5,
+            days=30,
         )
-        action.url = f.opt_out_url
-        action.days = search.optout_days(f.domain)
-    elif fix.method == "delete":
-        action.title = f"Delete your {site} account"
-        action.how = "Save what you want to keep first"
-        action.url = deletion_url(site) or action.url
-        action.days = 30
-    elif fix.method == "ask":
-        action.title = f"Remove yourself from the website {site}"
-        action.how = "If it is not your website, write to the owner"
-        action.days = 14
-    elif fix.method == "whois":
-        action.title = f"Turn on WHOIS privacy for {f.title}"
-        action.how = "Do it at your registrar. Old copies of the entry stay for sale"
-    elif fix.method == "google":
-        action.title = "Change the name on your Google account"
-        action.url = "https://myaccount.google.com/profile/name"
+    inputs: dict[str, str | list[str]] = {"site": site, "page": url}
+    how, effort = "", 2
+    if fix.method == "google":
+        title = "Change the name on your Google account"
+        inputs["form"] = "https://myaccount.google.com/profile/name"
     elif fix.facet == "username":
-        action.title = f"Change your username on {site}"
-        action.how = "Do not use a name that you use on another site"
+        title = f"Change your username on {site}"
+        how, effort = "Do not use a name that you use on another site", 4
     else:
-        what = _FACET_WORDS.get(fix.facet, f"your {fix.facet}")
-        action.title = f"Remove {what} from {site}"
-        if site == "GitHub":
-            action.github = _GITHUB.get(fix.facet, [])
-            if fix.facet == "contact":
-                action.url = "https://github.com/settings/emails"
-                action.how = (
-                    "Turn on 'Keep my email addresses private'. Old commits keep the "
-                    "address"
-                )
-    return action
+        title = f"Remove {FACETS[fix.facet]} from {site}"
+    if site == "GitHub" and fix.facet == "contact":
+        inputs["form"] = "https://github.com/settings/emails"
+        how = "Turn on 'Keep my email addresses private'. Old commits keep the address"
+    elif site == "GitHub" and fix.facet in _GITHUB:
+        inputs["github"] = _GITHUB[fix.facet]
+    return LeakFix(
+        skill="profile-cleanup",
+        title=title,
+        how=how,
+        inputs=inputs | {"facts": [fix.facet]},
+        done_by=AGENT,
+        effort=effort,
+        days=1,
+    )
+
+
+def _finds(paths: list[LeakPath]) -> str:
+    starts = listed(dict.fromkeys(p.start for p in paths))
+    facts = listed(dict.fromkeys(_PRIVATE.get(p.hide, p.hide) for p in paths))
+    return f"stranger who knows {starts} can find your {facts}"
+
+
+def _proof(path: LeakPath) -> list[Proof]:
+    steps = [
+        Proof(text=f"{s.label} ({', '.join(s.why)})", url=s.url) for s in path.steps
+    ]
+    steps[-1].text += f" shows your {_PRIVATE.get(path.hide, path.hide)}: {path.shown}"
+    return steps
 
 
 def _broken_page(fix: Fix, pages: list[Page]) -> Page:
@@ -159,18 +167,13 @@ def _broken_page(fix: Fix, pages: list[Page]) -> Page:
 
 
 def _plan(
-    state: ScanState, pages: list[Page], paths: list[LeakPath], old: list[Action]
-) -> tuple[list[LeakPath], list[Action]]:
-    kept = {a.id: a for a in old}
+    state: ScanState, pages: list[Page], paths: list[LeakPath], before: list[Leak]
+) -> tuple[list[LeakPath], dict[Fix, set[str]]]:
+    """The easiest changes, each with the paths that it breaks."""
+    said = {x.id: x.status for x in before}
     every = _every_fix(pages)
-    done = {
-        f
-        for f in every
-        if kept.get(_fix_id(f), Action(id="", title="")).status == "done"
-    }
-    refused = {
-        f for f in every if _fix_id(f) in kept and kept[_fix_id(f)].status == "skipped"
-    }
+    done = {f for f in every if said.get(leak_id(*f)) == "done"}
+    refused = {f for f in every if said.get(leak_id(*f)) == "accepted"}
     begin = [
         (
             search.start_page(state, given),
@@ -179,37 +182,92 @@ def _plan(
         for given in starts(state)
     ]
     result = search.plan(begin, pages, done, refused)
-    stuck = {_id(*goal) for goal in result.stuck}
+    stuck = {leak_id(*goal) for goal in result.stuck}
     paths = [p.model_copy(update={"fixable": p.id not in stuck}) for p in paths]
     known = {p.id for p in paths}
-    actions = []
-    for fix in result.fixes:
-        broken = {_id(*goal) for goal in result.breaks[fix]} & known
-        if not broken:
-            continue
-        action = _action(fix, _broken_page(fix, pages), broken)
-        before = kept.get(action.id)
-        if before and before.status == "done":
-            action = action.model_copy(
-                update=before.model_dump(include={"status", "done_on", "check_on"})
-            )
-        actions.append(action)
-    actions.sort(key=lambda a: (-len(a.paths), a.title))
-    return paths, actions
+    breaks = {f: {leak_id(*g) for g in result.breaks[f]} & known for f in result.fixes}
+    return paths, {f: broken for f, broken in breaks.items() if broken}
 
 
 def _every_fix(pages: list[Page]) -> set[Fix]:
-    facets = (*_FACET_WORDS, "employer", "school", "username")
     return {
         fix
         for page in pages
-        for fix in (search._whole(page), *(search._edit(page, f) for f in facets))
+        for fix in (search._whole(page), *(search._edit(page, f) for f in FACETS))
         if fix
     }
 
 
+def _on_paths(
+    leaks: list[Leak],
+    pages: list[Page],
+    paths: list[LeakPath],
+    changes: dict[Fix, set[str]],
+) -> list[Leak]:
+    """Put the changes of the plan, and what a stranger finds, into the list."""
+    out = {x.id: x for x in leaks}
+    for fix, broken in changes.items():
+        page = _broken_page(fix, pages)
+        ways = sorted((p for p in paths if p.id in broken), key=lambda p: len(p.steps))
+        whole = search._whole(page)
+        out.pop(page_id(page.finding.dedup_key), None)
+        out.pop(leak_id(*whole) if whole else "", None)
+        out[leak_id(*fix)] = make(
+            leak_id(*fix),
+            f"A {_finds(ways)} through {page.person.label}",
+            _change(fix, page),
+            [page.finding],
+            is_it_you=page.finding.confidence,
+            severity=Severity.HIGH,
+            proof=_proof(ways[0]),
+            paths=[p.id for p in ways],
+        )
+    by_key = {p.key: p.finding for p in pages}
+    for path in paths:
+        if path.status == "open" and not path.fixable:
+            last = path.steps[-1]
+            key = last.page.partition("#")[0]
+            leak = out.get(page_id(key)) or make(
+                page_id(key),
+                "",
+                LeakFix(
+                    skill="public-record",
+                    title=f"No change removes your data from {last.label}",
+                    effort=6,
+                ),
+                [by_key[last.page]],
+            )
+            out[leak.id] = leak.model_copy(
+                update={
+                    "leak": f"A {_finds([path])}, and no change closes this path",
+                    "proof": _proof(path),
+                    "severity": Severity.HIGH,
+                    "paths": [*leak.paths, path.id],
+                }
+            )
+    for path in paths:
+        if path.status != "undecided":
+            continue
+        keys = {s.page.partition("#")[0] for s in path.steps}
+        for leak in list(out.values()):
+            if leak.status == "undecided" and keys & set(leak.pages):
+                more = "" if leak.paths else f". If yes, a {_finds([path])}"
+                out[leak.id] = leak.model_copy(
+                    update={
+                        "leak": leak.leak + more,
+                        "severity": Severity.HIGH,
+                        "paths": [*leak.paths, path.id],
+                    }
+                )
+    return list(out.values())
+
+
 def _compare(
-    state: ScanState, now: list[LeakPath], old: list[LeakPath], scanned: bool
+    state: ScanState,
+    now: list[LeakPath],
+    old: list[LeakPath],
+    scanned: bool,
+    skipped: Collection[str],
 ) -> list[LeakPath]:
     """The state of each path, against the last scan."""
     today = date.today().isoformat()
@@ -244,6 +302,7 @@ def _compare(
             doubt = failed and any(level.get(k) == "unverified" for k in keys)
             checked = path.start in begin and not doubt
             checked = checked and all(ran - unknown >= set(s.sources) for s in gone)
+            checked = checked and not any(s.searched in skipped for s in gone)
             path.status = "closed" if checked else "unchecked"
             path.closed_on = today if checked else ""
         elif not scanned and path.status == "open":
@@ -252,83 +311,130 @@ def _compare(
     return out
 
 
-def close(
-    state: ScanState, before: list[LeakPath], did: list[Action], scanned: bool = True
-) -> ScanState:
-    """Find the paths, compare them with those ``before``, and plan the changes.
-    ``did`` has the changes that the user did or refused."""
-    pages = search.pages(state, resolve_name(state) or "")
-    sure = [p for p in pages if p.finding.confidence in ("probable", "confirmed")]
-    found, actions = _plan(state, sure, _find(state, sure), did)
-    known = {p.id for p in found}
-    maybe = [
-        p.model_copy(update={"status": "undecided"})
-        for p in _find(state, pages)
-        if p.id not in known
-    ]
-    paths = _compare(state, found + maybe, before, scanned)
-    status = {p.id: p.status for p in paths}
-    planned = {a.id for a in actions}
-    for action in did:
-        if action.id in planned or action.status == "open":
+def _merge(
+    state: ScanState,
+    now: list[Leak],
+    before: list[Leak],
+    scanned: bool,
+    skipped: Collection[str],
+) -> list[Leak]:
+    """The state of each leak, against the list ``before``."""
+    today = date.today().isoformat()
+    old = {x.id: x for x in before}
+    out = []
+    for leak in now:
+        was = old.pop(leak.id, None)
+        if leak.sources and set(leak.sources) <= state.carried.keys():
+            # the result is a copy from an earlier scan
+            leak.status = "unchecked" if leak.status == "open" else leak.status
+        if was is None or leak.status == "undecided":
+            out.append(leak)
             continue
-        left = {status.get(p, "closed") for p in action.paths}
-        if action.status == "done" and left == {"closed"}:
-            action.status = "proven"
-        actions.append(action)
-    logger.info("closing: %d paths, %d changes", len(paths), len(actions))
-    return state.model_copy(update={"paths": paths, "actions": actions})
+        leak.back = was.back or was.status == "closed"
+        if was.status == "accepted":
+            leak.status = "accepted"
+        elif was.status == "done":
+            # a new breach needs a new answer; a page must be gone at the check date
+            late = scanned and "" < was.check_on <= today
+            grown = leak.fix.days is None and not set(leak.pages) <= set(was.pages)
+            if late or grown:
+                leak.back = leak.back or late
+            else:
+                leak = leak.model_copy(
+                    update=was.model_dump(include={"status", "done_on", "check_on"})
+                )
+        out.append(leak)
+    kept = (_gone(state, x, now, scanned, skipped) for x in old.values())
+    return out + [x for x in kept if x]
+
+
+def _gone(
+    state: ScanState,
+    leak: Leak,
+    now: list[Leak],
+    scanned: bool,
+    skipped: Collection[str],
+) -> Leak | None:
+    """A leak that the results do not show now, or None if it means nothing."""
+    today = date.today().isoformat()
+    others = {f.dedup_key for f in cast(list, state.rejected)}
+    if leak.status == "undecided" or (leak.pages and set(leak.pages) <= others):
+        return None
+    if leak.status == "closed":
+        return leak
+    if not scanned:
+        return None if leak.status == "open" else leak
+    if leak.paths:
+        ways = {p.status for p in state.paths if p.id in leak.paths}
+        if not ways:
+            return None
+        proven, unknown = "closed" in ways, "unchecked" in ways
+    else:
+        if any(x.paths and set(leak.pages) <= set(x.pages) for x in now):
+            return None
+        level = {f.dedup_key: f.confidence for f in cast(list, state.findings)}
+        # without the proof of a failed source, a page can look like a stranger's
+        doubt = any(level.get(p) == "unverified" for p in leak.pages)
+        ran = {r.name for r in state.results.values()} - state.unfinished()
+        unknown = (
+            not set(leak.sources) <= ran
+            or bool(set(leak.searched) & set(skipped))
+            or (doubt and bool(state.failed_sources()))
+        )
+        proven = True
+    if unknown:
+        keep = leak.status in ("done", "accepted")
+        return leak if keep else leak.model_copy(update={"status": "unchecked"})
+    if proven:
+        return leak.model_copy(update={"status": "closed", "closed_on": today})
+    # another change closes the path
+    waits = leak.status == "done" and leak.check_on > today
+    return leak if waits or leak.status == "accepted" else None
+
+
+def close(
+    state: ScanState,
+    paths: list[LeakPath],
+    leaks: list[Leak],
+    scanned: bool = True,
+    skipped: Collection[str] = (),
+) -> ScanState:
+    """Make the list again, and compare it with the ``paths`` and ``leaks`` of the
+    last one. ``skipped`` has the identifiers that this scan did not search."""
+    now = leaks_of(state)
+    every: list[LeakPath] = []
+    if state.hide:
+        pages = search.pages(state, resolve_name(state) or "")
+        sure = [p for p in pages if p.finding.confidence in ("probable", "confirmed")]
+        every, changes = _plan(state, sure, _find(state, sure), leaks)
+        known = {p.id for p in every}
+        every += [
+            p.model_copy(update={"status": "undecided"})
+            for p in _find(state, pages)
+            if p.id not in known
+        ]
+        now = _on_paths(now, pages, every, changes)
+        # the user looked at this page and does not want to change it
+        kept = {p for x in leaks if x.status == "accepted" and x.paths for p in x.pages}
+        now = [x for x in now if x.paths or not set(x.pages) <= kept]
+        every = _compare(state, every, paths, scanned, skipped)
+    state = state.model_copy(update={"paths": every})
+    leaks = in_order(_merge(state, now, leaks, scanned, skipped))
+    logger.info("closing: %d paths, %d leaks", len(every), len(leaks))
+    return state.model_copy(update={"leaks": leaks})
 
 
 def closing_node(state: ScanState) -> ScanState:
     try:
-        if not state.hide:
-            return state
-        paths = subjects.last_scan(state).get("paths") or []
+        last = subjects.last_scan(state)
         with subjects.edit(state) as subject:
-            did = subject.actions
-        return close(state, [LeakPath.model_validate(p) for p in paths], did)
+            before = subject.leaks
+        paths = [LeakPath.model_validate(p) for p in last.get("paths") or []]
+        return close(state, paths, before, skipped=subjects.not_searched(last, state))
     except Exception as exc:
         # the report must still come out
         logger.error("closing: no plan - %s", type(exc).__name__)
         return state
-
-
-def mark(action: Action, status: str) -> Action:
-    """Set what the user did about a change, and when to look again."""
-    today = date.today()
-    done = status == "done"
-    return action.model_copy(
-        update={
-            "status": status,
-            "done_on": today.isoformat() if done else "",
-            "check_on": (
-                (today + timedelta(days=action.days)).isoformat() if done else ""
-            ),
-        }
-    )
-
-
-def undecided(state: ScanState) -> list[tuple[PathStep, str]]:
-    """The pages that the user must decide on, with the --mine value of each."""
-    findings = {f.dedup_key: f for f in cast(list, state.findings)}
-    out: dict[str, tuple[PathStep, str]] = {}
-    for path in state.paths:
-        if path.status != "undecided":
-            continue
-        for step in path.steps:
-            f = findings.get(step.page.split("#")[0])
-            if f is None or f.confidence in ("probable", "confirmed"):
-                continue
-            value = f.url if isinstance(f, Account) else getattr(f, "address", "")
-            if isinstance(f, BrokerExposure):
-                value = path.shown.split("; ")[0] if path.hide == "address" else ""
-                value = value or next(
-                    (x for r in f.records for x in (r.url, *r.addresses) if x), ""
-                )
-            if value:
-                out.setdefault(decision_key(value), (step, value))
-    return list(out.values())
 
 
 def path_line(path: LeakPath) -> str:
@@ -340,7 +446,7 @@ def path_line(path: LeakPath) -> str:
 def due(state: ScanState) -> bool:
     """A change is old enough for a scan to prove it."""
     today = date.today().isoformat()
-    return any(a.status == "done" and a.check_on <= today for a in state.actions)
+    return any("" < x.check_on <= today for x in state.leaks if x.status == "done")
 
 
 def safe_link(url: str) -> bool:
