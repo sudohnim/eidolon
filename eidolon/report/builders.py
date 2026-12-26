@@ -8,7 +8,6 @@ import shlex
 from collections import Counter
 from datetime import datetime
 from typing import Iterable, cast
-from urllib.parse import quote, urlencode
 
 from eidolon.analysis.facts import area_records, place_key, plain_case, score_parts
 from eidolon.core.assets import Asset
@@ -31,8 +30,9 @@ from eidolon.core.findings import (
     confidence_rank,
 )
 from eidolon.core.leaks import Leak
-from eidolon.core.registry import LABELS, resolve_name
+from eidolon.core.registry import LABELS
 from eidolon.core.state import Remediation, ScanState, SourceResult, WhatIsKnown
+from eidolon.pipeline.look import places_to_look
 from eidolon.report.sections import (
     BazzellOptOuts,
     Changes,
@@ -625,44 +625,12 @@ def _closing_groups(state: ScanState) -> list[KnownGroup]:
 
 
 def _search_group(state: ScanState) -> list[KnownGroup]:
-    """Searches for the user to open: these sites do not allow a tool."""
-    name = resolve_name(state)
-    if not name:
-        return []
-    city, region = state.location_city or "", state.location_state or ""
-    place = ", ".join(x for x in (city, region) if x)
-    exact = f'"{name}"'
-    employers = dict.fromkeys(
-        job.rpartition(" at ")[2]
-        for r in area_records(state)
-        for job in r.jobs
-        if not re.search("^(property )?owner", job, re.I)
-    )
-    homes = {place_key(r): r for r in reversed(area_records(state)) if r.address}
-    streets = [r.address.split(",")[0] for r in reversed(homes.values())]
-    queries = [
-        ("Google", f"{exact} {city or region}"),
-        *((f"Google, with {e}", f'{exact} "{e}"') for e in list(employers)[:3]),
-        *((f"Google, for {plain_case(s)}", f'"{s}"') for s in streets[:2]),
-        ("LinkedIn, through Google", f"site:linkedin.com/in {exact} {city or region}"),
-        ("PDF files, through Google", f"{exact} {city or region} filetype:pdf"),
-    ]
-    items = [
+    links = [f"{label}: {url}" for label, url in places_to_look(state).items()]
+    intro = (
         "Open these links to see what a stranger can find about you. The sites do not "
         "allow an automatic search."
-    ] + [
-        f"{label}: https://www.google.com/search?{urlencode({'q': q.strip()})}"
-        for label, q in queries
-    ]
-    slug = "-".join(re.findall(r"[a-z0-9]+", name.lower()))
-    near = urlencode({"name": name} | ({"citystatezip": place} if place else {}))
-    items += [
-        f"TruePeopleSearch: https://www.truepeoplesearch.com/results?{near}",
-        f"FastPeopleSearch: https://www.fastpeoplesearch.com/name/{slug}",
-        f"Whitepages: https://www.whitepages.com/name/{quote(name.replace(' ', '-'))}",
-        f"Spokeo: https://www.spokeo.com/{quote(name.replace(' ', '-'))}",
-    ]
-    return [KnownGroup(title="Look for Yourself", items=items)]
+    )
+    return [KnownGroup(title="Look for Yourself", items=[intro, *links])] * bool(links)
 
 
 _FACTS_HINT = [

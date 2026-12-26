@@ -25,6 +25,7 @@ from eidolon.core.runner import add_page as record_page
 from eidolon.core.runner import answer, decide, plan_of, result_of
 from eidolon.core.scope import Scope
 from eidolon.core.state import ScanState
+from eidolon.pipeline.look import places_to_look
 
 
 @asynccontextmanager
@@ -82,6 +83,9 @@ def get_plan(scan_id: str) -> dict:
     inputs and who does it. For an ``undecided`` leak, ask the USER which of the
     ``values`` are about them, then call update_plan. ``check_on`` is the first day
     on which a new scan can prove the change.
+
+    ``look_at`` has a search link for each site that refuses a program. If you have a
+    browser, open them with the USER, and record each page about them with add_page.
     """
     return _plan_of(plan_of(scan_id))
 
@@ -156,6 +160,7 @@ def _plan_of(state: ScanState) -> dict:
         "note": UNTRUSTED,
         **({"warning": state.warning} if state.warning else {}),
         "leaks": [_leak(x) for x in state.leaks],
+        "look_at": places_to_look(state),
     }
 
 

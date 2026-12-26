@@ -8,6 +8,7 @@ from eidolon.core import repository, runner, subjects
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
+from eidolon.pipeline.look import places_to_look
 
 NUWBER = "https://nuwber.com/person/1"
 JANE = {"name": "Jane Quackenbush", "city": "Albany", "state": "NY"}
@@ -103,3 +104,24 @@ def test_a_link_of_another_site_must_come_from_the_user(scan_id):
 def test_a_page_needs_a_full_link(url):
     with pytest.raises(ValueError, match="full link"):
         SeenPage(url=url)
+
+
+def test_the_plan_has_a_search_link_for_each_site_without_a_result(scan_id):
+    links = server.get_plan(scan_id)["look_at"]
+    assert links["TruePeopleSearch"].endswith(
+        "?name=Jane+Quackenbush&citystatezip=Albany%2C+NY"
+    )
+    assert links["Nuwber"] == (
+        "https://www.google.com/search?q=site%3Anuwber.com+"
+        "%22Jane+Quackenbush%22+Albany"
+    )
+    assert not any("{" in link for link in links.values())
+    add(scan_id, **SHOWN)
+    assert "Nuwber" not in server.get_plan(scan_id)["look_at"]
+
+
+def test_a_person_outside_of_the_us_gets_no_us_sites():
+    state = runner.scan_person(ScanRequest(name="Jane Quackenbush", state="Bavaria"))
+    links = places_to_look(state)
+    assert all("google.com/search" in x for x in links.values()) and links
+    assert not any("site%3A" in x and "linkedin" not in x for x in links.values())
