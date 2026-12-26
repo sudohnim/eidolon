@@ -22,6 +22,10 @@ FPS_BASE = "https://www.fastpeoplesearch.com/name"
 SCRAPFLY_URL = "https://api.scrapfly.io/scrape"
 
 
+def _slug(text: str) -> str:
+    return re.sub(r"\s+", "-", re.sub(r"[^\w\s]", "", text).strip().lower())
+
+
 class FastPeopleSearch(Tool[NameInput, BrokerProfilesOutput]):
     name = "fastpeoplesearch"
     requires = ["SCRAPFLY_API_KEY"]
@@ -31,12 +35,9 @@ class FastPeopleSearch(Tool[NameInput, BrokerProfilesOutput]):
     def _run(
         self, inp: NameInput, log: structlog.stdlib.BoundLogger
     ) -> BrokerProfilesOutput:
-        name_slug = re.sub(r"[^a-zA-Z0-9\s]", "", inp.name).strip().lower()
-        name_slug = re.sub(r"\s+", "-", name_slug)
-        if inp.us_state:
-            url = f"{FPS_BASE}/{name_slug}/{inp.us_state}"
-        else:
-            url = f"{FPS_BASE}/{name_slug}"
+        state = inp.us_state
+        place = _slug(f"{inp.city} {state}") if inp.city and state else inp.zip_code
+        url = f"{FPS_BASE}/{_slug(inp.name)}" + (f"_{place}" if place else "")
 
         with client(
             timeout=httpx.Timeout(connect=10.0, read=60.0, write=60.0, pool=10.0)
@@ -74,7 +75,9 @@ class FastPeopleSearch(Tool[NameInput, BrokerProfilesOutput]):
                 r'title="Property Details[^"]*?for the address ([^"]+)"', card
             )
             addresses = list(dict.fromkeys(addresses))
-            href_m = re.search(r'href="(/[^"]+)"', card)
+            # a card also has links to the relatives and to addresses
+            slug = re.escape(_slug(name))
+            href_m = re.search(rf'href="(/{slug}_id_[^"]+)"', card)
             profile_url = (
                 f"https://www.fastpeoplesearch.com{href_m.group(1)}" if href_m else url
             )
@@ -94,7 +97,6 @@ class FastPeopleSearch(Tool[NameInput, BrokerProfilesOutput]):
                     source="scrapfly",
                     profile_url=profile_url,
                     data_found=data_found,
-                    confidence="high",
                     optout_url="https://www.fastpeoplesearch.com/removal",
                     record=BrokerRecord(
                         name=html.unescape(name),

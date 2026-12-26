@@ -95,7 +95,7 @@ class TruePeopleSearch(Tool[NameInput, BrokerProfilesOutput]):
             profile_url = (
                 f"https://www.truepeoplesearch.com{href_m.group(1)}"
                 if href_m
-                else TPS_BASE
+                else target_url
             )
 
             data_found = ["name"]
@@ -115,7 +115,6 @@ class TruePeopleSearch(Tool[NameInput, BrokerProfilesOutput]):
                     source="scrapfly",
                     profile_url=profile_url,
                     data_found=data_found,
-                    confidence="high",
                     optout_url="https://www.truepeoplesearch.com/removal",
                     record=BrokerRecord(
                         name=html.unescape(name),

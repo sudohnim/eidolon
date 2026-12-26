@@ -66,7 +66,6 @@ class Apify(Tool[NameInput, BrokerProfilesOutput]):
                 source="apify",
                 profile_url=item.get("profileUrl"),
                 data_found=item.get("dataFound", []),
-                confidence="high" if item.get("exactMatch") else "medium",
                 optout_url=item.get("optoutUrl", ""),
             )
             for item in client.dataset(run.default_dataset_id).iterate_items()

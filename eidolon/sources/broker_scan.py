@@ -29,7 +29,6 @@ class BrokerProfile(BaseModel):
     source: Literal["apify", "scrapfly"]
     profile_url: str | None
     data_found: list[str]
-    confidence: Literal["high", "medium", "low"]
     optout_url: str
     #: the person on the card; None when the vendor gives no details
     record: BrokerRecord | None = None
@@ -100,24 +99,19 @@ class BrokerScan(Tool[NameInput, BrokerScanOutput]):
     def to_findings(self, out: BrokerScanOutput) -> list[Finding]:
         """One BrokerExposure per broker holding a profile — removable by
         construction, carrying the deterministic opt-out path."""
-        severity_by_confidence = {
-            "high": Severity.HIGH,
-            "medium": Severity.MEDIUM,
-            "low": Severity.LOW,
-        }
         findings: list[Finding] = []
         for p in out.brokers_found:
             findings.append(
                 BrokerExposure(
                     dedup_key=f"broker:{p.broker_domain}",
                     title=p.broker_name or p.broker_domain,
-                    severity=severity_by_confidence.get(p.confidence, Severity.MEDIUM),
+                    severity=Severity.MEDIUM,
                     broker=p.broker_name,
                     domain=p.broker_domain,
                     opt_out_url=p.optout_url,
                     data_points=list(p.data_found),
                     records=out.records.get(p.broker_domain, []),
-                    # name + location match: plausible, identity not verified
+                    # a name in a place: the matching decides who it is
                     confidence=Confidence.POSSIBLE,
                 )
             )
