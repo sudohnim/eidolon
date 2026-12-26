@@ -57,10 +57,34 @@ def save(state: ScanState) -> Path:
         _live.pop(next(iter(_live)))
     old = scan_path(state.run_id)
     name = f"{state.scanned_at.astimezone():%Y-%m-%d}_{state.run_id}.json"
-    path = write(output_dir() / name, state.model_dump_json(indent=2, exclude=_COPIES))
+    data = _pack(state.model_dump(mode="json", exclude=_COPIES))
+    path = write(output_dir() / name, json.dumps(data, indent=2, ensure_ascii=False))
     if old and old != path:
         old.unlink()
     return path
+
+
+def _pack(data: dict) -> dict:
+    """Of the first results, keep only what is not the same in ``findings``."""
+    if data["found"]:
+        now = {f["dedup_key"]: f for f in data["findings"]}
+        for row in data["found"]["findings"]:
+            same = now.get(row["dedup_key"], {})
+            if same.get("kind") == row["kind"]:
+                for field in same.keys() - {"dedup_key"}:
+                    if row[field] == same[field]:
+                        del row[field]
+    return data
+
+
+def _unpack(data: dict) -> dict:
+    if found := data.get("found"):
+        now = {f["dedup_key"]: f for f in data["findings"]}
+        found["findings"] = [
+            row if "kind" in row else now[row["dedup_key"]] | row
+            for row in found["findings"]
+        ]
+    return data
 
 
 def write(path: Path, text: str) -> Path:
@@ -138,7 +162,7 @@ def _read(path: Path) -> dict:
         times = [(run.get("evidence") or {}).get("retrieved_at") for run in runs]
         written = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
         data["scanned_at"] = max(filter(None, times), default=written.isoformat())
-    return data
+    return _unpack(data)
 
 
 def _best_identifier(classifications: list) -> str:

@@ -214,7 +214,7 @@ The user does each login and each CAPTCHA.
 |---|---|---|---|---|---|---|
 | PERF-01 | done | measured | `sources/_http.py:169` | Each request makes a new client, which costs 11 ms of CPU time | Share the TLS settings and the connections | A client costs less than 1 ms |
 | PERF-02 | done | run | `core/egress.py:128` | A pause for one vendor stops all vendors (0.95 s in the test) | Wait outside the lock | Vendor B does not wait for vendor A |
-| PERF-03 | open | measured | `core/state.py:259` | The JSON holds the findings two times: 77 of 196 KB | Store them one time | The file of the user is 40% smaller |
+| PERF-03 | done | measured | `core/state.py:259` | The JSON holds the findings two times: 77 of 196 KB | Store them one time | The file of the user is 40% smaller |
 | PERF-04 | open | measured | `core/repository.py:100` | `list_scans` reads each file fully, 4 or more times in a scan | Read the person files. Needs ARC-04. | A scan reads each old file at most one time |
 | PERF-05 | open | read | `sources/github.py`, `sources/name_search.py` | GitHub permits 60 requests per hour without a token | An optional `GITHUB_TOKEN` | With the token, the limit is 5,000 |
 | PERF-06 | open | measured | `core/registry.py:27` | Each command imports each source | Import a source when it runs | `eidolon --help` takes less than 0.3 s |
