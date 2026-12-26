@@ -30,7 +30,12 @@ def test_requires_all_tokens_not_just_one():
 
 def test_empty_or_single_char_tokens():
     assert _name_in_case("", "Anything") is False
-    assert _name_in_case("A B", "a b corp") is False  # tokens too short → no match
+
+
+def test_the_name_is_in_one_party_as_full_words():
+    assert _name_in_case("Ann Lee", "Hannah Leeds v. Acme") is False
+    assert _name_in_case("Ann Lee", "Ann Smith v. Bob Lee") is False
+    assert _name_in_case("Ann Lee", "Acme v. Ann B. Lee") is True
 
 
 def test_a_state_becomes_its_federal_courts():

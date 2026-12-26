@@ -4,11 +4,14 @@ REST v4 API. Requires a free COURTLISTENER_API_TOKEN. Returns case name, docket
 number, court, dates, and nature of suit for a person's name.
 """
 
+import re
+
 import httpx
 import structlog
 from pydantic import BaseModel
 
 from eidolon import config
+from eidolon.core.names import same_person
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.inputs import NameInput
@@ -17,19 +20,13 @@ COURTLISTENER_URL = "https://www.courtlistener.com/api/rest/v4/search/"
 
 
 def _name_in_case(name: str, case_name: str) -> bool:
-    """Whether every token of the target name appears in the case name.
+    """Whether a party of the case has the name.
 
-    CourtListener's ``q`` is full-text, so a bare name query also returns cases
-    where the name appears only in docket text or as an attorney (e.g. an
-    unrelated securities case). Requiring the name tokens in the *case name*
-    drops those non-party matches. It does NOT confirm identity — a namesake
-    with the same name still passes — so survivors are surfaced as unverified.
+    The search reads the full text, so it also finds the lawyers of a case. A
+    party can still be another person with the same name.
     """
-    tokens = [t for t in name.lower().split() if len(t) > 1]
-    if not tokens:
-        return False
-    low = case_name.lower()
-    return all(t in low for t in tokens)
+    parties = re.split(r"\bvs?\b\.?|;", case_name, flags=re.I)
+    return any(same_person(name, party) for party in parties)
 
 
 class CourtCase(BaseModel):
