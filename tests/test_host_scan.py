@@ -26,7 +26,7 @@ def scan(tmp_path, monkeypatch):
         argv = ["eidolon", "--scope", str(scope), *auth, *extra]
         monkeypatch.setattr(sys, "argv", argv)
         cli.main()
-        (path,) = (tmp_path / "out").glob("Example_LLC_*")
+        (path,) = (tmp_path / "out").glob("*.json")
         state = ScanState.model_validate_json(path.read_text())
         return render(state) + render(state, "technical")
 

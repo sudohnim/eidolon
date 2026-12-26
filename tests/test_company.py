@@ -404,7 +404,7 @@ def test_the_cli_runs_every_source_and_the_alert_command(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "argv", [*argv, *auth])
     cli.main()
     assert not (tmp_path / "alert").exists()
-    (dump,) = (tmp_path / "out").glob("Example_LLC_*.json")
+    (dump,) = (tmp_path / "out").glob("*.json")
     names = {r["name"] for r in json.loads(dump.read_text())["results"].values()}
     assert {"crtsh", "crtsh_org", "certspotter", "dns", "whoxy"} <= names
 

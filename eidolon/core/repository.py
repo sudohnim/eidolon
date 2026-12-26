@@ -55,10 +55,12 @@ def save(state: ScanState) -> Path:
     _live[state.run_id] = state
     while len(_live) > 20:
         _live.pop(next(iter(_live)))
-    date = state.scanned_at.astimezone()
-    name = f"{_file_label(state)}_{date:%Y-%m-%d}_{state.run_id}.json"
-    path = scan_path(state.run_id) or output_dir() / name
-    return write(path, state.model_dump_json(indent=2, exclude=_COPIES))
+    old = scan_path(state.run_id)
+    name = f"{state.scanned_at.astimezone():%Y-%m-%d}_{state.run_id}.json"
+    path = write(output_dir() / name, state.model_dump_json(indent=2, exclude=_COPIES))
+    if old and old != path:
+        old.unlink()
+    return path
 
 
 def write(path: Path, text: str) -> Path:
@@ -80,11 +82,6 @@ def private_mark(text: str) -> str:
             write(path, secrets.token_hex(32))
         key = path.read_text().encode()
     return hmac.new(key, text.encode(), "sha256").hexdigest()[:16]
-
-
-def _file_label(state: ScanState) -> str:
-    label = _best_identifier([c.model_dump() for c in state.classifications])
-    return re.sub(r"_+", "_", re.sub(r"[^\w.\-]", "_", label)).strip("_")
 
 
 def live_state(scan_id: str) -> ScanState | None:

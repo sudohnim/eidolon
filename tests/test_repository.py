@@ -2,13 +2,16 @@
 
 import json
 import os
+from datetime import datetime, timezone
 
 os.environ.setdefault("TEST_MODE", "true")
 
 import pytest  # noqa: E402
 
 from eidolon.core import repository  # noqa: E402
+from eidolon.core.request import ScanRequest  # noqa: E402
 from eidolon.core.state import ScanState  # noqa: E402
+from eidolon.pipeline.intake import intake  # noqa: E402
 
 
 def _write_scan(out, name, *, run_id, classifications):
@@ -84,3 +87,16 @@ def test_a_pattern_is_not_a_scan_id(wrong):
     repository.save(ScanState(run_id="abcd1234"))
     with pytest.raises(FileNotFoundError):
         repository.load(wrong)
+
+
+def test_no_file_name_shows_the_person(output_folder):
+    state = intake(ScanRequest(name="Jane Doe", email="jane@b.com", state="NV"))
+    state.scanned_at = datetime(2026, 1, 2, 20, tzinfo=timezone.utc)
+    path = repository.save(state)
+    old = path.replace(path.with_name(f"jane_b.com_2026-01-02_{state.run_id}.json"))
+    assert repository.scan_path(state.run_id) == old
+    assert repository.save(state) == path
+    assert [p.name for p in output_folder.glob("*.json")] == [
+        f"2026-01-02_{state.run_id}.json"
+    ]
+    assert not [p for p in output_folder.rglob("*") if "jane" in p.name.lower()]
