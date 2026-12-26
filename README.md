@@ -2,6 +2,8 @@
   <img src="assets/logo.png" alt="Eidolon" width="160">
 </p>
 
+<!-- mcp-name: io.github.sudohnim/eidolon -->
+
 # Eidolon
 
 Eidolon is a privacy-first approach to finding and understanding your digital footprint. The stack uses OSINT tools to gather information based on your search parameters, then compiles it into a report. A **local** LLM suggests follow-up searches. The LLM runs on your machine and the results stay there. Each source gets only the identifier that it looks up, such as the email or the name, and the report lists the hosts that were contacted.

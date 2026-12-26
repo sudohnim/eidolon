@@ -227,7 +227,7 @@ The user does each login and each CAPTCHA.
 | QA-02 | done | `tox.ini`, `setup.cfg`, `pyproject.toml:33` | One place for the lint settings and the test packages. The old files name 4 modules that do not exist. | `tox.ini` is gone |
 | QA-03 | done | `.env.example`, `config.py` | A test that each variable is in `.env.example`, with no old one (`DEHASHED_EMAIL`) | The test passes |
 | QA-04 | done | `tests/test_mcp.py` | A test that starts the MCP server as a program and uses it: scan, plan, answer, verify | The test uses the real protocol |
-| QA-05 | open | `server.json` | The license is AGPL-3.0, not MIT. The text names a PDF and 6 of 12 tools, and a wrong variable. | The file agrees with the code |
+| QA-05 | done | `server.json` | The license is AGPL-3.0, not MIT. The text names a PDF and 6 of 12 tools, and a wrong variable. | The file agrees with the code |
 | QA-06 | open | `Dockerfile` | Remove what the image does not need after phase 1 | The image has no PDF fonts and no model code |
 
 ## 14. DOC - documents

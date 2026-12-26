@@ -2,6 +2,7 @@
 
 import ast
 import inspect
+import json
 import re
 import runpy
 import ssl
@@ -12,6 +13,8 @@ from importlib.metadata import packages_distributions
 from pathlib import Path
 
 import pytest
+
+from eidolon import config
 
 ROOT = Path(__file__).resolve().parents[1]
 #: a scan starts these as programs
@@ -90,3 +93,19 @@ def test_the_patch_of_maigret_applies(monkeypatch):
         checking.ssl.create_default_context()
     )
     assert ssl.create_default_context() is not ssl.create_default_context()
+
+
+def test_the_entry_of_the_registry_agrees_with_the_code():
+    server = json.loads((ROOT / "server.json").read_text())
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    [package] = server["packages"]
+    assert package["identifier"] == project["name"] and project["name"] in (
+        project["scripts"]
+    )
+    assert server["version"] == package["version"] == project["version"]
+    listed = {v["name"]: v["description"] for v in package["environmentVariables"]}
+    assert listed == {
+        k: f"{v.opens}. {v.plan}: {v.url}" for k, v in config.SOURCE_KEYS.items()
+    }
+    # PyPI shows the readme, and the registry looks for this line in it
+    assert f"mcp-name: {server['name']}" in (ROOT / "README.md").read_text()

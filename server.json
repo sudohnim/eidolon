@@ -1,63 +1,115 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.sudohnim/eidolon",
-  "description": "Privacy-first OSINT scanner: breaches, credentials, Shodan, username sweep. Scored PDF report.",
+  "title": "Eidolon",
+  "description": "Find what strangers can see about you, and remove it one leak at a time. Runs on your computer.",
   "version": "0.1.0",
-  "registryType": "pypi",
-  "vendor": "Sudohnim LLC",
-  "homepage": "https://github.com/sudohnim/eidolon",
-  "license": "MIT",
+  "websiteUrl": "https://github.com/sudohnim/eidolon",
   "repository": {
     "url": "https://github.com/sudohnim/eidolon",
     "source": "github"
   },
-  "package": {
-    "name": "eidolon-osint",
-    "version": "0.1.0",
-    "command": "eidolon-mcp"
-  },
-  "tools": [
+  "packages": [
     {
-      "name": "scan_target",
-      "description": "Start an async OSINT scan for an email or username. Returns scan_id immediately."
-    },
-    {
-      "name": "scan_scope",
-      "description": "Look up open ports and possible CVEs of the hosts in a scope file that the user wrote."
-    },
-    {
-      "name": "scan_status",
-      "description": "Poll the status of a running scan by scan_id."
-    },
-    {
-      "name": "get_report",
-      "description": "Retrieve the full markdown report for a completed scan."
-    },
-    {
-      "name": "list_scans",
-      "description": "List all scans with their status."
-    },
-    {
-      "name": "reveal_credentials",
-      "description": "Show leaked credentials found for the scanned target."
+      "registryType": "pypi",
+      "identifier": "eidolon-osint",
+      "version": "0.1.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "HIBP_API_KEY",
+          "description": "Have I Been Pwned (breaches and pastes). Paid subscription: https://haveibeenpwned.com/API/Key",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "HUDSONROCK_API_KEY",
+          "description": "Hudson Rock (stolen logins of the staff of a company). Paid subscription: https://www.hudsonrock.com",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "DEHASHED_API_KEY",
+          "description": "DeHashed (leaked passwords). Paid subscription: https://dehashed.com",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "WHOXY_API_KEY",
+          "description": "Whoxy (registered domains). Paid credits: https://www.whoxy.com",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "SCRAPFLY_API_KEY",
+          "description": "Scrapfly (people-search broker sites). Free or paid plan: https://scrapfly.io",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "APIFY_API_TOKEN",
+          "description": "Apify (data-broker lookup). Free or paid plan: https://apify.com",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "APIFY_ACTOR_ID",
+          "description": "Apify (data-broker actor). Free or paid plan: https://apify.com",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "SHODAN_API_KEY",
+          "description": "Shodan API (owner of each host). Free or paid plan: https://shodan.io",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "NVD_API_KEY",
+          "description": "NVD (CVE lookup). Free key: https://nvd.nist.gov/developers/request-an-api-key",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "FEC_API_KEY",
+          "description": "FEC (US election donations). Free key: https://api.data.gov/signup/",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "GVM_PASSWORD",
+          "description": "OpenVAS (scan of the hosts in a scope file). Free software: https://greenbone.github.io/docs/latest/22.4/container/",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "NUMVERIFY_API_KEY",
+          "description": "Numverify (live phone carrier). Free or paid plan: https://numverify.com",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "OPENCORPORATES_API_KEY",
+          "description": "OpenCorporates (company records). Free or paid plan: https://opencorporates.com/api_access",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "GITHUB_TOKEN",
+          "description": "GitHub (5,000 requests in an hour, not 60). Free token without any permission: https://github.com/settings/personal-access-tokens/new",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "COURTLISTENER_API_TOKEN",
+          "description": "CourtListener (court records). Free account: https://www.courtlistener.com",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
     }
-  ],
-  "env": {
-    "HIBP_API_KEY": {
-      "description": "HaveIBeenPwned API key (https://haveibeenpwned.com/API/Key)",
-      "required": false
-    },
-    "DEHASHED_API_KEY": {
-      "description": "Dehashed API key",
-      "required": false
-    },
-    "DEHASHED_USERNAME": {
-      "description": "Dehashed account username",
-      "required": false
-    },
-    "SHODAN_API_KEY": {
-      "description": "Shodan API key",
-      "required": false
-    }
-  }
+  ]
 }
