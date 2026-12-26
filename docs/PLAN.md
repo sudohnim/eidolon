@@ -121,7 +121,7 @@ Proof: `run` = a run on 2026-12-26 shows the problem, `read` = the code shows it
 | BUG-18 | done | run | `sources/xposedornot.py:62` | The year "0000" stops the source, and each date becomes January 1 | Keep the year as a year | No false day in a report |
 | BUG-19 | done | run | `sources/stealer.py:182`, `sources/stealer.py:105` | A folder named "metadata" gives the malware "Meta", and the source ignores the User-Agent setting | Compare full path parts, and use the shared client header | The test path gives no family |
 | BUG-20 | done | read | `sources/whoxy.py:190` | A domain with an unknown end date counts as expired | Count it as unknown | The report has no false expired domain |
-| BUG-21 | open | run | `utils.py:62` | "okapi.com" contains "api." and loses its link | Compare the parts of the host name | The three test links are correct |
+| BUG-21 | done | run | `utils.py:62` | "okapi.com" contains "api." and loses its link | Compare the parts of the host name | The three test links are correct |
 | BUG-22 | open | run | `pipeline/collect.py:85`, `pipeline/collect.py:98` | The username "hann" gets the parent "johanna.kim@example.com" | Compare full values, without upper and lower case | A result names its real origin |
 | BUG-23 | open | run | `core/registry.py:163` | "info@example.com" starts a search for the username "info" | Do not derive a username from a role address | Role addresses give no username search |
 | BUG-24 | open | run | `analysis/threat.py:68` | A leaked record without a password gives the threat "password in breach" | Test for a password or a hash | The test record gives no critical threat |

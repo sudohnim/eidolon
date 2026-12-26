@@ -11,6 +11,7 @@ import threading
 from concurrent.futures import Future
 from pathlib import Path
 from typing import Any, Callable
+from urllib.parse import urlsplit
 
 PACKAGE_DIR = Path(__file__).resolve().parent  # eidolon/
 PROJECT_ROOT = PACKAGE_DIR.parent  # repo root
@@ -40,18 +41,18 @@ def dedupe(values: list[str]) -> list[str]:
     return out
 
 
-#: URL markers that identify internal probe endpoints (Holehe/Blackbird API
-#: URLs) — not user-facing profiles; misleading if rendered in a report.
-BOGUS_URL_MARKERS = ("api.", "/api/", "email_available", "/lookup", "/users/lookup")
-
-
 def clean_url(url: str) -> str:
-    """Drop internal probe endpoints: they are not a user-facing profile and
-    are misleading in a report."""
-    u = (url or "").strip()
-    if not u or any(m in u.lower() for m in BOGUS_URL_MARKERS):
-        return ""
-    return u
+    """The link, or nothing for an address that only a program can read."""
+    parts = urlsplit((url or "").strip())
+    host, path = parts.netloc.lower().split("."), parts.path.lower().split("/")
+    probe = (
+        "api" in host + path
+        # a person can have the username "lookup"
+        or "lookup" in path[2:]
+        or "email_available" in parts.path
+        or "email=" in parts.query
+    )
+    return "" if probe else parts.geturl()
 
 
 def daemon_future(fn: Callable[..., Any], *args: Any) -> Future:
