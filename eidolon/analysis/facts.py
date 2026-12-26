@@ -346,6 +346,11 @@ def score_parts(state: ScanState) -> list[tuple[str, int]]:
         r.address and r.confidence == Confidence.CONFIRMED for r in area_records(state)
     )
 
+    # the number that the user typed says nothing about what is public
+    typed = {c.value for c in state.selectors if c.origin == "input"}
+    phone = bool(state.generic_findings("phone_record")) or any(
+        p.selector and p.selector not in typed for p in of(PhoneIntel)
+    )
     lost = breaches_that_lost(state, "password")
     lost_points = min(sum(password_storage(b)[0] for b in lost), 20)
     ids = len(breaches_that_lost(state, _ID_NUMBERS))
@@ -369,7 +374,7 @@ def score_parts(state: ScanState) -> list[tuple[str, int]]:
             "an address with your name is public",
             10 * (_has_address(state) and not home),
         ),
-        ("details of your phone number", 5 * bool(of(PhoneIntel))),
+        ("your phone number is public", 5 * phone),
         (_count(sure, "account of yours", "accounts of yours"), sure_points),
         (f"{_count(maybe, 'account')} that may be yours", min(maybe, 20 - sure_points)),
         ("details of your Google account", 2 * bool(of(GoogleFootprint))),

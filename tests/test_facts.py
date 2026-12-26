@@ -11,6 +11,7 @@ from eidolon.analysis.facts import (
     _state_top_risks,
     _state_what_is_known,
     place_key,
+    score_parts,
 )
 from eidolon.analysis.remediation import _build_deterministic_remediation
 from eidolon.core.findings import (
@@ -19,9 +20,13 @@ from eidolon.core.findings import (
     BrokerExposure,
     Confidence,
     Credential,
+    Finding,
     PersonRecord,
+    PhoneIntel,
 )
+from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
+from eidolon.pipeline.intake import intake
 from eidolon.report.builders import build_report_model
 
 STATE = ScanState(
@@ -205,3 +210,19 @@ def test_the_report_says_which_input_is_missing(kind, missing):
     steps = _build_deterministic_remediation(state).monitoring
     added = " ".join(s for s in steps if s.startswith("Add your"))
     assert re.findall("--email|--name", added) == [missing]
+
+
+def _phone_points(*findings):
+    state = intake(ScanRequest(phone="+14155550100"))
+    parts = dict(score_parts(state.model_copy(update={"findings": list(findings)})))
+    return parts.get("your phone number is public", 0)
+
+
+def test_the_number_that_the_user_typed_is_no_risk():
+    def intel(number):
+        return PhoneIntel(dedup_key=number, phone=number, selector=number)
+
+    record = Finding(kind="phone_record", dedup_key="r", title="Jane Doe")
+    assert _phone_points(intel("+14155550100")) == 0
+    assert _phone_points(intel("+14155550123")) == 5
+    assert _phone_points(intel("+14155550100"), record) == 5
