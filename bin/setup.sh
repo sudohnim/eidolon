@@ -12,6 +12,7 @@ fail() { echo -e "${RED}[FAIL]${NC} $1"; }
 info() { echo -e "     $1"; }
 
 ERRORS=0
+UV_VERSION=0.7.19
 
 echo ""
 echo "================================================"
@@ -24,14 +25,17 @@ echo "Checking uv..."
 if command -v uv &>/dev/null; then
     ok "uv $(uv --version)"
 else
-    warn "uv not found — installing..."
-    curl -LsSf https://astral.sh/uv/install.sh | sh
-    export PATH="$HOME/.cargo/bin:$PATH"
+    warn "uv not found"
+    read -rp "     Run the installer https://astral.sh/uv/${UV_VERSION}/install.sh? [y/N] " answer || answer=""
+    if [[ "$answer" == [yY]* ]]; then
+        curl -LsSf "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh
+        export PATH="$HOME/.local/bin:$PATH"
+    fi
     if command -v uv &>/dev/null; then
         ok "uv installed"
     else
-        fail "uv install failed — install manually: https://astral.sh/uv"
-        ERRORS=$((ERRORS + 1))
+        fail "uv is necessary - install it: https://docs.astral.sh/uv"
+        exit 1
     fi
 fi
 
