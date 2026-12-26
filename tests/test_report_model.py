@@ -10,7 +10,6 @@ os.environ.setdefault("TEST_MODE", "true")
 os.environ.setdefault("HIBP_API_KEY", "test")
 os.environ.setdefault("APIFY_API_TOKEN", "test")
 os.environ.setdefault("APIFY_ACTOR_ID", "test")
-os.environ["AI_PLATFORMS"] = "claude,chatgpt,gemini,grok"
 
 from eidolon.core.request import ScanRequest  # noqa: E402
 from eidolon.core.runner import scan_person  # noqa: E402

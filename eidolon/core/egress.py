@@ -58,7 +58,7 @@ def resolve_policy(source: str) -> EgressPolicy:
         proxy=config.get("EIDOLON_PROXY", source) or None,
         min_interval_s=min_interval,
         jitter_s=jitter,
-        user_agent=config.get("EIDOLON_USER_AGENT"),
+        user_agent=config.get("EIDOLON_USER_AGENT", source),
         require_proxy=config.is_on("EIDOLON_REQUIRE_PROXY", source),
     )
 

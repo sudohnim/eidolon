@@ -2,8 +2,12 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
+from pathlib import Path
+
+from eidolon import config
 
 ASK = (
     "import json; from eidolon import config;"
@@ -45,3 +49,12 @@ def test_the_env_file_of_the_working_folder_comes_first(tmp_path):
     (work / ".env").write_text("RESULTS_OUTPUT_PATH=output/\nFEC_API_KEY=\n")
     (home / ".env").write_text("RESULTS_OUTPUT_PATH=other\nFEC_API_KEY=mine\n")
     assert _start(work, tmp_path) == [str(work / "output"), "mine"]
+
+
+def test_the_example_has_each_variable_with_its_default():
+    text = (Path(__file__).parents[1] / ".env.example").read_text()
+    listed = dict(re.findall(r"^([A-Z_]+)=(.*)$", text, re.M))
+    assert set(listed) == set(config.VARIABLES)
+    own = {"RESULTS_OUTPUT_PATH", "EIDOLON_USER_AGENT"}  # the comment has it
+    for name in set(listed) - own:
+        assert listed[name] == config.VARIABLES[name].default, name

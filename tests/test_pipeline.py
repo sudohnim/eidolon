@@ -11,7 +11,6 @@ os.environ.setdefault("APIFY_ACTOR_ID", "test")
 os.environ.setdefault("GOOGLE_CSE_API_KEY", "test")
 os.environ.setdefault("GOOGLE_CSE_ID", "test")
 os.environ["RESULTS_OUTPUT_PATH"] = "/tmp/osint_test_output/"
-os.environ["AI_PLATFORMS"] = "claude,chatgpt,gemini,grok"
 
 from eidolon.core import repository
 from eidolon.core.request import ScanRequest

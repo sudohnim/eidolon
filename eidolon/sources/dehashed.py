@@ -10,8 +10,8 @@ Complements HIBP:
 Also surfaces physical data (addresses, phones) found inside breach dumps,
 which fills the gap when broker scanning returns nothing.
 
-Auth: API key in `Dehashed-Api-Key` header (v2 API — no longer HTTP Basic).
-Requires: DEHASHED_API_KEY in .env (DEHASHED_EMAIL no longer needed for v2).
+Auth: API key in `Dehashed-Api-Key` header (v2 API).
+Requires: DEHASHED_API_KEY in .env.
 Skips gracefully if key is missing.
 """
 
