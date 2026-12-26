@@ -22,6 +22,13 @@ _SEVERITY_RANK: dict[Severity, int] = {
     Severity.INFO: 4,
 }
 
+#: source -> the source that lists the same data: together they are one proof
+_ORIGIN = {
+    "xposedornot": "hibp",  # both list the public breaches
+    "username_apis": "maigret",  # both read the same public profiles
+    "blackbird": "maigret",
+}
+
 
 def _corroborate(a: Finding, b: Finding, winner: Finding) -> Finding:
     """Record that two sources asserted the same fact, and rate the result.
@@ -45,7 +52,7 @@ def _corroborate(a: Finding, b: Finding, winner: Finding) -> Finding:
     # two sources that see one username do not show whose account it is
     same_guess = isinstance(a, Account) and a.selector == b.selector != ""
     if (
-        len(srcs) > 1
+        len({_ORIGIN.get(s, s) for s in srcs}) > 1
         and not same_guess
         and confidence_rank(best) == confidence_rank(Confidence.POSSIBLE)
     ):

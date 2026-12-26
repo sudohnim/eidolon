@@ -97,7 +97,12 @@ class TestScoringGate:
 
 
 class TestCorroboration:
-    def test_two_independent_sources_upgrade_possible_to_probable(self):
+    @pytest.mark.parametrize(
+        "source, level",
+        # XposedOrNot and HIBP list the same breaches
+        [("paste", Confidence.PROBABLE), ("xposedornot", Confidence.POSSIBLE)],
+    )
+    def test_two_origins_upgrade_possible_to_probable(self, source, level):
         a = Breach(
             dedup_key="breach:X",
             title="X",
@@ -108,11 +113,11 @@ class TestCorroboration:
             dedup_key="breach:X",
             title="X",
             confidence=Confidence.POSSIBLE,
-            provenance=_prov("xposedornot"),
+            provenance=_prov(source),
         )
         merged = merge_findings([a], [b])[0]
-        assert merged.confidence == Confidence.PROBABLE
-        assert set(merged.sources) == {"hibp", "xposedornot"}
+        assert merged.confidence == level
+        assert set(merged.sources) == {"hibp", source}
 
     def test_confirmation_is_never_invented(self):
         """Corroboration upgrades POSSIBLE, but never fabricates CONFIRMED."""
