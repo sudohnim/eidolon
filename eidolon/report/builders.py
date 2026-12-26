@@ -466,7 +466,7 @@ def _name_only(a: Account) -> bool:
 def _clues(a: Account) -> str:
     profile = a.payload.get("profile") or {}
     clues = [
-        f"{label} {str(profile[key])[:80]}"
+        f"{label} {_quoted(profile[key])}"
         for key, label in _CLUES
         if not _NO_CLUE.fullmatch(str(profile.get(key) or "").strip())
         and "is on Facebook" not in str(profile[key])
@@ -480,6 +480,11 @@ def _clues(a: Account) -> str:
     shown = " and ".join(filter(None, (", ".join(clues[:-1]), clues[-1])))
     since = f" (opened in {year[0]})" if year else ""
     return f"{a.platform} shows {shown}{since}.{_why(a)} {a.url}"
+
+
+def _quoted(text: object) -> str:
+    """The words of a stranger. The marks show where they start and end."""
+    return '"' + str(text)[:80].replace('"', "'") + '"'
 
 
 def _people(accounts: list[Account]) -> list[str]:

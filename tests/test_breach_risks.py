@@ -89,7 +89,7 @@ def test_an_empty_profile_field_is_no_clue():
     account = Account(
         title="X", dedup_key="x", platform="X", url="u", payload={"profile": profile}
     )
-    assert _clues(account) == "X shows the name Jane Doe. u"
+    assert _clues(account) == 'X shows the name "Jane Doe". u'
 
 
 def test_a_breach_without_a_site_is_a_collection():

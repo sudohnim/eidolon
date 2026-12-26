@@ -89,7 +89,7 @@ def test_the_report_shows_the_clues_of_each_profile():
     (group,), searches = model.known_groups, model.next_scan[-1]
     assert (
         group.items[0]
-        == "Site shows the name Jane D and the country Peru. https://site.com/x"
+        == 'Site shows the name "Jane D" and the country "Peru". https://site.com/x'
     )
     assert "%22Jane+Doe%22" in searches.items[1]
 
