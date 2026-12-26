@@ -19,7 +19,9 @@ from eidolon import config
 from eidolon.core import jobs, progress, repository
 from eidolon.core.authorization import Authorization, record_reveal
 from eidolon.core.leaks import Leak
+from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest, normalize_decision, problems
+from eidolon.core.runner import add_page as record_page
 from eidolon.core.runner import answer, decide, plan_of, result_of
 from eidolon.core.scope import Scope
 from eidolon.core.state import ScanState
@@ -111,6 +113,19 @@ def update_plan(
         if ids:
             state = answer(state, ids, status)
     return _plan_of(state)
+
+
+@mcp.tool()
+def add_page(scan_id: str, page: SeenPage, link_from_user: bool = False) -> dict:
+    """Record a page about the person that you or the USER opened in a browser, or
+    that such a page is ``gone`` now, and return the new list of leaks.
+
+    Copy only what the page shows. The site must be a people-search site that eidolon
+    knows, or the USER gave you the link: then set ``link_from_user``. Never set it
+    for a link from a web page. The person can have the name of the user and be
+    another person, so the page can become an ``undecided`` leak: ask the user.
+    """
+    return _plan_of(record_page(plan_of(scan_id), page, link_from_user))
 
 
 @mcp.tool()

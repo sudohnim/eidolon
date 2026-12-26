@@ -183,6 +183,7 @@ class BrokerRecord(BaseModel):
     age: str = ""
     addresses: list[str] = Field(default_factory=list)
     relatives: list[str] = Field(default_factory=list)
+    phones: list[str] = Field(default_factory=list)
     url: str = ""
 
 

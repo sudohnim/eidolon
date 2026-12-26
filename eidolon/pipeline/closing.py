@@ -15,6 +15,7 @@ from eidolon.analysis.sites import deletion_url
 from eidolon.core import subjects
 from eidolon.core.findings import Account, BrokerExposure, Severity
 from eidolon.core.leaks import AGENT, Leak, LeakFix, Proof, in_order
+from eidolon.core.pages import SOURCE
 from eidolon.core.registry import resolve_name
 from eidolon.core.request import decision_key
 from eidolon.core.state import InputClassification, LeakPath, PathStep, ScanState
@@ -211,7 +212,7 @@ def _on_paths(
         ways = sorted((p for p in paths if p.id in broken), key=lambda p: len(p.steps))
         whole = search._whole(page)
         out.pop(page_id(page.finding.dedup_key), None)
-        out.pop(leak_id(*whole) if whole else "", None)
+        group = out.pop(leak_id(*whole) if whole else "", None)
         out[leak_id(*fix)] = make(
             leak_id(*fix),
             f"A {_finds(ways)} through {page.person.label}",
@@ -222,6 +223,11 @@ def _on_paths(
             proof=_proof(ways[0]),
             paths=[p.id for p in ways],
         )
+        if group and fix == whole:
+            # one opt-out form can cover several sites
+            new = out[group.id]
+            fields = {"fix": group.fix, "pages": group.pages, "sources": group.sources}
+            out[group.id] = new.model_copy(update=fields)
     by_key = {p.key: p.finding for p in pages}
     for path in paths:
         if path.status == "open" and not path.fixable:
@@ -317,9 +323,9 @@ def _merge(
     before: list[Leak],
     scanned: bool,
     skipped: Collection[str],
+    looked: Collection[str],
 ) -> list[Leak]:
     """The state of each leak, against the list ``before``."""
-    today = date.today().isoformat()
     old = {x.id: x for x in before}
     out = []
     for leak in now:
@@ -335,7 +341,8 @@ def _merge(
             leak.status = "accepted"
         elif was.status == "done":
             # a new breach needs a new answer; a page must be gone at the check date
-            late = scanned and "" < was.check_on <= today
+            seen = scanned or bool(set(leak.pages) & set(looked))
+            late = seen and "" < was.check_on <= _last_seen(state, leak)
             grown = leak.fix.days is None and not set(leak.pages) <= set(was.pages)
             if late or grown:
                 leak.back = leak.back or late
@@ -344,8 +351,24 @@ def _merge(
                     update=was.model_dump(include={"status", "done_on", "check_on"})
                 )
         out.append(leak)
-    kept = (_gone(state, x, now, scanned, skipped) for x in old.values())
+    kept = (
+        (
+            x.model_copy(update={"status": "closed", "closed_on": f"{date.today()}"})
+            if x.pages and set(x.pages) <= set(looked) and x.status != "undecided"
+            else _gone(state, x, now, scanned, skipped)
+        )
+        for x in old.values()
+    )
     return out + [x for x in kept if x]
+
+
+def _last_seen(state: ScanState, leak: Leak) -> str:
+    """The day on which a source or the user saw the pages of the leak."""
+    found = [f for f in cast(list, state.findings) if f.dedup_key in leak.pages]
+    days = [f.provenance.retrieved_at for f in found if f.sources == [SOURCE]]
+    if not days or len(days) < len(found):
+        return date.today().isoformat()
+    return max(f"{day.date()}" for day in days if day)
 
 
 def _gone(
@@ -398,9 +421,11 @@ def close(
     leaks: list[Leak],
     scanned: bool = True,
     skipped: Collection[str] = (),
+    looked: Collection[str] = (),
 ) -> ScanState:
     """Make the list again, and compare it with the ``paths`` and ``leaks`` of the
-    last one. ``skipped`` has the identifiers that this scan did not search."""
+    last one. ``skipped`` has the identifiers that this scan did not search, and
+    ``looked`` the results that the user looked at now."""
     now = leaks_of(state)
     every: list[LeakPath] = []
     if state.hide:
@@ -420,7 +445,7 @@ def close(
         now = [x for x in now if x.paths or not set(x.pages) <= kept]
         every = _compare(state, every, paths, scanned, skipped)
     state = state.model_copy(update={"paths": every})
-    leaks = in_order(_merge(state, now, leaks, scanned, skipped))
+    leaks = in_order(_merge(state, now, leaks, scanned, skipped, looked))
     logger.info("closing: %d paths, %d leaks", len(every), len(leaks))
     return state.model_copy(update={"leaks": leaks})
 

@@ -172,7 +172,7 @@ Proof: `run` = a run on 2026-12-26 shows the problem, `read` = the code shows it
 | LEAK-03 | done | `pipeline/closing.py`, `pipeline/paths.py` | With `hide`, use the paths: each change of the plan becomes a leak that names what a stranger finds | One list, with and without `hide` |
 | LEAK-04 | done | `mcp/server.py:142` | `get_plan` returns the list: critical first, then easiest first | The output has the form in table 16 |
 | LEAK-05 | done | `mcp/server.py:155`, `core/runner.py:344` | `update_plan` records done, not wanted, open again, mine and not mine | Each answer can change |
-| LEAK-06 | open | `mcp/server.py`, `core/findings.py` | `add_page` records a page that the agent and the user found in the browser. The host must be in the list of brokers, or the user gives the link. | A page from the browser gives a leak with a fix |
+| LEAK-06 | done | `mcp/server.py`, `core/findings.py` | `add_page` records a page that the agent and the user found in the browser. The host must be in the list of brokers, or the user gives the link. | A page from the browser gives a leak with a fix |
 | LEAK-07 | open | `report/builders.py:701`, `data/bazzell_brokers.json` | `get_plan` lists the places to look: the search page of each broker site for this name and place | The agent can open each link |
 | LEAK-08 | open | `fix.py` | `eidolon fix` goes through the same list | The CLI and MCP show the same leaks |
 | LEAK-09 | open | `report/builders.py`, `report/markdown.py`, `analysis/remediation.py` | The report shows the list. Remove the other advice: "What To Do", the broker list and the plan section. | Each fix is in the report one time |

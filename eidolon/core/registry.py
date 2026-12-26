@@ -231,4 +231,6 @@ REGISTRY: tuple[SourceSpec, ...] = (
     SourceSpec(CommonCrawl, "Common Crawl", commoncrawl_input, ("whoxy", *ACCOUNTS)),
 )
 
-LABELS = {spec.name: spec.label for spec in REGISTRY}
+LABELS = {spec.name: spec.label for spec in REGISTRY} | {
+    "browser": "Pages that you opened"
+}

@@ -250,6 +250,7 @@ def _people(state: ScanState, name: str, findings: list[Finding]) -> list[Person
                     person.homes += _at(address)["homes"]
                     person.places |= _at(address)["places"]
                 person.relatives = {_plain(x) for x in r.relatives}
+                person.contacts = set(r.phones)
                 people.append(person)
         elif isinstance(f, Credential) and _mailbox(f.email) in mailboxes:
             phone = e164(f.phone)

@@ -52,6 +52,7 @@ def test_all_tools_registered():
         "get_evidence",
         "get_plan",
         "update_plan",
+        "add_page",
         "verify_plan",
     }
 

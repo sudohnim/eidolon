@@ -7,6 +7,7 @@ from eidolon.analysis.summary import analysis_node
 from eidolon.analysis.threat import mitre_node
 from eidolon.core import progress, repository, subjects
 from eidolon.core.monitoring import apply_temporal, previous_findings
+from eidolon.core.pages import with_pages
 from eidolon.core.state import Found, ScanState
 from eidolon.pipeline.closing import closing_node
 from eidolon.pipeline.decisions import decision_node, rejected
@@ -26,6 +27,13 @@ def judge_node(state: ScanState) -> ScanState:
     )
     update = {"found": found, "findings": found.findings, "selectors": found.selectors}
     return match_node(decision_node(state.model_copy(update=update)))
+
+
+def page_node(state: ScanState) -> ScanState:
+    """Add the pages that the user opened and that were not gone."""
+    with subjects.edit(state) as subject:
+        pages = [p for p in subject.pages if not p.gone]
+    return with_pages(state, pages)[0]
 
 
 def monitoring_node(state: ScanState) -> ScanState:
@@ -73,6 +81,7 @@ STEPS: tuple[tuple[str, Step], ...] = (
     ("search the sources", scan_node),
     ("", carry_node),
     ("compare the profile pictures", picture_node),
+    ("", page_node),
     ("", judge_node),
     ("", org_node),
     ("", mitre_node),

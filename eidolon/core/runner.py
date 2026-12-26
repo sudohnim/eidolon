@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections.abc import Collection
 from typing import Any
 
 from pydantic import BaseModel
@@ -15,6 +16,7 @@ from eidolon.core import repository, subjects
 from eidolon.core.assets import new_assets
 from eidolon.core.authorization import Authorization
 from eidolon.core.findings import HostIssue, Severity, StaffLeak, Vulnerability
+from eidolon.core.pages import SeenPage, with_pages
 from eidolon.core.request import ScanRequest, normalize_domain, normalize_fact
 from eidolon.core.scope import Scope
 from eidolon.core.state import InputClassification, ScanState
@@ -111,11 +113,30 @@ def is_personal(given: list[InputClassification]) -> bool:
     return not {c.type for c in given} & {"scope", "company"}
 
 
-def replan(state: ScanState) -> ScanState:
-    """Make the list again from the same results, and save it."""
+def add_page(state: ScanState, page: SeenPage, from_user: bool) -> ScanState:
+    """Record what a page showed in the browser. Raises ValueError for a page of an
+    unknown site, unless the user gave the link."""
+    from eidolon.pipeline.steps import judge_again
+
+    if not (page.site or from_user):
+        raise ValueError(
+            "this site is not in the list of people-search sites: ask the user for "
+            "the link of the page"
+        )
+    if not (page.gone or page.name):
+        raise ValueError("give the name that the page shows, or say that it is gone")
+    with subjects.edit(state) as subject:
+        subject.add(subjects.Subject(pages=[page]))
+    state, looked = with_pages(state, [page])
+    return replan(judge_again(state), looked)
+
+
+def replan(state: ScanState, looked: Collection[str] = ()) -> ScanState:
+    """Make the list again, and save it. ``looked`` has the results that the user
+    looked at now."""
     from eidolon.pipeline.closing import close
 
-    state = close(state, state.paths, state.leaks, scanned=False)
+    state = close(state, state.paths, state.leaks, scanned=False, looked=looked)
     repository.save(state)
     with subjects.edit(state) as subject:
         if state.run_id == max(

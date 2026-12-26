@@ -474,50 +474,61 @@ def _google(state: ScanState) -> Iterator[Leak]:
 # ── Broker sites and registers ───────────────────────────────────────────────
 
 
-def broker_fix(b: BrokerExposure) -> LeakFix:
-    site = b.broker or b.domain
-    pages = [r.url for r in b.records if r.url]
+def broker_fix(*found: BrokerExposure) -> LeakFix:
+    sites = listed(dict.fromkeys(b.broker or b.domain for b in found))
+    pages = [r.url for b in found for r in b.records if r.url]
     return LeakFix(
         skill="broker-optout",
-        title=f"Ask {site} to remove your page",
+        title=f"Ask {sites} to remove your page",
         how="Give only the data that the page already shows, and a separate email "
         "address. The site can keep your data for other buyers, such as the police",
-        inputs={"site": site, "pages": pages, "form": b.opt_out_url},
+        inputs={"site": sites, "pages": pages, "form": found[0].opt_out_url},
         done_by=AGENT,
         effort=3,
-        days=search.optout_days(b.domain),
+        days=max(search.optout_days(b.domain) for b in found),
     )
 
 
 def _brokers(state: ScanState) -> Iterator[Leak]:
+    # one form can cover several sites
+    forms: dict[str, list[BrokerExposure]] = {}
     for b in state.findings_of(BrokerExposure):
-        site = b.broker or b.domain
-        has = listed(p.replace("_", " ") for p in b.data_points)
-        text = f"{site} sells a page about you" + f" with your {has}" * bool(has)
-        proof = [
-            _seen(b, ", ".join(filter(None, [r.name, r.age, *r.addresses[:2]])), r.url)
-            for r in b.records[:3]
-        ] or [_seen(b)]
         if b.confidence in (Confidence.PROBABLE, Confidence.CONFIRMED):
-            yield make(
-                leak_id("optout", b.opt_out_url or b.dedup_key, ""),
-                text,
-                broker_fix(b),
-                [b],
-                is_it_you=b.confidence,
-                severity=Severity.HIGH,
-                proof=proof,
-            )
-        else:
-            values = [r.url or next(iter(r.addresses), "") for r in b.records]
-            yield ask(
-                b.dedup_key,
-                [b],
-                text.replace("about you", "that can be about you"),
-                *values,
-                severity=Severity.MEDIUM,
-                proof=proof,
-            )
+            forms.setdefault(b.opt_out_url or b.dedup_key, []).append(b)
+            continue
+        values = [r.url or next(iter(r.addresses), "") for r in b.records]
+        yield ask(
+            b.dedup_key,
+            [b],
+            _sells([b]).replace("about you", "that can be about you"),
+            *values,
+            severity=Severity.MEDIUM,
+            proof=_people_on(b),
+        )
+    for form, found in forms.items():
+        yield make(
+            leak_id("optout", form, ""),
+            _sells(found),
+            broker_fix(*found),
+            found,
+            is_it_you=found[0].confidence,
+            severity=Severity.HIGH,
+            proof=[p for b in found for p in _people_on(b)][:5],
+        )
+
+
+def _sells(found: list[BrokerExposure]) -> str:
+    sites = dict.fromkeys(b.broker or b.domain for b in found)
+    points = dict.fromkeys(p.replace("_", " ") for b in found for p in b.data_points)
+    text = f"{listed(sites)} {'sells' if len(sites) == 1 else 'sell'} a page about you"
+    return text + f" with your {listed(points)}" * bool(points)
+
+
+def _people_on(b: BrokerExposure) -> list[Proof]:
+    return [
+        _seen(b, ", ".join(filter(None, [r.name, r.age, *r.addresses[:2]])), r.url)
+        for r in b.records[:3]
+    ] or [_seen(b)]
 
 
 def _records(state: ScanState) -> Iterator[Leak]:

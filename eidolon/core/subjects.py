@@ -21,6 +21,7 @@ from eidolon.config import is_test_mode
 from eidolon.core import repository
 from eidolon.core.leaks import Leak
 from eidolon.core.names import name_words
+from eidolon.core.pages import SeenPage
 from eidolon.core.places import WHOLE_CITY, state_code
 from eidolon.core.request import decision_key
 from eidolon.core.state import HideKind, KnownFacts, ScanState
@@ -50,6 +51,8 @@ class Subject(BaseModel):
     start_from: list[str] = []
     #: the list of the newest scan, with the answers of the user
     leaks: list[Leak] = []
+    #: what the user saw in a browser, one entry for each link
+    pages: list[SeenPage] = []
     #: the id and the time of each scan
     scans: dict[str, datetime] = {}
 
@@ -89,6 +92,7 @@ class Subject(BaseModel):
         self.hide = newer.hide or self.hide
         self.start_from = newer.start_from or self.start_from
         self.leaks = list({x.id: x for x in (*self.leaks, *newer.leaks)}.values())
+        self.pages = list({p.key: p for p in (*self.pages, *newer.pages)}.values())
         self.scans |= newer.scans
 
 
