@@ -8,11 +8,9 @@ from __future__ import annotations
 
 import json
 import threading
-import unicodedata
 from concurrent.futures import Future
-from functools import cache
 from pathlib import Path
-from typing import Any, Callable, cast
+from typing import Any, Callable
 
 PACKAGE_DIR = Path(__file__).resolve().parent  # eidolon/
 PROJECT_ROOT = PACKAGE_DIR.parent  # repo root
@@ -28,21 +26,6 @@ def load_fixture(name: str) -> dict:
 def load_data(filename: str) -> object:
     """Load a JSON file from eidolon/data/ (e.g. ai_policies.json)."""
     return json.loads((DATA_DIR / filename).read_text())
-
-
-def fold(text: str) -> str:
-    """The text without accents, as US registers write a name."""
-    text = text.translate(str.maketrans("đĐłŁøØ’", "dDlLoO'"))
-    parts = unicodedata.normalize("NFKD", text)
-    return "".join(c for c in parts if not unicodedata.combining(c))
-
-
-@cache
-def given_names(first: str) -> list[str]:
-    """The first name, then its short and long forms: mike, michael, mikey."""
-    first = fold(first).lower()
-    groups = [g for g in cast(list, load_data("nicknames.json")) if first in g]
-    return list(dict.fromkeys([first, *(name for g in groups for name in g)]))
 
 
 def dedupe(values: list[str]) -> list[str]:

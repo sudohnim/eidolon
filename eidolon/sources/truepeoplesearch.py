@@ -13,13 +13,13 @@ import structlog
 
 from eidolon import config
 from eidolon.core.findings import BrokerRecord
+from eidolon.core.places import state_code
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.broker_scan import (
     BrokerProfile,
     BrokerProfilesOutput,
     BrokerScanInput,
-    state_to_abbrev,
 )
 from eidolon.utils import dedupe
 
@@ -45,7 +45,7 @@ class TruePeopleSearch(Tool[BrokerScanInput, BrokerProfilesOutput]):
         if inp.city:
             location_parts.append(inp.city)
         if inp.state:
-            location_parts.append(state_to_abbrev(inp.state).upper())
+            location_parts.append(state_code(inp.state).upper())
         location = ", ".join(location_parts) if location_parts else inp.zip_code or ""
 
         qs_params: dict = {"name": inp.value}

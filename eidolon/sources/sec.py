@@ -12,12 +12,11 @@ import structlog
 from pydantic import BaseModel
 
 from eidolon.core.findings import Confidence, CorporateRecord, Finding
+from eidolon.core.names import fold, given_names, name_words, same_person
+from eidolon.core.places import BOROUGHS, in_area
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.fec import FecInput
-from eidolon.sources.ny_corporations import _words, same_person
-from eidolon.sources.places import BOROUGHS, in_area
-from eidolon.utils import fold, given_names
 
 SEARCH_URL = "https://efts.sec.gov/LATEST/search-index"
 MAX_COMPANIES = 20
@@ -46,7 +45,7 @@ class SecOutput(BaseModel):
 
 def _is_target(name: str, listed: str) -> bool:
     """The register writes a person as "COOK TIMOTHY D"."""
-    last, *given = _words(listed) or [""]
+    last, *given = name_words(listed) or [""]
     return same_person(name, " ".join([*given, last]))
 
 

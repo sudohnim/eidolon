@@ -18,7 +18,7 @@ from eidolon.core.findings import Account, Confidence, Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.maigret import MaigretInput
-from eidolon.sources.name_search import NamedAccount, NameSearchOutput, _fields
+from eidolon.sources.name_search import NamedAccount, NameSearchOutput, shown_fields
 from eidolon.utils import daemon_future
 
 
@@ -35,7 +35,7 @@ def _keybase(body: Any) -> dict[str, str] | None:
     # a name that Keybase does not allow gives no list
     user = (body.get("them") or [None])[0]
     p = (user or {}).get("profile") or {}
-    return user and _fields(
+    return user and shown_fields(
         fullname=p.get("full_name"), location=p.get("location"), bio=p.get("bio")
     )
 
@@ -45,7 +45,7 @@ SITES = (
         "Chess",
         "https://api.chess.com/pub/player/{}",
         "https://www.chess.com/member/{}",
-        lambda b: _fields(
+        lambda b: shown_fields(
             fullname=b.get("name"),
             location=b.get("location"),
             country=b.get("country", "").rpartition("/")[2],
@@ -59,7 +59,7 @@ SITES = (
         lambda b: (
             None
             if b.get("disabled")
-            else _fields(
+            else shown_fields(
                 fullname=(p := b.get("profile") or {}).get("realName"),
                 location=p.get("location"),
                 country=p.get("flag"),
@@ -72,7 +72,7 @@ SITES = (
         "codeforces.com",
         "https://codeforces.com/api/user.info?handles={}",
         "https://codeforces.com/profile/{}",
-        lambda b: _fields(
+        lambda b: shown_fields(
             fullname=" ".join(
                 filter(None, map(b["result"][0].get, ("firstName", "lastName")))
             ),
@@ -85,7 +85,7 @@ SITES = (
         "WordPress",
         "https://public-api.wordpress.com/rest/v1.1/sites/{}.wordpress.com",
         "https://{}.wordpress.com",
-        lambda b: _fields(
+        lambda b: shown_fields(
             bio=b["description"].replace("Just another WordPress.com weblog", "")
         ),
     ),
@@ -93,7 +93,7 @@ SITES = (
         "Docker Hub",
         "https://hub.docker.com/v2/users/{}/",
         "https://hub.docker.com/u/{}",
-        lambda b: _fields(
+        lambda b: shown_fields(
             fullname=b.get("full_name"),
             location=b.get("location"),
             company=b.get("company"),
@@ -107,7 +107,7 @@ SITES = (
         "https://gitlab.com/api/v4/users?username={}",
         "https://gitlab.com/{}",
         lambda b: (
-            _fields(
+            shown_fields(
                 fullname=b[0].get("name"),
                 email=b[0].get("public_email"),
                 image=b[0].get("avatar_url"),
@@ -121,7 +121,7 @@ SITES = (
         "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile"
         "?actor={}.bsky.social",
         "https://bsky.app/profile/{}.bsky.social",
-        lambda b: _fields(
+        lambda b: shown_fields(
             fullname=b.get("displayName"),
             bio=b.get("description"),
             image=b.get("avatar"),
@@ -132,7 +132,7 @@ SITES = (
         "HuggingFace",
         "https://huggingface.co/api/users/{}/overview",
         "https://huggingface.co/{}",
-        lambda b: _fields(
+        lambda b: shown_fields(
             fullname=b.get("fullname"),
             bio=b.get("details"),
             created_at=b.get("createdAt"),
@@ -142,7 +142,7 @@ SITES = (
         "Scratch",
         "https://api.scratch.mit.edu/users/{}",
         "https://scratch.mit.edu/users/{}",
-        lambda b: _fields(
+        lambda b: shown_fields(
             country=b["profile"].get("country"),
             bio=b["profile"].get("bio"),
             created_at=b["history"].get("joined"),
@@ -158,7 +158,7 @@ SITES = (
         "dev.to",
         "https://dev.to/api/users/by_username?url={}",
         "https://dev.to/{}",
-        lambda b: _fields(
+        lambda b: shown_fields(
             fullname=b.get("name"),
             location=b.get("location"),
             bio=b.get("summary"),
@@ -172,7 +172,7 @@ SITES = (
         "codeberg.org",
         "https://codeberg.org/api/v1/users/{}",
         "https://codeberg.org/{}",
-        lambda b: _fields(
+        lambda b: shown_fields(
             fullname=b.get("full_name"),
             location=b.get("location"),
             bio=b.get("description"),
@@ -184,7 +184,7 @@ SITES = (
         "MixCloud",
         "https://api.mixcloud.com/{}/",
         "https://www.mixcloud.com/{}/",
-        lambda b: _fields(
+        lambda b: shown_fields(
             fullname=b.get("name"),
             location=b.get("city"),
             country=b.get("country"),

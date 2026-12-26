@@ -3,6 +3,8 @@
 import httpx
 import pytest
 
+from eidolon.core.names import other_middle
+from eidolon.core.places import in_area
 from eidolon.core.registry import state_registers_input
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
@@ -11,8 +13,6 @@ from eidolon.pipeline.intake import intake
 from eidolon.report.builders import _record_groups
 from eidolon.sources import state_registers as sr
 from eidolon.sources.base import collect
-from eidolon.sources.ny_corporations import other_middle
-from eidolon.sources.places import in_area
 
 ROWS = {
     "e9ss-239a": [

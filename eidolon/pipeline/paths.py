@@ -21,6 +21,7 @@ from eidolon.core.findings import (
     GoogleFootprint,
     PersonRecord,
 )
+from eidolon.core.places import state_code
 from eidolon.core.state import HideKind, InputClassification, ScanState
 from eidolon.pipeline.decisions import _handle
 from eidolon.pipeline.people import (
@@ -35,7 +36,6 @@ from eidolon.pipeline.people import (
     shared,
     strength,
 )
-from eidolon.sources.broker_scan import state_to_abbrev
 from eidolon.utils import load_data
 
 #: with at most 10 other people who fit, a stranger can look at each one
@@ -110,7 +110,7 @@ def start_page(state: ScanState, given: InputClassification) -> Page:
         person.contacts = {given.value.lower()}
     else:
         person.name = given.value
-        code = state_to_abbrev(state.location_state or "")
+        code = state_code(state.location_state or "")
         if code or state.location_city:
             person.places = {(_plain(state.location_city or ""), code)}
             person.label = "your name and area"
@@ -165,7 +165,7 @@ def pages(state: ScanState, name: str) -> list[Page]:
     """The results that can be about the target, as pages."""
     every: list[Finding] = list(cast(list, state.findings))
     known = [f for f in every if f.confidence != "unverified"]
-    code = state_to_abbrev(state.location_state or "")
+    code = state_code(state.location_state or "")
     out: dict[str, Page] = {}
     people = _people(state, name, known)
     for person in people + [p for f in known if (p := _others(f))]:

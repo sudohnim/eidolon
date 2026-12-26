@@ -17,12 +17,11 @@ import structlog
 from pydantic import BaseModel
 
 from eidolon.core.findings import Confidence, Finding, PersonRecord, Severity
+from eidolon.core.names import NO_MIDDLE, fold, given_names, name_words, other_middle
+from eidolon.core.places import BOROUGH_ZIPS, BOROUGHS, in_area, state_code
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-from eidolon.sources.broker_scan import state_to_abbrev
-from eidolon.sources.ny_corporations import NO_MIDDLE, _words, other_middle
-from eidolon.sources.places import BOROUGH_ZIPS, BOROUGHS, in_area
-from eidolon.utils import daemon_future, fold, given_names
+from eidolon.utils import daemon_future
 
 PAGE = 200
 #: one name with more employers than this belongs to many people
@@ -918,18 +917,18 @@ def _where(reg: Register, first: str, last: str) -> str:
 
 
 def _is_person(reg: Register, listed: str, first: str, last: str) -> bool:
-    words, family = _words(listed), _words(last)
+    words, family = name_words(listed), name_words(last)
     if reg.role == "Property owner" and reg.last_first and len(reg.names) == 1:
         _, *others = re.split(r"&|\band\b", listed, flags=re.I)
         if others and words[: len(family)] == family:
-            for other in map(_words, others):
+            for other in map(name_words, others):
                 own = other[len(family) :] if other[: len(family)] == family else other
-                if any(own[: len(g)] == g for g in map(_words, given_names(first))):
+                if any(own[: len(g)] == g for g in map(name_words, given_names(first))):
                     return True
-    for given in map(_words, given_names(first)):
+    for given in map(name_words, given_names(first)):
         if len(reg.names) == 2 or not reg.last_first:
             parts = [
-                [w for w in _words(part) if w not in NO_MIDDLE]
+                [w for w in name_words(part) if w not in NO_MIDDLE]
                 for part in re.split(r"&|\band\b", listed, flags=re.I)
             ]
             for own in parts:
@@ -1029,16 +1028,14 @@ def _read(reg: Register, inp: StateRegistersInput) -> tuple[list[RegisterEntry],
         # some registers hold a zip code as a number: "6001.0"
         zip_code = zip_code.removesuffix(".0").zfill(5)[:5] if zip_code else ""
         # and a city as "AVON  CT"
-        city = re.sub(
-            rf"\s+{state or state_to_abbrev(inp.state)}$", "", city, flags=re.I
-        )
+        city = re.sub(rf"\s+{state or state_code(inp.state)}$", "", city, flags=re.I)
         parts = (" ".join(filter(None, street)), city, f"{state} {zip_code}".strip())
         address = ", ".join(filter(None, parts))
         dated = re.search(r"(19|20)\d\d", row.get(reg.date) or "")
         year = dated[0] if dated else ""
         employer = (row.get(reg.job[-1]) or "") if reg.job else ""
         entry = entries.setdefault(
-            " ".join(_words(address if reg.place else employer)),
+            " ".join(name_words(address if reg.place else employer)),
             RegisterEntry(
                 register_name=reg.label, person=person, address=address, last_year=year
             ),
@@ -1067,7 +1064,7 @@ def _providers(inp: StateRegistersInput) -> tuple[list[RegisterEntry], bool]:
         "enumeration_type": "NPI-1",
         "first_name": first,
         "last_name": last,
-        "state": state_to_abbrev(inp.state).upper(),
+        "state": state_code(inp.state).upper(),
         "limit": PAGE,
     }
     with client() as http:
@@ -1136,7 +1133,7 @@ class StateRegisters(Tool[StateRegistersInput, StateRegistersOutput]):
     ) -> StateRegistersOutput:
         if len(inp.name.split()) < 2 or not inp.state:
             return StateRegistersOutput()
-        registers = REGISTERS.get(state_to_abbrev(inp.state), [])
+        registers = REGISTERS.get(state_code(inp.state), [])
         futures = [
             (r.label, daemon_future(copy_context().run, _read, r, inp))
             for r in registers

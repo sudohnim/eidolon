@@ -21,8 +21,8 @@ from eidolon.core.findings import (
     InfostealerLog,
     PhoneIntel,
 )
+from eidolon.core.places import STATES, state_code
 from eidolon.core.state import ScanState
-from eidolon.sources.broker_scan import _STATE_ABBREVS, state_to_abbrev
 from eidolon.sources.privacy_url_lookup import deletion_url
 from eidolon.utils import load_data
 
@@ -102,8 +102,8 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
     """Build the deterministic remediation dict from findings."""
     rem: dict[str, list[str]] = {k: [] for k in _REMEDIATION_KEYS}
 
-    state_code = state_to_abbrev(state.location_state or "")
-    in_us = state_code in _STATE_ABBREVS.values()
+    code = state_code(state.location_state or "")
+    in_us = code in STATES.values()
 
     # A new password on an infected computer leaks again, so clean it first
     logs = state.findings_of(InfostealerLog)
@@ -282,7 +282,7 @@ def _build_deterministic_remediation(state: ScanState) -> dict[str, list[str]]:
             "Ask Google to hide results with your address or phone number: "
             "https://myactivity.google.com/results-about-you"
         )
-    if state_code == "ca":
+    if code == "ca":
         rem["ccpa_removals"].append(
             "California residents: send one deletion request to all registered data "
             "brokers: https://privacy.ca.gov/drop/"

@@ -12,13 +12,13 @@ import structlog
 
 from eidolon import config
 from eidolon.core.findings import BrokerRecord
+from eidolon.core.places import state_code
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.broker_scan import (
     BrokerProfile,
     BrokerProfilesOutput,
     BrokerScanInput,
-    state_to_abbrev,
 )
 from eidolon.utils import dedupe
 
@@ -43,7 +43,7 @@ class FastPeopleSearch(Tool[BrokerScanInput, BrokerProfilesOutput]):
         name_slug = re.sub(r"[^a-zA-Z0-9\s]", "", inp.value).strip().lower()
         name_slug = re.sub(r"\s+", "-", name_slug)
         if inp.state:
-            url = f"{FPS_BASE}/{name_slug}/{state_to_abbrev(inp.state)}"
+            url = f"{FPS_BASE}/{name_slug}/{state_code(inp.state)}"
         else:
             url = f"{FPS_BASE}/{name_slug}"
 

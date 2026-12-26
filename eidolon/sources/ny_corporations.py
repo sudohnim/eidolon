@@ -11,10 +11,10 @@ import structlog
 from pydantic import BaseModel
 
 from eidolon.core.findings import Confidence, CorporateRecord, Finding
+from eidolon.core.names import given_names, name_words, same_person
+from eidolon.core.places import WHOLE_CITY
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-from eidolon.sources.places import WHOLE_CITY
-from eidolon.utils import fold, given_names
 
 NY_URL = "https://data.ny.gov/resource/n9v6-gdp6.json"
 MAX_RECORDS = 20
@@ -53,44 +53,6 @@ class NyCompany(BaseModel):
 
 class NyCorporationsOutput(BaseModel):
     records: list[NyCompany] = []
-
-
-def _words(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9]+", fold(text).lower().replace("'", ""))
-
-
-def same_person(name: str, listed: str) -> bool:
-    """First name before last name, as whole words; middle names can differ and
-    the first name can be a short form."""
-    wanted, words = _words(name), _words(listed)
-    if len(wanted) < 2:
-        return False
-    return any(
-        first in words and wanted[-1] in words[words.index(first) + 1 :]
-        for first in given_names(wanted[0])
-    )
-
-
-#: a word after the first name that is not a middle name
-NO_MIDDLE = frozenset(
-    "jr sr ii iii iv tr trs trust trustee trustees estate est heirs etal et etux "
-    "living revocable family life rev md phd esq".split()
-)
-
-
-def other_middle(name: str, listed: str) -> bool:
-    """Whether the entry shows a middle name that is not the one of the target."""
-    first, *middle, last = _words(name) or [""] * 2
-    if not middle:
-        return False
-    for part in re.split(r"[&/]|\band\b", listed, flags=re.I):
-        words = _words(part)
-        at = next((words.index(g) for g in given_names(first) if g in words), None)
-        after = words[at + 1 :][:1] if at is not None else []
-        if after and after[0] != last and after[0] not in NO_MIDDLE:
-            short, long = sorted((after[0], middle[0]), key=len)
-            return not long.startswith(short)
-    return False
 
 
 def _company(row: dict, prefix: str) -> NyCompany:
@@ -140,7 +102,7 @@ class NyCorporations(Tool[NyCorporationsInput, NyCorporationsOutput]):
     def _run(
         self, inp: NyCorporationsInput, log: structlog.stdlib.BoundLogger
     ) -> NyCorporationsOutput:
-        words = _words(inp.name)
+        words = name_words(inp.name)
         if not words or (len(words) < 2 and not inp.company):
             return NyCorporationsOutput()
         # O'Neil is "neil" here, because the register can have it with the mark
@@ -166,7 +128,7 @@ class NyCorporations(Tool[NyCorporationsInput, NyCorporationsOutput]):
         records = []
         for row in resp.json():
             if inp.company:
-                if _words(row["current_entity_name"]) != words:
+                if name_words(row["current_entity_name"]) != words:
                     continue
                 prefix = "chairman" if row.get("chairman_name") else "dos_process"
             else:

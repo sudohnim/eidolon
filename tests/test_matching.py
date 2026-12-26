@@ -11,6 +11,7 @@ from eidolon.core.findings import (
     BrokerRecord,
     PersonRecord,
 )
+from eidolon.core.places import places_in
 from eidolon.core.registry import REGISTRY
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
@@ -18,8 +19,6 @@ from eidolon.pipeline.decisions import decision_node
 from eidolon.pipeline.intake import intake
 from eidolon.pipeline.matching import match_node
 from eidolon.report.builders import build_report_model
-from eidolon.sources.broker_scan import _STATE_ABBREVS
-from eidolon.sources.places import places_in
 
 
 @pytest.fixture(autouse=True)
@@ -94,10 +93,10 @@ def test_the_first_place_on_a_page_decides(text, other):
 
 
 def test_a_city_or_a_country_alone_counts_in_a_location_field_only():
-    find = [w for _, w, _ in places_in("Hanoi, Vietnam", _STATE_ABBREVS, alone=True)]
+    find = [w for _, w, _ in places_in("Hanoi, Vietnam", alone=True)]
     assert find == ["Hanoi", "Vietnam"]
-    assert places_in("Hanoi, Vietnam", _STATE_ABBREVS) == []
-    west = places_in("West Virginia", _STATE_ABBREVS)
+    assert places_in("Hanoi, Vietnam") == []
+    west = places_in("West Virginia")
     assert [code for *_, code in west] == ["wv"]
 
 

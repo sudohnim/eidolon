@@ -1,9 +1,64 @@
-"""Decide if two places are the same area, with New York's boroughs."""
+"""US states, places in a text, and whether two places are the same area."""
 
 from __future__ import annotations
 
 import re
 from typing import Iterable
+
+#: name -> code
+STATES = {
+    "alabama": "al",
+    "alaska": "ak",
+    "arizona": "az",
+    "arkansas": "ar",
+    "california": "ca",
+    "colorado": "co",
+    "connecticut": "ct",
+    "delaware": "de",
+    "florida": "fl",
+    "georgia": "ga",
+    "hawaii": "hi",
+    "idaho": "id",
+    "illinois": "il",
+    "indiana": "in",
+    "iowa": "ia",
+    "kansas": "ks",
+    "kentucky": "ky",
+    "louisiana": "la",
+    "maine": "me",
+    "maryland": "md",
+    "massachusetts": "ma",
+    "michigan": "mi",
+    "minnesota": "mn",
+    "mississippi": "ms",
+    "missouri": "mo",
+    "montana": "mt",
+    "nebraska": "ne",
+    "nevada": "nv",
+    "new hampshire": "nh",
+    "new jersey": "nj",
+    "new mexico": "nm",
+    "new york": "ny",
+    "north carolina": "nc",
+    "north dakota": "nd",
+    "ohio": "oh",
+    "oklahoma": "ok",
+    "oregon": "or",
+    "pennsylvania": "pa",
+    "rhode island": "ri",
+    "south carolina": "sc",
+    "south dakota": "sd",
+    "tennessee": "tn",
+    "texas": "tx",
+    "utah": "ut",
+    "vermont": "vt",
+    "virginia": "va",
+    "washington": "wa",
+    "west virginia": "wv",
+    "wisconsin": "wi",
+    "wyoming": "wy",
+    "district of columbia": "dc",
+}
 
 #: a borough has many post office cities, but its own zip codes
 BOROUGH_ZIPS = {
@@ -22,6 +77,24 @@ WHOLE_CITY = ("new york", "new york city", "nyc")
 BOROUGH_ZIPS |= dict.fromkeys(WHOLE_CITY, _ALL_ZIPS)
 
 BOROUGHS = frozenset(BOROUGH_ZIPS)
+
+
+def state_code(state: str) -> str:
+    """Convert full state name or abbreviation to 2-letter lowercase slug."""
+    s = state.strip().lower()
+    if len(re.sub(r"[^a-z]", "", s)) == 2:
+        return re.sub(r"[^a-z]", "", s)
+    return STATES.get(s, s[:2])
+
+
+def place_names(city: str, state: str) -> list[str]:
+    """The ways a profile can write this city or state."""
+    code = state_code(state) if state else ""
+    name = next((n for n, c in STATES.items() if c == code), "")
+    places = [city.strip().lower(), name]
+    if places[0] in BOROUGHS:
+        places += ["new york", "nyc"]
+    return list(dict.fromkeys(p for p in places if p))
 
 
 def in_area(city: str, zip_code: str, near_city: str, near_zip: str = "") -> bool:
@@ -93,14 +166,14 @@ def _any(names: Iterable[str]) -> str:
 
 
 def places_in(
-    text: str, states: dict[str, str], alone: bool = False, last_name: str = ""
+    text: str, alone: bool = False, last_name: str = ""
 ) -> list[tuple[int, str, str]]:
     """(position, the words, the state code) of each place, in text order.
 
-    ``states`` maps a state name to its code. With ``alone``, a city or a
-    country without a state counts too: only a location field is that clear.
+    With ``alone``, a city or a country without a state counts too: only a
+    location field is that clear.
     """
-    codes = set(states.values())
+    codes = set(STATES.values())
     found = [
         (m.start(), m[0], m[2].lower())
         for m in _CITY_CODE.finditer(text)
@@ -108,8 +181,8 @@ def places_in(
         if m[2].lower() in codes and m[1].split()[-1].lower() != last_name.lower()
     ]
     found += [
-        (m.start(), m[0], states[m[0].lower()])
-        for m in re.finditer(_BEFORE + _any(states) + _AFTER, text, re.I)
+        (m.start(), m[0], STATES[m[0].lower()])
+        for m in re.finditer(_BEFORE + _any(STATES) + _AFTER, text, re.I)
     ]
     if alone:
         found += [

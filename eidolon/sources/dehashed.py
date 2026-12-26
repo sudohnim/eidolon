@@ -49,7 +49,7 @@ class DehashedOutput(BaseModel):
 DEHASHED_URL = "https://api.dehashed.com/v2/search"
 
 
-def _hash_type(h: str) -> str:
+def hash_type(h: str) -> str:
     """Best-guess hash algorithm from length/prefix."""
     if not h:
         return ""
@@ -131,7 +131,7 @@ class Dehashed(Tool[DehashedInput, DehashedOutput]):
                     password=SecretStr(e.password) if e.password else None,
                     password_hash=e.hashed_password,
                     hash_algo=(
-                        _hash_type(e.hashed_password) if e.hashed_password else ""
+                        hash_type(e.hashed_password) if e.hashed_password else ""
                     ),
                     source_breach=db,
                     address=e.address,

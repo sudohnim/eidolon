@@ -31,10 +31,7 @@ from eidolon.core.state import OrgLead, ScanState, SourceResult
 from eidolon.pipeline.cves import look_up_cves, skipped
 from eidolon.sources.base import collect
 from eidolon.sources.crtsh import Crtsh, CrtshInput
-from eidolon.sources.ny_corporations import (
-    NyCorporations,
-    NyCorporationsInput,
-)
+from eidolon.sources.ny_corporations import NyCorporations, NyCorporationsInput
 from eidolon.sources.shodan import Shodan, ShodanInput
 from eidolon.sources.whoxy import Whoxy, WhoxyInput
 

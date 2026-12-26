@@ -17,11 +17,11 @@ import structlog
 from pydantic import BaseModel
 
 from eidolon.core.findings import Account, Confidence, Finding, Severity
+from eidolon.core.names import given_names, name_words
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.name_search import NameSearchInput
-from eidolon.sources.ny_corporations import _words
-from eidolon.utils import daemon_future, given_names
+from eidolon.utils import daemon_future
 
 _ENDINGS = "com net org info me io dev co app xyz us".split()
 _MAX_BYTES = 3_000_000
@@ -48,7 +48,7 @@ class WebsitesOutput(BaseModel):
 
 
 def _domains(name: str) -> list[str]:
-    words = _words(name)
+    words = name_words(name)
     if len(words) < 2:
         return []
     first, last = words[0], words[-1]
@@ -57,10 +57,10 @@ def _domains(name: str) -> list[str]:
 
 
 def _shows(name: str, text: str) -> bool:
-    words = _words(name)
+    words = name_words(name)
     forms = "|".join(given_names(words[0]))
     return bool(
-        re.search(rf"\b({forms}) (\w+ )?{words[-1]}s?\b", " ".join(_words(text)))
+        re.search(rf"\b({forms}) (\w+ )?{words[-1]}s?\b", " ".join(name_words(text)))
     )
 
 

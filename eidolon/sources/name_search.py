@@ -15,12 +15,11 @@ import structlog
 from pydantic import BaseModel
 
 from eidolon.core.findings import Account, Confidence, Finding, Severity
+from eidolon.core.names import given_names, same_person
+from eidolon.core.places import place_names, state_code
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-from eidolon.sources.broker_scan import _STATE_ABBREVS, state_to_abbrev
-from eidolon.sources.ny_corporations import same_person
-from eidolon.sources.places import BOROUGHS
-from eidolon.utils import daemon_future, given_names
+from eidolon.utils import daemon_future
 
 GITHUB = "https://api.github.com"
 STACK = "https://api.stackexchange.com/2.3/users"
@@ -47,26 +46,19 @@ class NameSearchOutput(BaseModel):
     accounts: list[NamedAccount] = []
 
 
-def _places(inp: NameSearchInput) -> list[str]:
-    """The ways a profile can write the target's city or state."""
-    code = state_to_abbrev(inp.state) if inp.state else ""
-    state = next((n for n, c in _STATE_ABBREVS.items() if c == code), "")
-    places = [inp.city.strip().lower(), state]
-    if inp.city.strip().lower() in BOROUGHS:
-        places += ["new york", "nyc"]
-    return list(dict.fromkeys(p for p in places if p))
-
-
 def _is_near(location: str, inp: NameSearchInput) -> bool:
     text = location.lower()
-    if any(re.search(rf"\b{re.escape(p)}\b", text) for p in _places(inp)):
+    if any(
+        re.search(rf"\b{re.escape(p)}\b", text)
+        for p in place_names(inp.city, inp.state)
+    ):
         return True
     # "Reno, NV", but not the "in" of a sentence
-    code = state_to_abbrev(inp.state).upper() if inp.state else ""
+    code = state_code(inp.state).upper() if inp.state else ""
     return bool(code and re.search(rf",\s*{code}\b", location))
 
 
-def _fields(**values: object) -> dict[str, str]:
+def shown_fields(**values: object) -> dict[str, str]:
     return {k: html.unescape(str(v)) for k, v in values.items() if v}
 
 
@@ -81,7 +73,7 @@ def _github(inp: NameSearchInput) -> tuple[list[NamedAccount], str]:
             return body
 
         logins: dict[str, None] = {}
-        for place in _places(inp):
+        for place in place_names(inp.city, inp.state):
             query = f'fullname:"{inp.name}" location:"{place}" type:user'
             hits = get("/search/users", q=query, per_page=MAX_PROFILES + 1)
             logins |= dict.fromkeys(u["login"] for u in hits["items"])
@@ -90,7 +82,7 @@ def _github(inp: NameSearchInput) -> tuple[list[NamedAccount], str]:
             if same_person(inp.name, u.get("name") or "") and _is_near(
                 u.get("location") or "", inp
             ):
-                profile = _fields(
+                profile = shown_fields(
                     username=login,
                     fullname=u.get("name"),
                     location=u.get("location"),
@@ -121,7 +113,7 @@ def _stack(inp: NameSearchInput) -> tuple[list[NamedAccount], str]:
         NamedAccount(
             platform="Stack Overflow",
             url=u["link"],
-            profile=_fields(
+            profile=shown_fields(
                 fullname=u["display_name"],
                 location=u.get("location"),
                 website=u.get("website_url"),
@@ -181,7 +173,7 @@ def _orcid(inp: NameSearchInput) -> tuple[list[NamedAccount], str]:
                     ] = None
             near = [p for p in places if _is_near(p, inp)]
             if near:
-                profile = _fields(
+                profile = shown_fields(
                     fullname=name,
                     location=near[0],
                     company="; ".join(shown.get("employment", {})),

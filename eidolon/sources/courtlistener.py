@@ -9,9 +9,9 @@ import structlog
 from pydantic import BaseModel
 
 from eidolon import config
+from eidolon.core.places import state_code
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-from eidolon.sources.broker_scan import state_to_abbrev
 
 COURTLISTENER_URL = "https://www.courtlistener.com/api/rest/v4/search/"
 
@@ -85,7 +85,7 @@ def federal_courts(state: str) -> str:
 
     The plain state code is a state court, which has no federal cases.
     """
-    code = state_to_abbrev(state)
+    code = state_code(state)
     courts = [f"{code}{d}{kind}" for d in _DISTRICTS.get(code, ("",)) for kind in "db"]
     return " ".join("nebraskab" if c == "neb" else c for c in courts)
 

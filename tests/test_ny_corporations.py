@@ -4,13 +4,10 @@ import httpx
 import pytest
 
 from eidolon.core.findings import Confidence, CorporateRecord
+from eidolon.core.names import same_person
 from eidolon.sources import ny_corporations
 from eidolon.sources.base import collect
-from eidolon.sources.ny_corporations import (
-    NyCorporations,
-    NyCorporationsInput,
-    same_person,
-)
+from eidolon.sources.ny_corporations import NyCorporations, NyCorporationsInput
 from eidolon.sources.public_records import PublicRecords, PublicRecordsInput
 
 ROWS = [

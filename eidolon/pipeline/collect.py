@@ -4,10 +4,9 @@ import hashlib
 import re
 
 from eidolon.core.findings import Confidence, Finding, confidence_rank
+from eidolon.core.names import given_names, name_words
+from eidolon.core.places import STATES, state_code
 from eidolon.core.state import ScanState, Selector
-from eidolon.sources.broker_scan import _STATE_ABBREVS, state_to_abbrev
-from eidolon.sources.ny_corporations import _words
-from eidolon.utils import given_names
 
 #: values of a country field that do not place a person outside the US
 _NOT_ABROAD = {
@@ -59,8 +58,8 @@ def _other_person_sign(profile: dict, name: str, in_us: bool) -> str:
     country = str(profile.get("country") or "").strip()
     if in_us and len(country) > 1 and country.lower() not in _NOT_ABROAD:
         return f"country {country}"
-    shown, wanted = str(profile.get("fullname") or ""), _words(name)
-    words = _words(shown)
+    shown, wanted = str(profile.get("fullname") or ""), name_words(name)
+    words = name_words(shown)
     if len(words) < 2 or len(wanted) < 2:
         return ""
     # a nickname with the same last name can be the target
@@ -86,8 +85,8 @@ def _apply_selector_confidence(
     derived: list[Selector] = []
     inputs = [sel for sel in state.selectors if sel.origin == "input"]
     name = next((sel.value for sel in inputs if sel.kind == "name"), "")
-    code = state_to_abbrev(state.location_state or "")
-    in_us = code in _STATE_ABBREVS.values()
+    code = state_code(state.location_state or "")
+    in_us = code in STATES.values()
     lived = {p.strip().lower() for x in state.known.past_places for p in x.split(",")}
     for f in findings:
         if not f.selector:

@@ -25,12 +25,11 @@ from eidolon.core.findings import (
     PersonRecord,
     confidence_rank,
 )
+from eidolon.core.names import name_words, other_middle, same_person
+from eidolon.core.places import STATES, places_in
 from eidolon.core.state import ScanState
 from eidolon.pipeline.correlate import _mailbox
 from eidolon.pipeline.decisions import _key
-from eidolon.sources.broker_scan import _STATE_ABBREVS
-from eidolon.sources.ny_corporations import _words, other_middle, same_person
-from eidolon.sources.places import places_in
 from eidolon.utils import load_data
 
 WEIGHTS = {
@@ -103,7 +102,7 @@ class Person:
 
 
 def _plain(text: str) -> str:
-    return " ".join(w for w in _words(text) if w not in _LEGAL)
+    return " ".join(w for w in name_words(text) if w not in _LEGAL)
 
 
 def _in_order(name: str) -> str:
@@ -162,7 +161,7 @@ def _home(address: str) -> tuple[str, str, str] | None:
     """(house number, first word of the street, zip code or city)."""
     street, _, rest = address.partition(",")
     found = re.match(r"\s*(\d+(?:-\d+)?)\s+(.+)", street)
-    words = _words(found[2]) if found else []
+    words = name_words(found[2]) if found else []
     first = next(
         (w for w in words if not re.fullmatch("[nsew]|north|south|east|west", w)), ""
     )
@@ -176,15 +175,15 @@ def _home(address: str) -> tuple[str, str, str] | None:
 def _town(address: str) -> tuple[str, str]:
     """(city, state code) of "1 Oak St, Astoria, NY 11102"."""
     found = re.search(r"([^,]+),\s*([A-Za-z]{2})\b(?:\s+[\d-]+)?\s*$", address)
-    if not found or found[2].lower() not in _STATE_ABBREVS.values():
+    if not found or found[2].lower() not in STATES.values():
         return "", ""
     return _plain(found[1]), found[2].lower()
 
 
 def _towns(text: str) -> set[tuple[str, str]]:
     return {
-        ("" if shown.lower() in _STATE_ABBREVS else _plain(shown.split(",")[0]), code)
-        for _, shown, code in places_in(text, _STATE_ABBREVS, alone=True)
+        ("" if shown.lower() in STATES else _plain(shown.split(",")[0]), code)
+        for _, shown, code in places_in(text, alone=True)
     }
 
 
@@ -192,7 +191,7 @@ def _towns(text: str) -> set[tuple[str, str]]:
 def namesakes(name: str) -> float:
     """About how many people in the US have this name, as a power of 10."""
     counts = cast(dict, load_data("surnames.json"))
-    last = (_words(name) or [""])[-1]
+    last = (name_words(name) or [""])[-1]
     # the file has no surname with less than 2,000 people
     people = counts.get(last, 1_000 if last else 10_000)
     # one person in 100 has the same common first name

@@ -4,11 +4,11 @@ import httpx
 import pytest
 
 from eidolon.analysis.summary import analyze
+from eidolon.core.places import in_area
 from eidolon.core.state import ScanState
 from eidolon.report.builders import build_report_model
 from eidolon.sources import fec
 from eidolon.sources.base import collect
-from eidolon.sources.places import in_area
 
 
 def row(name, street, city, zip_code, date, job="ENGINEER", employer="ACME"):

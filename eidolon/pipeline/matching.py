@@ -17,6 +17,8 @@ from eidolon.core.findings import (
     PersonRecord,
     confidence_rank,
 )
+from eidolon.core.names import name_words, other_middle, same_person
+from eidolon.core.places import STATES, place_names, places_in, state_code
 from eidolon.core.registry import resolve_name
 from eidolon.core.state import ScanState
 from eidolon.pipeline.decisions import _key
@@ -33,10 +35,6 @@ from eidolon.pipeline.people import (
     links,
     strength,
 )
-from eidolon.sources.broker_scan import _STATE_ABBREVS, state_to_abbrev
-from eidolon.sources.name_search import NameSearchInput, _places
-from eidolon.sources.ny_corporations import _words, other_middle, same_person
-from eidolon.sources.places import places_in
 
 #: the parts of a profile that can hold a place, the clearest first
 _PLACE_FIELDS = ("location", "city", "bio", "description", "tagline", "page")
@@ -60,24 +58,24 @@ def _name_match(account: Account, name: str) -> list[str]:
     if account.title == "Website":
         return ["name"]  # this source keeps only pages that start with the name
     shown = str(_profile(account).get("fullname") or "")
-    if len(_words(shown)) > 1:
+    if len(name_words(shown)) > 1:
         # some countries write the last name first
-        same = sorted(_words(shown)) == sorted(_words(name))
+        same = sorted(name_words(shown)) == sorted(name_words(name))
         return ["name"] * (same or same_person(name, shown))
-    handle = "".join(_words(shown or account.selector))
-    fits = bool(name) and handle == "".join(_words(name))
+    handle = "".join(name_words(shown or account.selector))
+    fits = bool(name) and handle == "".join(name_words(name))
     return ["a username like your name"] * fits
 
 
 def _past(state: ScanState) -> list[str]:
     """Each earlier place, and its state: "Reno, NV" gives Reno and Nevada."""
     parts = [p.strip() for x in state.known.past_places for p in x.split(",")]
-    states = {code: name for name, code in _STATE_ABBREVS.items()}
+    states = {code: name for name, code in STATES.items()}
     return [states.get(p.lower(), p) for p in parts if p]
 
 
 def _names(place: str, text: str) -> bool:
-    code = _STATE_ABBREVS.get(place.lower(), "")
+    code = STATES.get(place.lower(), "")
     return bool(
         re.search(rf"\b{re.escape(place)}\b", text, re.I)
         or (code and re.search(rf",\s*{code.upper()}\b", text))
@@ -86,23 +84,19 @@ def _names(place: str, text: str) -> bool:
 
 def _place(state: ScanState, account: Account, name: str) -> tuple[str, str]:
     """(the target's place, another place) that the profile shows first."""
-    home = NameSearchInput(
-        name=name, city=state.location_city or "", state=state.location_state or ""
-    )
-    if not (home.city or home.state):
+    city, region = state.location_city or "", state.location_state or ""
+    if not (city or region):
         return "", ""
-    code = state_to_abbrev(home.state) if home.state else ""
-    last = (_words(name) or [""])[-1]
+    code = state_code(region) if region else ""
+    last = (name_words(name) or [""])[-1]
     past = _past(state)
-    codes = {code, *(_STATE_ABBREVS.get(p.lower(), "") for p in past)} - {""}
-    names = "|".join(map(re.escape, [*_places(home), *past]))
+    codes = {code, *(STATES.get(p.lower(), "") for p in past)} - {""}
+    names = "|".join(map(re.escape, [*place_names(city, region), *past]))
     for field in _PLACE_FIELDS:
         text = str(_profile(account).get(field) or "")
         found = [
             (at, shown, there in codes)
-            for at, shown, there in places_in(
-                text, _STATE_ABBREVS, field in ("location", "city"), last
-            )
+            for at, shown, there in places_in(text, field in ("location", "city"), last)
         ] + [
             (m.start(), m[0], True) for m in re.finditer(rf"\b({names})\b", text, re.I)
         ]
@@ -165,7 +159,7 @@ def _facts(
         # people change jobs, but not their middle name
         against.append(f"middle name ({shown})")
         weight += 2
-    elif known.middle_name and len(_words(shown)) > 2 and same_person(name, shown):
+    elif known.middle_name and len(name_words(shown)) > 2 and same_person(name, shown):
         proof.append(Proof("middle name", "your middle name"))
     return proof, against, weight
 
@@ -228,7 +222,7 @@ def _account(state: ScanState, a: Account, name: str) -> tuple[Account, list[Pro
 
 
 def _is_state(place: str) -> bool:
-    return place.lower() in _STATE_ABBREVS and place.lower() != "new york"
+    return place.lower() in STATES and place.lower() != "new york"
 
 
 def _strangers(name: str, proof: list[Proof]) -> int:
