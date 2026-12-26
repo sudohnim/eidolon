@@ -67,10 +67,8 @@ class Sec(Tool[NameInput, SecOutput]):
                 jurisdiction="SEC filings "
                 + "-".join(dict.fromkeys([c.first_year, c.last_year])),
                 address=c.location,
-                payload={
-                    "url": "https://www.sec.gov/cgi-bin/browse-edgar"
-                    f"?action=getcompany&CIK={c.cik}"
-                },
+                url="https://www.sec.gov/cgi-bin/browse-edgar"
+                f"?action=getcompany&CIK={c.cik}",
             )
             for c in out.companies
         ]

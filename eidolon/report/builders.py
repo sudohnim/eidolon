@@ -1077,6 +1077,14 @@ def _broker_line(b: BrokerExposure) -> str:
     return f"{b.broker}{note}: {' | '.join(people) or ', '.join(b.data_points)}{ties}"
 
 
+def _linked(text: str, url: str) -> str:
+    return f"[{text}]({url})" if url else text
+
+
+def _joined(*parts: str) -> str:
+    return ", ".join(filter(None, parts))
+
+
 def _coverage_subitems(name: str, findings: list[Finding]) -> list[str]:
     """Detail lines under a coverage row, from findings."""
     if name == "paste":
@@ -1084,7 +1092,7 @@ def _coverage_subitems(name: str, findings: list[Finding]) -> list[str]:
         for f in findings:
             if not isinstance(f, Paste):
                 continue
-            shown = f"[{f.title}]({f.url})" if f.url else f"{f.title}: {f.paste_id}"
+            shown = _linked(f.title, f.url) + (f": {f.paste_id}" * (not f.url))
             count = f", with {f.email_count} email addresses" if f.email_count else ""
             out.append(f"{shown} ({f.date or 'no date'}){count}")
         return out
@@ -1114,11 +1122,13 @@ def _coverage_subitems(name: str, findings: list[Finding]) -> list[str]:
         ]
         out = []
         out += [
-            f"{c.case_name} — {c.court}, filed {c.date_filed} " f"[{c.nature_of_suit}]"
+            f"{_linked(c.case_name, c.url)}: {_joined(c.court, c.docket_number)}, "
+            f"filed {c.date_filed or 'on an unknown date'}"
             for c in courts
         ][:3]
         out += [
-            f"{r.role.title()} at **{r.company_name}** ({r.jurisdiction}, {r.status})"
+            f"{r.role.capitalize() or 'Officer'} at {_linked(r.company_name, r.url)} "
+            f"({_joined(r.jurisdiction, r.status)})"
             for r in corps
         ][:3]
         return out

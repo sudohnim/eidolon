@@ -57,7 +57,7 @@ ROW = {
 def test_each_register_gets_its_own_format(answer):
     seen = answer([ROW, ROW], total="2")
     out = PhoneRegisters().run(PhoneInput(phone="+12125550100"))
-    assert [e.model_dump() for e in out.entries] == [
+    assert [e.model_dump(exclude={"url"}) for e in out.entries] == [
         {
             "register_name": "New York attorneys",
             "person": "JANE DOE",

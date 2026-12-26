@@ -28,6 +28,7 @@ from eidolon.utils import daemon_future, load_data
 PAGE = 200
 #: one name with more employers than this belongs to many people
 MAX_EMPLOYERS = 5
+PROVIDER_PAGE = "https://npiregistry.cms.hhs.gov/provider-view"
 PROVIDERS = "https://npiregistry.cms.hhs.gov/api/"
 PROVIDERS_LABEL = "US health provider register"
 
@@ -85,6 +86,7 @@ class RegisterEntry(BaseModel):
     jobs: list[str] = []
     first_year: str = ""
     last_year: str = ""
+    url: str = ""
     same_area: bool = False
 
 
@@ -260,7 +262,11 @@ def _read(reg: Register, inp: NameInput) -> tuple[list[RegisterEntry], bool]:
         entry = entries.setdefault(
             " ".join(name_words(address if reg.place else employer)),
             RegisterEntry(
-                register_name=reg.label, person=person, address=address, last_year=year
+                register_name=reg.label,
+                person=person,
+                address=address,
+                last_year=year,
+                url=str(resp.request.url),
             ),
         )
         years = [y for y in (entry.first_year, entry.last_year, year) if y]
@@ -309,6 +315,7 @@ def _providers(inp: NameInput) -> tuple[list[RegisterEntry], bool]:
                 jobs=jobs,
                 first_year=basic["enumeration_date"][:4],
                 last_year=basic["last_updated"][:4],
+                url=f"{PROVIDER_PAGE}/{row['number']}",
                 same_area=in_area(city, zip_code, inp.city, inp.zip_code),
             )
     return list(entries.values()), len(rows) == PAGE
@@ -346,6 +353,7 @@ class StateRegisters(Tool[NameInput, StateRegistersOutput]):
                 address=e.address,
                 jobs=e.jobs,
                 years="-".join(dict.fromkeys([e.first_year, e.last_year])),
+                url=e.url,
             )
             for e in out.entries
         ]

@@ -227,9 +227,12 @@ class CourtRecord(Finding):
 
     kind: Literal["court_record"] = "court_record"
     case_name: str = ""
+    docket_number: str = ""
     court: str = ""
     date_filed: str = ""
+    date_terminated: str = ""
     nature_of_suit: str = ""
+    url: str = ""
 
 
 class CorporateRecord(Finding):
@@ -237,10 +240,14 @@ class CorporateRecord(Finding):
 
     kind: Literal["corporate_record"] = "corporate_record"
     company_name: str = ""
+    company_number: str = ""
     role: str = ""
     jurisdiction: str = ""
     status: str = ""
+    start_date: str = ""
+    end_date: str = ""
     address: str = ""
+    url: str = ""
 
 
 class PersonRecord(Finding):
@@ -252,6 +259,8 @@ class PersonRecord(Finding):
     address: str = ""
     jobs: list[str] = Field(default_factory=list)
     years: str = ""
+    #: a page that shows the entry
+    url: str = ""
 
     @property
     def employer(self) -> str:

@@ -104,7 +104,7 @@ def find_leads(state: ScanState) -> list[OrgLead]:
     for r in state.findings_of(CorporateRecord):
         area = " in the same area" if r.confidence != "unverified" else ""
         facts = f"{r.role or 'officer'} ({r.jurisdiction}), name match only{area}"
-        parts = [facts, r.address, str(r.payload.get("url") or "")]
+        parts = [facts, r.address, r.url]
         add("company", r.company_name, ", ".join(filter(None, parts)))
     return sorted(leads.values(), key=lambda lead: not lead.strong)
 

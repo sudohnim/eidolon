@@ -25,7 +25,7 @@ class CorporateRecord(BaseModel):
     status: str = ""
     start_date: str = ""
     end_date: str = ""
-    source_url: str = ""
+    url: str = ""
 
 
 class OpenCorporatesOutput(BaseModel):
@@ -77,11 +77,7 @@ class OpenCorporates(Tool[NameInput, OpenCorporatesOutput]):
                     status=company.get("current_status") or "",
                     start_date=officer.get("start_date") or "",
                     end_date=officer.get("end_date") or "",
-                    source_url=(
-                        f"https://opencorporates.com{officer['opencorporates_url']}"
-                        if officer.get("opencorporates_url")
-                        else ""
-                    ),
+                    url=officer.get("opencorporates_url") or "",
                 )
             )
         log.info("ok", records=len(records))

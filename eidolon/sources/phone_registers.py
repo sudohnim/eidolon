@@ -62,6 +62,7 @@ class PhoneEntry(BaseModel):
     business: str = ""
     address: str = ""
     year: str = ""
+    url: str = ""
 
 
 class PhoneRegistersOutput(BaseModel):
@@ -102,8 +103,9 @@ def _get(url: str, params: dict[str, str | int]) -> list[dict]:
 def _read(reg: PhoneRegister, phone: str) -> list[PhoneEntry]:
     forms = phone[-10:] if reg.numeric else _formats(phone)
     where = f"{reg.phone} in({forms})"
+    params: dict[str, str | int] = {"$where": where, "$limit": PAGE}
     entries: dict[tuple[str, str, str], PhoneEntry] = {}
-    for row in _get(reg.url, {"$where": where, "$limit": PAGE}):
+    for row in _get(reg.url, params):
         text = {k: re.sub(r"\s+", " ", str(v)).strip() for k, v in row.items()}
         *street, city, state, zip_code = [
             *("" for _ in range(3 - len(reg.place))),
@@ -117,6 +119,7 @@ def _read(reg: PhoneRegister, phone: str) -> list[PhoneEntry]:
             business=text.get(reg.business, ""),
             address=", ".join(p.strip() for p in parts if p.strip()),
             year=dated[0] if dated else "",
+            url=str(httpx.URL(reg.url, params=params)),
         )
         key = (entry.person.lower(), entry.business.lower(), entry.address.lower())
         if key not in entries or entry.year > entries[key].year:

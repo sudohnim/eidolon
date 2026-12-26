@@ -84,9 +84,12 @@ class NyCorporations(Tool[NyCorporationsInput, NyCorporationsOutput]):
                 dedup_key=f"corp:{r.company_name}:{r.company_number}",
                 title=r.company_name,
                 company_name=r.company_name,
+                company_number=r.company_number,
                 role=r.role,
                 jurisdiction="US/NY",
                 status="active",
+                start_date=r.start_date,
+                url=f"{NY_URL}?dos_id={r.company_number}",
                 address=r.address,
                 payload={"person": r.person},
             )

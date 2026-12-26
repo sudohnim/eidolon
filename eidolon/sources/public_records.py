@@ -81,10 +81,7 @@ class PublicRecords(Tool[NameInput, PublicRecordsOutput]):
                 dedup_key=f"court:{c.case_name}:{c.docket_number}",
                 title=c.case_name,
                 severity=Severity.INFO,
-                case_name=c.case_name,
-                court=c.court,
-                date_filed=c.date_filed,
-                nature_of_suit=c.nature_of_suit,
+                **c.model_dump(),
             )
             for c in out.court_cases
             if c.case_name
@@ -96,10 +93,7 @@ class PublicRecords(Tool[NameInput, PublicRecordsOutput]):
                 dedup_key=f"corp:{r.company_name}:{r.company_number}",
                 title=r.company_name,
                 severity=Severity.INFO,
-                company_name=r.company_name,
-                role=r.role,
-                jurisdiction=r.jurisdiction,
-                status=r.status,
+                **r.model_dump(),
             )
             for r in out.corporate_records
             if r.company_name

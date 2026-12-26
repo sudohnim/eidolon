@@ -6,6 +6,7 @@ these data. Free: without FEC_API_KEY it uses the shared, slower DEMO_KEY.
 
 from __future__ import annotations
 
+import httpx
 import structlog
 from pydantic import BaseModel
 
@@ -17,6 +18,7 @@ from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.inputs import NameInput
 
+FEC_PAGE = "https://www.fec.gov/data/receipts/individual-contributions/"
 FEC_URL = "https://api.open.fec.gov/v1/schedules/schedule_a/"
 PAGE = 100
 
@@ -70,6 +72,7 @@ class Fec(Tool[NameInput, FecOutput]):
                 address=d.address,
                 jobs=d.jobs,
                 years="-".join(dict.fromkeys([d.first_year, d.last_year])),
+                url=str(httpx.URL(FEC_PAGE, params={"contributor_name": d.name})),
             )
             for d in out.donors
         ]

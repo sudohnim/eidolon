@@ -34,9 +34,9 @@ class CourtCase(BaseModel):
     docket_number: str
     court: str
     date_filed: str
-    date_terminated: str | None = None
+    date_terminated: str = ""
     nature_of_suit: str = ""
-    source_url: str = ""
+    url: str = ""
 
 
 class CourtListenerOutput(BaseModel):
@@ -131,9 +131,9 @@ def _to_case(item: dict) -> CourtCase:
         docket_number=item.get("docketNumber") or item.get("docket_number") or "",
         court=item.get("court") or item.get("court_id") or "",
         date_filed=item.get("dateFiled") or item.get("date_filed") or "",
-        date_terminated=item.get("dateTerminated") or item.get("date_terminated"),
+        date_terminated=item.get("dateTerminated") or item.get("date_terminated") or "",
         nature_of_suit=item.get("suitNature") or item.get("nature_of_suit") or "",
-        source_url=(
+        url=(
             f"https://www.courtlistener.com{item['absolute_url']}"
             if item.get("absolute_url")
             else ""
