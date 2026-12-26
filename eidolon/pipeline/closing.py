@@ -13,13 +13,14 @@ from urllib.parse import urlsplit
 
 from eidolon.analysis.sites import deletion_url
 from eidolon.core import subjects
-from eidolon.core.findings import Severity
+from eidolon.core.findings import Account, Severity
 from eidolon.core.leaks import AGENT, Leak, LeakFix, Proof, in_order
 from eidolon.core.pages import SOURCE
 from eidolon.core.registry import resolve_name
 from eidolon.core.request import decision_key
 from eidolon.core.state import InputClassification, LeakPath, PathStep, ScanState
 from eidolon.pipeline import paths as search
+from eidolon.pipeline.decisions import decision_node, decision_value
 from eidolon.pipeline.leaks import (
     FACETS,
     leak_id,
@@ -27,8 +28,10 @@ from eidolon.pipeline.leaks import (
     listed,
     make,
     page_id,
+    shown_facts,
 )
 from eidolon.pipeline.paths import Fix, Page, Tie
+from eidolon.pipeline.people import of_account
 
 logger = logging.getLogger(__name__)
 
@@ -97,6 +100,18 @@ def _find(state: ScanState, pages: list[Page]) -> list[LeakPath]:
                     steps=_steps(key, reached, by_key),
                 )
             )
+    return out
+
+
+def _opens(state: ScanState, known: set[str]) -> dict[str, int]:
+    """For each page that is not sure: the new paths, if it is the user's."""
+    out = {}
+    for f in state.findings_of(Account):
+        if f.confidence == "unverified" and shown_facts(of_account(f)):
+            mine = [*state.mine, decision_value(f)]
+            then = decision_node(state.model_copy(update={"mine": mine}))
+            pages = search.pages(then, resolve_name(then) or "")
+            out[f.dedup_key] = len({p.id for p in _find(then, pages)} - known)
     return out
 
 
@@ -414,7 +429,7 @@ def close(
     """Make the list again, and compare it with the ``paths`` and ``leaks`` of the
     last one. ``skipped`` has the identifiers that this scan did not search, and
     ``looked`` the results that the user looked at now."""
-    now = leaks_of(state)
+    now: list[Leak] = []
     every: list[LeakPath] = []
     if state.hide:
         pages = search.pages(state, resolve_name(state) or "")
@@ -426,12 +441,15 @@ def close(
             for p in _find(state, pages)
             if p.id not in known
         ]
+        now = leaks_of(state, _opens(state, {p.id for p in every}))
         now = _on_paths(now, pages, every, changes)
         # the user has given an answer about this page
         said = [x for x in leaks if x.status in ("done", "accepted") and x.paths]
         kept = {p for x in said for p in x.pages}
         now = [x for x in now if x.paths or not set(x.pages) <= kept]
         every = _compare(state, every, paths, scanned, skipped)
+    else:
+        now = leaks_of(state)
     state = state.model_copy(update={"paths": every})
     leaks = in_order(_merge(state, now, leaks, scanned, skipped, looked))
     logger.info("closing: %d paths, %d leaks", len(every), len(leaks))

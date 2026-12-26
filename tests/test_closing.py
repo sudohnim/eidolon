@@ -113,6 +113,20 @@ def test_the_path_goes_from_the_username_over_the_name_to_the_address():
     assert sorted(pages) == ["account:GitHub", "broker:spokeo.com"]
 
 
+def test_the_first_question_has_the_most_effect():
+    pages = [
+        account("Chess", level="unverified"),
+        account("Flickr", level="unverified", fullname="Rob Roe", location="Rome"),
+        account("GitHub", level="unverified", **NAMED),
+    ]
+    state = scan(*pages, broker())
+    [question] = [x for x in state.leaks if len(x.fix.inputs.get("values", [])) > 1]
+    assert [v.split("/")[2] for v in question.fix.inputs["values"]] == [
+        *("github.com", "flickr.com", "chess.com")
+    ]
+    assert "GitHub" in question.proof[0].text
+
+
 def test_a_common_name_hides_the_person():
     page = broker(name="John Smith")
     state = scan(account("GitHub", fullname="John Smith"), page)

@@ -208,7 +208,7 @@ def strength(name: str, proofs: list[Proof]) -> float:
     return sum(found.values()) - namesakes(name)
 
 
-def _of_account(a: Account) -> Person:
+def of_account(a: Account) -> Person:
     profile = a.payload.get("profile") or {}
     company = _employer(str(profile.get("company") or ""))
     return Person(
@@ -237,7 +237,7 @@ def _people(state: ScanState, name: str, findings: list[Finding]) -> list[Person
     people = []
     for f in findings:
         if isinstance(f, Account) and not f.payload.get("other_person"):
-            people.append(_of_account(f))
+            people.append(of_account(f))
         elif isinstance(f, PersonRecord):
             jobs = {_employer(j.rpartition(" at ")[2]) for j in f.jobs if " at " in j}
             person = Person(f, f.register_name, _in_order(f.person), **_at(f.address))

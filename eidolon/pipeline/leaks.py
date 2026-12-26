@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from typing import Any
 
 from eidolon.analysis.facts import (
@@ -47,7 +47,7 @@ from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
 from eidolon.pipeline import paths as search
 from eidolon.pipeline.decisions import decision_value
-from eidolon.pipeline.people import Person
+from eidolon.pipeline.people import Person, of_account
 
 #: the kinds of results that give no leak, and why
 NO_LEAK = {
@@ -328,7 +328,7 @@ def ask(key: str, found: list[Any], leak: str, *values: str, **more: Any) -> Lea
     )
 
 
-def _accounts(state: ScanState) -> Iterator[Leak]:
+def _accounts(state: ScanState, opens: Mapping[str, int]) -> Iterator[Leak]:
     people = {p.key: p.person for p in search.pages(state, resolve_name(state) or "")}
     plain, unsure = [], []
     accounts = [
@@ -411,8 +411,14 @@ def _accounts(state: ScanState) -> Iterator[Leak]:
             proof=[_seen(a, f"{a.platform}: an account", a.url) for a in plain[:5]],
         )
     if unsure:
-        # a page with your name is more likely yours than one with the username only
-        unsure.sort(key=lambda a: -len(a.payload.get("matches", [])))
+        # the answer with the most effect first
+        unsure.sort(
+            key=lambda a: (
+                -opens.get(a.dedup_key, 0),
+                -len(shown_facts(of_account(a))),
+                -len(a.payload.get("matches", [])),
+            )
+        )
         yield ask(
             "pages",
             unsure,
@@ -810,10 +816,12 @@ def _archives(state: ScanState) -> Iterator[Leak]:
         )
 
 
-def leaks_of(state: ScanState) -> list[Leak]:
-    """The leaks that the results show, without the private facts of the user."""
+def leaks_of(state: ScanState, opens: Mapping[str, int] | None = None) -> list[Leak]:
+    """The leaks that the results show, without the private facts of the user.
+    ``opens`` has the number of new paths, if the user says that a page is theirs."""
     makers = (
-        *(_stolen_logins, _passwords, _other_breaches, _accounts, _google),
+        *(_stolen_logins, _passwords, _other_breaches, _google),
         *(_brokers, _records, _phone_and_keys, _domains, _archives),
     )
-    return [leak for maker in makers for leak in maker(state)]
+    accounts = list(_accounts(state, opens or {}))
+    return accounts + [leak for maker in makers for leak in maker(state)]
