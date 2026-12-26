@@ -6,57 +6,27 @@ stable identity of a fact across scans, and this module is what finally uses it:
 match the current findings against the previous scan's by key, carry ``first_seen``
 forward, and report what appeared and what disappeared.
 
-Reading the prior scan goes through the repository (files today, a database
-later), so nothing here knows how scans are stored.
+The last scan is the last one of the same person or company (``core/subjects.py``).
 """
 
 from __future__ import annotations
 
-import logging
 from datetime import datetime, timezone
 
 from eidolon.core.findings import Finding
 from eidolon.core.state import ScanDiff
 
-logger = logging.getLogger(__name__)
 
-
-def previous_findings(identifier: str, exclude_run_id: str) -> list[Finding]:
-    """Findings from the most recent earlier scan of the same target.
-
-    Returns [] when this is the first scan of the target, when the prior
-    artifact is unreadable, or when anything else goes wrong — monitoring is
-    additive and must never sink a scan.
-    """
-    if not identifier:
-        return []
-    try:
-        from eidolon.core import repository
-
-        prior = [
-            ref
-            for ref in repository.list_scans()
-            if ref.identifier == identifier and ref.scan_id != exclude_run_id
-        ]
-        if not prior:
-            return []
-        # list_scans is newest-first, so the first match is the previous scan
-        data = repository.load_scan_state(prior[0].scan_id)
-        diff = data.get("diff") or {}
-        raw = [*data["findings"], *(diff.get("unchecked_findings") or [])]
-        out: list[Finding] = []
-        for item in raw:
-            try:
-                out.append(Finding.model_validate(item))
-            except Exception:  # a single malformed finding must not sink the diff
-                continue
-        logger.info(
-            "monitoring: previous scan %s had %d findings", prior[0].scan_id, len(out)
-        )
-        return out
-    except Exception as exc:
-        logger.warning("monitoring: could not load previous scan — %s", exc)
-        return []
+def previous_findings(old: dict) -> list[Finding]:
+    """The findings of the last scan, and those that it could not check."""
+    unchecked = (old.get("diff") or {}).get("unchecked_findings") or []
+    out: list[Finding] = []
+    for item in (*(old.get("findings") or []), *unchecked):
+        try:
+            out.append(Finding.model_validate(item))
+        except ValueError:  # a finding of an old version must not stop the rest
+            continue
+    return out
 
 
 def apply_temporal(
@@ -64,13 +34,15 @@ def apply_temporal(
     current: list[Finding],
     now: datetime | None = None,
     finished: set[str] | None = None,
+    not_searched: set[str] | None = None,
 ) -> ScanDiff:
     """Stamp ``first_seen``/``last_seen`` on ``current`` (in place) and diff.
 
     A fact seen before keeps its original ``first_seen`` — that is the age of
     the exposure, the number an analyst actually wants. A fact present last time
     and absent now is resolved only if every source that found it is in
-    ``finished`` (None = all finished). Otherwise its state is unknown.
+    ``finished`` (None = all finished), and its identifier is not in
+    ``not_searched``. Otherwise its state is unknown.
     """
     ts = now or datetime.now(timezone.utc)
     if not previous:
@@ -93,7 +65,10 @@ def apply_temporal(
     current_keys = {f.dedup_key for f in current}
     absent = [f for f in prev_by_key.values() if f.dedup_key not in current_keys]
     unchecked = [
-        f for f in absent if finished is not None and not finished.issuperset(f.sources)
+        f
+        for f in absent
+        if (finished is not None and not finished.issuperset(f.sources))
+        or f.selector.lower() in (not_searched or ())
     ]
 
     def titles(findings: list[Finding]) -> list[str]:

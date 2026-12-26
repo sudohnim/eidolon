@@ -6,6 +6,7 @@ from collections.abc import Callable
 from eidolon.analysis.summary import analysis_node
 from eidolon.analysis.threat import mitre_node
 from eidolon.core import progress, repository, subjects
+from eidolon.core.monitoring import apply_temporal, previous_findings
 from eidolon.core.state import ScanState
 from eidolon.pipeline.closing import closing_node
 from eidolon.pipeline.decisions import decision_node, rejected
@@ -19,16 +20,22 @@ logger = logging.getLogger(__name__)
 
 
 def monitoring_node(state: ScanState) -> ScanState:
-    """Compare this scan with the last one of the same target."""
-    from eidolon.core.monitoring import apply_temporal, previous_findings
-
-    identifier = next((c.value for c in state.classifications), "")
-    prior = previous_findings(identifier, exclude_run_id=state.run_id)
-    prior = [f for f in prior if not rejected(state, f)]
+    """Compare this scan with the last one of the same person or company."""
+    try:
+        old = subjects.last_scan(state)
+    except Exception as exc:
+        logger.warning("monitoring: no earlier scan - %s", type(exc).__name__)
+        old = {}
+    prior = [f for f in previous_findings(old) if not rejected(state, f)]
     runs = state.results.values()
     unfinished = {r.name for r in runs if r.status != "ok" or r.detail}
     finished = {r.name for r in runs} - unfinished
-    diff = apply_temporal(prior, list(state.findings), finished=finished)
+    diff = apply_temporal(
+        prior,
+        list(state.findings),
+        finished=finished,
+        not_searched=subjects.not_searched(old, state),
+    )
     if diff.compared:
         logger.info(
             "monitoring: %d new, %d resolved, %d unchanged",

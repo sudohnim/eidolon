@@ -3,11 +3,16 @@
 import os
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 os.environ.setdefault("TEST_MODE", "true")
 
 from eidolon.core.findings import Breach, Confidence, Finding, Severity  # noqa: E402
 from eidolon.core.monitoring import apply_temporal, previous_findings  # noqa: E402
-from eidolon.core.state import ScanDiff, ScanState  # noqa: E402
+from eidolon.core.request import ScanRequest  # noqa: E402
+from eidolon.core.state import ScanDiff, ScanState, SourceResult  # noqa: E402
+from eidolon.pipeline.intake import intake  # noqa: E402
+from eidolon.pipeline.steps import monitoring_node, save_node  # noqa: E402
 
 
 def _breach(name: str, first_seen: datetime | None = None) -> Breach:
@@ -52,8 +57,9 @@ class TestDiff:
         assert cur[0].first_seen == cur[0].last_seen
 
     def test_previous_findings_is_safe_without_history(self):
-        assert previous_findings("", "run1") == []
-        assert previous_findings("nobody@example.com", "run1") == []
+        assert previous_findings({}) == []
+        odd = {"findings": [{"severity": "of an old version"}, _breach("A")]}
+        assert [f.title for f in previous_findings(odd)] == ["A"]
 
 
 class TestReportWithChanges:
@@ -86,22 +92,50 @@ def test_a_source_that_did_not_finish_resolves_nothing():
     assert [f.title for f in d.unchecked_findings] == ["A"]
 
 
-def test_an_unchecked_finding_is_not_new_in_the_next_scan(tmp_path, monkeypatch):
-    import json
-
-    from eidolon.core.state import InputClassification
-
-    monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
-    target = InputClassification(type="email", value="a@b.com")
-    state = ScanState(
-        run_id="run00001",
-        classifications=[target],
-        diff=ScanDiff(compared=True, unchecked_findings=[_breach("A")]),
-    )
-    dump = json.dumps(state.model_dump(), default=str)
-    (tmp_path / "a_b.com_2026-01-01_run00001.json").write_text(dump)
-    prior = previous_findings("a@b.com", exclude_run_id="x")
+def test_an_unchecked_finding_is_not_new_in_the_next_scan():
+    diff = ScanDiff(compared=True, unchecked_findings=[_breach("A")])
+    old = ScanState(diff=diff).model_dump(mode="json")
+    prior = previous_findings(old)
     assert apply_temporal(prior, [_breach("A")]).new_findings == []
+
+
+def scan(*breaches, **request):
+    state = intake(ScanRequest(**request))
+    runs = {"hibp": SourceResult(name="hibp")}
+    found = [
+        _breach(name).model_copy(update={"selector": by, "sources": ["hibp"]})
+        for name, by in breaches
+    ]
+    return save_node(
+        monitoring_node(state.model_copy(update={"findings": found, "results": runs}))
+    )
+
+
+def test_a_namesake_in_another_state_is_not_compared(tmp_path, monkeypatch):
+    monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
+    scan(("A", "Jane Doe"), name="Jane Doe", state="NY")
+    assert scan(name="Jane Doe", state="CA").diff.compared is False
+    again = scan(("B", "Jane Doe"), name="Jane Doe", state="NY")
+    assert (again.diff.new_findings, again.diff.resolved_findings) == (["B"], ["A"])
+
+
+@pytest.mark.parametrize(
+    "request_, gone",
+    [
+        ({"email": "a@b.com", "username": "janed"}, ["A", "B", "C"]),
+        ({"email": "a@b.com"}, ["A"]),
+        ({"username": "janed", "email": "a@b.com", "state": "NY"}, ["A", "B"]),
+    ],
+)
+def test_an_identifier_that_is_not_searched_resolves_nothing(
+    tmp_path, monkeypatch, request_, gone
+):
+    monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
+    name = {"name": "Jane Doe"}
+    found = [("A", "a@b.com"), ("B", "janed"), ("C", "Jane Doe")]
+    scan(*found, email="a@b.com", username="janed", **name)
+    named = name if len(request_) > 1 else {}
+    assert scan(**request_, **named).diff.resolved_findings == gone
 
 
 def test_a_new_unverified_profile_is_no_news():
