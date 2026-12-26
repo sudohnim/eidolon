@@ -19,13 +19,13 @@ from eidolon.core.names import given_names, same_person
 from eidolon.core.places import place_names, state_code
 from eidolon.sources._http import client
 from eidolon.sources.base import NotSearched, Tool
+from eidolon.sources.github import API, github_client
 from eidolon.sources.inputs import NameInput
 from eidolon.utils import daemon_future
 
-GITHUB = "https://api.github.com"
 STACK = "https://api.stackexchange.com/2.3/users"
 ORCID = "https://pub.orcid.org/v3.0"
-#: GitHub allows 60 profile reads per hour without a key
+#: GitHub allows 60 profile reads per hour without a token
 MAX_PROFILES = 10
 MAX_RESEARCHERS = 30
 
@@ -59,10 +59,10 @@ def shown_fields(**values: object) -> dict[str, str]:
 
 def _github(inp: NameInput) -> tuple[list[NamedAccount], str]:
     found: list[NamedAccount] = []
-    with client() as http:
+    with github_client() as http:
 
         def get(path: str, **params: str | int) -> dict:
-            resp = http.get(GITHUB + path, params=params)
+            resp = http.get(API + path, params=params)
             resp.raise_for_status()
             body: dict = resp.json()
             return body

@@ -108,6 +108,11 @@ VARIABLES: dict[str, Variable] = {
         plan="Free or paid plan",
         url="https://opencorporates.com/api_access",
     ),
+    "GITHUB_TOKEN": Variable(
+        opens="GitHub (5,000 requests in an hour, not 60)",
+        plan="Free token without any permission",
+        url="https://github.com/settings/personal-access-tokens/new",
+    ),
     "COURTLISTENER_API_TOKEN": Variable(
         opens="CourtListener (court records)",
         plan="Free account",

@@ -94,3 +94,19 @@ def test_an_account_found_by_username_can_be_a_namesake(scan):
 def test_no_account_differs_from_a_failed_check(scan, target, answers, status, found):
     result, _ = scan(target, **answers)
     assert (result.status, len(result.findings)) == (status, found)
+
+
+def test_a_token_is_optional_and_a_wrong_one_is_named(vendor, monkeypatch):
+    sent = []
+
+    def answer(request):
+        sent.append(request.headers.get("Authorization"))
+        return httpx.Response(401 if sent[-1] else 404, json={"items": []})
+
+    vendor["reply"] = answer
+    jane = github.GithubInput(username="jane")
+    assert collect(github.Github(), jane).status == "ok"
+    monkeypatch.setenv("GITHUB_TOKEN", "t0ken")
+    result = collect(github.Github(), jane)
+    assert sent == [None, "Bearer t0ken"]
+    assert result.locked_keys == {"GITHUB_TOKEN": "rejected"}

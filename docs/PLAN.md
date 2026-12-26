@@ -216,7 +216,7 @@ The user does each login and each CAPTCHA.
 | PERF-02 | done | run | `core/egress.py:128` | A pause for one vendor stops all vendors (0.95 s in the test) | Wait outside the lock | Vendor B does not wait for vendor A |
 | PERF-03 | done | measured | `core/state.py:259` | The JSON holds the findings two times: 77 of 196 KB | Store them one time | The file of the user is 40% smaller |
 | PERF-04 | done | measured | `core/repository.py:100` | `list_scans` reads each file fully, 4 or more times in a scan | Read the person files. Needs ARC-04. | A scan reads each old file at most one time |
-| PERF-05 | open | read | `sources/github.py`, `sources/name_search.py` | GitHub permits 60 requests per hour without a token | An optional `GITHUB_TOKEN` | With the token, the limit is 5,000 |
+| PERF-05 | done | read | `sources/github.py`, `sources/name_search.py` | GitHub permits 60 requests per hour without a token | An optional `GITHUB_TOKEN` | With the token, the limit is 5,000 |
 | PERF-06 | open | measured | `core/registry.py:27` | Each command imports each source | Import a source when it runs | `eidolon --help` takes less than 0.3 s |
 
 ## 13. QA - tests, CI and packaging

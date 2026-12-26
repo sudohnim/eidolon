@@ -1,20 +1,36 @@
 """GitHub - the account behind an email or username, and its commit emails.
 
 Each public commit shows the author's email. GitHub links a commit to an
-account only when its owner proved that the email is theirs. Free, no key.
+account only when its owner proved that the email is theirs. Free; a token gives
+more requests.
 """
 
 from collections import Counter
 
+import httpx
 import structlog
 from pydantic import BaseModel
 
+from eidolon import config
 from eidolon.core.findings import Account, Confidence, Finding, Severity
 from eidolon.sources._http import client
-from eidolon.sources.base import Tool
+from eidolon.sources.base import SourceLocked, Tool
 
 API = "https://api.github.com"
 PAGE = 100
+
+
+def _check_token(response: httpx.Response) -> None:
+    if response.status_code == 401:
+        raise SourceLocked({"GITHUB_TOKEN": "rejected"})
+
+
+def github_client() -> httpx.Client:
+    http = client()
+    if token := config.get("GITHUB_TOKEN"):
+        http.headers["Authorization"] = f"Bearer {token}"
+        http.event_hooks = {"response": [_check_token]}
+    return http
 
 
 class GithubInput(BaseModel):
@@ -81,7 +97,7 @@ class Github(Tool[GithubInput, GithubOutput]):
         return f"account {out.username}, {len(out.emails)} emails in its commits"
 
     def _run(self, inp: GithubInput, log: structlog.stdlib.BoundLogger) -> GithubOutput:
-        with client() as http:
+        with github_client() as http:
 
             def commits(query: str) -> dict:
                 params: dict[str, str | int] = {

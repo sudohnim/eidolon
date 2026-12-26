@@ -9,6 +9,7 @@ from eidolon.core.request import ScanRequest
 from eidolon.pipeline.collect import _apply_selector_confidence
 from eidolon.pipeline.intake import intake
 from eidolon.report.builders import _clues
+from eidolon.sources import github
 from eidolon.sources import name_search as ns
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import NameInput
@@ -73,7 +74,10 @@ def scan(monkeypatch):
             return httpx.Response(200, json=user)
 
         transport = httpx.MockTransport(answer)
-        monkeypatch.setattr(ns, "client", lambda: httpx.Client(transport=transport))
+        for module in (ns, github):
+            monkeypatch.setattr(
+                module, "client", lambda: httpx.Client(transport=transport)
+            )
         state = intake(ScanRequest(name="Jane Doe", city="Queens", state="NY"))
         result = collect(ns.NameSearch(), name_input(state))
         found, _ = _apply_selector_confidence(state, result.findings)
