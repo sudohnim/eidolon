@@ -48,7 +48,6 @@ def _more_severe(a: Severity, b: Severity) -> Severity:
 class MitreAttack(Tool[MitreInput, MitreOutput]):
     name = "mitre"
     input_type = "email"
-    input_schema = MitreInput
     output_schema = MitreOutput
 
     def _run(self, inp: MitreInput, log: structlog.stdlib.BoundLogger) -> MitreOutput:

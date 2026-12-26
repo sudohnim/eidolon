@@ -12,12 +12,9 @@ from pydantic import BaseModel
 from eidolon import config
 from eidolon.sources._http import client
 from eidolon.sources.base import SourceLocked, Tool
+from eidolon.sources.inputs import PhoneInput
 
 NUMVERIFY_URL = "https://apilayer.net/api/validate"
-
-
-class NumverifyInput(BaseModel):
-    phone: str
 
 
 class NumverifyOutput(BaseModel):
@@ -28,22 +25,18 @@ class NumverifyOutput(BaseModel):
     location: str = ""
 
 
-class Numverify(Tool[NumverifyInput, NumverifyOutput]):
+class Numverify(Tool[PhoneInput, NumverifyOutput]):
     name = "numverify"
     requires = ["NUMVERIFY_API_KEY"]
     input_type = "phone"
-    input_schema = NumverifyInput
     output_schema = NumverifyOutput
     vendor = "apilayer.net"
 
     def available(self) -> bool:
         return bool(config.get("NUMVERIFY_API_KEY"))
 
-    def _input_value(self, inp: NumverifyInput) -> str:
-        return inp.phone
-
     def _run(
-        self, inp: NumverifyInput, log: structlog.stdlib.BoundLogger
+        self, inp: PhoneInput, log: structlog.stdlib.BoundLogger
     ) -> NumverifyOutput:
         with client(
             timeout=httpx.Timeout(connect=5.0, read=30.0, write=30.0, pool=10.0)

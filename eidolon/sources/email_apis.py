@@ -16,7 +16,8 @@ import structlog
 from eidolon.core.findings import Account, Confidence, Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-from eidolon.sources.holehe import HoleheInput, HoleheMatch, HoleheOutput
+from eidolon.sources.holehe import HoleheMatch, HoleheOutput
+from eidolon.sources.inputs import EmailInput
 from eidolon.utils import daemon_future
 
 
@@ -90,16 +91,12 @@ def _has_account(site: str, email: str) -> bool:
     return True
 
 
-class EmailApis(Tool[HoleheInput, HoleheOutput]):
+class EmailApis(Tool[EmailInput, HoleheOutput]):
     name = "email_apis"
-    input_schema = HoleheInput
     output_schema = HoleheOutput
     timeout_s = 45
     #: one API per site
     vendor = ""
-
-    def _input_value(self, inp: HoleheInput) -> str:
-        return inp.email
 
     def to_findings(self, out: HoleheOutput) -> list[Finding]:
         return [
@@ -117,7 +114,7 @@ class EmailApis(Tool[HoleheInput, HoleheOutput]):
     def run_summary(self, out: HoleheOutput) -> str:
         return f"{len(out.platforms_found)} accounts found on {len(SITES)} sites"
 
-    def _run(self, inp: HoleheInput, log: structlog.stdlib.BoundLogger) -> HoleheOutput:
+    def _run(self, inp: EmailInput, log: structlog.stdlib.BoundLogger) -> HoleheOutput:
         futures = {
             site: daemon_future(copy_context().run, _has_account, site, inp.email)
             for site in SITES

@@ -16,24 +16,15 @@ from eidolon.core.findings import (
 )
 from eidolon.core.logging import get_logger
 from eidolon.sources.base import Tool
-from eidolon.sources.courtlistener import CourtCase, CourtListener, CourtListenerInput
+from eidolon.sources.courtlistener import CourtCase, CourtListener
+from eidolon.sources.inputs import NameInput
 from eidolon.sources.ny_corporations import (
     NyCompany,
     NyCorporations,
     NyCorporationsInput,
     NyCorporationsOutput,
 )
-from eidolon.sources.opencorporates import (
-    CorporateRecord,
-    OpenCorporates,
-    OpenCorporatesInput,
-)
-
-
-class PublicRecordsInput(BaseModel):
-    name: str
-    city: str | None = None
-    state: str | None = None
+from eidolon.sources.opencorporates import CorporateRecord, OpenCorporates
 
 
 class PublicRecordsOutput(BaseModel):
@@ -42,36 +33,33 @@ class PublicRecordsOutput(BaseModel):
     ny_companies: list[NyCompany] = []
 
 
-class PublicRecords(Tool[PublicRecordsInput, PublicRecordsOutput]):
+class PublicRecords(Tool[NameInput, PublicRecordsOutput]):
     """Composite source: court dockets + company roles."""
 
     name = "public_records"
-    input_schema = PublicRecordsInput
     output_schema = PublicRecordsOutput
     input_type = "name"
     #: multi-vendor composite (courtlistener.com, opencorporates.com, data.ny.gov)
     vendor = ""
 
-    def run(self, inp: PublicRecordsInput) -> PublicRecordsOutput:
+    def run(self, inp: NameInput) -> PublicRecordsOutput:
         # Composite: no single fixture — each vendor loads its own in TEST_MODE.
         log = get_logger(f"eidolon.sources.{self.name}").bind(tool=self.name)
         return self._run(inp, log)
 
-    def _input_value(self, inp: PublicRecordsInput) -> str:
-        return inp.name
-
     def _run(
-        self, inp: PublicRecordsInput, log: structlog.stdlib.BoundLogger
+        self, inp: NameInput, log: structlog.stdlib.BoundLogger
     ) -> PublicRecordsOutput:
         # Sanitise name — strip anything that looks like SQL/URL injection
-        clean = re.sub(r"[^\w\s\-.']", "", inp.name).strip()
+        name = re.sub(r"[^\w\s\-.']", "", inp.name).strip()
+        inp = inp.model_copy(update={"name": name})
 
         calls: list[tuple[Tool, BaseModel]] = [
-            (CourtListener(), CourtListenerInput(name=clean, state=inp.state)),
-            (OpenCorporates(), OpenCorporatesInput(name=clean)),
+            (CourtListener(), inp),
+            (OpenCorporates(), inp),
         ]
-        if (inp.state or "").strip().lower() in ("ny", "new york"):
-            ny = NyCorporationsInput(name=clean, city=inp.city or "")
+        if inp.state.strip().lower() in ("ny", "new york"):
+            ny = NyCorporationsInput(**inp.model_dump())
             calls.append((NyCorporations(), ny))
         court, corp, *registers = self._run_vendors(calls)
         cases: list[CourtCase] = court.cases if court else []

@@ -7,7 +7,7 @@ import httpx
 from eidolon.core.findings import Account, merge_findings
 from eidolon.sources import username_apis as ua
 from eidolon.sources.base import collect
-from eidolon.sources.maigret import MaigretInput
+from eidolon.sources.inputs import UsernameInput
 
 ANSWERS = {
     "api.chess.com": {
@@ -32,7 +32,7 @@ def test_profiles_and_missing_accounts(monkeypatch):
 
     monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", answer)
-    result = collect(ua.UsernameApis(), MaigretInput(username="janed"))
+    result = collect(ua.UsernameApis(), UsernameInput(username="janed"))
     found = {f.platform: f for f in result.findings}
     assert set(found) == {"Chess", "codeforces.com"}
     assert found["Chess"].payload["profile"] == {

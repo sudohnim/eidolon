@@ -12,6 +12,7 @@ from eidolon import config
 from eidolon.core.places import state_code
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
+from eidolon.sources.inputs import NameInput
 
 COURTLISTENER_URL = "https://www.courtlistener.com/api/rest/v4/search/"
 
@@ -40,11 +41,6 @@ class CourtCase(BaseModel):
     date_terminated: str | None = None
     nature_of_suit: str = ""
     source_url: str = ""
-
-
-class CourtListenerInput(BaseModel):
-    name: str
-    state: str | None = None
 
 
 class CourtListenerOutput(BaseModel):
@@ -90,22 +86,18 @@ def federal_courts(state: str) -> str:
     return " ".join("nebraskab" if c == "neb" else c for c in courts)
 
 
-class CourtListener(Tool[CourtListenerInput, CourtListenerOutput]):
+class CourtListener(Tool[NameInput, CourtListenerOutput]):
     name = "courtlistener"
     requires = ["COURTLISTENER_API_TOKEN"]
     input_type = "name"
-    input_schema = CourtListenerInput
     output_schema = CourtListenerOutput
     vendor = "www.courtlistener.com"
 
     def available(self) -> bool:
         return bool(config.get("COURTLISTENER_API_TOKEN"))
 
-    def _input_value(self, inp: CourtListenerInput) -> str:
-        return inp.name
-
     def _run(
-        self, inp: CourtListenerInput, log: structlog.stdlib.BoundLogger
+        self, inp: NameInput, log: structlog.stdlib.BoundLogger
     ) -> CourtListenerOutput:
         token = config.get("COURTLISTENER_API_TOKEN")
         params: dict[str, str] = {

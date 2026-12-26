@@ -7,7 +7,8 @@ from eidolon.core.findings import BrokerExposure
 from eidolon.core.state import ScanState
 from eidolon.report.builders import _broker_line
 from eidolon.sources.base import collect
-from eidolon.sources.broker_scan import BrokerScan, BrokerScanInput
+from eidolon.sources.broker_scan import BrokerScan
+from eidolon.sources.inputs import NameInput
 
 
 def _card(name: str, age: int, address: str) -> str:
@@ -29,7 +30,7 @@ def _scan(monkeypatch, *cards: str) -> ScanState:
     monkeypatch.setenv("SCRAPFLY_API_KEY", "k")
     monkeypatch.setenv("APIFY_API_TOKEN", "")
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)
-    inp = BrokerScanInput(input_type="name", value="Jane Doe", state="NV")
+    inp = NameInput(name="Jane Doe", state="NV")
     sr = collect(BrokerScan(), inp)
     assert sr.status == "ok", sr.detail
     return ScanState(findings=sr.findings)

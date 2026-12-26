@@ -94,7 +94,6 @@ def parse(xml: str) -> NmapOutput:
 class Nmap(Tool[NmapInput, NmapOutput]):
     name = "nmap"
     input_type = "org"
-    input_schema = NmapInput
     output_schema = NmapOutput
 
     def available(self) -> bool:
@@ -102,9 +101,6 @@ class Nmap(Tool[NmapInput, NmapOutput]):
 
     def skip_reason(self) -> str:
         return "not checked - Nmap is not installed (the Docker image has it)"
-
-    def _input_value(self, inp: NmapInput) -> str:
-        return ", ".join(inp.ips)
 
     def to_findings(self, out: NmapOutput) -> list[Finding]:
         return [

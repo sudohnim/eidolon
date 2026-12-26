@@ -19,11 +19,7 @@ from pydantic import BaseModel
 from eidolon.core.findings import Confidence, Finding, InfostealerLog, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-
-
-class StealerInput(BaseModel):
-    email: str = ""
-    username: str = ""
+from eidolon.sources.inputs import EmailInput, UsernameInput
 
 
 class StealerLog(BaseModel):
@@ -46,14 +42,10 @@ class StealerOutput(BaseModel):
 CAVALIER_URL = "https://cavalier.hudsonrock.com/api/json/v2/osint-tools/search-by-"
 
 
-class Stealer(Tool[StealerInput, StealerOutput]):
+class Stealer(Tool[EmailInput | UsernameInput, StealerOutput]):
     name = "stealer"
-    input_schema = StealerInput
     output_schema = StealerOutput
     vendor = "cavalier.hudsonrock.com"
-
-    def _input_value(self, inp: StealerInput) -> str:
-        return inp.email or inp.username
 
     def to_findings(self, out: StealerOutput) -> list[Finding]:
         if not out.found:
@@ -88,10 +80,9 @@ class Stealer(Tool[StealerInput, StealerOutput]):
         )
 
     def _run(
-        self, inp: StealerInput, log: structlog.stdlib.BoundLogger
+        self, inp: EmailInput | UsernameInput, log: structlog.stdlib.BoundLogger
     ) -> StealerOutput:
-        kind = "email" if inp.email else "username"
-        value = inp.email or inp.username
+        [(kind, value)] = inp.model_dump().items()
 
         with client(
             timeout=httpx.Timeout(connect=5.0, read=30.0, write=30.0, pool=10.0)

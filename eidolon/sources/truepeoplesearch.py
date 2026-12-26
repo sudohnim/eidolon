@@ -16,22 +16,18 @@ from eidolon.core.findings import BrokerRecord
 from eidolon.core.places import state_code
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-from eidolon.sources.broker_scan import (
-    BrokerProfile,
-    BrokerProfilesOutput,
-    BrokerScanInput,
-)
+from eidolon.sources.broker_scan import BrokerProfile, BrokerProfilesOutput
+from eidolon.sources.inputs import NameInput
 from eidolon.utils import dedupe
 
 TPS_BASE = "https://www.truepeoplesearch.com/results"
 SCRAPFLY_URL = "https://api.scrapfly.io/scrape"
 
 
-class TruePeopleSearch(Tool[BrokerScanInput, BrokerProfilesOutput]):
+class TruePeopleSearch(Tool[NameInput, BrokerProfilesOutput]):
     name = "truepeoplesearch"
     requires = ["SCRAPFLY_API_KEY"]
     input_type = "name"
-    input_schema = BrokerScanInput
     output_schema = BrokerProfilesOutput
     vendor = "api.scrapfly.io"
 
@@ -39,16 +35,16 @@ class TruePeopleSearch(Tool[BrokerScanInput, BrokerProfilesOutput]):
         return bool(config.get("SCRAPFLY_API_KEY"))
 
     def _run(
-        self, inp: BrokerScanInput, log: structlog.stdlib.BoundLogger
+        self, inp: NameInput, log: structlog.stdlib.BoundLogger
     ) -> BrokerProfilesOutput:
         location_parts = []
         if inp.city:
             location_parts.append(inp.city)
         if inp.state:
             location_parts.append(state_code(inp.state).upper())
-        location = ", ".join(location_parts) if location_parts else inp.zip_code or ""
+        location = ", ".join(location_parts) if location_parts else inp.zip_code
 
-        qs_params: dict = {"name": inp.value}
+        qs_params: dict = {"name": inp.name}
         if location:
             qs_params["citystatezip"] = location
         target_url = f"{TPS_BASE}?{urllib.parse.urlencode(qs_params)}"

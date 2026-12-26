@@ -20,17 +20,13 @@ from eidolon.core.findings import Account, Confidence, Finding, Severity
 from eidolon.core.names import given_names, name_words
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-from eidolon.sources.name_search import NameSearchInput
+from eidolon.sources.inputs import NameInput
 from eidolon.utils import daemon_future
 
 _ENDINGS = "com net org info me io dev co app xyz us".split()
 _MAX_BYTES = 3_000_000
 #: the start of a page, where a personal site introduces its owner
 _FIRST_WORDS = 100
-
-
-class WebsitesInput(NameSearchInput):
-    pass
 
 
 class Website(BaseModel):
@@ -119,10 +115,9 @@ def _parse(url: str, page: str) -> Website:
     )
 
 
-class Websites(Tool[WebsitesInput, WebsitesOutput]):
+class Websites(Tool[NameInput, WebsitesOutput]):
     name = "websites"
     input_type = "name"
-    input_schema = WebsitesInput
     output_schema = WebsitesOutput
     timeout_s = 45
     #: each candidate has its own host
@@ -155,9 +150,7 @@ class Websites(Tool[WebsitesInput, WebsitesOutput]):
     def run_summary(self, out: WebsitesOutput) -> str:
         return f"{len(out.websites)} websites show this name, {out.checked} tried"
 
-    def _run(
-        self, inp: WebsitesInput, log: structlog.stdlib.BoundLogger
-    ) -> WebsitesOutput:
+    def _run(self, inp: NameInput, log: structlog.stdlib.BoundLogger) -> WebsitesOutput:
         domains = _domains(inp.name)
         futures = [daemon_future(copy_context().run, _read, d) for d in domains]
         found: dict[str, Website] = {}

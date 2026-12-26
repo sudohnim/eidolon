@@ -5,7 +5,8 @@ import pytest
 
 from eidolon.sources import shodan
 from eidolon.sources.base import collect
-from eidolon.sources.shodan import Shodan, ShodanInput
+from eidolon.sources.inputs import IpInput
+from eidolon.sources.shodan import Shodan
 
 FREE = {"ports": [443], "hostnames": ["a.example"], "vulns": [], "cpes": [], "tags": []}
 PAID = {"org": "Example LLC", "ports": [22], "vulns": {"CVE-2021-1": {}}}
@@ -27,7 +28,7 @@ def ask(monkeypatch):
         monkeypatch.setattr(
             shodan, "client", lambda **_: httpx.Client(transport=transport)
         )
-        return collect(Shodan(), ShodanInput(ip="93.184.216.34"))
+        return collect(Shodan(), IpInput(ip="93.184.216.34"))
 
     return _ask
 

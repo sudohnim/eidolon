@@ -4,13 +4,14 @@ import httpx
 import pytest
 
 from eidolon.core.names import same_person
-from eidolon.core.registry import name_search_input
+from eidolon.core.registry import name_and_place_input
 from eidolon.core.request import ScanRequest
 from eidolon.pipeline.collect import _apply_selector_confidence
 from eidolon.pipeline.intake import intake
 from eidolon.report.builders import _clues
 from eidolon.sources import name_search as ns
 from eidolon.sources.base import collect
+from eidolon.sources.inputs import NameInput
 
 GITHUB_USERS = {
     "janecodes": {"name": "Jane B. Doe", "location": "Brooklyn, NYC"},
@@ -74,7 +75,7 @@ def scan(monkeypatch):
         transport = httpx.MockTransport(answer)
         monkeypatch.setattr(ns, "client", lambda: httpx.Client(transport=transport))
         state = intake(ScanRequest(name="Jane Doe", city="Queens", state="NY"))
-        result = collect(ns.NameSearch(), name_search_input(state))
+        result = collect(ns.NameSearch(), name_and_place_input(state))
         found, _ = _apply_selector_confidence(state, result.findings)
         return result, found
 
@@ -105,7 +106,7 @@ def test_a_site_that_fails_is_named(scan):
 
 def test_a_name_without_a_place_is_not_searched():
     no_place = ScanRequest(name="Jane Doe", email="jane@b.com")
-    assert name_search_input(intake(no_place)) is None
+    assert name_and_place_input(intake(no_place)) is None
 
 
 @pytest.mark.parametrize(
@@ -113,7 +114,7 @@ def test_a_name_without_a_place_is_not_searched():
     [("Reno, NV", True), ("nevada", True), ("Renove, France", False), ("env", False)],
 )
 def test_place(location, near):
-    inp = ns.NameSearchInput(name="Jane Doe", city="Reno", state="NV")
+    inp = NameInput(name="Jane Doe", city="Reno", state="NV")
     assert ns._is_near(location, inp) is near
 
 

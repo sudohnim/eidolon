@@ -12,10 +12,7 @@ import structlog
 from pydantic import BaseModel
 
 from eidolon.sources.base import Tool
-
-
-class PhoneInput(BaseModel):
-    phone: str  # raw or E.164 format
+from eidolon.sources.inputs import PhoneInput
 
 
 class PhoneCarrierInfo(BaseModel):
@@ -65,11 +62,7 @@ def normalize_phone(raw: str) -> str:
 class Libphonenumber(Tool[PhoneInput, PhoneLookupOutput]):
     name = "libphonenumber"
     input_type = "phone"
-    input_schema = PhoneInput
     output_schema = PhoneLookupOutput
-
-    def _input_value(self, inp: PhoneInput) -> str:
-        return inp.phone
 
     def _run(
         self, inp: PhoneInput, log: structlog.stdlib.BoundLogger

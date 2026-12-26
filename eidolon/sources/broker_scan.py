@@ -20,14 +20,7 @@ from eidolon.core.findings import (
 )
 from eidolon.core.logging import get_logger
 from eidolon.sources.base import Tool
-
-
-class BrokerScanInput(BaseModel):
-    input_type: Literal["email", "phone", "name", "org"]
-    value: str
-    city: str | None = None
-    state: str | None = None
-    zip_code: str | None = None
+from eidolon.sources.inputs import NameInput
 
 
 class BrokerProfile(BaseModel):
@@ -60,38 +53,24 @@ def _same_name(target: str, found: str) -> bool:
     return {want[0], want[-1]} <= set(re.findall(r"[^\W\d_]+", found.lower()))
 
 
-class BrokerScan(Tool[BrokerScanInput, BrokerScanOutput]):
+class BrokerScan(Tool[NameInput, BrokerScanOutput]):
     """Composite source: fan out across broker vendors, dedupe, score."""
 
     name = "broker_scan"
-    input_schema = BrokerScanInput
     output_schema = BrokerScanOutput
     input_type = "name"
     #: multi-vendor composite (apify + scrapfly scrapes) — no single host
     vendor = ""
 
-    def run(self, inp: BrokerScanInput) -> BrokerScanOutput:
+    def run(self, inp: NameInput) -> BrokerScanOutput:
         # Composite: no single fixture to load in TEST_MODE — each vendor tool
         # loads its own, so always run the real aggregation path.
         log = get_logger(f"eidolon.sources.{self.name}").bind(tool=self.name)
         return self._run(inp, log)
 
-    def _input_type(
-        self, inp: BrokerScanInput
-    ) -> Literal["email", "phone", "name", "org"]:
-        return inp.input_type
-
-    def _input_value(self, inp: BrokerScanInput) -> str:
-        return inp.value
-
     def _run(
-        self, inp: BrokerScanInput, log: structlog.stdlib.BoundLogger
+        self, inp: NameInput, log: structlog.stdlib.BoundLogger
     ) -> BrokerScanOutput:
-        # Broker scanning is only meaningful for name inputs (brokers list by
-        # name + address), so non-name inputs return an empty result.
-        if inp.input_type != "name":
-            return BrokerScanOutput()
-
         # Lazy import keeps the vendor ↔ shared-models dependency acyclic.
         from eidolon.sources.apify import Apify
         from eidolon.sources.fastpeoplesearch import FastPeopleSearch
@@ -109,7 +88,7 @@ class BrokerScan(Tool[BrokerScanInput, BrokerScanOutput]):
         deduped: list[BrokerProfile] = []
         records: dict[str, list[BrokerRecord]] = {}
         for p in all_profiles:
-            if p.record and not _same_name(inp.value, p.record.name):
+            if p.record and not _same_name(inp.name, p.record.name):
                 continue
             if p.record:
                 records.setdefault(p.broker_domain, []).append(p.record)

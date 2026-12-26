@@ -12,8 +12,8 @@ from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
 from eidolon.sources.apify import Apify
 from eidolon.sources.base import collect
-from eidolon.sources.broker_scan import BrokerScanInput
-from eidolon.sources.whoxy import Whoxy, WhoxyInput
+from eidolon.sources.inputs import EmailInput, NameInput
+from eidolon.sources.whoxy import Whoxy
 from eidolon.utils import load_fixture
 
 
@@ -24,7 +24,7 @@ def test_a_failed_request_does_not_show_the_key_or_the_target(monkeypatch):
     monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.setenv("WHOXY_API_KEY", "sekret-key")
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", fail)
-    sr = collect(Whoxy(), WhoxyInput(email="jane@b.com"))
+    sr = collect(Whoxy(), EmailInput(email="jane@b.com"))
     assert sr.status == "error" and "500" in sr.detail
     assert "sekret-key" not in sr.detail and "jane" not in sr.detail
 
@@ -83,7 +83,7 @@ def test_apify_does_not_run_around_the_proxy(monkeypatch):
     monkeypatch.setenv("APIFY_API_TOKEN", "t")
     monkeypatch.setenv("APIFY_ACTOR_ID", "a")
     monkeypatch.setenv("EIDOLON_PROXY", "http://127.0.0.1:9")
-    inp = BrokerScanInput(input_type="name", value="Jane Doe", state="NV")
+    inp = NameInput(name="Jane Doe", state="NV")
     sr = collect(Apify(), inp)
     assert sr.status == "error" and "proxy" in sr.detail
 
@@ -110,6 +110,6 @@ def test_the_apify_actor_gets_the_scrapfly_key_only_on_request(monkeypatch, opt_
     monkeypatch.setenv("APIFY_ACTOR_ID", "a")
     monkeypatch.setenv("SCRAPFLY_API_KEY", "sekret-key")
     monkeypatch.setenv("APIFY_SEND_SCRAPFLY_KEY", opt_in)
-    inp = BrokerScanInput(input_type="name", value="Jane Doe", state="NV")
+    inp = NameInput(name="Jane Doe", state="NV")
     collect(Apify(), inp)
     assert ("scrapFlyApiKey" in sent) == (opt_in == "true")

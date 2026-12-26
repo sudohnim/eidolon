@@ -6,7 +6,8 @@ import pytest
 from eidolon.core.state import ScanState
 from eidolon.report import build_report_model
 from eidolon.sources import websites
-from eidolon.sources.websites import Websites, WebsitesInput
+from eidolon.sources.inputs import NameInput
+from eidolon.sources.websites import Websites
 
 OWN = """<html><head><title>Jane Doe&#39;s page</title>
 <meta name="description" content="Engineer in Reno"></head><body>
@@ -43,7 +44,7 @@ def web(monkeypatch):
 
 
 def test_only_a_page_that_starts_with_the_name_counts(web):
-    out = Websites().run(WebsitesInput(name="Jane Doe"))
+    out = Websites().run(NameInput(name="Jane Doe"))
     (site,) = out.websites
     assert site.title == "Jane Doe's page"
     assert site.emails == ["jane@work.example"]
@@ -52,13 +53,13 @@ def test_only_a_page_that_starts_with_the_name_counts(web):
 
 
 def test_a_page_cannot_send_the_scan_to_the_local_network(web):
-    Websites().run(WebsitesInput(name="Jane Doe"))
+    Websites().run(NameInput(name="Jane Doe"))
     assert "janedoe.org" in web and "127.0.0.1" not in web
 
 
 def test_the_report_shows_the_website_to_check(web):
     tool = Websites()
-    findings = tool.to_findings(tool.run(WebsitesInput(name="Jane Doe")))
+    findings = tool.to_findings(tool.run(NameInput(name="Jane Doe")))
     state = ScanState(findings=findings)
     groups = {g.title: g.items for g in build_report_model(state).known_groups}
     first = groups["Accounts With This Username"][0]
@@ -67,7 +68,7 @@ def test_the_report_shows_the_website_to_check(web):
 
 
 def test_one_word_is_not_a_full_name(web):
-    assert Websites().run(WebsitesInput(name="Jane")).checked == 0
+    assert Websites().run(NameInput(name="Jane")).checked == 0
 
 
 def test_an_image_inside_the_page_is_not_text():

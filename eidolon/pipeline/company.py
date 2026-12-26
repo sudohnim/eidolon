@@ -46,12 +46,13 @@ from eidolon.pipeline.staff import scan_people, staff_leaks
 from eidolon.pipeline.steps import monitoring_node, save_node
 from eidolon.sources.base import Tool, collect
 from eidolon.sources.certspotter import CertSpotter
-from eidolon.sources.crtsh import Crtsh, CrtshInput, CrtshOrg, CrtshOrgInput
+from eidolon.sources.crtsh import Crtsh, CrtshOrg
 from eidolon.sources.dns_records import DnsInput, DnsRecords
 from eidolon.sources.hostsearch import HostSearch
-from eidolon.sources.rdap import Rdap, RdapInput
-from eidolon.sources.shodan import Shodan, ShodanInput
-from eidolon.sources.whoxy import Whoxy, WhoxyInput
+from eidolon.sources.inputs import CompanyInput, DomainInput, IpInput
+from eidolon.sources.rdap import Rdap
+from eidolon.sources.shodan import Shodan
+from eidolon.sources.whoxy import Whoxy
 
 logger = logging.getLogger(__name__)
 
@@ -170,7 +171,7 @@ class _Scan:
         used. All the domains that are left out share one row in the report."""
         label = f"{source} {domain}"
         if source not in self.over_limit:
-            found = self.run(label, tool, tool.input_schema(domain=domain))
+            found = self.run(label, tool, DomainInput(domain=domain))
             if not _FREE_LIMIT.search(self.results[label].detail or ""):
                 return found
             del self.results[label]
@@ -197,12 +198,12 @@ class _Scan:
         for f in self.run(
             f"crt.sh company {self.company}",
             CrtshOrg(),
-            CrtshOrgInput(company=self.company),
+            CompanyInput(company=self.company),
         ):
             text = f"a certificate authority issued its certificate to {self.company}"
             self.add_sign(f.title, "certificate name", text)
         for f in self.run(
-            f"Whoxy {self.company}", Whoxy(), WhoxyInput(company=self.company)
+            f"Whoxy {self.company}", Whoxy(), CompanyInput(company=self.company)
         ):
             company = str(f.payload.get("company") or "")
             if f.payload.get("active") and same_company(self.company, company):
@@ -212,7 +213,7 @@ class _Scan:
     def read_certificates(self, domain: str) -> None:
         with ThreadPoolExecutor(3) as pool:
             old = pool.submit(
-                self.run, f"crt.sh {domain}", Crtsh(), CrtshInput(domain=domain)
+                self.run, f"crt.sh {domain}", Crtsh(), DomainInput(domain=domain)
             )
             valid = pool.submit(self.valid_certificates, domain)
             listed = pool.submit(self.run_free, "Host search", HostSearch(), domain)
@@ -386,9 +387,9 @@ class _Scan:
         """Decide who runs an address, and return its open ports if it can be
         the company."""
         ip = asset.value
-        register = self.run(f"IP register {ip}", Rdap(), RdapInput(ip=ip))
+        register = self.run(f"IP register {ip}", Rdap(), IpInput(ip=ip))
         owner = register[0].payload["owner"] if register else ""
-        found = self.run(f"Shodan {ip}", Shodan(), ShodanInput(ip=ip))
+        found = self.run(f"Shodan {ip}", Shodan(), IpInput(ip=ip))
         host = next((f for f in found if f.ip == ip), None)
         seen = {d for h in (host.hostnames if host else []) if (d := registrable(h))}
         # a candidate is no stranger: a certificate already ties it to the company
@@ -415,7 +416,7 @@ class _Scan:
 
     def look_up_neighbor(self, ip: str) -> SourceResult:
         if ip not in self.neighbors:
-            self.neighbors[ip] = collect(Shodan(), ShodanInput(ip=ip))
+            self.neighbors[ip] = collect(Shodan(), IpInput(ip=ip))
         return self.neighbors[ip]
 
     def read_networks(self, addresses: dict[str, Asset]) -> list[ExposedHost]:

@@ -10,10 +10,7 @@ from pydantic import BaseModel
 from eidolon.core.findings import Breach, Confidence, Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-
-
-class XposedOrNotInput(BaseModel):
-    email: str
+from eidolon.sources.inputs import EmailInput
 
 
 class XonBreach(BaseModel):
@@ -28,16 +25,12 @@ class XposedOrNotOutput(BaseModel):
     breaches: list[XonBreach] = []
 
 
-class XposedOrNot(Tool[XposedOrNotInput, XposedOrNotOutput]):
+class XposedOrNot(Tool[EmailInput, XposedOrNotOutput]):
     name = "xposedornot"
-    input_schema = XposedOrNotInput
     output_schema = XposedOrNotOutput
     input_type = "email"
     vendor = "api.xposedornot.com"
     # no `requires` — free, keyless API; always available
-
-    def _input_value(self, inp: XposedOrNotInput) -> str:
-        return inp.email
 
     def to_findings(self, out: XposedOrNotOutput) -> list[Finding]:
         """One Breach per exposed breach; password-class breaches rank HIGH."""
@@ -73,7 +66,7 @@ class XposedOrNot(Tool[XposedOrNotInput, XposedOrNotOutput]):
         return f"{len(out.breaches)} breaches"
 
     def _run(
-        self, inp: XposedOrNotInput, log: structlog.stdlib.BoundLogger
+        self, inp: EmailInput, log: structlog.stdlib.BoundLogger
     ) -> XposedOrNotOutput:
         url = "https://api.xposedornot.com/v1/breach-analytics"
         with client() as http:

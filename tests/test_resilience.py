@@ -12,6 +12,7 @@ from eidolon.core.registry import SourceSpec  # noqa: E402
 from eidolon.core.state import InputClassification, ScanState  # noqa: E402
 from eidolon.pipeline import schedule as schedule  # noqa: E402
 from eidolon.sources.base import Tool  # noqa: E402
+from eidolon.sources.inputs import EmailInput  # noqa: E402
 
 
 class _FakeInput(BaseModel):
@@ -166,9 +167,9 @@ class TestHttpToolTimeout:
         monkeypatch.setattr(http_mod, "httpx", _Stub())
 
         from eidolon.sources.base import collect
-        from eidolon.sources.hibp import Hibp, HibpInput
+        from eidolon.sources.hibp import Hibp
 
-        sr = collect(Hibp(), HibpInput(value="a@b.com"))
+        sr = collect(Hibp(), EmailInput(email="a@b.com"))
         assert sr.status == "error"
         assert sr.findings == []
         assert "timeout" in (sr.detail or "").lower()
@@ -176,6 +177,7 @@ class TestHttpToolTimeout:
 
 def test_a_hung_register_does_not_lose_the_others(monkeypatch):
     from eidolon.sources import state_registers
+    from eidolon.sources.inputs import NameInput
     from eidolon.sources.state_registers import RegisterEntry, StateRegisters
 
     monkeypatch.setenv("TEST_MODE", "false")
@@ -194,7 +196,7 @@ def test_a_hung_register_does_not_lose_the_others(monkeypatch):
     spec = SourceSpec(
         StateRegisters,
         "State registers",
-        lambda s: StateRegisters.input_schema(name="Jane Doe", state="NY"),
+        lambda s: NameInput(name="Jane Doe", state="NY"),
     )
     monkeypatch.setattr(schedule, "REGISTRY", (spec,))
     out = schedule.scan_node(ScanState())

@@ -15,12 +15,8 @@ from eidolon.core.request import ScanRequest, is_email
 from eidolon.core.state import ScanState, SourceResult, StaffScan
 from eidolon.pipeline.cves import skipped
 from eidolon.sources.base import collect
-from eidolon.sources.staff_leaks import (
-    StaffBreaches,
-    StaffBreachesInput,
-    StaffLogins,
-    StaffLoginsInput,
-)
+from eidolon.sources.inputs import DomainInput
+from eidolon.sources.staff_leaks import StaffBreaches, StaffLogins, StaffLoginsInput
 
 MAX_PEOPLE = 20
 
@@ -42,7 +38,7 @@ def staff_leaks(
         found = collect(StaffLogins(), StaffLoginsInput(domains=domains))
         results["Stolen staff logins"] = found
     for domain in domains:
-        found = collect(StaffBreaches(), StaffBreachesInput(domain=domain))
+        found = collect(StaffBreaches(), DomainInput(domain=domain))
         results[f"Staff of {domain} in breaches"] = found
     leaks = [
         f for r in results.values() for f in r.findings if isinstance(f, StaffLeak)

@@ -15,16 +15,10 @@ from eidolon.core.names import given_names, name_words, other_middle
 from eidolon.core.places import in_area, state_code
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
+from eidolon.sources.inputs import NameInput
 
 FEC_URL = "https://api.open.fec.gov/v1/schedules/schedule_a/"
 PAGE = 100
-
-
-class FecInput(BaseModel):
-    name: str
-    city: str = ""
-    state: str = ""
-    zip_code: str = ""
 
 
 class Donor(BaseModel):
@@ -56,10 +50,9 @@ def _job(row: dict) -> str:
     return " at ".join(x for x in (job, employer) if x)
 
 
-class Fec(Tool[FecInput, FecOutput]):
+class Fec(Tool[NameInput, FecOutput]):
     name = "fec"
     input_type = "name"
-    input_schema = FecInput
     output_schema = FecOutput
     vendor = "api.open.fec.gov"
 
@@ -86,7 +79,7 @@ class Fec(Tool[FecInput, FecOutput]):
         near = sum(d.same_area for d in out.donors)
         return f"{near} addresses in the same area, {len(out.donors) - near} for others"
 
-    def _run(self, inp: FecInput, log: structlog.stdlib.BoundLogger) -> FecOutput:
+    def _run(self, inp: NameInput, log: structlog.stdlib.BoundLogger) -> FecOutput:
         wanted = name_words(inp.name)
         if len(wanted) < 2:
             return FecOutput()

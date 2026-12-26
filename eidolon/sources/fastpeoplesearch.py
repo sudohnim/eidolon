@@ -15,22 +15,18 @@ from eidolon.core.findings import BrokerRecord
 from eidolon.core.places import state_code
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-from eidolon.sources.broker_scan import (
-    BrokerProfile,
-    BrokerProfilesOutput,
-    BrokerScanInput,
-)
+from eidolon.sources.broker_scan import BrokerProfile, BrokerProfilesOutput
+from eidolon.sources.inputs import NameInput
 from eidolon.utils import dedupe
 
 FPS_BASE = "https://www.fastpeoplesearch.com/name"
 SCRAPFLY_URL = "https://api.scrapfly.io/scrape"
 
 
-class FastPeopleSearch(Tool[BrokerScanInput, BrokerProfilesOutput]):
+class FastPeopleSearch(Tool[NameInput, BrokerProfilesOutput]):
     name = "fastpeoplesearch"
     requires = ["SCRAPFLY_API_KEY"]
     input_type = "name"
-    input_schema = BrokerScanInput
     output_schema = BrokerProfilesOutput
     vendor = "api.scrapfly.io"
 
@@ -38,9 +34,9 @@ class FastPeopleSearch(Tool[BrokerScanInput, BrokerProfilesOutput]):
         return bool(config.get("SCRAPFLY_API_KEY"))
 
     def _run(
-        self, inp: BrokerScanInput, log: structlog.stdlib.BoundLogger
+        self, inp: NameInput, log: structlog.stdlib.BoundLogger
     ) -> BrokerProfilesOutput:
-        name_slug = re.sub(r"[^a-zA-Z0-9\s]", "", inp.value).strip().lower()
+        name_slug = re.sub(r"[^a-zA-Z0-9\s]", "", inp.name).strip().lower()
         name_slug = re.sub(r"\s+", "-", name_slug)
         if inp.state:
             url = f"{FPS_BASE}/{name_slug}/{state_code(inp.state)}"

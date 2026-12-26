@@ -11,12 +11,9 @@ from pydantic import BaseModel
 from eidolon.core.findings import Confidence, Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
+from eidolon.sources.inputs import EmailInput
 
 KEYSERVER_URL = "https://keyserver.ubuntu.com/pks/lookup"
-
-
-class PgpInput(BaseModel):
-    email: str
 
 
 class PgpOutput(BaseModel):
@@ -25,9 +22,8 @@ class PgpOutput(BaseModel):
     emails: list[str] = []
 
 
-class Pgp(Tool[PgpInput, PgpOutput]):
+class Pgp(Tool[EmailInput, PgpOutput]):
     name = "pgp"
-    input_schema = PgpInput
     output_schema = PgpOutput
     timeout_s = 45
     vendor = "keyserver.ubuntu.com"
@@ -50,7 +46,7 @@ class Pgp(Tool[PgpInput, PgpOutput]):
     def run_summary(self, out: PgpOutput) -> str:
         return f"{out.key_count} public keys"
 
-    def _run(self, inp: PgpInput, log: structlog.stdlib.BoundLogger) -> PgpOutput:
+    def _run(self, inp: EmailInput, log: structlog.stdlib.BoundLogger) -> PgpOutput:
         email = inp.email.lower()
         params = {"op": "index", "options": "json", "exact": "on", "search": email}
         with client() as http:

@@ -5,7 +5,7 @@ import pytest
 
 from eidolon.core.names import other_middle
 from eidolon.core.places import in_area
-from eidolon.core.registry import state_registers_input
+from eidolon.core.registry import name_and_state_input
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.pipeline.decisions import key_of
@@ -13,6 +13,7 @@ from eidolon.pipeline.intake import intake
 from eidolon.report.builders import _record_groups
 from eidolon.sources import state_registers as sr
 from eidolon.sources.base import collect
+from eidolon.sources.inputs import NameInput
 
 ROWS = {
     "e9ss-239a": [
@@ -62,7 +63,7 @@ def scan(monkeypatch):
 
         transport = httpx.MockTransport(answer)
         monkeypatch.setattr(sr, "client", lambda **_: httpx.Client(transport=transport))
-        inp = sr.StateRegistersInput(name="Jane B O'Neil", city="Queens", state=state)
+        inp = NameInput(name="Jane B O'Neil", city="Queens", state=state)
         return collect(sr.StateRegisters(), inp)
 
     return run
@@ -150,7 +151,7 @@ def test_a_parcel_map_is_searched_in_the_given_area(monkeypatch, state, upper):
 
     transport = httpx.MockTransport(answer)
     monkeypatch.setattr(sr, "client", lambda **_: httpx.Client(transport=transport))
-    inp = sr.StateRegistersInput(name="Jane O'Neil", city="Reno", state=state)
+    inp = NameInput(name="Jane O'Neil", city="Reno", state=state)
     [entry], more = sr._read(reg, inp)
     assert entry.address == f"1 Elm St, Reno, {state} 33101"
     assert entry.same_area and not more
@@ -169,7 +170,7 @@ def test_a_map_without_all_counties_says_so(scan):
 
 def test_a_borough_is_searched_by_its_zip_codes():
     [reg] = [r for r in sr.REGISTERS["ny"] if r.arcgis]
-    inp = sr.StateRegistersInput(name="Jane Doe", city="Queens", state="NY")
+    inp = NameInput(name="Jane Doe", city="Queens", state="NY")
     where = sr._arcgis_query(reg, inp, "1=1")["where"]
     assert "MAIL_ZIP LIKE '113%'" in where and "MAIL_ZIP LIKE '%'" not in where
 
@@ -203,7 +204,7 @@ def test_a_parcel_map_is_searched_for_both_owners():
 def test_an_error_of_a_parcel_map_is_not_an_empty_result(monkeypatch):
     transport = httpx.MockTransport(lambda _: httpx.Response(200, json={"error": {}}))
     monkeypatch.setattr(sr, "client", lambda **_: httpx.Client(transport=transport))
-    inp = sr.StateRegistersInput(name="Jane Doe", city="Reno", state="FL")
+    inp = NameInput(name="Jane Doe", city="Reno", state="FL")
     with pytest.raises(KeyError):
         sr._read(sr.REGISTERS["fl"][0], inp)
 
@@ -245,7 +246,7 @@ def test_a_state_without_an_open_register_uses_the_national_one(scan):
 @pytest.mark.parametrize("place, runs", [({"state": "TX"}, True), ({}, False)])
 def test_a_name_needs_a_state(place, runs):
     state = intake(ScanRequest(name="Jane Doe", email="jane@b.com", **place))
-    assert bool(state_registers_input(state)) is runs
+    assert bool(name_and_state_input(state)) is runs
 
 
 def test_a_very_large_register_is_searched_for_recent_years(monkeypatch):
@@ -259,7 +260,7 @@ def test_a_very_large_register_is_searched_for_recent_years(monkeypatch):
     transport = httpx.MockTransport(answer)
     monkeypatch.setattr(sr, "client", lambda **_: httpx.Client(transport=transport))
     [cook] = [r for r in sr.REGISTERS["il"] if r.recent_only]
-    entries, _ = sr._read(cook, sr.StateRegistersInput(name="Jane Doe", state="IL"))
+    entries, _ = sr._read(cook, NameInput(name="Jane Doe", state="IL"))
     assert seen[0].startswith("year in('20")
     assert entries[0].address == "06001"
 

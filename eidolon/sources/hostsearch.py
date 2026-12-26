@@ -9,27 +9,20 @@ from pydantic import BaseModel
 from eidolon.core.findings import Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
+from eidolon.sources.inputs import DomainInput
 
 URL = "https://api.hackertarget.com/hostsearch/"
-
-
-class HostSearchInput(BaseModel):
-    domain: str
 
 
 class HostSearchOutput(BaseModel):
     names: list[str] = []
 
 
-class HostSearch(Tool[HostSearchInput, HostSearchOutput]):
+class HostSearch(Tool[DomainInput, HostSearchOutput]):
     name = "hostsearch"
-    input_schema = HostSearchInput
     output_schema = HostSearchOutput
     input_type = "domain"
     vendor = "api.hackertarget.com"
-
-    def _input_value(self, inp: HostSearchInput) -> str:
-        return inp.domain
 
     def to_findings(self, out: HostSearchOutput) -> list[Finding]:
         return [
@@ -46,7 +39,7 @@ class HostSearch(Tool[HostSearchInput, HostSearchOutput]):
         return f"{len(out.names)} names"
 
     def _run(
-        self, inp: HostSearchInput, log: structlog.stdlib.BoundLogger
+        self, inp: DomainInput, log: structlog.stdlib.BoundLogger
     ) -> HostSearchOutput:
         with client() as http:
             resp = http.get(URL, params={"q": inp.domain})

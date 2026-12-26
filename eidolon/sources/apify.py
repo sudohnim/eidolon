@@ -13,25 +13,21 @@ from apify_client.errors import ApifyApiError
 from eidolon import config
 from eidolon.core.egress import get_active_policy
 from eidolon.sources.base import Tool
-from eidolon.sources.broker_scan import (
-    BrokerProfile,
-    BrokerProfilesOutput,
-    BrokerScanInput,
-)
+from eidolon.sources.broker_scan import BrokerProfile, BrokerProfilesOutput
+from eidolon.sources.inputs import NameInput
 
 
-class Apify(Tool[BrokerScanInput, BrokerProfilesOutput]):
+class Apify(Tool[NameInput, BrokerProfilesOutput]):
     name = "apify"
     requires = ["APIFY_API_TOKEN", "APIFY_ACTOR_ID"]
     input_type = "name"
-    input_schema = BrokerScanInput
     output_schema = BrokerProfilesOutput
 
     def _run(
-        self, inp: BrokerScanInput, log: structlog.stdlib.BoundLogger
+        self, inp: NameInput, log: structlog.stdlib.BoundLogger
     ) -> BrokerProfilesOutput:
         address = ", ".join(x for x in (inp.city, inp.state, inp.zip_code) if x)
-        if inp.input_type != "name" or not address:
+        if not address:
             log.info("skipped — actor requires a name and an address/state")
             return BrokerProfilesOutput()
 
@@ -43,7 +39,7 @@ class Apify(Tool[BrokerScanInput, BrokerProfilesOutput]):
 
         run_input: dict[str, Any] = {
             "searches": [],
-            "name": inp.value,
+            "name": inp.name,
             "address": address,
             "maxConcurrency": 3,
         }

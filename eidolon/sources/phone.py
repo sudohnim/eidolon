@@ -4,14 +4,14 @@ import structlog
 
 from eidolon.core.findings import Finding, PhoneIntel, Severity
 from eidolon.sources.base import Tool, run_to_result
+from eidolon.sources.inputs import PhoneInput
 from eidolon.sources.libphonenumber import (
     Libphonenumber,
     PhoneCarrierInfo,
-    PhoneInput,
     PhoneLookupOutput,
     normalize_phone,
 )
-from eidolon.sources.numverify import Numverify, NumverifyInput, NumverifyOutput
+from eidolon.sources.numverify import Numverify, NumverifyOutput
 
 _LINE_TYPES = ("mobile", "landline", "voip", "prepaid")
 
@@ -46,12 +46,10 @@ class PhoneLookup(Tool[PhoneInput, PhoneLookupOutput]):
     """Composite source: offline libphonenumber baseline + Numverify on top."""
 
     name = "phone_lookup"
-    input_schema = PhoneInput
     output_schema = PhoneLookupOutput
     input_type = "phone"
+    #: the library; Numverify adds its host
     vendor = "offline"
-    #: offline baseline + optional apilayer.net call — no single vendor host
-    vendor = ""
 
     def run(self, inp: PhoneInput) -> PhoneLookupOutput:
         # Composite: no single fixture — libphonenumber (offline) and numverify
@@ -74,7 +72,7 @@ class PhoneLookup(Tool[PhoneInput, PhoneLookupOutput]):
         if not numverify.available():
             self.locked_keys = numverify.missing_keys()
             return baseline
-        result = run_to_result(numverify, NumverifyInput(phone=baseline.phone))
+        result = run_to_result(numverify, PhoneInput(phone=baseline.phone))
         self.locked_keys = result.locked_keys
         nv = NumverifyOutput.model_validate(result.data)
         return _merge_numverify(baseline, nv.model_dump()) if nv.valid else baseline

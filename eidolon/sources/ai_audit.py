@@ -31,13 +31,9 @@ class AiAuditOutput(BaseModel):
 class AiAudit(Tool[AiAuditInput, AiAuditOutput]):
     name = "ai_audit"
     vendor = "offline"
-    input_schema = AiAuditInput
     output_schema = AiAuditOutput
     #: local policy DB audit — no network
     vendor = ""
-
-    def _input_value(self, inp: AiAuditInput) -> str:
-        return ",".join(inp.platforms)
 
     def to_findings(self, out: AiAuditOutput) -> list[Finding]:
         """One AiTrainingHit per platform the target uses that trains on

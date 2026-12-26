@@ -1,7 +1,7 @@
 """The base class of a source: a typed input gives a typed output.
 
-A source has a ``name`` (also the name of its test fixture), an ``input_schema``,
-an ``output_schema`` and ``_run()``. ``collect()`` runs it and makes findings.
+A source has a ``name`` (also the name of its test fixture), an ``output_schema``
+and ``_run()``. ``collect()`` runs it and makes findings.
 """
 
 from __future__ import annotations
@@ -34,9 +34,6 @@ from eidolon.utils import daemon_future, load_fixture
 TIn = TypeVar("TIn", bound=BaseModel)
 TOut = TypeVar("TOut", bound=BaseModel)
 
-# Input-schema attributes that may hold the primary value, in priority order.
-_VALUE_FIELDS = ("value", "email", "phone", "ip", "username", "target", "name", "query")
-
 
 class SourceLocked(Exception):
     """No usable key. ``keys`` maps an env var to "missing" or "rejected"."""
@@ -51,8 +48,6 @@ class SourceLocked(Exception):
 class Tool(ABC, Generic[TIn, TOut]):
     #: tool name — also the fixture stem (tests/fixtures/<name>_response.json)
     name: ClassVar[str]
-    #: pydantic schema for the input
-    input_schema: ClassVar[type[BaseModel]]
     #: pydantic schema the output is validated against
     output_schema: ClassVar[type[BaseModel]]
     #: default ToolResult.input_type; override _input_type() for dynamic cases
@@ -145,11 +140,9 @@ class Tool(ABC, Generic[TIn, TOut]):
         return self.input_type
 
     def _input_value(self, inp: TIn) -> str:
-        for attr in _VALUE_FIELDS:
-            v = getattr(inp, attr, None)
-            if v:
-                return str(v)
-        return ""
+        """What the source searches for: the first field with a value."""
+        value = next((v for v in inp.model_dump().values() if v), "")
+        return ", ".join(value) if isinstance(value, list) else str(value)
 
     def to_findings(self, out: TOut) -> list[Finding]:
         """Map a typed output to findings about the target. Default: none.

@@ -7,8 +7,9 @@ from eidolon.core.findings import Confidence, CorporateRecord
 from eidolon.core.names import same_person
 from eidolon.sources import ny_corporations
 from eidolon.sources.base import collect
+from eidolon.sources.inputs import NameInput
 from eidolon.sources.ny_corporations import NyCorporations, NyCorporationsInput
-from eidolon.sources.public_records import PublicRecords, PublicRecordsInput
+from eidolon.sources.public_records import PublicRecords
 
 ROWS = [
     {"current_entity_name": "FAR INC.", "county": "Erie", "chairman_name": "JOHN DOE"},
@@ -75,7 +76,7 @@ def test_same_person(listed, expected):
 
 def test_only_a_new_york_scan_asks_the_register():
     def companies(state):
-        inp = PublicRecordsInput(name="John Doe", city="Queens", state=state)
+        inp = NameInput(name="John Doe", city="Queens", state=state)
         found = collect(PublicRecords(), inp).findings
         return {
             f.company_name: f.confidence

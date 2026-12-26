@@ -6,11 +6,8 @@ os.environ["TEST_MODE"] = "true"
 
 from eidolon.core.findings import Breach, Severity  # noqa: E402
 from eidolon.sources.base import collect  # noqa: E402
-from eidolon.sources.xposedornot import (  # noqa: E402
-    XposedOrNot,
-    XposedOrNotInput,
-    XposedOrNotOutput,
-)
+from eidolon.sources.inputs import EmailInput  # noqa: E402
+from eidolon.sources.xposedornot import XposedOrNot, XposedOrNotOutput  # noqa: E402
 
 
 def test_always_available_no_key():
@@ -19,7 +16,7 @@ def test_always_available_no_key():
 
 
 def test_fixture_maps_to_breach_findings():
-    sr = collect(XposedOrNot(), XposedOrNotInput(email="a@b.com"))
+    sr = collect(XposedOrNot(), EmailInput(email="a@b.com"))
     assert sr.status == "ok"
     breaches = [f for f in sr.findings if isinstance(f, Breach)]
     assert {b.title for b in breaches} == {"LinkedIn", "Dropbox"}

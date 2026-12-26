@@ -25,10 +25,7 @@ from eidolon import config
 from eidolon.core.findings import Credential, Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-
-
-class DehashedInput(BaseModel):
-    email: str
+from eidolon.sources.inputs import EmailInput
 
 
 class DehashedEntry(BaseModel):
@@ -93,18 +90,14 @@ def same_mailbox(a: str, b: str) -> bool:
     return bool(a) and bool(b) and _mailbox_key(a) == _mailbox_key(b)
 
 
-class Dehashed(Tool[DehashedInput, DehashedOutput]):
+class Dehashed(Tool[EmailInput, DehashedOutput]):
     name = "dehashed"
     requires = ["DEHASHED_API_KEY"]
-    input_schema = DehashedInput
     output_schema = DehashedOutput
     vendor = "api.dehashed.com"
 
     def available(self) -> bool:
         return bool(config.get("DEHASHED_API_KEY"))
-
-    def _input_value(self, inp: DehashedInput) -> str:
-        return inp.email
 
     def to_findings(self, out: DehashedOutput) -> list[Finding]:
         """One Credential per leaked record, with a key that stays the same in
@@ -150,7 +143,7 @@ class Dehashed(Tool[DehashedInput, DehashedOutput]):
         )
 
     def _run(
-        self, inp: DehashedInput, log: structlog.stdlib.BoundLogger
+        self, inp: EmailInput, log: structlog.stdlib.BoundLogger
     ) -> DehashedOutput:
         email = inp.email
         dh_key = config.get("DEHASHED_API_KEY")

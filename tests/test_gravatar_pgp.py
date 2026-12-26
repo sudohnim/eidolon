@@ -14,8 +14,9 @@ from eidolon.pipeline import schedule
 from eidolon.pipeline.correlate import new_pivots
 from eidolon.pipeline.intake import intake
 from eidolon.sources.base import collect
-from eidolon.sources.gravatar import Gravatar, GravatarInput
-from eidolon.sources.pgp import Pgp, PgpInput, PgpOutput
+from eidolon.sources.gravatar import Gravatar
+from eidolon.sources.inputs import EmailInput
+from eidolon.sources.pgp import Pgp, PgpOutput
 
 
 def _serve(monkeypatch, status, body):
@@ -49,7 +50,7 @@ GRAVATAR = {
 def test_gravatar_gives_a_name_and_usernames_to_search(monkeypatch):
     _serve(monkeypatch, 200, GRAVATAR)
     state = intake(ScanRequest(email="jane@b.com"))
-    sr = collect(Gravatar(), GravatarInput(email="jane@b.com"))
+    sr = collect(Gravatar(), EmailInput(email="jane@b.com"))
     found, _ = mod._apply_selector_confidence(state, sr.findings)
     state = state.model_copy(update={"findings": found})
 
@@ -81,7 +82,7 @@ def test_pgp_reads_names_and_other_emails(monkeypatch):
     mine = key("Jane Doe (work) <jane@b.com>", "<jane@old.org>")
     other = key("John Smith <john@b.com>")
     _serve(monkeypatch, 200, [mine, mine, other])
-    sr = collect(Pgp(), PgpInput(email="jane@b.com"))
+    sr = collect(Pgp(), EmailInput(email="jane@b.com"))
     assert sr.summary == "2 public keys"
     assert [f.title for f in sr.findings] == ["Jane Doe", "jane@old.org"]
 
@@ -89,8 +90,8 @@ def test_pgp_reads_names_and_other_emails(monkeypatch):
 def test_no_profile_and_no_key_are_clean_results(monkeypatch):
     _serve(monkeypatch, 404, {})
     for tool, inp in (
-        (Gravatar(), GravatarInput(email="a@b.com")),
-        (Pgp(), PgpInput(email="a@b.com")),
+        (Gravatar(), EmailInput(email="a@b.com")),
+        (Pgp(), EmailInput(email="a@b.com")),
     ):
         sr = collect(tool, inp)
         assert (sr.status, sr.findings) == ("ok", [])

@@ -189,16 +189,12 @@ def _query_target(
 class CommonCrawl(Tool[CommonCrawlInput, CommonCrawlOutput]):
     name = "commoncrawl"
     input_type = "name"
-    input_schema = CommonCrawlInput
     output_schema = CommonCrawlOutput
     timeout_s = 45
     vendor = "index.commoncrawl.org"
 
     def available(self) -> bool:
         return True
-
-    def _input_value(self, inp: CommonCrawlInput) -> str:
-        return ", ".join(inp.targets)
 
     def to_findings(self, out: CommonCrawlOutput) -> list[Finding]:
         if not out.present:

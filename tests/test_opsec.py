@@ -14,6 +14,7 @@ from eidolon.core.egress import (
     resolve_policy,
     unbind_policy,
 )
+from eidolon.sources.inputs import EmailInput
 
 
 class TestParsePacing:
@@ -362,12 +363,12 @@ class TestCollectBoundaryPacing:
         monkeypatch.delenv("HIBP_API_KEY", raising=False)
 
         from eidolon.sources.base import collect
-        from eidolon.sources.hibp import Hibp, HibpInput
+        from eidolon.sources.hibp import Hibp
 
         self._clear()
         t0 = time.monotonic()
-        collect(Hibp(), HibpInput(value="a@b.com"))
-        collect(Hibp(), HibpInput(value="a@b.com"))
+        collect(Hibp(), EmailInput(email="a@b.com"))
+        collect(Hibp(), EmailInput(email="a@b.com"))
         elapsed = time.monotonic() - t0
         self._clear()
         # the second collect paces itself: at least the 0.2s minimum interval
@@ -380,12 +381,12 @@ class TestCollectBoundaryPacing:
         monkeypatch.delenv("HIBP_API_KEY", raising=False)
 
         from eidolon.sources.base import collect
-        from eidolon.sources.hibp import Hibp, HibpInput
+        from eidolon.sources.hibp import Hibp
 
         self._clear()
         t0 = time.monotonic()
-        collect(Hibp(), HibpInput(value="a@b.com"))
-        collect(Hibp(), HibpInput(value="a@b.com"))
+        collect(Hibp(), EmailInput(email="a@b.com"))
+        collect(Hibp(), EmailInput(email="a@b.com"))
         elapsed = time.monotonic() - t0
         self._clear()
         assert elapsed < 0.5, f"zero pacing still added latency: {elapsed:.3f}s"
@@ -424,10 +425,10 @@ class TestSubprocessEgress:
         monkeypatch.delenv("EIDOLON_PROXY", raising=False)
 
         from eidolon.sources.base import collect
-        from eidolon.sources.ghunt import Ghunt, GHuntInput
+        from eidolon.sources.ghunt import Ghunt
 
         monkeypatch.setattr("subprocess.run", _boom)  # must not be called
-        sr = collect(Ghunt(), GHuntInput(email="a@b.com"))
+        sr = collect(Ghunt(), EmailInput(email="a@b.com"))
         assert sr.status == "skipped"
         assert "requires a proxy" in (sr.detail or "").lower()
         assert sr.findings == []
@@ -437,9 +438,9 @@ class TestSubprocessEgress:
         monkeypatch.setenv("EIDOLON_PROXY", "http://proxy:8080")
 
         from eidolon.sources.base import collect
-        from eidolon.sources.hibp import Hibp, HibpInput
+        from eidolon.sources.hibp import Hibp
 
-        sr = collect(Hibp(), HibpInput(value="a@b.com"))
+        sr = collect(Hibp(), EmailInput(email="a@b.com"))
         assert sr.status == "ok"
 
 

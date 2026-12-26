@@ -16,7 +16,7 @@ from eidolon.core.names import fold, given_names, name_words, same_person
 from eidolon.core.places import BOROUGHS, in_area
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-from eidolon.sources.fec import FecInput
+from eidolon.sources.inputs import NameInput
 
 SEARCH_URL = "https://efts.sec.gov/LATEST/search-index"
 MAX_COMPANIES = 20
@@ -49,10 +49,9 @@ def _is_target(name: str, listed: str) -> bool:
     return same_person(name, " ".join([*given, last]))
 
 
-class Sec(Tool[FecInput, SecOutput]):
+class Sec(Tool[NameInput, SecOutput]):
     name = "sec"
     input_type = "name"
-    input_schema = FecInput
     output_schema = SecOutput
     vendor = "efts.sec.gov"
 
@@ -81,7 +80,7 @@ class Sec(Tool[FecInput, SecOutput]):
         near = sum(c.same_area for c in out.companies)
         return f"{near} companies in the same area, {len(out.companies) - near} other"
 
-    def _run(self, inp: FecInput, log: structlog.stdlib.BoundLogger) -> SecOutput:
+    def _run(self, inp: NameInput, log: structlog.stdlib.BoundLogger) -> SecOutput:
         words = re.findall(r"[\w'-]+", fold(inp.name))
         if len(words) < 2:
             return SecOutput()

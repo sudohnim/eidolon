@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from eidolon import config
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
+from eidolon.sources.inputs import NameInput
 
 OPENCORPORATES_OFFICERS_URL = "https://api.opencorporates.com/v0.4/officers/search"
 
@@ -27,30 +28,22 @@ class CorporateRecord(BaseModel):
     source_url: str = ""
 
 
-class OpenCorporatesInput(BaseModel):
-    name: str
-
-
 class OpenCorporatesOutput(BaseModel):
     records: list[CorporateRecord] = []
 
 
-class OpenCorporates(Tool[OpenCorporatesInput, OpenCorporatesOutput]):
+class OpenCorporates(Tool[NameInput, OpenCorporatesOutput]):
     name = "opencorporates"
     requires = ["OPENCORPORATES_API_KEY"]
     input_type = "name"
-    input_schema = OpenCorporatesInput
     output_schema = OpenCorporatesOutput
     vendor = "api.opencorporates.com"
 
     def available(self) -> bool:
         return bool(config.get("OPENCORPORATES_API_KEY"))
 
-    def _input_value(self, inp: OpenCorporatesInput) -> str:
-        return inp.name
-
     def _run(
-        self, inp: OpenCorporatesInput, log: structlog.stdlib.BoundLogger
+        self, inp: NameInput, log: structlog.stdlib.BoundLogger
     ) -> OpenCorporatesOutput:
         api_key = config.get("OPENCORPORATES_API_KEY")
 

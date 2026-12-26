@@ -27,14 +27,9 @@ from eidolon import config
 from eidolon.core.findings import Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import SourceLocked, Tool
+from eidolon.sources.inputs import CompanyInput, EmailInput
 
 _KEY_ERRORS = ("API Key", "Not Active", "Access Blocked", "Zero Account Balance")
-
-
-class WhoxyInput(BaseModel):
-    email: str = ""
-    #: search by the owner's company in place of the email
-    company: str = ""
 
 
 class WhoxyDomain(BaseModel):
@@ -56,18 +51,11 @@ class WhoxyOutput(BaseModel):
 WHOXY_URL = "https://api.whoxy.com/"
 
 
-class Whoxy(Tool[WhoxyInput, WhoxyOutput]):
+class Whoxy(Tool[EmailInput | CompanyInput, WhoxyOutput]):
     name = "whoxy"
     requires = ["WHOXY_API_KEY"]
-    input_schema = WhoxyInput
     output_schema = WhoxyOutput
     vendor = "api.whoxy.com"
-
-    def available(self) -> bool:
-        return bool(config.get("WHOXY_API_KEY"))
-
-    def _input_value(self, inp: WhoxyInput) -> str:
-        return inp.email or inp.company
 
     def to_findings(self, out: WhoxyOutput) -> list[Finding]:
         today = datetime.now(timezone.utc).date().isoformat()
@@ -104,8 +92,9 @@ class Whoxy(Tool[WhoxyInput, WhoxyOutput]):
             f"{out.expired_domain_count} expired"
         )
 
-    def _run(self, inp: WhoxyInput, log: structlog.stdlib.BoundLogger) -> WhoxyOutput:
-        email = inp.email
+    def _run(
+        self, inp: EmailInput | CompanyInput, log: structlog.stdlib.BoundLogger
+    ) -> WhoxyOutput:
         api_key = config.get("WHOXY_API_KEY")
         all_domains: list[WhoxyDomain] = []
         page = 1
@@ -117,7 +106,7 @@ class Whoxy(Tool[WhoxyInput, WhoxyOutput]):
                 params = {
                     "key": api_key,
                     "reverse": "whois",
-                    **({"email": email} if email else {"company": inp.company}),
+                    **inp.model_dump(),
                     "page": str(page),
                 }
                 resp = http.get(WHOXY_URL, params=params)

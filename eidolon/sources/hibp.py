@@ -9,13 +9,9 @@ from pydantic.alias_generators import to_pascal
 
 from eidolon import config
 from eidolon.core.findings import Breach, Confidence, Finding, Severity
-from eidolon.core.state import InputType
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-
-
-class HibpInput(BaseModel):
-    value: str
+from eidolon.sources.inputs import EmailInput
 
 
 class BreachRecord(BaseModel):
@@ -36,18 +32,11 @@ class HibpOutput(BaseModel):
     breaches: list[BreachRecord] = []
 
 
-class Hibp(Tool[HibpInput, HibpOutput]):
+class Hibp(Tool[EmailInput, HibpOutput]):
     name = "hibp"
     requires = ["HIBP_API_KEY"]
-    input_schema = HibpInput
     output_schema = HibpOutput
     vendor = "haveibeenpwned.com"
-
-    def _input_type(self, inp: HibpInput) -> InputType:
-        return "email"
-
-    def _input_value(self, inp: HibpInput) -> str:
-        return inp.value
 
     def to_findings(self, out: HibpOutput) -> list[Finding]:
         """One Breach per HIBP breach record; password-class breaches rank HIGH,
@@ -86,9 +75,9 @@ class Hibp(Tool[HibpInput, HibpOutput]):
     def run_summary(self, out: HibpOutput) -> str:
         return f"{len(out.breaches)} breaches"
 
-    def _run(self, inp: HibpInput, log: structlog.stdlib.BoundLogger) -> HibpOutput:
+    def _run(self, inp: EmailInput, log: structlog.stdlib.BoundLogger) -> HibpOutput:
         api_key = config.get("HIBP_API_KEY")
-        url = f"https://haveibeenpwned.com/api/v3/breachedaccount/{quote(inp.value)}"
+        url = f"https://haveibeenpwned.com/api/v3/breachedaccount/{quote(inp.email)}"
         headers = {"hibp-api-key": api_key}
         params = {"truncateResponse": "false"}
 

@@ -30,10 +30,11 @@ from eidolon.core.findings import (
 from eidolon.core.state import OrgLead, ScanState, SourceResult
 from eidolon.pipeline.cves import look_up_cves, skipped
 from eidolon.sources.base import collect
-from eidolon.sources.crtsh import Crtsh, CrtshInput
+from eidolon.sources.crtsh import Crtsh
+from eidolon.sources.inputs import CompanyInput, DomainInput, IpInput
 from eidolon.sources.ny_corporations import NyCorporations, NyCorporationsInput
-from eidolon.sources.shodan import Shodan, ShodanInput
-from eidolon.sources.whoxy import Whoxy, WhoxyInput
+from eidolon.sources.shodan import Shodan
+from eidolon.sources.whoxy import Whoxy
 
 logger = logging.getLogger(__name__)
 
@@ -118,7 +119,7 @@ def _look_up_company(lead: OrgLead) -> tuple[dict[str, SourceResult], list[OrgLe
         if isinstance(f, CorporateRecord):
             facts = [f.role, str(f.payload.get("person") or ""), f.address]
             lead.facts.append(f"New York register: {', '.join(filter(None, facts))}")
-    whois = collect(Whoxy(), WhoxyInput(company=lead.value))
+    whois = collect(Whoxy(), CompanyInput(company=lead.value))
     results[f"Whoxy: {lead.value}"] = whois
     link = f"WHOIS shows the company name {lead.value}"
     domains: list[Any] = whois.findings
@@ -154,7 +155,7 @@ def _look_up_domains(
     results: dict[str, SourceResult] = {}
     findings: list[Finding] = []
     with ThreadPoolExecutor(MAX_DOMAINS) as pool:
-        logs = pool.map(lambda x: collect(Crtsh(), CrtshInput(domain=x.value)), leads)
+        logs = pool.map(lambda x: collect(Crtsh(), DomainInput(domain=x.value)), leads)
         certificates = dict(zip([lead.value for lead in leads], logs))
     names_of: dict[str, list[str]] = {}
     for lead in leads:
@@ -184,7 +185,7 @@ def _look_up_domains(
             detail = f"not checked - the limit is {MAX_HOSTS} hosts in one scan"
             results[label] = skipped(label, detail)
             continue
-        results[label] = collect(Shodan(), ShodanInput(ip=ip))
+        results[label] = collect(Shodan(), IpInput(ip=ip))
         for f in results[label].findings:
             if isinstance(f, ExposedHost):
                 f.title = f"{f.title} ({', '.join(names)})"

@@ -7,15 +7,15 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from eidolon.core.registry import maigret_input
+from eidolon.core.registry import likely_username_input
 from eidolon.core.request import ScanRequest
 from eidolon.pipeline.collect import _apply_selector_confidence
 from eidolon.pipeline.intake import intake
 from eidolon.report.builders import build_report_model
 from eidolon.sources import maigret
 from eidolon.sources.base import run_to_result
-from eidolon.sources.broker_scan import BrokerScanInput
-from eidolon.sources.maigret import Maigret, MaigretInput, MaigretOutput, MaigretProfile
+from eidolon.sources.inputs import NameInput, UsernameInput
+from eidolon.sources.maigret import Maigret, MaigretOutput, MaigretProfile
 
 SITES = {
     "Real": "https://real.com/{}",
@@ -51,7 +51,7 @@ def test_a_site_that_finds_everybody_is_dropped(monkeypatch):
     monkeypatch.setattr("maigret.checking.maigret", check)
     monkeypatch.setattr(MaigretDatabase, "ranked_sites_dict", lambda *a, **k: SITES)
     profiles, checked, _ = asyncio.run(
-        maigret._run_async(MaigretInput(username="jane"))
+        maigret._run_async(UsernameInput(username="jane"))
     )
     assert [p.platform for p in profiles] == ["Real", "Game EU"]
     assert checked == 4 and len(asked) == 2 and asked[1][0] != "jane"
@@ -61,7 +61,7 @@ def found(profile, **target):
     state = intake(ScanRequest(**target))
     hit = MaigretProfile(platform="Site", url="https://site.com/x", profile=profile)
     [account] = Maigret().to_findings(MaigretOutput(profiles_found=[hit]))
-    account.selector = maigret_input(state).username
+    account.selector = likely_username_input(state).username
     findings, _ = _apply_selector_confidence(state, [account])
     return state.model_copy(update={"findings": findings})
 
@@ -117,9 +117,7 @@ def test_an_unreadable_broker_page_is_not_a_clean_result(
     monkeypatch.setenv("SCRAPFLY_API_KEY", "k")
     answer = httpx.MockTransport(lambda _: httpx.Response(200, json={"result": page}))
     monkeypatch.setattr(vendor, "client", lambda **_: httpx.Client(transport=answer))
-    result = run_to_result(
-        getattr(vendor, broker)(), BrokerScanInput(input_type="name", value="Jane Doe")
-    )
+    result = run_to_result(getattr(vendor, broker)(), NameInput(name="Jane Doe"))
     assert result.status == status and result.error
 
 

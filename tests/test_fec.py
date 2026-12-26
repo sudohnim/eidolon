@@ -9,6 +9,7 @@ from eidolon.core.state import ScanState
 from eidolon.report.builders import build_report_model
 from eidolon.sources import fec
 from eidolon.sources.base import collect
+from eidolon.sources.inputs import NameInput
 
 
 def row(name, street, city, zip_code, date, job="ENGINEER", employer="ACME"):
@@ -47,7 +48,7 @@ def scan(monkeypatch):
 
         transport = httpx.MockTransport(answer)
         monkeypatch.setattr(fec, "client", lambda: httpx.Client(transport=transport))
-        inp = fec.FecInput(name="Jane B Doe", city="Queens", state="New York")
+        inp = NameInput(name="Jane B Doe", city="Queens", state="New York")
         return collect(fec.Fec(), inp)
 
     return run
@@ -102,7 +103,7 @@ def test_a_used_up_limit_gives_the_real_wait_time(monkeypatch, key):
         lambda _: httpx.Response(429, headers={"retry-after": "8879"})
     )
     monkeypatch.setattr(fec, "client", lambda: httpx.Client(transport=transport))
-    detail = collect(fec.Fec(), fec.FecInput(name="Jane Doe", state="NY")).detail
+    detail = collect(fec.Fec(), NameInput(name="Jane Doe", state="NY")).detail
     assert "no requests left for 148 minutes" in detail
     # the advice does not help a user who has a key
     assert ("signup" in detail) is not bool(key)

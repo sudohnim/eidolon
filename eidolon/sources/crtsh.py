@@ -10,12 +10,9 @@ from eidolon.core.domains import registrable
 from eidolon.core.findings import Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
+from eidolon.sources.inputs import CompanyInput, DomainInput
 
 MAX_SUBDOMAINS = 500
-
-
-class CrtshInput(BaseModel):
-    domain: str
 
 
 class CtName(BaseModel):
@@ -32,15 +29,11 @@ class CrtshOutput(BaseModel):
     names: list[CtName] = []
 
 
-class Crtsh(Tool[CrtshInput, CrtshOutput]):
+class Crtsh(Tool[DomainInput, CrtshOutput]):
     name = "crtsh"
-    input_schema = CrtshInput
     output_schema = CrtshOutput
     input_type = "domain"
     vendor = "crt.sh"
-
-    def _input_value(self, inp: CrtshInput) -> str:
-        return inp.domain
 
     def to_findings(self, out: CrtshOutput) -> list[Finding]:
         return [
@@ -57,7 +50,7 @@ class Crtsh(Tool[CrtshInput, CrtshOutput]):
     def run_summary(self, out: CrtshOutput) -> str:
         return f"{len(out.names)} names / {out.cert_count} certificates"
 
-    def _run(self, inp: CrtshInput, log: structlog.stdlib.BoundLogger) -> CrtshOutput:
+    def _run(self, inp: DomainInput, log: structlog.stdlib.BoundLogger) -> CrtshOutput:
         domain = inp.domain.lower().rstrip(".")
         timeout = httpx.Timeout(connect=10.0, read=90.0, write=10.0, pool=10.0)
         with client(timeout=timeout) as http:
@@ -93,27 +86,19 @@ class Crtsh(Tool[CrtshInput, CrtshOutput]):
         )
 
 
-class CrtshOrgInput(BaseModel):
-    company: str
-
-
 class CrtshOrgOutput(BaseModel):
     #: domain -> number of certificates
     domains: dict[str, int] = {}
 
 
-class CrtshOrg(Tool[CrtshOrgInput, CrtshOrgOutput]):
+class CrtshOrg(Tool[CompanyInput, CrtshOrgOutput]):
     """The domains on certificates that were issued to a company name. The
     certificate authority checks that name, but two companies can share it."""
 
     name = "crtsh_org"
-    input_schema = CrtshOrgInput
     output_schema = CrtshOrgOutput
     input_type = "org"
     vendor = "crt.sh"
-
-    def _input_value(self, inp: CrtshOrgInput) -> str:
-        return inp.company
 
     def to_findings(self, out: CrtshOrgOutput) -> list[Finding]:
         return [
@@ -131,7 +116,7 @@ class CrtshOrg(Tool[CrtshOrgInput, CrtshOrgOutput]):
         return f"{len(out.domains)} domains"
 
     def _run(
-        self, inp: CrtshOrgInput, log: structlog.stdlib.BoundLogger
+        self, inp: CompanyInput, log: structlog.stdlib.BoundLogger
     ) -> CrtshOrgOutput:
         timeout = httpx.Timeout(connect=10.0, read=90.0, write=10.0, pool=10.0)
         with client(timeout=timeout) as http:

@@ -7,15 +7,16 @@ from eidolon import config
 from eidolon.core.state import ScanState
 from eidolon.report import build_report_model, render_markdown
 from eidolon.sources.base import collect, run_to_result
-from eidolon.sources.broker_scan import BrokerScan, BrokerScanInput
-from eidolon.sources.hibp import Hibp, HibpInput
-from eidolon.sources.phone import PhoneInput, PhoneLookup
-from eidolon.sources.public_records import PublicRecords, PublicRecordsInput
-from eidolon.sources.whoxy import Whoxy, WhoxyInput
-from eidolon.sources.xposedornot import XposedOrNot, XposedOrNotInput
+from eidolon.sources.broker_scan import BrokerScan
+from eidolon.sources.hibp import Hibp
+from eidolon.sources.inputs import EmailInput, NameInput, PhoneInput
+from eidolon.sources.phone import PhoneLookup
+from eidolon.sources.public_records import PublicRecords
+from eidolon.sources.whoxy import Whoxy
+from eidolon.sources.xposedornot import XposedOrNot
 
-HIBP = HibpInput(value="a@b.com")
-BROKER = BrokerScanInput(input_type="name", value="Jane Doe")
+HIBP = EmailInput(email="a@b.com")
+BROKER = NameInput(name="Jane Doe")
 
 
 @pytest.fixture
@@ -39,7 +40,7 @@ def test_unconfigured_tool_is_skipped_not_empty(monkeypatch):
     monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.delenv("HIBP_API_KEY", raising=False)
 
-    r = run_to_result(Hibp(), HibpInput(value="a@b.com"))
+    r = run_to_result(Hibp(), EmailInput(email="a@b.com"))
 
     assert r.status == "skipped"
     assert r.success is True  # not an error — just not run
@@ -58,7 +59,7 @@ def test_skip_reason_names_missing_key(monkeypatch):
 
 def test_configured_tool_runs_ok(monkeypatch):
     monkeypatch.setenv("TEST_MODE", "true")  # fixture path
-    r = run_to_result(Hibp(), HibpInput(value="a@b.com"))
+    r = run_to_result(Hibp(), EmailInput(email="a@b.com"))
     assert r.status == "ok"
     assert r.success is True
 
@@ -86,7 +87,7 @@ def test_rejected_key_is_skipped_and_never_shown(vendor, monkeypatch):
 
 def test_whoxy_reports_a_bad_key_inside_http_200(vendor, monkeypatch):
     monkeypatch.setenv("WHOXY_API_KEY", "s3cret")
-    inp = WhoxyInput(email="a@b.com")
+    inp = EmailInput(email="a@b.com")
 
     body = {"status": 0, "status_reason": "Incorrect API Key"}
     vendor["reply"] = httpx.Response(200, json=body)
@@ -99,7 +100,7 @@ def test_whoxy_reports_a_bad_key_inside_http_200(vendor, monkeypatch):
 
 def test_keyless_source_403_stays_an_error(vendor):
     vendor["reply"] = httpx.Response(403, json={})
-    sr = collect(XposedOrNot(), XposedOrNotInput(email="a@b.com"))
+    sr = collect(XposedOrNot(), EmailInput(email="a@b.com"))
     assert (sr.status, sr.locked_keys) == ("error", {})
 
 
@@ -113,7 +114,7 @@ def test_keyless_source_403_stays_an_error(vendor):
         ),
         (
             PublicRecords,
-            PublicRecordsInput(name="Jane Doe"),
+            NameInput(name="Jane Doe"),
             {"COURTLISTENER_API_TOKEN", "OPENCORPORATES_API_KEY"},
         ),
     ],
@@ -127,7 +128,7 @@ def test_composite_without_any_key_is_skipped(vendor, tool, inp, keys):
 def test_composite_with_one_vendor_still_names_the_locked_one(vendor, monkeypatch):
     monkeypatch.setenv("COURTLISTENER_API_TOKEN", "x")
     vendor["reply"] = httpx.Response(200, json={"results": []})
-    sr = collect(PublicRecords(), PublicRecordsInput(name="Jane Doe"))
+    sr = collect(PublicRecords(), NameInput(name="Jane Doe"))
     assert (sr.status, sr.locked_keys) == ("ok", {"OPENCORPORATES_API_KEY": "missing"})
 
 

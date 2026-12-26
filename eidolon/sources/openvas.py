@@ -111,12 +111,8 @@ def parse(report: ET.Element) -> list[OpenVasIssue]:
 class OpenVas(Tool[OpenVasInput, OpenVasOutput]):
     name = "openvas"
     input_type = "org"
-    input_schema = OpenVasInput
     output_schema = OpenVasOutput
     requires = ["GVM_PASSWORD"]
-
-    def _input_value(self, inp: OpenVasInput) -> str:
-        return ", ".join(inp.ips)
 
     def to_findings(self, out: OpenVasOutput) -> list[Finding]:
         return [

@@ -8,10 +8,7 @@ from eidolon import config
 from eidolon.core.findings import ExposedHost, Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import SourceLocked, Tool
-
-
-class ShodanInput(BaseModel):
-    ip: str
+from eidolon.sources.inputs import IpInput
 
 
 class ShodanHostResult(BaseModel):
@@ -108,15 +105,11 @@ def _build_host_result(ip: str, shodan_data: dict | None) -> ShodanHostResult | 
     )
 
 
-class Shodan(Tool[ShodanInput, ShodanOutput]):
+class Shodan(Tool[IpInput, ShodanOutput]):
     name = "shodan"
     input_type = "org"
-    input_schema = ShodanInput
     output_schema = ShodanOutput
     vendor = "internetdb.shodan.io"
-
-    def _input_value(self, inp: ShodanInput) -> str:
-        return inp.ip
 
     def to_findings(self, out: ShodanOutput) -> list[Finding]:
         findings: list[Finding] = []
@@ -148,7 +141,7 @@ class Shodan(Tool[ShodanInput, ShodanOutput]):
             return "no record of this host"
         return f"{sum(len(h.ports) for h in out.hosts)} open ports"
 
-    def _run(self, inp: ShodanInput, log: structlog.stdlib.BoundLogger) -> ShodanOutput:
+    def _run(self, inp: IpInput, log: structlog.stdlib.BoundLogger) -> ShodanOutput:
         api_data = None
         try:
             api_key = config.get("SHODAN_API_KEY")

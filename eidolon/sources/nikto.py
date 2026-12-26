@@ -53,7 +53,6 @@ def site_url(name: str, port: int, tls: bool) -> str:
 class Nikto(Tool[NiktoInput, NiktoOutput]):
     name = "nikto"
     input_type = "org"
-    input_schema = NiktoInput
     output_schema = NiktoOutput
 
     def available(self) -> bool:
@@ -61,9 +60,6 @@ class Nikto(Tool[NiktoInput, NiktoOutput]):
 
     def skip_reason(self) -> str:
         return "not checked - Nikto is not installed (the Docker image has it)"
-
-    def _input_value(self, inp: NiktoInput) -> str:
-        return inp.ip
 
     def to_findings(self, out: NiktoOutput) -> list[Finding]:
         return [

@@ -21,6 +21,7 @@ from eidolon.core.names import NO_MIDDLE, fold, given_names, name_words, other_m
 from eidolon.core.places import BOROUGH_ZIPS, BOROUGHS, in_area, state_code
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
+from eidolon.sources.inputs import NameInput
 from eidolon.utils import daemon_future
 
 PAGE = 200
@@ -846,13 +847,6 @@ for _state, (_label, _url, _owner, _place, _year, _one_line) in _PARCEL_MAPS.ite
     )
 
 
-class StateRegistersInput(BaseModel):
-    name: str
-    city: str = ""
-    state: str = ""
-    zip_code: str = ""
-
-
 class RegisterEntry(BaseModel):
     """The entries of one register with one address."""
 
@@ -957,7 +951,7 @@ def _job(text: str) -> str:
     return string.capwords(re.sub(r"(?<=[a-z])(?=[A-Z])", " ", text))
 
 
-def _arcgis_query(reg: Register, inp: StateRegistersInput, where: str) -> dict:
+def _arcgis_query(reg: Register, inp: NameInput, where: str) -> dict:
     """The query for a map server, only for the area that the user gave."""
     city, zip_code = (reg.place[-1], "") if reg.one_line else reg.place[-3::2]
     near = []
@@ -983,7 +977,7 @@ def _arcgis_query(reg: Register, inp: StateRegistersInput, where: str) -> dict:
     }
 
 
-def _read(reg: Register, inp: StateRegistersInput) -> tuple[list[RegisterEntry], bool]:
+def _read(reg: Register, inp: NameInput) -> tuple[list[RegisterEntry], bool]:
     """The entries, and whether the register has more than one page of them."""
     first, *_, last = fold(inp.name).split()
     forms = _forms(reg)
@@ -1056,7 +1050,7 @@ def _read(reg: Register, inp: StateRegistersInput) -> tuple[list[RegisterEntry],
     return list(entries.values()), len(rows) == PAGE
 
 
-def _providers(inp: StateRegistersInput) -> tuple[list[RegisterEntry], bool]:
+def _providers(inp: NameInput) -> tuple[list[RegisterEntry], bool]:
     """Health providers of the state; the mailing address is often a home."""
     first, *_, last = fold(inp.name).split()
     params: dict[str, str | int] = {
@@ -1091,10 +1085,9 @@ def _providers(inp: StateRegistersInput) -> tuple[list[RegisterEntry], bool]:
     return list(entries.values()), len(rows) == PAGE
 
 
-class StateRegisters(Tool[StateRegistersInput, StateRegistersOutput]):
+class StateRegisters(Tool[NameInput, StateRegistersOutput]):
     name = "state_registers"
     input_type = "name"
-    input_schema = StateRegistersInput
     output_schema = StateRegistersOutput
     #: one open-data host per state or city
     vendor = ""
@@ -1129,7 +1122,7 @@ class StateRegisters(Tool[StateRegistersInput, StateRegistersOutput]):
         return f"{near} entries in the same area, {len(out.entries) - near} for others"
 
     def _run(
-        self, inp: StateRegistersInput, log: structlog.stdlib.BoundLogger
+        self, inp: NameInput, log: structlog.stdlib.BoundLogger
     ) -> StateRegistersOutput:
         if len(inp.name.split()) < 2 or not inp.state:
             return StateRegistersOutput()

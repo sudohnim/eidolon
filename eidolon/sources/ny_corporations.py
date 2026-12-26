@@ -15,6 +15,7 @@ from eidolon.core.names import given_names, name_words, same_person
 from eidolon.core.places import WHOLE_CITY
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
+from eidolon.sources.inputs import NameInput
 
 NY_URL = "https://data.ny.gov/resource/n9v6-gdp6.json"
 MAX_RECORDS = 20
@@ -32,10 +33,8 @@ _COUNTIES = {
 }
 
 
-class NyCorporationsInput(BaseModel):
-    #: a person, or a company when ``company`` is true
-    name: str
-    city: str = ""
+class NyCorporationsInput(NameInput):
+    #: the name is that of a company, not of a person
     company: bool = False
 
 
@@ -73,7 +72,6 @@ def _company(row: dict, prefix: str) -> NyCompany:
 class NyCorporations(Tool[NyCorporationsInput, NyCorporationsOutput]):
     name = "ny_corporations"
     input_type = "name"
-    input_schema = NyCorporationsInput
     output_schema = NyCorporationsOutput
     vendor = "data.ny.gov"
 

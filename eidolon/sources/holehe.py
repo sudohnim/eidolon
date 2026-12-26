@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from eidolon.core.findings import Account, Confidence, Finding, Severity
 from eidolon.sources.base import Tool
+from eidolon.sources.inputs import EmailInput
 
 #: names that a capital first letter does not correct
 _NAMES = {
@@ -38,10 +39,6 @@ _NAMES = {
 MAX_SECONDS = 10
 
 
-class HoleheInput(BaseModel):
-    email: str
-
-
 class HoleheMatch(BaseModel):
     platform: str
     exists: bool
@@ -56,15 +53,11 @@ class HoleheOutput(BaseModel):
     platforms_found: list[HoleheMatch] = []
 
 
-class Holehe(Tool[HoleheInput, HoleheOutput]):
+class Holehe(Tool[EmailInput, HoleheOutput]):
     name = "holehe"
-    input_schema = HoleheInput
     output_schema = HoleheOutput
     #: no single vendor — probes ~121 platforms' password-reset flows
     vendor = ""
-
-    def _input_value(self, inp: HoleheInput) -> str:
-        return inp.email
 
     def to_findings(self, out: HoleheOutput) -> list[Finding]:
         """One Account per confirmed registration (password-reset probing is
@@ -86,7 +79,7 @@ class Holehe(Tool[HoleheInput, HoleheOutput]):
     def run_summary(self, out: HoleheOutput) -> str:
         return f"{len(out.platforms_found)} registrations found"
 
-    def _run(self, inp: HoleheInput, log: structlog.stdlib.BoundLogger) -> HoleheOutput:
+    def _run(self, inp: EmailInput, log: structlog.stdlib.BoundLogger) -> HoleheOutput:
         results, failed = trio.run(_run_async, inp.email)
         matches = [
             HoleheMatch(

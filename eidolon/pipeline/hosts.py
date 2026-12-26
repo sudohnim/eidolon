@@ -20,10 +20,11 @@ from eidolon.core.state import InputClassification, ScanState, Selector, SourceR
 from eidolon.pipeline.cves import look_up_cves, skipped
 from eidolon.pipeline.steps import monitoring_node, save_node
 from eidolon.sources.base import Tool, collect
+from eidolon.sources.inputs import IpInput
 from eidolon.sources.nikto import Nikto, NiktoInput, site_url
 from eidolon.sources.nmap import Nmap, NmapInput
 from eidolon.sources.openvas import OpenVas, OpenVasInput
-from eidolon.sources.shodan import Shodan, ShodanInput
+from eidolon.sources.shodan import Shodan
 
 logger = logging.getLogger(__name__)
 
@@ -124,7 +125,7 @@ def scan_hosts(scope: Scope, authorization: Authorization, run_id: str) -> ScanS
             results[f"Shodan {ip}"] = skipped(f"Shodan {ip}", detail)
 
     with ThreadPoolExecutor(4) as pool:
-        lookups = pool.map(lambda ip: collect(Shodan(), ShodanInput(ip=ip)), public)
+        lookups = pool.map(lambda ip: collect(Shodan(), IpInput(ip=ip)), public)
         results |= {f"Shodan {ip}": sr for ip, sr in zip(public, lookups)}
 
     passive = [f for sr in results.values() for f in sr.findings]

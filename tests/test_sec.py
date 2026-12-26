@@ -8,7 +8,7 @@ from eidolon.pipeline.orgs import find_leads
 from eidolon.report.builders import _coverage_subitems
 from eidolon.sources import sec
 from eidolon.sources.base import collect
-from eidolon.sources.fec import FecInput
+from eidolon.sources.inputs import NameInput
 
 
 def _filing(form, date, *filers):
@@ -51,7 +51,7 @@ def result(monkeypatch):
     transport = httpx.MockTransport(answer)
     monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.setattr(sec, "client", lambda: httpx.Client(transport=transport))
-    out = collect(sec.Sec(), FecInput(name="Jane B. Doe", city="Queens", state="NY"))
+    out = collect(sec.Sec(), NameInput(name="Jane B. Doe", city="Queens", state="NY"))
     assert '"jane doe" or "doe jane"' in asked[0]["q"].lower()
     assert asked[0]["forms"] == "D,3,4,5"
     return out

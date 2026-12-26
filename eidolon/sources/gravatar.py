@@ -11,12 +11,9 @@ from pydantic import BaseModel
 from eidolon.core.findings import Account, Confidence, Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
+from eidolon.sources.inputs import EmailInput
 
 GRAVATAR_URL = "https://gravatar.com/{digest}.json"
-
-
-class GravatarInput(BaseModel):
-    email: str
 
 
 class LinkedAccount(BaseModel):
@@ -32,9 +29,8 @@ class GravatarOutput(BaseModel):
     accounts: list[LinkedAccount] = []
 
 
-class Gravatar(Tool[GravatarInput, GravatarOutput]):
+class Gravatar(Tool[EmailInput, GravatarOutput]):
     name = "gravatar"
-    input_schema = GravatarInput
     output_schema = GravatarOutput
     timeout_s = 45
     vendor = "gravatar.com"
@@ -77,7 +73,7 @@ class Gravatar(Tool[GravatarInput, GravatarOutput]):
         return f"profile with {len(out.accounts)} linked accounts"
 
     def _run(
-        self, inp: GravatarInput, log: structlog.stdlib.BoundLogger
+        self, inp: EmailInput, log: structlog.stdlib.BoundLogger
     ) -> GravatarOutput:
         digest = hashlib.sha256(inp.email.strip().lower().encode()).hexdigest()
         with client(follow_redirects=True) as http:

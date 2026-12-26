@@ -14,12 +14,7 @@ from eidolon import config
 from eidolon.core.egress import get_active_policy
 from eidolon.core.findings import Account, Confidence, Finding, Severity
 from eidolon.sources.base import Tool
-
-
-class MaigretInput(BaseModel):
-    username: str
-    timeout: int = 10
-    max_connections: int = 100
+from eidolon.sources.inputs import UsernameInput
 
 
 class MaigretProfile(BaseModel):
@@ -38,16 +33,12 @@ class MaigretOutput(BaseModel):
     found_count: int = 0
 
 
-class Maigret(Tool[MaigretInput, MaigretOutput]):
+class Maigret(Tool[UsernameInput, MaigretOutput]):
     name = "maigret"
     input_type = "name"
-    input_schema = MaigretInput
     output_schema = MaigretOutput
     #: checks 3155 sites for a username — no single vendor host
     vendor = ""
-
-    def _input_value(self, inp: MaigretInput) -> str:
-        return inp.username
 
     def to_findings(self, out: MaigretOutput) -> list[Finding]:
         """One Account per claimed profile. A username claim is NOT a
@@ -75,7 +66,7 @@ class Maigret(Tool[MaigretInput, MaigretOutput]):
         )
 
     def _run(
-        self, inp: MaigretInput, log: structlog.stdlib.BoundLogger
+        self, inp: UsernameInput, log: structlog.stdlib.BoundLogger
     ) -> MaigretOutput:
         profiles, checked, silent = asyncio.run(_run_async(inp))
         if silent:
@@ -107,7 +98,7 @@ def _share_tls_context() -> None:
         )
 
 
-async def _run_async(inp: MaigretInput) -> tuple[list[MaigretProfile], int, list[str]]:
+async def _run_async(inp: UsernameInput) -> tuple[list[MaigretProfile], int, list[str]]:
     import inspect
 
     from maigret.checking import maigret as maigret_check
@@ -132,8 +123,8 @@ async def _run_async(inp: MaigretInput) -> tuple[list[MaigretProfile], int, list
             username=username,
             site_dict=sites,
             logger=maigret_logger,
-            timeout=inp.timeout,
-            max_connections=inp.max_connections,
+            timeout=10,
+            max_connections=100,
             no_progressbar=True,
             is_parsing_enabled=True,
             proxy=policy.proxy if policy else None,

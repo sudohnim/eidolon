@@ -17,7 +17,7 @@ import structlog
 from eidolon.core.findings import Account, Confidence, Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-from eidolon.sources.maigret import MaigretInput
+from eidolon.sources.inputs import UsernameInput
 from eidolon.sources.name_search import NamedAccount, NameSearchOutput, shown_fields
 from eidolon.utils import daemon_future
 
@@ -212,17 +212,13 @@ def _look_up(site: Site, username: str) -> NamedAccount | None:
     )
 
 
-class UsernameApis(Tool[MaigretInput, NameSearchOutput]):
+class UsernameApis(Tool[UsernameInput, NameSearchOutput]):
     name = "username_apis"
     input_type = "name"
-    input_schema = MaigretInput
     output_schema = NameSearchOutput
     timeout_s = 45
     #: one API per site
     vendor = ""
-
-    def _input_value(self, inp: MaigretInput) -> str:
-        return inp.username
 
     def to_findings(self, out: NameSearchOutput) -> list[Finding]:
         return [
@@ -242,7 +238,7 @@ class UsernameApis(Tool[MaigretInput, NameSearchOutput]):
         return f"{len(out.accounts)} profiles found with {len(SITES)} public APIs"
 
     def _run(
-        self, inp: MaigretInput, log: structlog.stdlib.BoundLogger
+        self, inp: UsernameInput, log: structlog.stdlib.BoundLogger
     ) -> NameSearchOutput:
         futures = {
             site.platform: daemon_future(

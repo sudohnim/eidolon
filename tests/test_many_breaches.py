@@ -11,7 +11,8 @@ from eidolon.core.findings import Breach
 from eidolon.core.state import ScanState
 from eidolon.report.builders import _first
 from eidolon.sources import stealer
-from eidolon.sources.stealer import Stealer, StealerInput
+from eidolon.sources.inputs import EmailInput, UsernameInput
+from eidolon.sources.stealer import Stealer
 
 
 def _state(count: int) -> ScanState:
@@ -56,7 +57,7 @@ def test_stealer_keeps_a_plus_in_the_address(monkeypatch: pytest.MonkeyPatch):
         "client",
         lambda **_: httpx.Client(transport=httpx.MockTransport(answer)),
     )
-    assert not Stealer().run(StealerInput(email="jane+shop@example.com")).found
+    assert not Stealer().run(EmailInput(email="jane+shop@example.com")).found
     assert asked == ["jane+shop@example.com"]
 
 
@@ -84,7 +85,7 @@ def test_a_computer_with_the_username_is_not_called_yours(monkeypatch):
         "client",
         lambda **_: httpx.Client(transport=httpx.MockTransport(answer)),
     )
-    out = StealerUsername().run(StealerInput(username="patdoe"))
+    out = StealerUsername().run(UsernameInput(username="patdoe"))
     assert out.malware_families == ["Lumma"]
     state = ScanState(findings=StealerUsername().to_findings(out))
     assert not state.findings_of(InfostealerLog)

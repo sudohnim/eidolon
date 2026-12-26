@@ -19,6 +19,7 @@ from eidolon import config
 from eidolon.core.findings import Confidence, Finding, Severity, StaffLeak
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
+from eidolon.sources.inputs import DomainInput
 
 HUDSON_ROCK_URL = "https://api.hudsonrock.com/json/v3/search-by-domain"
 HIBP_URL = "https://haveibeenpwned.com/api/v3/breacheddomain/"
@@ -54,13 +55,9 @@ def _site(credential: dict[str, Any]) -> str:
 class StaffLogins(Tool[StaffLoginsInput, StaffLoginsOutput]):
     name = "staff_logins"
     requires: ClassVar[list[str]] = ["HUDSONROCK_API_KEY"]
-    input_schema = StaffLoginsInput
     output_schema = StaffLoginsOutput
     input_type = "domain"
     vendor = "api.hudsonrock.com"
-
-    def _input_value(self, inp: StaffLoginsInput) -> str:
-        return ", ".join(inp.domains)
 
     def to_findings(self, out: StaffLoginsOutput) -> list[Finding]:
         return [
@@ -125,25 +122,17 @@ class StaffLogins(Tool[StaffLoginsInput, StaffLoginsOutput]):
                 stolen.sites.append(site)
 
 
-class StaffBreachesInput(BaseModel):
-    domain: str
-
-
 class StaffBreachesOutput(BaseModel):
     #: email -> the names of the breaches
     breaches: dict[str, list[str]] = {}
 
 
-class StaffBreaches(Tool[StaffBreachesInput, StaffBreachesOutput]):
+class StaffBreaches(Tool[DomainInput, StaffBreachesOutput]):
     name = "staff_breaches"
     requires: ClassVar[list[str]] = ["HIBP_API_KEY"]
-    input_schema = StaffBreachesInput
     output_schema = StaffBreachesOutput
     input_type = "domain"
     vendor = "haveibeenpwned.com"
-
-    def _input_value(self, inp: StaffBreachesInput) -> str:
-        return inp.domain
 
     def to_findings(self, out: StaffBreachesOutput) -> list[Finding]:
         return [
@@ -163,7 +152,7 @@ class StaffBreaches(Tool[StaffBreachesInput, StaffBreachesOutput]):
         return f"{len(out.breaches)} staff in breaches"
 
     def _run(
-        self, inp: StaffBreachesInput, log: structlog.stdlib.BoundLogger
+        self, inp: DomainInput, log: structlog.stdlib.BoundLogger
     ) -> StaffBreachesOutput:
         headers = {"hibp-api-key": config.get("HIBP_API_KEY")}
         with client() as http:

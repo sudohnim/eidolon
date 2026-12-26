@@ -29,6 +29,7 @@ from eidolon.core.findings import Paste as PasteFinding
 from eidolon.core.findings import Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
+from eidolon.sources.inputs import EmailInput
 
 HIBP_PASTE_URL = "https://haveibeenpwned.com/api/v3/pasteaccount/{email}"
 
@@ -59,10 +60,6 @@ def _paste_url(source: str, paste_id: str) -> str:
     return sources.get(source, f"{source.lower()}.com/{paste_id}")
 
 
-class PasteInput(BaseModel):
-    email: str
-
-
 class PasteEntry(BaseModel):
     paste_id: str = ""
     url: str = ""
@@ -75,15 +72,11 @@ class PasteOutput(BaseModel):
     pastes: list[PasteEntry] = []
 
 
-class Paste(Tool[PasteInput, PasteOutput]):
+class Paste(Tool[EmailInput, PasteOutput]):
     name = "paste"
-    input_schema = PasteInput
     output_schema = PasteOutput
     vendor = "haveibeenpwned.com"
     requires = ["HIBP_API_KEY"]
-
-    def _input_value(self, inp: PasteInput) -> str:
-        return inp.email
 
     def to_findings(self, out: PasteOutput) -> list[Finding]:
         findings: list[Finding] = []
@@ -111,7 +104,7 @@ class Paste(Tool[PasteInput, PasteOutput]):
             f"{out.recent_paste_count} posted within 90 days"
         )
 
-    def _run(self, inp: PasteInput, log: structlog.stdlib.BoundLogger) -> PasteOutput:
+    def _run(self, inp: EmailInput, log: structlog.stdlib.BoundLogger) -> PasteOutput:
         email = inp.email
         headers = {"hibp-api-key": config.get("HIBP_API_KEY")}
 

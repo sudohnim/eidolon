@@ -34,7 +34,6 @@ class GithubOutput(BaseModel):
 
 class Github(Tool[GithubInput, GithubOutput]):
     name = "github"
-    input_schema = GithubInput
     output_schema = GithubOutput
     timeout_s = 45
     vendor = "api.github.com"

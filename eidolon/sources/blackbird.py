@@ -9,10 +9,7 @@ from pydantic import BaseModel
 
 from eidolon.core.findings import Account, Confidence, Finding, Severity
 from eidolon.sources.base import Tool
-
-
-class BlackbirdInput(BaseModel):
-    email: str
+from eidolon.sources.inputs import EmailInput
 
 
 class BlackbirdAccount(BaseModel):
@@ -31,9 +28,8 @@ BLACKBIRD_DIR = (
 )
 
 
-class Blackbird(Tool[BlackbirdInput, BlackbirdOutput]):
+class Blackbird(Tool[EmailInput, BlackbirdOutput]):
     name = "blackbird"
-    input_schema = BlackbirdInput
     output_schema = BlackbirdOutput
     #: subprocess tool probing 600+ platforms — no single vendor host
     vendor = ""
@@ -43,9 +39,6 @@ class Blackbird(Tool[BlackbirdInput, BlackbirdOutput]):
 
     def skip_reason(self) -> str:
         return "not checked - Blackbird is not installed (the Docker image has it)"
-
-    def _input_value(self, inp: BlackbirdInput) -> str:
-        return inp.email
 
     def to_findings(self, out: BlackbirdOutput) -> list[Finding]:
         """One Account per found registration (probed endpoints confirm the
@@ -68,7 +61,7 @@ class Blackbird(Tool[BlackbirdInput, BlackbirdOutput]):
         return f"{len(out.accounts_found)} accounts found"
 
     def _run(
-        self, inp: BlackbirdInput, log: structlog.stdlib.BoundLogger
+        self, inp: EmailInput, log: structlog.stdlib.BoundLogger
     ) -> BlackbirdOutput:
         import os
 

@@ -9,10 +9,7 @@ from pydantic import BaseModel
 
 from eidolon.core.findings import Confidence, Finding, GoogleFootprint, Severity
 from eidolon.sources.base import Tool
-
-
-class GHuntInput(BaseModel):
-    email: str
+from eidolon.sources.inputs import EmailInput
 
 
 class GHuntOutput(BaseModel):
@@ -27,9 +24,8 @@ class GHuntOutput(BaseModel):
 CREDS_PATH = Path.home() / ".malfrats" / "ghunt" / "creds.m"
 
 
-class Ghunt(Tool[GHuntInput, GHuntOutput]):
+class Ghunt(Tool[EmailInput, GHuntOutput]):
     name = "ghunt"
-    input_schema = GHuntInput
     output_schema = GHuntOutput
     timeout_s = 45
     vendor = "google.com"
@@ -39,9 +35,6 @@ class Ghunt(Tool[GHuntInput, GHuntOutput]):
 
     def skip_reason(self) -> str:
         return "not checked - no Google login (run: ghunt login)"
-
-    def _input_value(self, inp: GHuntInput) -> str:
-        return inp.email
 
     def to_findings(self, out: GHuntOutput) -> list[Finding]:
         """One GoogleFootprint per found Google account — the target's public
@@ -64,7 +57,7 @@ class Ghunt(Tool[GHuntInput, GHuntOutput]):
     def run_summary(self, out: GHuntOutput) -> str:
         return "Found" if out.found else "Not found"
 
-    def _run(self, inp: GHuntInput, log: structlog.stdlib.BoundLogger) -> GHuntOutput:
+    def _run(self, inp: EmailInput, log: structlog.stdlib.BoundLogger) -> GHuntOutput:
         with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as f:
             out_path = f.name
 

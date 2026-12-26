@@ -9,7 +9,8 @@ import pytest
 from eidolon.sources._http import async_client
 from eidolon.sources.base import collect
 from eidolon.sources.email_apis import EmailApis
-from eidolon.sources.holehe import Holehe, HoleheInput
+from eidolon.sources.holehe import Holehe
+from eidolon.sources.inputs import EmailInput
 
 YES = {
     "auth.services.adobe.com": (200, [{"type": "individual"}]),
@@ -52,7 +53,7 @@ def test_holehe_drops_a_site_that_knows_a_random_address(monkeypatch):
     monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.setattr("eidolon.sources.holehe.MAX_SECONDS", 0.1)
     monkeypatch.setattr("holehe.core.get_functions", lambda modules: sites)
-    result = collect(Holehe(), HoleheInput(email="jane@proton.me"))
+    result = collect(Holehe(), EmailInput(email="jane@proton.me"))
     found = {f.platform: f.confidence.value for f in result.findings}
     # a site that refuses the control check proves less
     assert found == {"devRant": "confirmed", "Shy": "probable"}
@@ -84,7 +85,7 @@ def _scan(monkeypatch, target: dict, others: dict):
 
     monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", answer)
-    return collect(EmailApis(), HoleheInput(email="jane@example.com"))
+    return collect(EmailApis(), EmailInput(email="jane@example.com"))
 
 
 def test_yes_and_no_of_each_site(monkeypatch):

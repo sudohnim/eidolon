@@ -19,6 +19,7 @@ from eidolon.core.names import given_names, same_person
 from eidolon.core.places import place_names, state_code
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
+from eidolon.sources.inputs import NameInput
 from eidolon.utils import daemon_future
 
 GITHUB = "https://api.github.com"
@@ -27,12 +28,6 @@ ORCID = "https://pub.orcid.org/v3.0"
 #: GitHub allows 60 profile reads per hour without a key
 MAX_PROFILES = 10
 MAX_RESEARCHERS = 30
-
-
-class NameSearchInput(BaseModel):
-    name: str
-    city: str = ""
-    state: str = ""
 
 
 class NamedAccount(BaseModel):
@@ -46,7 +41,7 @@ class NameSearchOutput(BaseModel):
     accounts: list[NamedAccount] = []
 
 
-def _is_near(location: str, inp: NameSearchInput) -> bool:
+def _is_near(location: str, inp: NameInput) -> bool:
     text = location.lower()
     if any(
         re.search(rf"\b{re.escape(p)}\b", text)
@@ -62,7 +57,7 @@ def shown_fields(**values: object) -> dict[str, str]:
     return {k: html.unescape(str(v)) for k, v in values.items() if v}
 
 
-def _github(inp: NameSearchInput) -> tuple[list[NamedAccount], str]:
+def _github(inp: NameInput) -> tuple[list[NamedAccount], str]:
     found: list[NamedAccount] = []
     with client() as http:
 
@@ -99,7 +94,7 @@ def _github(inp: NameSearchInput) -> tuple[list[NamedAccount], str]:
     return found, f"GitHub: read {MAX_PROFILES} profiles only" if cut else ""
 
 
-def _stack(inp: NameSearchInput) -> tuple[list[NamedAccount], str]:
+def _stack(inp: NameInput) -> tuple[list[NamedAccount], str]:
     params: dict[str, str | int] = {
         "inname": inp.name,
         "site": "stackoverflow",
@@ -128,7 +123,7 @@ def _stack(inp: NameSearchInput) -> tuple[list[NamedAccount], str]:
     return found, more
 
 
-def _orcid(inp: NameSearchInput) -> tuple[list[NamedAccount], str]:
+def _orcid(inp: NameInput) -> tuple[list[NamedAccount], str]:
     first, *_, last = re.sub(r'["\\]', "", inp.name).split()
     given = " OR ".join(f'"{name}"' for name in given_names(first))
     query = f'given-names:({given}) AND family-name:"{last}"'
@@ -186,10 +181,9 @@ def _orcid(inp: NameSearchInput) -> tuple[list[NamedAccount], str]:
     return found, cut if total > MAX_RESEARCHERS else ""
 
 
-class NameSearch(Tool[NameSearchInput, NameSearchOutput]):
+class NameSearch(Tool[NameInput, NameSearchOutput]):
     name = "name_search"
     input_type = "name"
-    input_schema = NameSearchInput
     output_schema = NameSearchOutput
     timeout_s = 45
     #: one API per site
@@ -214,7 +208,7 @@ class NameSearch(Tool[NameSearchInput, NameSearchOutput]):
         return f"{len(out.accounts)} accounts show this name and place"
 
     def _run(
-        self, inp: NameSearchInput, log: structlog.stdlib.BoundLogger
+        self, inp: NameInput, log: structlog.stdlib.BoundLogger
     ) -> NameSearchOutput:
         sites = {"GitHub": _github, "Stack Overflow": _stack, "ORCID": _orcid}
         futures = {

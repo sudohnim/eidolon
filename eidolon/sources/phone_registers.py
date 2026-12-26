@@ -16,7 +16,8 @@ from pydantic import BaseModel
 from eidolon.core.findings import Confidence, Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-from eidolon.sources.libphonenumber import PhoneInput, normalize_phone
+from eidolon.sources.inputs import PhoneInput
+from eidolon.sources.libphonenumber import normalize_phone
 from eidolon.utils import daemon_future
 
 PAGE = 100
@@ -245,14 +246,10 @@ def _complaints(phone: str) -> tuple[int, str]:
 class PhoneRegisters(Tool[PhoneInput, PhoneRegistersOutput]):
     name = "phone_registers"
     input_type = "phone"
-    input_schema = PhoneInput
     output_schema = PhoneRegistersOutput
     timeout_s = 45
     #: one open-data host per state or city
     vendor = ""
-
-    def _input_value(self, inp: PhoneInput) -> str:
-        return inp.phone
 
     def to_findings(self, out: PhoneRegistersOutput) -> list[Finding]:
         findings = [

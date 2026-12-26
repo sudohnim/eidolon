@@ -8,9 +8,9 @@ from eidolon.core.state import ScanState
 from eidolon.report.builders import build_report_model
 from eidolon.sources import phone_registers
 from eidolon.sources.base import collect
+from eidolon.sources.inputs import PhoneInput
 from eidolon.sources.phone_registers import (
     PhoneEntry,
-    PhoneInput,
     PhoneRegisters,
     PhoneRegistersOutput,
     _human,

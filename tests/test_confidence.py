@@ -27,6 +27,7 @@ from eidolon.core.findings import (  # noqa: E402
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState  # noqa: E402
 from eidolon.pipeline.intake import intake
+from eidolon.sources.inputs import EmailInput  # noqa: E402
 
 
 def _prov(source: str) -> Provenance:
@@ -153,9 +154,9 @@ class TestCorroboration:
 class TestLineage:
     def test_collect_stamps_selector_and_source(self):
         from eidolon.sources.base import collect
-        from eidolon.sources.xposedornot import XposedOrNot, XposedOrNotInput
+        from eidolon.sources.xposedornot import XposedOrNot
 
-        sr = collect(XposedOrNot(), XposedOrNotInput(email="target@example.com"))
+        sr = collect(XposedOrNot(), EmailInput(email="target@example.com"))
         assert sr.findings, "fixture should yield findings"
         for f in sr.findings:
             assert f.selector == "target@example.com"  # how we got here
