@@ -53,7 +53,6 @@ from eidolon.utils import daemon_future
 COLLINFO_URL = "https://index.commoncrawl.org/collinfo.json"
 
 _PER_TARGET_LIMIT = 50
-_HTTP_TIMEOUT = 20
 
 _TRANSIENT_STATUSES = {429, 500, 502, 503, 504}
 _MAX_ATTEMPTS = 3
@@ -70,7 +69,6 @@ class MatchedProperty(BaseModel):
     target: str = ""
     capture_count: int = 0
     sample_url: str = ""
-    sample_timestamp: str = ""
 
 
 class CommonCrawlOutput(BaseModel):
@@ -79,7 +77,6 @@ class CommonCrawlOutput(BaseModel):
     total_captures: int = 0
     index_id: str = ""
     checked: int = 0
-    errored_targets: list[str] = []
 
 
 def _latest_index() -> tuple[str, str] | None:
@@ -181,7 +178,6 @@ def _query_target(
             target=target,
             capture_count=len(captures),
             sample_url=sample.get("url") or "",
-            sample_timestamp=sample.get("timestamp") or "",
         )
 
     log.warning(
@@ -280,7 +276,6 @@ class CommonCrawl(Tool[CommonCrawlInput, CommonCrawlOutput]):
             total_captures=total,
             index_id=index_id,
             checked=len(targets) - len(errored),
-            errored_targets=errored,
         )
         log.info(
             "commoncrawl: ok",

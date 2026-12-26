@@ -58,9 +58,7 @@ def test_infostealer_signal_maps_to_three_techniques():
     )
     ids = {t.technique_id for t in out.techniques}
     assert ids == {"T1555", "T1539", "T1078"}
-    assert out.technique_count == 3
-    assert out.highest_severity == "critical"
-    assert set(out.tactics_covered) == {"Credential Access", "Initial Access"}
+    assert {t.severity for t in out.techniques} == {"critical"}
 
 
 def test_techniques_carry_teaching_fields():
@@ -79,7 +77,7 @@ def test_unknown_signal_maps_to_nothing():
         MitreInput(signals=[MitreSignal(signal="not_a_real_signal", evidence="x")]),
         _LOG,
     )
-    assert out.technique_count == 0
+    assert out.techniques == []
 
 
 def test_extract_signals_from_stealer_state():

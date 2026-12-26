@@ -42,7 +42,6 @@ class NyCorporationsInput(BaseModel):
 class NyCompany(BaseModel):
     company_name: str
     company_number: str = ""
-    entity_type: str = ""
     county: str = ""
     start_date: str = ""
     person: str = ""
@@ -101,7 +100,6 @@ def _company(row: dict, prefix: str) -> NyCompany:
     return NyCompany(
         company_name=row["current_entity_name"],
         company_number=row.get("dos_id", ""),
-        entity_type=row.get("entity_type", "").lower(),
         county=row.get("county", ""),
         start_date=row.get("initial_dos_filing_date", "")[:10],
         person=person,

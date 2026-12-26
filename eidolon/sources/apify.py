@@ -77,4 +77,4 @@ class Apify(Tool[BrokerScanInput, BrokerProfilesOutput]):
             for item in client.dataset(run.default_dataset_id).iterate_items()
         ]
         log.info("ok", profiles=len(profiles))
-        return BrokerProfilesOutput(profiles=profiles, count=len(profiles))
+        return BrokerProfilesOutput(profiles=profiles)

@@ -141,4 +141,4 @@ class TruePeopleSearch(Tool[BrokerScanInput, BrokerProfilesOutput]):
             # no result and a page in a new layout look the same from here
             self.incomplete = "no profile on the page, check it by hand"
         log.info("ok", profiles=len(profiles))
-        return BrokerProfilesOutput(profiles=profiles, count=len(profiles))
+        return BrokerProfilesOutput(profiles=profiles)

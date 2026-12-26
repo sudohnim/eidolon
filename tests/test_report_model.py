@@ -156,7 +156,7 @@ class TestFixtureContentPinning:
         # coverage: every ran source has a row with its summary
         assert "**HIBP:** 3 breaches" in technical
         assert "4 profiles found across 3155 platforms" in technical
-        assert "4 brokers, exposure score 100/100" in technical
+        assert ":** 4 brokers" in technical
 
 
 class TestModelBehaviour:

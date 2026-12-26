@@ -1,19 +1,8 @@
-"""Phone number aggregation.
-
-Two layers, combined into one phone_lookup source:
-  1. libphonenumber — free, offline baseline (always runs)
-  2. numverify — optional real-time carrier/line-type, merged on top when keyed
-
-``PhoneLookup`` (the Tool) is the source-level aggregation for this
-multi-layer lookup; ``lookup`` is a backward-compatible wrapper returning the
-ToolResult envelope. PhoneInput / PhoneLookupOutput are re-exported here for
-backward-compatible imports.
-"""
+"""What a phone number says: the offline library, then Numverify with a key."""
 
 import structlog
 
 from eidolon.core.findings import Finding, PhoneIntel, Severity
-from eidolon.core.state import ToolResult
 from eidolon.sources.base import Tool, run_to_result
 from eidolon.sources.libphonenumber import (
     Libphonenumber,
@@ -23,8 +12,6 @@ from eidolon.sources.libphonenumber import (
     normalize_phone,
 )
 from eidolon.sources.numverify import Numverify, NumverifyInput, NumverifyOutput
-
-__all__ = ["PhoneInput", "PhoneLookupOutput", "PhoneLookup", "lookup"]
 
 _LINE_TYPES = ("mobile", "landline", "voip", "prepaid")
 
@@ -105,7 +92,7 @@ class PhoneLookup(Tool[PhoneInput, PhoneLookupOutput]):
         return [
             PhoneIntel(
                 dedup_key=f"phone:{out.phone}",
-                title=out.international_format or out.phone,
+                title=out.phone,
                 severity=Severity.LOW,
                 phone=out.phone,
                 valid=out.valid,
@@ -123,8 +110,3 @@ class PhoneLookup(Tool[PhoneInput, PhoneLookupOutput]):
             return "invalid"
         carrier = out.carrier.name if out.carrier else "unknown carrier"
         return f"valid=true {out.line_type} via {carrier}"
-
-
-def lookup(phone: str) -> ToolResult:
-    """Backward-compatible envelope wrapper over ``PhoneLookup``."""
-    return run_to_result(PhoneLookup(), PhoneInput(phone=phone))

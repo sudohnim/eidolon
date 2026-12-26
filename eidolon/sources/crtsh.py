@@ -20,7 +20,6 @@ class CrtshInput(BaseModel):
 
 class CtName(BaseModel):
     name: str
-    wildcard: bool = False
     cert_count: int = 0
     first_seen: str = ""
     last_expiry: str = ""
@@ -77,9 +76,7 @@ class Crtsh(Tool[CrtshInput, CrtshOutput]):
                 host = raw.strip().lower().rstrip(".")
                 if not (host == domain or host.endswith(f".{domain}")):
                     continue
-                n = names.setdefault(
-                    host, CtName(name=host, wildcard=host.startswith("*."))
-                )
+                n = names.setdefault(host, CtName(name=host))
                 n.cert_count += 1
                 if not_before and (not n.first_seen or not_before < n.first_seen):
                     n.first_seen = not_before

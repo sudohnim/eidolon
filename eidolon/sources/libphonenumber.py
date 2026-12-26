@@ -33,8 +33,6 @@ class PhoneLookupOutput(BaseModel):
     location: str = ""  # city or region where the number was registered
     geocode: str = ""  # human-readable geographic description
     timezone: list[str] = []  # IANA timezone(s) for the number's area
-    international_format: str = ""
-    local_format: str = ""
     # True when line_type is voip — throwaway/anonymous number risk flag
     is_voip: bool = False
 
@@ -95,9 +93,6 @@ class Libphonenumber(Tool[PhoneInput, PhoneLookupOutput]):
             e164 = phonenumbers.format_number(
                 parsed, phonenumbers.PhoneNumberFormat.E164
             )
-            national = phonenumbers.format_number(
-                parsed, phonenumbers.PhoneNumberFormat.NATIONAL
-            )
 
             carrier_info: PhoneCarrierInfo | None = None
             if carrier_name:
@@ -119,8 +114,6 @@ class Libphonenumber(Tool[PhoneInput, PhoneLookupOutput]):
                 country_code=region,
                 geocode=geo,
                 timezone=timezones,
-                international_format=e164,
-                local_format=national,
                 is_voip=(line_type == "voip"),
             )
         except Exception as exc:

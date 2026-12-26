@@ -1,5 +1,4 @@
 {
-  "ips_checked": 2,
   "hosts": [
     {
       "ip": "93.184.216.34",
@@ -13,7 +12,6 @@
         "www.example.com"
       ],
       "org": "Edgecast Inc.",
-      "isp": "MCI Communications Services, Inc. d/b/a Verizon Business",
       "country": "United States",
       "vulns": [
         "CVE-2021-44228"
@@ -21,11 +19,7 @@
       "cpes": [
         "cpe:/a:apache:http_server:2.4.7",
         "cpe:/o:canonical:ubuntu_linux"
-      ],
-      "tags": [
-        "cdn"
-      ],
-      "last_update": "2026-05-30T14:22:11.123456"
+      ]
     },
     {
       "ip": "104.21.14.1",
@@ -38,18 +32,8 @@
         "mail.example.com"
       ],
       "org": "Cloudflare, Inc.",
-      "isp": "Cloudflare, Inc.",
       "country": "United States",
-      "vulns": [],
-      "tags": [
-        "cloud"
-      ],
-      "last_update": "2026-06-01T08:10:05.654321"
+      "vulns": []
     }
-  ],
-  "total_open_ports": 6,
-  "total_vulns": 1,
-  "high_risk_ips": [
-    "93.184.216.34"
   ]
 }

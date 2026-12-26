@@ -33,7 +33,6 @@ class OpenCorporatesInput(BaseModel):
 
 class OpenCorporatesOutput(BaseModel):
     records: list[CorporateRecord] = []
-    count: int = 0
 
 
 class OpenCorporates(Tool[OpenCorporatesInput, OpenCorporatesOutput]):
@@ -94,4 +93,4 @@ class OpenCorporates(Tool[OpenCorporatesInput, OpenCorporatesOutput]):
                 )
             )
         log.info("ok", records=len(records))
-        return OpenCorporatesOutput(records=records, count=len(records))
+        return OpenCorporatesOutput(records=records)

@@ -59,12 +59,6 @@ def _paste_url(source: str, paste_id: str) -> str:
     return sources.get(source, f"{source.lower()}.com/{paste_id}")
 
 
-def _truncate_password(pw: str) -> str:
-    if len(pw) <= 4:
-        return pw + "****"
-    return pw[:4] + "****"
-
-
 class PasteInput(BaseModel):
     email: str
 
@@ -74,17 +68,11 @@ class PasteEntry(BaseModel):
     url: str = ""
     date: str = ""
     credential_count: int = 0
-    has_plaintext_password: bool = False
-    password_samples: list[str] = []
 
 
 class PasteOutput(BaseModel):
-    query_email: str = ""
-    paste_count: int = 0
-    credential_paste_count: int = 0
     recent_paste_count: int = 0
     pastes: list[PasteEntry] = []
-    plaintext_passwords_found: int = 0
 
 
 class Paste(Tool[PasteInput, PasteOutput]):
@@ -111,16 +99,15 @@ class Paste(Tool[PasteInput, PasteOutput]):
                     url=p.url,
                     date=p.date,
                     credential_count=p.credential_count,
-                    has_plaintext_password=p.has_plaintext_password,
                 )
             )
         return findings
 
     def run_summary(self, out: PasteOutput) -> str:
-        if not out.paste_count:
+        if not out.pastes:
             return ""
         return (
-            f"{out.paste_count} pastes -- "
+            f"{len(out.pastes)} pastes -- "
             f"{out.recent_paste_count} posted within 90 days"
         )
 
@@ -147,7 +134,7 @@ class Paste(Tool[PasteInput, PasteOutput]):
             raise RuntimeError("no response after retries")
 
         if resp.status_code == 404:
-            return PasteOutput(query_email=email, paste_count=0)
+            return PasteOutput()
 
         resp.raise_for_status()
         raw_pastes = resp.json() or []
@@ -168,17 +155,8 @@ class Paste(Tool[PasteInput, PasteOutput]):
                     url=_paste_url(source, paste_id),
                     date=date_short,
                     credential_count=email_count,
-                    has_plaintext_password=False,
-                    password_samples=[],
                 )
             )
 
         log.info("ok", pastes=len(entries), recent=recent_count)
-        return PasteOutput(
-            query_email=email,
-            paste_count=len(entries),
-            credential_paste_count=0,
-            recent_paste_count=recent_count,
-            pastes=entries,
-            plaintext_passwords_found=0,
-        )
+        return PasteOutput(recent_paste_count=recent_count, pastes=entries)

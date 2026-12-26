@@ -18,15 +18,10 @@ class BlackbirdInput(BaseModel):
 class BlackbirdAccount(BaseModel):
     platform: str
     url: str
-    category: str = ""
-    metadata: list[dict] = []
 
 
 class BlackbirdOutput(BaseModel):
-    email: str = ""
-    platforms_checked: int = 0
     accounts_found: list[BlackbirdAccount] = []
-    found_count: int = 0
 
 
 BLACKBIRD_DIR = (
@@ -70,7 +65,7 @@ class Blackbird(Tool[BlackbirdInput, BlackbirdOutput]):
         ]
 
     def run_summary(self, out: BlackbirdOutput) -> str:
-        return f"{out.found_count} accounts found"
+        return f"{len(out.accounts_found)} accounts found"
 
     def _run(
         self, inp: BlackbirdInput, log: structlog.stdlib.BoundLogger
@@ -103,7 +98,6 @@ class Blackbird(Tool[BlackbirdInput, BlackbirdOutput]):
         )
 
         accounts: list[BlackbirdAccount] = []
-        platforms_checked = 16  # default from blackbird email-data.json
 
         if json_files:
             raw_accounts = json.loads(Path(json_files[0]).read_text())
@@ -113,15 +107,8 @@ class Blackbird(Tool[BlackbirdInput, BlackbirdOutput]):
                         BlackbirdAccount(
                             platform=item.get("name", ""),
                             url=item.get("url", ""),
-                            category=item.get("category", ""),
-                            metadata=item.get("metadata") or [],
                         )
                     )
 
         log.info("ok", found=len(accounts))
-        return BlackbirdOutput(
-            email=inp.email,
-            platforms_checked=platforms_checked,
-            accounts_found=accounts,
-            found_count=len(accounts),
-        )
+        return BlackbirdOutput(accounts_found=accounts)

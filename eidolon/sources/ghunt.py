@@ -16,14 +16,12 @@ class GHuntInput(BaseModel):
 
 
 class GHuntOutput(BaseModel):
-    email: str = ""
     found: bool = False
     name: str = ""
     profile_photo_url: str = ""
     google_services: list[str] = []
     maps_reviews_count: int = 0
     youtube_channel: str = ""
-    raw: dict = {}
 
 
 CREDS_PATH = Path.home() / ".malfrats" / "ghunt" / "creds.m"
@@ -99,11 +97,10 @@ class Ghunt(Tool[GHuntInput, GHuntOutput]):
                 log.warning("ghunt stderr", stderr=result.stderr[:2000])
             if result.stdout:
                 log.warning("ghunt stdout", stdout=result.stdout[:500])
-            return GHuntOutput(email=inp.email, found=False)
+            return GHuntOutput()
 
         profile = raw.get("profile", raw)
         output = GHuntOutput(
-            email=inp.email,
             found=True,
             name=(
                 profile.get("name", {}).get("fullname", "")
@@ -130,7 +127,6 @@ class Ghunt(Tool[GHuntInput, GHuntOutput]):
                 if isinstance(profile.get("youtube"), dict)
                 else ""
             ),
-            raw=raw,
         )
         log.info("ok", found=output.found, services=output.google_services)
         return output

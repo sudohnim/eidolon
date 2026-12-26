@@ -40,24 +40,15 @@ class WhoxyInput(BaseModel):
 class WhoxyDomain(BaseModel):
     domain_name: str = ""
     create_date: str = ""
-    update_date: str = ""
     expiry_date: str = ""
     registrar_name: str = ""
-    registrant_name: str = ""
-    registrant_email: str = ""
     registrant_company: str = ""
     registrant_address: str = ""
 
 
 class WhoxyOutput(BaseModel):
-    query_email: str = ""
-    query_name: str = ""
     total_results: int = 0
     domains: list[WhoxyDomain] = []
-
-    unique_registrar_names: list[str] = []
-    unique_company_names: list[str] = []
-    unique_addresses: list[str] = []
     active_domain_count: int = 0
     expired_domain_count: int = 0
 
@@ -153,14 +144,11 @@ class Whoxy(Tool[WhoxyInput, WhoxyOutput]):
                         WhoxyDomain(
                             domain_name=rec.get("domain_name") or "",
                             create_date=rec.get("create_date") or "",
-                            update_date=rec.get("update_date") or "",
                             expiry_date=rec.get("expiry_date") or "",
                             registrar_name=rec.get("domain_registrar", {}).get(
                                 "registrar_name"
                             )
                             or "",
-                            registrant_name=contact.get("full_name") or "",
-                            registrant_email=contact.get("email_address") or "",
                             registrant_company=contact.get("company_name") or "",
                             registrant_address=_format_address(contact),
                         )
@@ -174,31 +162,18 @@ class Whoxy(Tool[WhoxyInput, WhoxyOutput]):
 
         today = datetime.now(timezone.utc).date().isoformat()
 
-        companies: list[str] = []
-        addresses: list[str] = []
-        registrars: list[str] = []
         active_count = 0
         expired_count = 0
 
         for d in all_domains:
-            if d.registrant_company and d.registrant_company not in companies:
-                companies.append(d.registrant_company)
-            if d.registrant_address and d.registrant_address not in addresses:
-                addresses.append(d.registrant_address)
-            if d.registrar_name and d.registrar_name not in registrars:
-                registrars.append(d.registrar_name)
             if d.expiry_date and d.expiry_date >= today:
                 active_count += 1
             else:
                 expired_count += 1
 
         output = WhoxyOutput(
-            query_email=email,
             total_results=len(all_domains),
             domains=all_domains,
-            unique_registrar_names=registrars,
-            unique_company_names=companies,
-            unique_addresses=addresses,
             active_domain_count=active_count,
             expired_domain_count=expired_count,
         )
@@ -208,8 +183,6 @@ class Whoxy(Tool[WhoxyInput, WhoxyOutput]):
             total=output.total_results,
             active=output.active_domain_count,
             expired=output.expired_domain_count,
-            companies=len(output.unique_company_names),
-            addresses=len(output.unique_addresses),
         )
         return output
 

@@ -39,9 +39,6 @@ from eidolon.core.state import MitreTechnique  # noqa: E402, F401
 
 class MitreOutput(BaseModel):
     techniques: list[MitreTechnique] = []
-    tactics_covered: list[str] = []
-    technique_count: int = 0
-    highest_severity: str = "low"
 
 
 def _more_severe(a: Severity, b: Severity) -> Severity:
@@ -73,9 +70,4 @@ class MitreAttack(Tool[MitreInput, MitreOutput]):
 
         techniques = sorted(by_id.values(), key=lambda x: _SEV_RANK[x.severity])
         log.info("ok", techniques=len(techniques))
-        return MitreOutput(
-            techniques=techniques,
-            tactics_covered=sorted({t.tactic for t in techniques}),
-            technique_count=len(techniques),
-            highest_severity=techniques[0].severity if techniques else "low",
-        )
+        return MitreOutput(techniques=techniques)

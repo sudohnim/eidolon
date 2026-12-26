@@ -1,12 +1,4 @@
-"""Public records aggregation.
-
-CourtListener (federal court dockets), OpenCorporates (officer records) and the
-New York company register are independent vendor tools. ``PublicRecords`` (the
-Tool) runs the ones that apply and combines them into a single public_records
-source — each vendor degrades independently, a failure in one still yields the
-other's results. ``lookup`` is a backward-compatible wrapper returning the
-ToolResult envelope.
-"""
+"""Public records: US federal courts, company roles and New York companies."""
 
 import re
 
@@ -23,8 +15,7 @@ from eidolon.core.findings import (
     Severity,
 )
 from eidolon.core.logging import get_logger
-from eidolon.core.state import ToolResult
-from eidolon.sources.base import Tool, run_to_result
+from eidolon.sources.base import Tool
 from eidolon.sources.courtlistener import CourtCase, CourtListener, CourtListenerInput
 from eidolon.sources.ny_corporations import (
     NyCompany,
@@ -46,12 +37,9 @@ class PublicRecordsInput(BaseModel):
 
 
 class PublicRecordsOutput(BaseModel):
-    query: str = ""
     court_cases: list[CourtCase] = []
     corporate_records: list[CorporateRecord] = []
     ny_companies: list[NyCompany] = []
-    court_case_count: int = 0
-    corporate_record_count: int = 0
 
 
 class PublicRecords(Tool[PublicRecordsInput, PublicRecordsOutput]):
@@ -91,12 +79,9 @@ class PublicRecords(Tool[PublicRecordsInput, PublicRecordsOutput]):
         registered = [r for register in registers if register for r in register.records]
 
         return PublicRecordsOutput(
-            query=clean,
             court_cases=cases,
             corporate_records=records,
             ny_companies=registered,
-            court_case_count=len(cases),
-            corporate_record_count=len(records) + len(registered),
         )
 
     def to_findings(self, out: PublicRecordsOutput) -> list[Finding]:
@@ -135,14 +120,7 @@ class PublicRecords(Tool[PublicRecordsInput, PublicRecordsOutput]):
         return findings + NyCorporations().to_findings(register)
 
     def run_summary(self, out: PublicRecordsOutput) -> str:
-        if not (out.court_case_count or out.corporate_record_count):
+        companies = len(out.corporate_records) + len(out.ny_companies)
+        if not (out.court_cases or companies):
             return ""
-        return (
-            f"{out.court_case_count} court cases, "
-            f"{out.corporate_record_count} corporate records"
-        )
-
-
-def lookup(name: str, state: str | None = None) -> ToolResult:
-    """Backward-compatible envelope wrapper over ``PublicRecords``."""
-    return run_to_result(PublicRecords(), PublicRecordsInput(name=name, state=state))
+        return f"{len(out.court_cases)} court cases, {companies} corporate records"

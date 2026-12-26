@@ -39,7 +39,6 @@ class CourtCase(BaseModel):
     date_filed: str
     date_terminated: str | None = None
     nature_of_suit: str = ""
-    cause: str = ""
     source_url: str = ""
 
 
@@ -50,7 +49,6 @@ class CourtListenerInput(BaseModel):
 
 class CourtListenerOutput(BaseModel):
     cases: list[CourtCase] = []
-    count: int = 0
 
 
 #: the federal districts of each state with more than one
@@ -140,7 +138,7 @@ class CourtListener(Tool[CourtListenerInput, CourtListenerOutput]):
             for case in [_to_case(item)]
         ]
         log.info("ok", cases=len(cases), raw=len(results))
-        return CourtListenerOutput(cases=cases, count=len(cases))
+        return CourtListenerOutput(cases=cases)
 
 
 def _to_case(item: dict) -> CourtCase:
@@ -151,7 +149,6 @@ def _to_case(item: dict) -> CourtCase:
         date_filed=item.get("dateFiled") or item.get("date_filed") or "",
         date_terminated=item.get("dateTerminated") or item.get("date_terminated"),
         nature_of_suit=item.get("suitNature") or item.get("nature_of_suit") or "",
-        cause=item.get("cause") or "",
         source_url=(
             f"https://www.courtlistener.com{item['absolute_url']}"
             if item.get("absolute_url")

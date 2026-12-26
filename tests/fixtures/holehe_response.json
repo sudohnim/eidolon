@@ -1,6 +1,4 @@
 {
-  "email": "test@example.com",
-  "platforms_checked": 121,
   "platforms_found": [
     {
       "platform": "twitter",
@@ -16,6 +14,5 @@
       "phone_number": null,
       "rate_limited": false
     }
-  ],
-  "found_count": 2
+  ]
 }

@@ -25,25 +25,15 @@ class BreachRecord(BaseModel):
     title: str = ""
     domain: str = ""
     breach_date: str = ""
-    added_date: str = ""
-    modified_date: str = ""
-    pwn_count: int = 0
-    description: str = ""
-    logo_path: str = ""
     data_classes: list[str] = []
     is_verified: bool = False
     is_fabricated: bool = False
-    is_sensitive: bool = False
-    is_retired: bool = False
     is_spam_list: bool = False
     is_malware: bool = False
 
 
 class HibpOutput(BaseModel):
-    query_value: str = ""
-    breach_count: int = 0
     breaches: list[BreachRecord] = []
-    paste_count: int = 0
 
 
 class Hibp(Tool[HibpInput, HibpOutput]):
@@ -94,7 +84,7 @@ class Hibp(Tool[HibpInput, HibpOutput]):
         return findings
 
     def run_summary(self, out: HibpOutput) -> str:
-        return f"{out.breach_count} breaches"
+        return f"{len(out.breaches)} breaches"
 
     def _run(self, inp: HibpInput, log: structlog.stdlib.BoundLogger) -> HibpOutput:
         api_key = config.get("HIBP_API_KEY")
@@ -108,7 +98,7 @@ class Hibp(Tool[HibpInput, HibpOutput]):
             resp = http.get(url, headers=headers, params=params)
 
         if resp.status_code == 404:
-            return HibpOutput(query_value=inp.value, paste_count=0)
+            return HibpOutput()
 
         if resp.status_code == 429:
             retry_after = int(resp.headers.get("retry-after", 2))
@@ -121,9 +111,4 @@ class Hibp(Tool[HibpInput, HibpOutput]):
         resp.raise_for_status()
         breaches = [BreachRecord.model_validate(b) for b in resp.json()]
         log.info("ok", breach_count=len(breaches))
-        return HibpOutput(
-            query_value=inp.value,
-            breach_count=len(breaches),
-            breaches=breaches,
-            paste_count=-1,
-        )
+        return HibpOutput(breaches=breaches)

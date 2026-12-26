@@ -1,11 +1,4 @@
-"""XposedOrNot — free, keyless breach data by email (a HIBP substitute).
-
-`GET https://api.xposedornot.com/v1/breach-analytics?email=<email>` returns, with
-no API key, the breaches an email appears in plus a risk score and a
-password-strength breakdown (how many plaintext vs strong-hash). This is the
-free-tier breach source: it populates Breach findings the same way HIBP would, so
-the deterministic risk score has real breach signal without a paid key.
-"""
+"""XposedOrNot: breaches by email, free and without a key."""
 
 from __future__ import annotations
 
@@ -27,19 +20,12 @@ class XonBreach(BaseModel):
     name: str = ""
     year: str = ""
     data_classes: list[str] = []
-    records: int = 0
     password_risk: str = ""
     domain: str = ""
-    industry: str = ""
 
 
 class XposedOrNotOutput(BaseModel):
-    breach_count: int = 0
     breaches: list[XonBreach] = []
-    risk_score: int = 0
-    risk_label: str = ""
-    plaintext_password_count: int = 0
-    hashed_password_count: int = 0
 
 
 class XposedOrNot(Tool[XposedOrNotInput, XposedOrNotOutput]):
@@ -84,7 +70,7 @@ class XposedOrNot(Tool[XposedOrNotInput, XposedOrNotOutput]):
         return findings
 
     def run_summary(self, out: XposedOrNotOutput) -> str:
-        return f"{out.breach_count} breaches"
+        return f"{len(out.breaches)} breaches"
 
     def _run(
         self, inp: XposedOrNotInput, log: structlog.stdlib.BoundLogger
@@ -108,38 +94,15 @@ class XposedOrNot(Tool[XposedOrNotInput, XposedOrNotOutput]):
             classes = [
                 c.strip() for c in (d.get("xposed_data") or "").split(";") if c.strip()
             ]
-            try:
-                records = int(d.get("xposed_records") or 0)
-            except (TypeError, ValueError):
-                records = 0
             breaches.append(
                 XonBreach(
                     name=d.get("breach", ""),
                     year=str(d.get("xposed_date", "")),
                     data_classes=classes,
-                    records=records,
                     password_risk=str(d.get("password_risk", "")),
                     domain=str(d.get("domain", "")),
-                    industry=str(d.get("industry", "")),
                 )
             )
 
-        metrics = data.get("BreachMetrics") or {}
-        risk = (metrics.get("risk") or [{}])[0]
-        pw = (metrics.get("passwords_strength") or [{}])[0]
-
-        def _int(v: object) -> int:
-            try:
-                return int(v)  # type: ignore[call-overload]
-            except (TypeError, ValueError):
-                return 0
-
         log.info("ok", breach_count=len(breaches))
-        return XposedOrNotOutput(
-            breach_count=len(breaches),
-            breaches=breaches,
-            risk_score=_int(risk.get("risk_score")),
-            risk_label=str(risk.get("risk_label", "")),
-            plaintext_password_count=_int(pw.get("PlainText")),
-            hashed_password_count=_int(pw.get("StrongHash")),
-        )
+        return XposedOrNotOutput(breaches=breaches)

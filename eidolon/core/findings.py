@@ -225,7 +225,6 @@ class Paste(Finding):
     date: str = ""
     #: email:password lines for this address in the paste
     credential_count: int = 0
-    has_plaintext_password: bool = False
 
 
 class InfostealerLog(Finding):

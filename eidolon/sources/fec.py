@@ -37,7 +37,6 @@ class Donor(BaseModel):
     jobs: list[str] = []
     first_year: str = ""
     last_year: str = ""
-    donations: int = 0
     same_area: bool = False
 
 
@@ -137,7 +136,6 @@ class Fec(Tool[FecInput, FecOutput]):
                 Donor(name=name, address=address, last_year=year),
             )
             donor.first_year = year
-            donor.donations += 1
             donor.same_area = in_area(
                 city or "", zip_code or "", inp.city, inp.zip_code
             )

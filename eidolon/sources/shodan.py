@@ -19,20 +19,13 @@ class ShodanHostResult(BaseModel):
     ports: list[int] = []
     hostnames: list[str] = []
     org: str = ""
-    isp: str = ""
     country: str = ""
     vulns: list[str] = []
     cpes: list[str] = []
-    tags: list[str] = []
-    last_update: str = ""
 
 
 class ShodanOutput(BaseModel):
-    ips_checked: int = 0
     hosts: list[ShodanHostResult] = []
-    total_open_ports: int = 0
-    total_vulns: int = 0
-    high_risk_ips: list[str] = []
 
 
 logger = logging.getLogger(__name__)
@@ -85,44 +78,33 @@ def _build_host_result(ip: str, shodan_data: dict | None) -> ShodanHostResult | 
     hostnames: list[str] = []
     vulns: list[str] = []
     cpes: list[str] = []
-    tags: list[str] = []
     org = ""
-    isp = ""
     country = ""
-    last_update = ""
 
     if internetdb_data:
         ports = internetdb_data.get("ports", [])
         hostnames = internetdb_data.get("hostnames", [])
         vulns = internetdb_data.get("vulns", [])
         cpes = internetdb_data.get("cpes", [])
-        tags = internetdb_data.get("tags", [])
 
     if shodan_data:
         org = shodan_data.get("org", "")
-        isp = shodan_data.get("isp", "")
         country = shodan_data.get("country_name", "")
-        last_update = shodan_data.get("last_update", "")
         api_ports = shodan_data.get("ports", [])
         api_hostnames = shodan_data.get("hostnames", [])
         api_vulns = list((shodan_data.get("vulns") or {}).keys())
-        api_tags = shodan_data.get("tags", [])
         ports = sorted(set(ports) | set(api_ports))
         hostnames = list(dict.fromkeys(hostnames + api_hostnames))
         vulns = list(dict.fromkeys(vulns + api_vulns))
-        tags = list(dict.fromkeys(tags + api_tags))
 
     return ShodanHostResult(
         ip=ip,
         ports=ports,
         hostnames=hostnames,
         org=org,
-        isp=isp,
         country=country,
         vulns=vulns,
         cpes=cpes,
-        tags=tags,
-        last_update=last_update,
     )
 
 
@@ -164,7 +146,7 @@ class Shodan(Tool[ShodanInput, ShodanOutput]):
     def run_summary(self, out: ShodanOutput) -> str:
         if not out.hosts:
             return "no record of this host"
-        return f"{out.total_open_ports} open ports"
+        return f"{sum(len(h.ports) for h in out.hosts)} open ports"
 
     def _run(self, inp: ShodanInput, log: structlog.stdlib.BoundLogger) -> ShodanOutput:
         api_data = None
@@ -176,11 +158,4 @@ class Shodan(Tool[ShodanInput, ShodanOutput]):
         except SourceLocked as exc:
             self.locked_keys.update(exc.keys)
         host = _build_host_result(inp.ip, api_data)
-        hosts = [host] if host is not None else []
-        return ShodanOutput(
-            ips_checked=1,
-            hosts=hosts,
-            total_open_ports=sum(len(h.ports) for h in hosts),
-            total_vulns=sum(len(h.vulns) for h in hosts),
-            high_risk_ips=[h.ip for h in hosts if h.vulns],
-        )
+        return ShodanOutput(hosts=[host] if host else [])

@@ -59,7 +59,6 @@ class TestCommonCrawlTool:
         assert first.target == "janedoe.com"
         assert first.capture_count == 27
         assert first.sample_url == "https://janedoe.com/about"
-        assert first.sample_timestamp == "20260518094233"
 
     def test_input_value_joins_targets(self):
         tool = CommonCrawl()
@@ -115,7 +114,6 @@ class TestQueryTarget:
         assert prop is not None
         assert prop.capture_count == 2
         assert prop.sample_url == "https://janedoe.com/"
-        assert prop.sample_timestamp == "20260101000000"
 
     def test_404_is_absent(self, monkeypatch):
         import eidolon.sources.commoncrawl as cc

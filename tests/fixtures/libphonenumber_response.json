@@ -13,7 +13,5 @@
   "timezone": [
     "America/Los_Angeles"
   ],
-  "international_format": "+14155551234",
-  "local_format": "(415) 555-1234",
   "is_voip": false
 }

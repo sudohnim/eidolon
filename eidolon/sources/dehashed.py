@@ -37,24 +37,13 @@ class DehashedEntry(BaseModel):
     username: str = ""
     password: str = ""  # plaintext — present in some older breaches
     hashed_password: str = ""  # MD5 / SHA-1 / bcrypt etc.
-    ip_address: str = ""
     phone: str = ""
     name: str = ""
     address: str = ""
 
 
 class DehashedOutput(BaseModel):
-    query: str = ""
-    total: int = 0  # total hits reported by API
     entries: list[DehashedEntry] = []  # up to 50 records returned
-
-    # Aggregated signals surfaced to the LLM
-    plaintext_password_count: int = 0
-    hashed_password_count: int = 0
-    unique_usernames: list[str] = []  # pivot targets for Maigret
-    unique_addresses: list[str] = []  # fills physical_data gap
-    unique_phones: list[str] = []  # supplements phone pivot
-    unique_databases: list[str] = []  # breach sources (complements HIBP)
 
 
 DEHASHED_URL = "https://api.dehashed.com/v2/search"
@@ -152,12 +141,12 @@ class Dehashed(Tool[DehashedInput, DehashedOutput]):
         return findings
 
     def run_summary(self, out: DehashedOutput) -> str:
-        if not out.total:
+        if not out.entries:
             return ""
+        plain = sum(bool(e.password) for e in out.entries)
+        hashed = sum(bool(e.hashed_password) for e in out.entries)
         return (
-            f"{out.total} records — "
-            f"{out.plaintext_password_count} plaintext, "
-            f"{out.hashed_password_count} hashed passwords"
+            f"{len(out.entries)} records - {plain} plaintext, {hashed} hashed passwords"
         )
 
     def _run(
@@ -184,12 +173,6 @@ class Dehashed(Tool[DehashedInput, DehashedOutput]):
         raw = resp.json()
 
         entries: list[DehashedEntry] = []
-        plaintext_count = 0
-        hashed_count = 0
-        usernames: list[str] = []
-        addresses: list[str] = []
-        phones: list[str] = []
-        databases: list[str] = []
 
         def _str(val: object) -> str:
             """v2 API returns some fields as lists instead of strings."""
@@ -205,7 +188,6 @@ class Dehashed(Tool[DehashedInput, DehashedOutput]):
                 username=_str(hit.get("username")),
                 password=_str(hit.get("password")),
                 hashed_password=_str(hit.get("hashed_password")),
-                ip_address=_str(hit.get("ip_address")),
                 phone=_str(hit.get("phone")),
                 name=_str(hit.get("name")),
                 address=_str(hit.get("address")),
@@ -219,37 +201,5 @@ class Dehashed(Tool[DehashedInput, DehashedOutput]):
                 continue
             entries.append(entry)
 
-            if entry.password:
-                plaintext_count += 1
-            if entry.hashed_password:
-                hashed_count += 1
-            if entry.username and entry.username not in usernames:
-                usernames.append(entry.username)
-            if entry.address and entry.address not in addresses:
-                addresses.append(entry.address)
-            if entry.phone and entry.phone not in phones:
-                phones.append(entry.phone)
-            if entry.database_name and entry.database_name not in databases:
-                databases.append(entry.database_name)
-
-        output = DehashedOutput(
-            query=email,
-            total=len(entries),  # records for THIS mailbox (after filtering)
-            entries=entries,
-            plaintext_password_count=plaintext_count,
-            hashed_password_count=hashed_count,
-            unique_usernames=usernames,
-            unique_addresses=addresses,
-            unique_phones=phones,
-            unique_databases=databases,
-        )
-        log.info(
-            "ok",
-            total=output.total,
-            dropped_other_mailbox=dropped,
-            plaintext=output.plaintext_password_count,
-            hashed=output.hashed_password_count,
-            addresses=len(output.unique_addresses),
-            usernames=len(output.unique_usernames),
-        )
-        return output
+        log.info("ok", total=len(entries), dropped_other_mailbox=dropped)
+        return DehashedOutput(entries=entries)

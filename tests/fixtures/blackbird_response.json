@@ -1,25 +1,16 @@
 {
-  "email": "test@example.com",
-  "platforms_checked": 16,
   "accounts_found": [
     {
       "platform": "Adobe",
-      "url": "https://auth.services.adobe.com/signin/v2/users/accounts",
-      "category": "misc",
-      "metadata": []
+      "url": "https://auth.services.adobe.com/signin/v2/users/accounts"
     },
     {
       "platform": "Duolingo",
-      "url": "https://www.duolingo.com/2017-06-30/users?email=test@example.com",
-      "category": "hobby",
-      "metadata": []
+      "url": "https://www.duolingo.com/2017-06-30/users?email=test@example.com"
     },
     {
       "platform": "Twitter",
-      "url": "https://api.twitter.com/i/users/email_available.json?email=test@example.com",
-      "category": "social",
-      "metadata": []
+      "url": "https://api.twitter.com/i/users/email_available.json?email=test@example.com"
     }
-  ],
-  "found_count": 3
+  ]
 }

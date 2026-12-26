@@ -29,15 +29,12 @@ class StealerInput(BaseModel):
 class StealerLog(BaseModel):
     computer_name: str = ""
     operating_system: str = ""
-    ip: str = ""
     date_compromised: str = ""
     malware_family: str = ""
     credential_count: int = 0
-    application_count: int = 0
 
 
 class StealerOutput(BaseModel):
-    query_email: str = ""
     found: bool = False
     stealer_count: int = 0
     logs: list[StealerLog] = []
@@ -109,7 +106,7 @@ class Stealer(Tool[StealerInput, StealerOutput]):
 
         if not raw_logs:
             log.info("ok", found=False)
-            return StealerOutput(query_email=inp.email, found=False)
+            return StealerOutput()
 
         logs: list[StealerLog] = []
         families: list[str] = []
@@ -136,17 +133,14 @@ class Stealer(Tool[StealerInput, StealerOutput]):
                 StealerLog(
                     computer_name=raw.get("computer_name", ""),
                     operating_system=raw.get("operating_system", ""),
-                    ip=raw.get("ip", ""),
                     date_compromised=date_str,
                     malware_family=fam_name,
                     credential_count=total_creds,
-                    application_count=0,
                 )
             )
 
         dates.sort()
         output = StealerOutput(
-            query_email=inp.email,
             found=True,
             stealer_count=len(logs),
             logs=logs,

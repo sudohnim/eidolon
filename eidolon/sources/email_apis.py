@@ -115,7 +115,7 @@ class EmailApis(Tool[HoleheInput, HoleheOutput]):
         ]
 
     def run_summary(self, out: HoleheOutput) -> str:
-        return f"{out.found_count} accounts found on {len(SITES)} sites"
+        return f"{len(out.platforms_found)} accounts found on {len(SITES)} sites"
 
     def _run(self, inp: HoleheInput, log: structlog.stdlib.BoundLogger) -> HoleheOutput:
         futures = {
@@ -136,9 +136,4 @@ class EmailApis(Tool[HoleheInput, HoleheOutput]):
         if failed:
             self.incomplete = f"no answer from {', '.join(failed)}"
         log.info("ok", found=len(found))
-        return HoleheOutput(
-            email=inp.email,
-            platforms_checked=len(SITES) - len(failed),
-            platforms_found=found,
-            found_count=len(found),
-        )
+        return HoleheOutput(platforms_found=found)

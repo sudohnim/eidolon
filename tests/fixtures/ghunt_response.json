@@ -1,5 +1,4 @@
 {
-  "email": "test@gmail.com",
   "found": true,
   "name": "Test User",
   "profile_photo_url": "https://lh3.googleusercontent.com/a/example",
@@ -9,6 +8,5 @@
     "Photos"
   ],
   "maps_reviews_count": 12,
-  "youtube_channel": "https://www.youtube.com/channel/example",
-  "raw": {}
+  "youtube_channel": "https://www.youtube.com/channel/example"
 }

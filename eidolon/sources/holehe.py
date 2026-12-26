@@ -53,10 +53,7 @@ class HoleheMatch(BaseModel):
 
 
 class HoleheOutput(BaseModel):
-    email: str = ""
-    platforms_checked: int = 0
     platforms_found: list[HoleheMatch] = []
-    found_count: int = 0
 
 
 class Holehe(Tool[HoleheInput, HoleheOutput]):
@@ -87,7 +84,7 @@ class Holehe(Tool[HoleheInput, HoleheOutput]):
         ]
 
     def run_summary(self, out: HoleheOutput) -> str:
-        return f"{out.found_count} registrations found"
+        return f"{len(out.platforms_found)} registrations found"
 
     def _run(self, inp: HoleheInput, log: structlog.stdlib.BoundLogger) -> HoleheOutput:
         results, failed = trio.run(_run_async, inp.email)
@@ -107,12 +104,7 @@ class Holehe(Tool[HoleheInput, HoleheOutput]):
         if silent:
             self.incomplete = f"{silent} platforms blocked or failed the check"
         log.info("ok", checked=len(matches), found=len(found))
-        return HoleheOutput(
-            email=inp.email,
-            platforms_checked=len(matches),
-            platforms_found=found,
-            found_count=len(found),
-        )
+        return HoleheOutput(platforms_found=found)
 
 
 async def _run_async(email: str) -> tuple[list[dict], int]:
