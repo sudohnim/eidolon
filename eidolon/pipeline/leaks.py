@@ -19,7 +19,12 @@ from eidolon.analysis.facts import (
     password_storage,
     plain_case,
 )
-from eidolon.analysis.sites import broker_steps, deletion_url, register
+from eidolon.analysis.sites import (
+    ai_setting,
+    broker_steps,
+    deletion_url,
+    register,
+)
 from eidolon.core.findings import (
     Account,
     Breach,
@@ -378,6 +383,7 @@ def _accounts(state: ScanState) -> Iterator[Leak]:
         else:
             plain.append(a)
     yield from _recovery(accounts)
+    yield from _ai_training([a for a in accounts if _is_yours(a)])
     shown = {a.platform for a in accounts if a not in plain and a not in unsure}
     if plain := [a for a in plain if a.platform not in shown]:
         sites = {a.platform: deletion_url(a.platform) or a.url for a in plain}
@@ -417,9 +423,38 @@ def _accounts(state: ScanState) -> Iterator[Leak]:
         )
 
 
+def _is_yours(a: Account) -> bool:
+    return a.active or a.confidence in (Confidence.PROBABLE, Confidence.CONFIRMED)
+
+
 def _matches(finding: Finding) -> str:
     same = finding.payload.get("matches", [])
     return f"{finding.title} matches you: {', '.join(same)}" if same else ""
+
+
+def _ai_training(accounts: list[Account]) -> Iterator[Leak]:
+    settings = {a.platform: s for a in accounts if (s := ai_setting(a.platform))}
+    if settings:
+        yield make(
+            leak_id("ai-training"),
+            f"{listed(sorted(settings))} can train AI models with your posts, or give "
+            "them to a company that does",
+            LeakFix(
+                skill="profile-cleanup",
+                title="Turn off the AI training",
+                how="A setting stops new training only",
+                inputs={"settings": [f"{k}: {v}" for k, v in sorted(settings.items())]},
+                done_by=AGENT,
+                effort=1,
+            ),
+            [a for a in accounts if a.platform in settings],
+            severity=Severity.LOW,
+            proof=[
+                _seen(a, f"{a.platform}: an account", a.url)
+                for a in accounts
+                if a.platform in settings
+            ][:5],
+        )
 
 
 def _recovery(accounts: list[Account]) -> Iterator[Leak]:

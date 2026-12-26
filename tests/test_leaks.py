@@ -140,3 +140,18 @@ def test_a_removal_has_what_the_site_needs():
     )
     [leak] = leaks_of(ScanState(findings=[page]))
     assert "Must call 1-888-704-1900" in leak.fix.inputs["steps"][0]
+
+
+def test_sites_that_train_ai_give_one_leak_with_their_settings():
+    def account(platform, **more):
+        return Account(dedup_key=platform, title=platform, platform=platform, **more)
+
+    mine = [account(p, confidence="confirmed") for p in ("LinkedIn", "Tumblr", "Etsy")]
+    maybe = account("GitHub", confidence="possible")
+    leaks = leaks_of(ScanState(findings=[*mine, maybe]))
+    [leak] = [x for x in leaks if "train AI" in x.leak]
+    assert leak.leak.startswith("LinkedIn and Tumblr can train")
+    assert [s.split(":")[0] for s in leak.fix.inputs["settings"]] == [
+        *("LinkedIn", "Tumblr")
+    ]
+    assert leak.fix.skill == "profile-cleanup"
