@@ -3,12 +3,32 @@
 import os
 import re
 from dataclasses import dataclass
+from pathlib import Path
 
-from dotenv import load_dotenv
+from dotenv import dotenv_values
 
 from eidolon import __version__
 
-load_dotenv()
+#: the files of a user who does not work in a clone, e.g. with Claude Desktop
+HOME = Path.home() / ".eidolon"
+
+
+def load_env_files() -> None:
+    """Read ``.env`` from the working folder, the clone and the home folder.
+
+    The first value of a variable wins. A relative output folder is relative to
+    the ``.env`` that names it.
+    """
+    for folder in (Path.cwd(), Path(__file__).parents[1], HOME):
+        for key, value in dotenv_values(folder / ".env").items():
+            if not value:
+                continue
+            if key == "RESULTS_OUTPUT_PATH" and not value.startswith("#"):
+                value = str(folder / Path(value).expanduser())
+            os.environ.setdefault(key, value)
+
+
+load_env_files()
 
 
 @dataclass(frozen=True)
@@ -104,7 +124,7 @@ VARIABLES: dict[str, Variable] = {
     "EIDOLON_REQUIRE_PROXY": Variable("false"),
     "EIDOLON_PACING": Variable(),  # seconds between two calls: "1.5,0.3"
     "EIDOLON_USER_AGENT": Variable(f"eidolon/{__version__}"),
-    "RESULTS_OUTPUT_PATH": Variable("output/"),
+    "RESULTS_OUTPUT_PATH": Variable(str(HOME / "output")),
     # the most popular sites; all of them take minutes
     "MAIGRET_TOP_SITES": Variable("500"),
     # the most that a scan waits for one source

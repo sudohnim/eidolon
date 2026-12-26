@@ -6,6 +6,8 @@ services:
     image: eidolon
     user: "${EIDOLON_UID:-65532}"
     env_file: .env
+    environment:
+      RESULTS_OUTPUT_PATH: /app/output
     volumes:
       - ./output:/app/output
       - ghunt_login:/home/nonroot/.malfrats/ghunt
