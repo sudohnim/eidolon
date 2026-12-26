@@ -7,7 +7,7 @@ import re
 import shlex
 from collections import Counter
 from datetime import datetime
-from typing import Iterable, cast
+from typing import Iterable
 
 from eidolon.analysis.facts import area_records, place_key, plain_case, score_parts
 from eidolon.core.assets import Asset
@@ -31,10 +31,9 @@ from eidolon.core.findings import (
 )
 from eidolon.core.leaks import Leak
 from eidolon.core.registry import LABELS
-from eidolon.core.state import Remediation, ScanState, SourceResult, WhatIsKnown
+from eidolon.core.state import ScanState, SourceResult, WhatIsKnown
 from eidolon.pipeline.look import places_to_look
 from eidolon.report.sections import (
-    BazzellOptOuts,
     Changes,
     Coverage,
     CoverageRow,
@@ -44,8 +43,6 @@ from eidolon.report.sections import (
     EvidenceRow,
     KnownGroup,
     LockedSources,
-    OptOutItem,
-    RemediationGroup,
     ReportAppendix,
     ReportHeader,
     ReportModel,
@@ -61,14 +58,11 @@ from eidolon.report.text import (
     LOCKED_INTRO,
     THREAT_INTRO,
     TRAINING_PILE_INTRO,
-    TRAINING_PILE_OPT_OUT_NOTE,
-    TRAINING_PILE_OPT_OUT_STEPS,
     _clean_cred_address,
     _clean_cred_hash,
     _clean_cred_username,
 )
 from eidolon.sources.nvd import cpe_parts, product_label
-from eidolon.utils import load_data
 
 # ── Section builders (each returns None when the section has no content) ─────
 
@@ -160,50 +154,6 @@ def _build_training_pile(state: ScanState) -> TrainingPile | None:
             )
             for f in props
         ],
-        opt_out_steps=TRAINING_PILE_OPT_OUT_STEPS,
-        opt_out_note=TRAINING_PILE_OPT_OUT_NOTE,
-    )
-
-
-def _load_bazzell_db() -> dict[str, dict]:
-    """domain -> broker entry map from bazzell_brokers.json."""
-    try:
-        entries = cast(list, load_data("bazzell_brokers.json"))
-        return {e["domain"]: e for e in entries}
-    except Exception:
-        return {}
-
-
-def _build_bazzell(findings: list[Finding]) -> BazzellOptOuts | None:
-    """Priority opt-outs from the found brokers × the Bazzell removal DB."""
-    exposures = [f for f in findings if isinstance(f, BrokerExposure)]
-    if not exposures:
-        return None
-    db = _load_bazzell_db()
-    tier1: list[OptOutItem] = []
-    manual: list[OptOutItem] = []
-    easyoptouts_count = 0
-    for f in exposures:
-        domain = (f.domain or "").lower().removeprefix("www.")
-        entry = db.get(domain)
-        if not entry:
-            continue
-        item = OptOutItem(
-            name=str(entry.get("name", f.broker)),
-            url=str(entry.get("optout_url", "")),
-            days=str(entry.get("estimated_days_to_remove", "?")),
-            notes=str(entry.get("notes", "")),
-        )
-        if entry.get("tier") == 1:
-            tier1.append(item)
-        if entry.get("easyoptouts_covered"):
-            easyoptouts_count += 1
-        else:
-            manual.append(item)
-    if not (tier1 or manual):
-        return None
-    return BazzellOptOuts(
-        easyoptouts_covers=easyoptouts_count, tier1=tier1, manual=manual
     )
 
 
@@ -622,6 +572,20 @@ def _closing_groups(state: ScanState) -> list[KnownGroup]:
         for s, title in _STATUS.items()
         if any(x.status == s for x in state.leaks)
     ]
+
+
+def _missing_group(state: ScanState) -> list[KnownGroup]:
+    """The identifiers that this scan did not have."""
+    given = {c.type for c in state.classifications}
+    items = [
+        "Add your email address (--email). Without it, we cannot find leaked passwords."
+    ] * ("email" not in given) + [
+        "Add your name and state (--name, --state). Without them, we can miss public "
+        "records and people-search sites."
+    ] * (
+        not given & {"name", "org"}
+    )
+    return [KnownGroup(title="Add What Is Missing", items=items)] * bool(items)
 
 
 def _search_group(state: ScanState) -> list[KnownGroup]:
@@ -1174,7 +1138,7 @@ def _build_appendix(state: ScanState) -> ReportAppendix | None:
 # ── The model builder ─────────────────────────────────────────────────────────
 
 
-def _titled(groups: WhatIsKnown | Remediation) -> list[tuple[str, list[str]]]:
+def _titled(groups: WhatIsKnown) -> list[tuple[str, list[str]]]:
     """The title and the items of each group that has items."""
     return [
         (field.title or name, getattr(groups, name))
@@ -1226,23 +1190,17 @@ def build_report_model(state: ScanState) -> ReportModel:
         + _org_groups(state),
         unanswered=_unanswered(state),
         closing=_closing_groups(state),
-        next_scan=_decide_group(state) + _search_group(state),
+        next_scan=(_decide_group(state) + _missing_group(state) + _search_group(state)),
         dossier=_build_dossier(findings),
         top_risks=analysis.top_risks,
         threat=_build_threat(state),
         training_pile=_build_training_pile(state),
-        remediation_groups=[
-            RemediationGroup(title=title, items=items)
-            for title, items in _titled(analysis.remediation)
-        ],
-        bazzell=_build_bazzell(findings),
         changes=_build_changes(state),
         coverage=_build_coverage(state, findings),
         appendix=_build_appendix(state),
     )
-    if model.summary and model.remediation_groups:
-        first = model.remediation_groups[0].title
-        model.summary += f' The first thing to do: see "{first}" below.'
+    if model.summary and state.leaks and state.leaks[0].status == "open":
+        model.summary += f" The first thing to do: {state.leaks[0].fix.title}."
     if primary and primary.type == "scope":
         model.header.title = "Host Exposure Report"
         model.known_title = "Hosts and Possible Vulnerabilities"

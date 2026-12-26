@@ -108,27 +108,6 @@ class TrainingPile(BaseModel):
     headline: str = ""
     index_id: str = ""
     properties: list[WebProperty] = Field(default_factory=list)
-    opt_out_title: str = "How to opt out of future AI training crawls"
-    opt_out_steps: list[str] = Field(default_factory=list)
-    opt_out_note: str = ""
-
-
-class RemediationGroup(BaseModel):
-    title: str
-    items: list[str] = Field(default_factory=list)
-
-
-class OptOutItem(BaseModel):
-    name: str = ""
-    url: str = ""
-    days: str = "?"
-    notes: str = ""
-
-
-class BazzellOptOuts(BaseModel):
-    easyoptouts_covers: int = 0
-    tier1: list[OptOutItem] = Field(default_factory=list)
-    manual: list[OptOutItem] = Field(default_factory=list)
 
 
 class Changes(BaseModel):
@@ -211,14 +190,12 @@ class ReportModel(BaseModel):
     next_scan: list[KnownGroup] = Field(default_factory=list)
     summary: str = ""
     known_groups: list[KnownGroup] = Field(default_factory=list)
-    #: the paths to the private facts, and the changes that break them
+    #: the list of the leaks, one group for each status
     closing: list[KnownGroup] = Field(default_factory=list)
     dossier: Dossier | None = None
     top_risks: list[str] = Field(default_factory=list)
     threat: ThreatSection | None = None
     training_pile: TrainingPile | None = None
-    remediation_groups: list[RemediationGroup] = Field(default_factory=list)
-    bazzell: BazzellOptOuts | None = None
     changes: Changes | None = None
     coverage: Coverage | None = None
     appendix: ReportAppendix | None = None

@@ -13,7 +13,6 @@ from eidolon.analysis.facts import (
     place_key,
     score_parts,
 )
-from eidolon.analysis.remediation import _build_deterministic_remediation
 from eidolon.core.findings import (
     Account,
     Breach,
@@ -59,11 +58,6 @@ def test_an_unproven_account_is_never_stated_as_yours():
     state = ScanState(findings=[probable])
     assert "Trello" in (text := _state_identity_summary(state))
     assert "we cannot prove it" in text
-    todo = _build_deterministic_remediation(state)
-    assert not todo.enable_2fa
-    assert todo.account_hygiene == [
-        "If these accounts are yours, turn on two-step login or delete them: Trello"
-    ]
 
 
 def test_a_long_list_of_sites_is_a_number_in_the_summary():
@@ -73,27 +67,6 @@ def test_a_long_list_of_sites_is_a_number_in_the_summary():
     ]
     assert "Accounts on 6 sites" in _state_identity_summary(ScanState(findings=many))
     assert "Site1, Site2" in _state_identity_summary(ScanState(findings=many[:3]))
-
-
-@pytest.mark.parametrize(
-    "register, address, steps",
-    [
-        ("Florida property owners", "1 Elm St, Reno, NV", "tax bill|later|threatens"),
-        ("New York notaries", "1 Elm St, Reno, NV", "later|threatens"),
-        ("Chicago payroll", "", "later"),
-    ],
-)
-def test_the_steps_match_the_type_of_the_register(register, address, steps):
-    record = PersonRecord(
-        dedup_key="r", register_name=register, address=address, confidence="possible"
-    )
-    advice = _build_deterministic_remediation(ScanState(findings=[record]))
-    found = advice.public_registers
-    assert len(found) == len(steps.split("|"))
-    assert all(word in step for word, step in zip(steps.split("|"), found))
-    record.confidence = Confidence.UNVERIFIED
-    advice = _build_deterministic_remediation(ScanState(findings=[record]))
-    assert not advice.public_registers
 
 
 def test_many_namesakes_give_no_single_address_as_the_risk():
@@ -207,8 +180,8 @@ def test_the_command_to_decide_runs_for_each_target():
 @pytest.mark.parametrize("kind, missing", [("email", "--name"), ("name", "--email")])
 def test_the_report_says_which_input_is_missing(kind, missing):
     state = ScanState(classifications=[{"type": kind, "value": "x"}])
-    steps = _build_deterministic_remediation(state).monitoring
-    added = " ".join(s for s in steps if s.startswith("Add your"))
+    groups = {g.title: g.items for g in build_report_model(state).next_scan}
+    added = " ".join(groups["Add What Is Missing"])
     assert re.findall("--email|--name", added) == [missing]
 
 

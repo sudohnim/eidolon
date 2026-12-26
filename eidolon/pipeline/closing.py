@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 from eidolon.analysis.sites import deletion_url
 from eidolon.core import subjects
-from eidolon.core.findings import Account, BrokerExposure, Severity
+from eidolon.core.findings import Severity
 from eidolon.core.leaks import AGENT, Leak, LeakFix, Proof, in_order
 from eidolon.core.pages import SOURCE
 from eidolon.core.registry import resolve_name
@@ -22,14 +22,11 @@ from eidolon.core.state import InputClassification, LeakPath, PathStep, ScanStat
 from eidolon.pipeline import paths as search
 from eidolon.pipeline.leaks import (
     FACETS,
-    broker_fix,
     leak_id,
     leaks_of,
     listed,
     make,
     page_id,
-    website_fix,
-    whois_fix,
 )
 from eidolon.pipeline.paths import Fix, Page, Tie
 
@@ -107,12 +104,6 @@ def _change(fix: Fix, page: Page) -> LeakFix:
     f, label = page.finding, page.person.label
     site = getattr(f, "platform", "") or label
     url = getattr(f, "url", "")
-    if isinstance(f, BrokerExposure):
-        return broker_fix(f)
-    if fix.method == "whois":
-        return whois_fix(f)
-    if fix.method == "ask":
-        return website_fix(cast(Account, f))
     if fix.method == "delete":
         return LeakFix(
             skill="account-delete",
@@ -213,21 +204,18 @@ def _on_paths(
         whole = search._whole(page)
         out.pop(page_id(page.finding.dedup_key), None)
         group = out.pop(leak_id(*whole) if whole else "", None)
-        out[leak_id(*fix)] = make(
-            leak_id(*fix),
-            f"A {_finds(ways)} through {page.person.label}",
-            _change(fix, page),
-            [page.finding],
-            is_it_you=page.finding.confidence,
-            severity=Severity.HIGH,
-            proof=_proof(ways[0]),
-            paths=[p.id for p in ways],
+        # the results have a leak for each full page, except for an account
+        leak = group if group and fix == whole else None
+        leak = leak or make(leak_id(*fix), "", _change(fix, page), [page.finding])
+        out[leak.id] = leak.model_copy(
+            update={
+                "leak": f"A {_finds(ways)} through {page.person.label}",
+                "is_it_you": page.finding.confidence,
+                "severity": Severity.HIGH,
+                "proof": _proof(ways[0]),
+                "paths": [p.id for p in ways],
+            }
         )
-        if group and fix == whole:
-            # one opt-out form can cover several sites
-            new = out[group.id]
-            fields = {"fix": group.fix, "pages": group.pages, "sources": group.sources}
-            out[group.id] = new.model_copy(update=fields)
     by_key = {p.key: p.finding for p in pages}
     for path in paths:
         if path.status == "open" and not path.fixable:

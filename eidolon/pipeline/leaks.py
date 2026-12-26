@@ -72,6 +72,14 @@ _FREEZE = [
     "https://www.experian.com/freeze/center.html",
     "https://www.transunion.com/credit-freeze",
 ]
+_IRS_PIN = (
+    "https://www.irs.gov/identity-theft-fraud-scams/get-an-identity-protection-pin"
+)
+#: states whose law gives a right to delete data from any source; not only the
+#: data that the person gave
+_DELETION_STATES = frozenset(
+    "co ct de ky md mn mt ne nh nj or ri tn tx va".split(),
+)
 #: the owner can change the address or the entry in these registers
 _CAN_CHANGE = {"property": 60, "license": 30, "company": 30}
 
@@ -125,7 +133,8 @@ def _stolen_logins(state: ScanState) -> Iterator[Leak]:
                 skill="breach-response",
                 title=f"Clean the computer {name}, then change each saved password",
                 how="Do not type a new password on it. Use a clean device, start with "
-                "your email and your bank, and sign out of all devices",
+                "your email and your bank, and sign out of all devices. Ask your phone "
+                "company for a SIM PIN",
                 inputs={"computer": name, "date": log.date_compromised[:10]},
                 effort=0,
             ),
@@ -183,7 +192,7 @@ def _passwords(state: ScanState) -> Iterator[Leak]:
             severity = Severity.HIGH
         else:
             points, stored = password_storage(breaches[0])
-            text = f"{site} lost your password" + f" {stored}" * bool(stored)
+            text = f"{site} lost your password" + f" ({stored})" * bool(stored)
             text += f" in {year}" * bool(year)
             severity = Severity.HIGH if points > 3 else severity
         yield make(
@@ -210,7 +219,8 @@ def _passwords(state: ScanState) -> Iterator[Leak]:
 def _other_breaches(state: ScanState) -> Iterator[Leak]:
     ids = breaches_that_lost(state, _ID_NUMBERS)
     if ids:
-        abroad = state.location_state and not state_code(state.location_state)
+        in_us = state_code(state.location_state or "")
+        abroad = state.location_state and not in_us
         yield make(
             leak_id("id-numbers"),
             f"{_some(b.title for b in ids)} lost ID numbers of their users, so "
@@ -222,9 +232,11 @@ def _other_breaches(state: ScanState) -> Iterator[Leak]:
                     "Ask the credit agencies of your country"
                     if abroad
                     else "It is free, and it takes a few minutes at each of the three "
-                    "agencies"
+                    "agencies. A PIN of the IRS stops a false tax return"
                 ),
-                inputs={} if abroad else {"forms": _FREEZE},
+                inputs=(
+                    {} if abroad else {"forms": [*_FREEZE, *[_IRS_PIN] * bool(in_us)]}
+                ),
                 effort=3,
             ),
             ids,
@@ -376,7 +388,8 @@ def _accounts(state: ScanState) -> Iterator[Leak]:
             LeakFix(
                 skill="account-delete",
                 title="Delete the accounts that you do not use",
-                how="Save what you want to keep first",
+                how="Save what you want to keep first. In the accounts that you keep, "
+                "turn on two-step login with an app",
                 inputs={
                     "sites": [
                         f"{site}: {url}" if url else site
@@ -474,7 +487,21 @@ def _google(state: ScanState) -> Iterator[Leak]:
 # ── Broker sites and registers ───────────────────────────────────────────────
 
 
-def broker_fix(*found: BrokerExposure) -> LeakFix:
+def _deletion_right(place: str) -> str:
+    code = state_code(place)
+    if code == "ca":
+        return "The law of California (CCPA) gives you this right"
+    if code in _DELETION_STATES:
+        return "The law of your state gives you this right"
+    if code:
+        return "Your state has no such law, but many sites do it when you ask"
+    if place:
+        return "In the EU, the EEA and the UK, the law (GDPR) gives you this right"
+    return "Your rights depend on your place: add it to the next scan"
+
+
+def _broker_fix(state: ScanState, found: list[BrokerExposure]) -> LeakFix:
+    place = state.location_state or ""
     sites = listed(dict.fromkeys(b.broker or b.domain for b in found))
     pages = [r.url for b in found for r in b.records if r.url]
     return LeakFix(
@@ -482,7 +509,18 @@ def broker_fix(*found: BrokerExposure) -> LeakFix:
         title=f"Ask {sites} to remove your page",
         how="Give only the data that the page already shows, and a separate email "
         "address. The site can keep your data for other buyers, such as the police",
-        inputs={"site": sites, "pages": pages, "form": found[0].opt_out_url},
+        inputs={
+            "site": sites,
+            "pages": pages,
+            "form": found[0].opt_out_url,
+            "law": _deletion_right(place),
+            # one request to all registered data brokers
+            **(
+                {"drop": "https://privacy.ca.gov/drop/"}
+                if state_code(place) == "ca"
+                else {}
+            ),
+        },
         done_by=AGENT,
         effort=3,
         days=max(search.optout_days(b.domain) for b in found),
@@ -509,7 +547,7 @@ def _brokers(state: ScanState) -> Iterator[Leak]:
         yield make(
             leak_id("optout", form, ""),
             _sells(found),
-            broker_fix(*found),
+            _broker_fix(state, found),
             found,
             is_it_you=found[0].confidence,
             severity=Severity.HIGH,
@@ -716,8 +754,12 @@ def _archives(state: ScanState) -> Iterator[Leak]:
             LeakFix(
                 skill="search-removal",
                 title="Stop new copies of your pages",
-                how="The copies that exist stay",
-                inputs={"pages": [f.title for f in pages]},
+                how="On your own website, block CCBot in robots.txt. The copies that "
+                "exist stay",
+                inputs={
+                    "pages": [f.title for f in pages],
+                    "form": "https://commoncrawl.org/faq",
+                },
                 effort=4,
             ),
             pages,

@@ -4,7 +4,6 @@ import httpx
 import pytest
 
 from eidolon.analysis.facts import _state_what_is_known
-from eidolon.analysis.remediation import _build_deterministic_remediation
 from eidolon.core.findings import Breach
 from eidolon.core.state import ScanState
 from eidolon.report.builders import _first
@@ -27,12 +26,7 @@ def _state(count: int) -> ScanState:
     return state
 
 
-def test_the_newest_breaches_come_first_and_the_rest_is_one_item():
-    items = _build_deterministic_remediation(_state(13)).change_passwords
-    assert items[0] == "Change your password for Site12 (2012)"
-    assert len(items) == 11
-    assert items[-1].startswith("Change the password on 3 more sites")
-    assert items[-1].endswith("Site2, Site1, Site0")
+def test_the_newest_breaches_come_first():
     known = _state_what_is_known(_state(3))
     assert known.breach_history[0] == "Site2 (2002): passwords"
 

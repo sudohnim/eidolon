@@ -7,7 +7,7 @@ through ``report.sanitize`` first.
 from __future__ import annotations
 
 from eidolon.report.sanitize import sanitize_inline, sanitize_text, sanitize_url
-from eidolon.report.sections import KnownGroup, OptOutItem, ReportModel
+from eidolon.report.sections import KnownGroup, ReportModel
 
 _t = sanitize_text  # paragraph slots (keep newlines)
 _i = sanitize_inline  # single-line slots (titles, bullets, items)
@@ -56,40 +56,10 @@ def render_markdown(model: ReportModel) -> str:
             lines.append(f"- {_i(risk_item)}")
         lines.append("")
 
-    # ── The paths and the plan ────────────────────────────────────────────
+    # ── The list of the leaks ─────────────────────────────────────────────
     if model.closing:
         lines += ["---", "", "## How to Close the Leaks", ""]
         lines += _groups(model.closing)
-
-    # ── What to do (remediation) ──────────────────────────────────────────
-    if model.remediation_groups or model.bazzell:
-        lines += ["---", "", "## What To Do", ""]
-        for rgroup in model.remediation_groups:
-            lines += [f"### {_i(rgroup.title)}", ""]
-            for ritem in rgroup.items:
-                lines.append(f"- [ ] {_i(ritem)}")
-            lines.append("")
-
-        if model.bazzell and (model.bazzell.tier1 or model.bazzell.manual):
-            lines += ["### Ask These Sites First", ""]
-            if model.bazzell.easyoptouts_covers:
-                lines.append(
-                    f"_The service EasyOptOuts can do "
-                    f"{_i(model.bazzell.easyoptouts_covers)} of these for you: "
-                    "<https://easyoptouts.com>_"
-                )
-                lines.append("")
-            for oitem in model.bazzell.tier1:
-                lines.append(_optout_line(oitem))
-            lines.append("")
-            if model.bazzell.manual:
-                lines += [
-                    "### Then Ask These Sites",
-                    "",
-                ]
-                for oitem in model.bazzell.manual:
-                    lines.append(_optout_line(oitem, with_notes=True))
-                lines.append("")
 
     # ── What the internet knows ───────────────────────────────────────────
     if model.known_groups:
@@ -155,10 +125,7 @@ def render_markdown(model: ReportModel) -> str:
             if url:
                 line += f" (e.g. {url})"
             lines.append(line)
-        lines += ["", f"### {_i(tp.opt_out_title)}", ""]
-        for step in tp.opt_out_steps:
-            lines.append(f"- {_i(step)}")
-        lines += [f"- {_i(tp.opt_out_note)}", ""]
+        lines.append("")
 
     # ── What changed since last scan ──────────────────────────────────────
     if model.changes and (
@@ -292,13 +259,3 @@ def render_technical(model: ReportModel) -> str:
         lines.append("")
 
     return "\n".join(lines)
-
-
-def _optout_line(item: OptOutItem, with_notes: bool = False) -> str:
-    url = _u(item.url)
-    if url:
-        line = f"- [ ] {_i(item.name)}: {url} ({_i(str(item.days))} days)"
-        if with_notes and item.notes:
-            line += f"  \n  _{_i(item.notes)}_"
-        return line
-    return f"- [ ] {_i(item.name)}: see broker's website for opt-out"

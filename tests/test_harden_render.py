@@ -11,11 +11,9 @@ from eidolon.report.sanitize import (  # noqa: E402
     sanitize_url,
 )
 from eidolon.report.sections import (  # noqa: E402
-    BazzellOptOuts,
     Coverage,
     CoverageRow,
     KnownGroup,
-    OptOutItem,
     ReportHeader,
     ReportModel,
     ThreatSection,
@@ -105,17 +103,6 @@ class TestHostileMarkdownRender:
                         url="https://attack.mitre.org/techniques/T1566/",
                     ),
                 ],
-            ),
-            bazzell=BazzellOptOuts(
-                tier1=[
-                    OptOutItem(
-                        name="Spokeo\n## SPLIT",
-                        url="https://spokeo.com/opt-out ) \x00javascript:alert(1)",
-                        days="30",
-                        notes=HOSTILE_CONTROL,
-                    ),
-                    OptOutItem(name="Ftp", url="ftp://forbidden.example", days="1"),
-                ]
             ),
             coverage=Coverage(
                 rows=[

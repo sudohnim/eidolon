@@ -113,3 +113,22 @@ def test_a_broker_page_without_a_person_can_be_decided(answer, status):
     state = state.model_copy(update={answer: question.fix.inputs["values"]})
     leaks = leaks_of(decision_node(state))
     assert [x.status for x in leaks] == ([status] if status else [])
+
+
+@pytest.mark.parametrize(
+    "place, says",
+    [
+        ("CA", "CCPA"),
+        ("TX", "law of your state"),
+        ("NY", "has no such law"),
+        ("Bavaria", "GDPR"),
+        ("", "next scan"),
+    ],
+)
+def test_a_removal_names_the_law_of_the_place(place, says):
+    page = BrokerExposure(
+        dedup_key="b", broker="Spokeo", domain="spokeo.com", confidence="confirmed"
+    )
+    [leak] = leaks_of(ScanState(location_state=place, findings=[page]))
+    assert says in leak.fix.inputs["law"]
+    assert ("drop" in leak.fix.inputs) is (place == "CA")

@@ -190,28 +190,6 @@ class WhatIsKnown(BaseModel):
     breach_history: list[str] = Field(default=[], title="Data Breaches")
 
 
-class Remediation(BaseModel):
-    """What to do, one group of the report for each field, in this order."""
-
-    malware_cleanup: list[str] = Field(default=[], title="Clean Your Computer First")
-    change_passwords: list[str] = Field(default=[], title="Change Passwords")
-    enable_2fa: list[str] = Field(default=[], title="Turn On Two-Step Login")
-    public_registers: list[str] = Field(default=[], title="Public Records")
-    identity_fraud_prevention: list[str] = Field(
-        default=[], title="Watch for Identity Theft"
-    )
-    credit_freeze: list[str] = Field(default=[], title="Freeze Your Credit")
-    sim_swap_hardening: list[str] = Field(default=[], title="Protect Your Phone Number")
-    account_hygiene: list[str] = Field(default=[], title="Your Accounts")
-    data_removals: list[str] = Field(
-        default=[], title="Ask Companies to Delete Your Data"
-    )
-    broker_optouts: list[str] = Field(
-        default=[], title="Remove Yourself From People-Search Sites"
-    )
-    monitoring: list[str] = Field(default=[], title="Stay Informed")
-
-
 class AnalysisResult(BaseModel):
     """What the findings mean. A company scan has only the risks."""
 
@@ -220,7 +198,6 @@ class AnalysisResult(BaseModel):
     identity_summary: str = ""
     what_is_known: WhatIsKnown = WhatIsKnown()
     top_risks: list[str] = []
-    remediation: Remediation = Remediation()
 
 
 class Found(BaseModel):

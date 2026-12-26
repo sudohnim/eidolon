@@ -3,12 +3,12 @@
 import httpx
 import pytest
 
-from eidolon.analysis.remediation import _build_deterministic_remediation
 from eidolon.core.registry import github_input
 from eidolon.core.request import ScanRequest
 from eidolon.pipeline.collect import _apply_selector_confidence
 from eidolon.pipeline.correlate import new_pivots
 from eidolon.pipeline.intake import intake
+from eidolon.pipeline.leaks import leaks_of
 from eidolon.report.builders import build_report_model
 from eidolon.sources import github
 from eidolon.sources.base import collect
@@ -73,8 +73,7 @@ def test_an_email_gives_the_account_the_name_and_a_new_email(scan):
         "jane@work.com (GitHub commits, confirmed)",
         "Jane Doe (GitHub commits, confirmed)",
     ]
-    advice = _build_deterministic_remediation(state).account_hygiene
-    assert "jane@work.com" in advice[0]
+    assert any("jane@work.com" in x.leak for x in leaks_of(state))
 
 
 def test_an_account_found_by_username_can_be_a_namesake(scan):

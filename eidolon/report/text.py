@@ -37,19 +37,6 @@ TRAINING_PILE_INTRO = (
     "model used them."
 )
 
-TRAINING_PILE_OPT_OUT_STEPS = [
-    "Register your content with Spawning's **Do Not Train** registry at "
-    "<https://haveibeentrained.com> (spawning.ai) so participating AI "
-    "trainers skip it.",
-    "Add an **ai.txt** file to your site (and robots rules) to signal that "
-    "AI crawlers should not collect your pages going forward.",
-]
-
-TRAINING_PILE_OPT_OUT_NOTE = (
-    "_Opting out only affects future crawls. It cannot remove content "
-    "already in existing archives or datasets._"
-)
-
 LOCKED_INTRO = (
     "THIS REPORT IS INCOMPLETE. We did not search the places below, so we do not know "
     "what they show about you. Each one needs its own account or paid plan. To include "

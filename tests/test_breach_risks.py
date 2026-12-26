@@ -9,11 +9,11 @@ from eidolon.analysis.facts import (
     lost_data,
     score_parts,
 )
-from eidolon.analysis.remediation import _build_deterministic_remediation
 from eidolon.analysis.threat import mitre_node
 from eidolon.core.findings import Account, Breach, Credential
 from eidolon.core.merge import merge_findings
 from eidolon.core.state import ScanState
+from eidolon.pipeline.leaks import leaks_of
 from eidolon.report.builders import _clues
 from eidolon.sources.hibp import BreachRecord, Hibp, HibpOutput
 from eidolon.sources.xposedornot import XonBreach, XposedOrNot, XposedOrNotOutput
@@ -67,21 +67,25 @@ def test_the_score_counts_what_was_lost():
     assert parts["ID numbers lost in 1 breach"] == 15
 
 
-def test_the_advice_says_how_the_site_stored_the_password():
-    first = _build_deterministic_remediation(STATE).change_passwords
+def test_the_leak_says_how_the_site_stored_the_password():
+    leaks = {x.fix.inputs.get("site"): x for x in leaks_of(STATE)}
     # nobody can change a password "for" a collection
-    assert "collections of stolen logins from many sites (Combo)" in first[1]
-    assert first[2:5] == [
-        "Change your password for OldForum (2012, in plain text)",
-        "Change your password for NewShop (2025)",
-        "Change your password for GoodShop (2026, hard to crack)",
+    assert leaks["Combo"].leak.startswith("Combo, a collection of stolen logins")
+    assert leaks["Combo"].fix.title.startswith("Change each password")
+    assert [leaks[x].leak for x in ("OldForum", "NewShop", "GoodShop")] == [
+        "OldForum lost your password (in plain text) in 2012",
+        "NewShop lost your password in 2025",
+        "GoodShop lost your password (hard to crack) in 2026",
     ]
 
 
 def test_lost_id_numbers_need_a_credit_freeze():
-    advice = _build_deterministic_remediation(STATE)
-    assert len(advice.credit_freeze) == 3
-    assert "IRS PIN" in advice.identity_fraud_prevention[0]
+    def forms(place):
+        state = STATE.model_copy(update={"location_state": place})
+        [leak] = [x for x in leaks_of(state) if "ID numbers" in x.leak]
+        return leak.fix.inputs.get("forms", [])
+
+    assert [len(forms(x)) for x in ("", "NY", "Bavaria")] == [3, 4, 0]
 
 
 def test_an_empty_profile_field_is_no_clue():
@@ -141,7 +145,7 @@ def test_false_data_is_no_risk():
         assert breach.severity == "low"
         state = ScanState(findings=findings)
         assert score_parts(state) == [] == _state_top_risks(state)
-        assert _build_deterministic_remediation(state).change_passwords == []
+        assert leaks_of(state) == []
         assert "is false" in _state_what_is_known(state).breach_history[0]
 
 

@@ -108,15 +108,12 @@ class TestFixtureContentPinning:
             "Twitter",
         }
 
-        # actions: the deterministic remediation checkboxes
-        block = md.split("## What To Do", 1)[-1]
-        actions = {
-            ln
-            for ln in block.splitlines()
-            if ln.startswith("- [ ] ") and "Opt-Outs" not in ln
-        }
-        assert any("Turn on two-step login for:" in a for a in actions)
-        assert any("Freeze credit with Equifax" in a for a in actions)
+        # each fix is in the report one time
+        fixes = [x.fix.title for x in scan_state.leaks if x.status == "open"]
+        assert len(fixes) > 10
+        for title in fixes:
+            assert md.count(f"Fix: {title}") == 1
+        assert f"The first thing to do: {fixes[0]}." in md
 
         # the follow-up check surfaces with its pivot value + count
         assert "testuser" in md and "4 profiles" in technical

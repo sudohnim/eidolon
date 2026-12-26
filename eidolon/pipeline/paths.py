@@ -267,7 +267,9 @@ def _whole(page: Page) -> Fix | None:
         return Fix("optout", f.opt_out_url or page.key)
     if isinstance(f, Account):
         return Fix("ask" if f.title == "Website" else "delete", page.key)
-    return Fix("whois", page.key) if f.kind == "registered_domain" else None
+    if f.kind == "registered_domain" and f.payload.get("active") is not False:
+        return Fix("whois", page.key)
+    return None
 
 
 def _edit(page: Page, facet: str) -> Fix | None:
