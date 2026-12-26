@@ -6,6 +6,8 @@ import sys
 
 from eidolon import config
 
+AFTER_A_SCAN = {"fix", "undo", "verify", "report", "delete"}
+
 
 def _validate_concurrency(value: str) -> int:
     try:
@@ -195,7 +197,7 @@ a ';' separates them. A key can come two times when its flag is repeatable.
 
 def main():
     os.umask(0o077)  # reports hold personal data
-    if sys.argv[1:2] in (["fix"], ["undo"], ["verify"], ["report"], ["delete"]):
+    if set(sys.argv[1:2]) & AFTER_A_SCAN:
         from eidolon import fix
 
         return fix.main(sys.argv[1:])

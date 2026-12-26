@@ -267,7 +267,7 @@ def _delete(args: argparse.Namespace) -> None:
         print(f"Deleted: {len(gone)} scans. The audit log still names the targets.")
 
 
-def main(argv: list[str]) -> None:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="eidolon")
     commands = parser.add_subparsers(dest="command", required=True)
     for name, text in (
@@ -306,7 +306,11 @@ def main(argv: list[str]) -> None:
         action="store_true",
         help="Scan only if a change is old enough to check. Use it in a daily job",
     )
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv: list[str]) -> None:
+    args = build_parser().parse_args(argv)
     if args.command == "delete":
         return _delete(args)
     if args.command == "undo":
