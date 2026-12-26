@@ -176,7 +176,7 @@ Proof: `run` = a run on 2026-12-26 shows the problem, `read` = the code shows it
 | LEAK-07 | done | `report/builders.py:701`, `data/bazzell_brokers.json` | `get_plan` lists the places to look: the search page of each broker site for this name and place | The agent can open each link |
 | LEAK-08 | done | `fix.py` | `eidolon fix` goes through the same list | The CLI and MCP show the same leaks |
 | LEAK-09 | done | `report/builders.py`, `report/markdown.py`, `analysis/remediation.py` | The report shows the list. Remove the other advice: "What To Do", the broker list and the plan section. | Each fix is in the report one time |
-| LEAK-10 | open | `mcp/server.py:48` | Add instructions for the server and annotations for the tools (read only, network, destructive) | A client can see which tool changes something |
+| LEAK-10 | done | `mcp/server.py:48` | Add instructions for the server and annotations for the tools (read only, network, destructive) | A client can see which tool changes something |
 | LEAK-11 | open | `mcp/server.py:337`, `mcp/server.py:521` | `scan_status` returns the skipped sources two times, and the passwords are cut out by a heading text | Hide the passwords in the data, not in the text | A new heading cannot show a password |
 | LEAK-12 | open | `core/jobs.py` | Add a cancel tool, and forget old jobs | A scan can stop, and memory does not grow |
 | LEAK-13 | open | `mcp/server.py:98` | The texts say "several minutes", but a scan takes about 25 seconds | The texts are correct |

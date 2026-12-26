@@ -57,6 +57,21 @@ def test_all_tools_registered():
     }
 
 
+def test_a_client_can_see_which_tool_changes_or_sends_something():
+    hints = {name: tool.annotations for name, tool in _tools().items()}
+    assert all(hints.values())
+    reads = {name for name, hint in hints.items() if hint.readOnlyHint}
+    sends = {name for name, hint in hints.items() if hint.openWorldHint}
+    assert reads == {
+        *("scan_status", "list_scans", "get_plan", "get_report", "get_evidence")
+    }
+    assert sends == {
+        *("scan_target", "scan_batch", "scan_scope", "scan_company", "verify_plan")
+    }
+    for name in ("get_plan", "update_plan", "scan_status", "verify_plan"):
+        assert name in server.mcp.instructions
+
+
 def _schema(name: str) -> dict:
     return _tools()[name].inputSchema or {}
 
