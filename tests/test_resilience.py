@@ -135,36 +135,15 @@ class TestHttpToolTimeout:
     def test_slow_transport_surfaces_as_tool_error(self, monkeypatch):
         """A black-holed vendor raises inside the tool and the
         envelope reports status='error' instead of hanging indefinitely."""
-        import httpx as real_httpx
+        import httpx
 
         monkeypatch.setenv("TEST_MODE", "false")
         monkeypatch.setenv("HIBP_API_KEY", "test")
 
-        from eidolon.sources import _http as http_mod
+        def hang(self, request):
+            raise httpx.ReadTimeout("read timeout after 30s")
 
-        class _FakeClient:
-            def __init__(self, **kwargs):  # noqa: ANN001 - constructor stub
-                pass
-
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *a):  # type: ignore[no-untyped-def]
-                return None
-
-            def get(self, *a, **k):  # type: ignore[no-untyped-def]
-                raise real_httpx.TimeoutException("read timeout after 30s")
-
-        class _Stub:
-            Timeout = real_httpx.Timeout
-            Client = _FakeClient  # type: ignore[assignment]
-            AsyncClient = _FakeClient  # type: ignore[assignment]
-            # client() builds a (real) transport before handing it to Client;
-            # the stub Client ignores it and raises on .get().
-            HTTPTransport = real_httpx.HTTPTransport
-            AsyncHTTPTransport = real_httpx.AsyncHTTPTransport
-
-        monkeypatch.setattr(http_mod, "httpx", _Stub())
+        monkeypatch.setattr(httpx.HTTPTransport, "handle_request", hang)
 
         from eidolon.sources.base import collect
         from eidolon.sources.hibp import Hibp

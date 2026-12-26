@@ -1,6 +1,8 @@
 """Blindspot #3 — the shared HTTP client retries transient failures with
 backoff and honors Retry-After, but never retries a caller error (4xx≠429)."""
 
+import threading
+
 import httpx
 import pytest
 
@@ -101,3 +103,30 @@ def test_a_long_wait_does_not_stop_the_scan(wait, tries, monkeypatch):
     with _client_over(handler) as c:
         assert c.get("https://x.test").status_code == 429
     assert (len(calls), waits) == (tries, [9.0] * (tries - 1))
+
+
+def test_two_clients_use_one_connection():
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    ports = []
+
+    class Site(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def do_GET(self):
+            ports.append(self.client_address[1])
+            self.send_response(200)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def log_message(self, *_):
+            pass
+
+    with HTTPServer(("127.0.0.1", 0), Site) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        for _ in range(2):
+            with _http.client() as c:
+                c.get(f"http://127.0.0.1:{server.server_port}")
+        _http._connections(None).close()
+        server.shutdown()
+    assert len(ports) == 2 and len(set(ports)) == 1

@@ -11,9 +11,11 @@ import ipaddress
 import random
 import re
 import socket
+import ssl
 import time
 from contextvars import ContextVar
 from datetime import datetime, timezone
+from functools import cache
 
 import anyio
 import httpx
@@ -90,10 +92,16 @@ class _RetryTransport(httpx.BaseTransport):
         inner: httpx.BaseTransport,
         max_retries: int = _MAX_RETRIES,
         proxy: str | None = None,
+        shared: bool = False,
     ):
         self._inner = inner
         self._max_retries = max_retries
         self.proxy = proxy
+        self._shared = shared
+
+    def close(self) -> None:
+        if not self._shared:
+            self._inner.close()
 
     def handle_request(self, request: httpx.Request) -> httpx.Response:
         _note_host(request)
@@ -130,6 +138,9 @@ class _AsyncRetryTransport(httpx.AsyncBaseTransport):
         self._inner = inner
         self._max_retries = max_retries
         self.proxy = proxy
+
+    async def aclose(self) -> None:
+        await self._inner.aclose()
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         _note_host(request)
@@ -173,6 +184,9 @@ class _PublicOnly(httpx.BaseTransport):
         self._inner = inner
         self._proxied = proxied
 
+    def close(self) -> None:
+        self._inner.close()
+
     def handle_request(self, request: httpx.Request) -> httpx.Response:
         host = request.url.host
         if self._proxied:
@@ -196,6 +210,18 @@ def _resolve(policy: EgressPolicy | None) -> tuple[str | None, str]:
     return proxy, ua
 
 
+@cache
+def _tls() -> ssl.SSLContext:
+    """It takes 10 ms to make, so all clients use the same one."""
+    return httpx.create_ssl_context(trust_env=False)
+
+
+@cache
+def _connections(proxy: str | None) -> httpx.HTTPTransport:
+    """The open connections of this process, which each client can use again."""
+    return httpx.HTTPTransport(verify=_tls(), proxy=proxy, retries=0)
+
+
 def client(
     policy: EgressPolicy | None = None,
     *,
@@ -207,10 +233,12 @@ def client(
     and transient-failure retries. Reads the active policy from the ContextVar
     when ``policy`` is None. ``public_only`` is for a link that a stranger wrote."""
     proxy, ua = _resolve(policy)
-    inner: httpx.BaseTransport = httpx.HTTPTransport(proxy=proxy, retries=0)
+    inner: httpx.BaseTransport = _connections(proxy)
     if public_only:
-        inner = _PublicOnly(inner, proxied=bool(proxy))
-    transport = _RetryTransport(inner, proxy=proxy)
+        # two sites at one address must not share a connection
+        own = httpx.HTTPTransport(verify=_tls(), proxy=proxy, retries=0)
+        inner = _PublicOnly(own, proxied=bool(proxy))
+    transport = _RetryTransport(inner, proxy=proxy, shared=not public_only)
     return httpx.Client(
         transport=transport,
         timeout=timeout or _default_timeout(),
@@ -229,7 +257,7 @@ def async_client(
     """Async variant of `client()`."""
     proxy, ua = _resolve(policy)
     transport = _AsyncRetryTransport(
-        httpx.AsyncHTTPTransport(proxy=proxy, retries=0), proxy=proxy
+        httpx.AsyncHTTPTransport(verify=_tls(), proxy=proxy, retries=0), proxy=proxy
     )
     return httpx.AsyncClient(
         transport=transport,

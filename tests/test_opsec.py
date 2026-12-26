@@ -474,9 +474,9 @@ class TestContactedHosts:
 
         monkeypatch.setenv("TEST_MODE", "false")
         monkeypatch.setattr(
-            _http.httpx,
-            "HTTPTransport",
-            lambda **_: httpx.MockTransport(lambda _: httpx.Response(200)),
+            _http,
+            "_connections",
+            lambda _: httpx.MockTransport(lambda _: httpx.Response(200)),
         )
 
         class Empty(BaseModel):
