@@ -5,6 +5,8 @@ import os
 
 os.environ.setdefault("TEST_MODE", "true")
 
+import pytest  # noqa: E402
+
 from eidolon.core import repository  # noqa: E402
 from eidolon.core.state import ScanState  # noqa: E402
 
@@ -75,3 +77,10 @@ def test_a_scan_of_the_first_version_has_the_time_of_its_sources(tmp_path, monke
     (tmp_path / "jane_2026-03-01_0000000a.json").write_text(json.dumps(data))
     assert repository.list_scans()[0].date == "2026-03-01"
     assert repository.load("0000000a").scanned_at.month == 3
+
+
+@pytest.mark.parametrize("wrong", ["*", "", "?" * 8, "[a-f]*", "../x", "a_abcd1234"])
+def test_a_pattern_is_not_a_scan_id(wrong):
+    repository.save(ScanState(run_id="abcd1234"))
+    with pytest.raises(FileNotFoundError):
+        repository.load(wrong)

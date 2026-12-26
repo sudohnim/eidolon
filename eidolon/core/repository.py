@@ -89,7 +89,8 @@ def load(scan_id: str) -> ScanState:
 
 def scan_path(scan_id: str) -> Path | None:
     out = output_dir()
-    if not scan_id or not out.exists():
+    # "*" is a pattern, and must not give the scan of another person
+    if not re.fullmatch("[0-9a-zA-Z]+", scan_id) or not out.exists():
         return None
     return max(out.glob(f"*_{scan_id}.json"), default=None)
 
