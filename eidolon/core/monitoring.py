@@ -1,6 +1,6 @@
 """Run-to-run monitoring: what changed since the last scan of this target.
 
-OSINT value compounds over time — "you are in 14 breaches" is a snapshot, "2 of
+OSINT value compounds over time - "you are in 14 breaches" is a snapshot, "2 of
 those are new since March" is intelligence. ``dedup_key`` was designed as the
 stable identity of a fact across scans, and this module is what finally uses it:
 match the current findings against the previous scan's by key, carry ``first_seen``
@@ -38,7 +38,7 @@ def apply_temporal(
 ) -> ScanDiff:
     """Stamp ``first_seen``/``last_seen`` on ``current`` (in place) and diff.
 
-    A fact seen before keeps its original ``first_seen`` — that is the age of
+    A fact seen before keeps its original ``first_seen`` - that is the age of
     the exposure, the number an analyst actually wants. A fact present last time
     and absent now is resolved only if every source that found it is in
     ``finished`` (None = all finished), and its identifier is not in
@@ -46,7 +46,7 @@ def apply_temporal(
     """
     ts = now or datetime.now(timezone.utc)
     if not previous:
-        # First scan of this target: stamp the baseline, but report no changes —
+        # First scan of this target: stamp the baseline, but report no changes -
         # "everything is new" is noise, and compared=False already says why.
         for f in current:
             f.first_seen = f.first_seen or ts

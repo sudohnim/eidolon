@@ -28,7 +28,7 @@
         "headline": "Malware grabbed every password saved in your browser",
         "tactic": "Credential Access",
         "what_it_is": "Taking all the passwords you've saved in your web browser, your password app, or your computer's built-in keychain in one go.",
-        "why_this_finding": "A piece of malware ran on a computer linked to you and copied every password the browser had remembered at once — not just one site, but the whole saved collection.",
+        "why_this_finding": "A piece of malware ran on a computer linked to you and copied every password the browser had remembered at once - not just one site, but the whole saved collection.",
         "url": "https://attack.mitre.org/techniques/T1555/"
       },
       {

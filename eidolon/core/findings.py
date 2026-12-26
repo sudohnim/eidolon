@@ -31,18 +31,18 @@ class Severity(str, Enum):
 
 
 class Confidence(str, Enum):
-    """How strongly a finding is tied to *this target* — the identity question,
+    """How strongly a finding is tied to *this target* - the identity question,
     kept separate from ``Severity`` (how bad it is if true).
 
     A source declares this from its own epistemics:
 
-    * ``CONFIRMED``  — the source verified the exact selector (a password-reset
+    * ``CONFIRMED``  - the source verified the exact selector (a password-reset
       probe proving this email is registered; the email present in a breach
       corpus; a Google account resolved for this address).
-    * ``PROBABLE``   — strong indirect tie, or a POSSIBLE fact corroborated by a
+    * ``PROBABLE``   - strong indirect tie, or a POSSIBLE fact corroborated by a
       second independent source.
-    * ``POSSIBLE``   — plausible but unverified identity (name + location match).
-    * ``UNVERIFIED`` — no identity verification at all (a bare username claim, a
+    * ``POSSIBLE``   - plausible but unverified identity (name + location match).
+    * ``UNVERIFIED`` - no identity verification at all (a bare username claim, a
       name-only court record). Same name is not the same person.
     """
 
@@ -62,7 +62,7 @@ _CONFIDENCE_RANK: dict[str, int] = {
 
 
 def confidence_rank(c: "Confidence | str") -> int:
-    """Rank of a confidence level. Accepts the enum or its raw value — note
+    """Rank of a confidence level. Accepts the enum or its raw value - note
     ``str(Confidence.POSSIBLE)`` is ``"Confidence.POSSIBLE"`` on a str-Enum, so
     the lookup must go through ``.value``, never ``str()``."""
     return _CONFIDENCE_RANK.get(getattr(c, "value", c), 0)

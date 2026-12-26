@@ -33,7 +33,7 @@ class KnownGroup(BaseModel):
 class DossierRecord(BaseModel):
     """One leaked credential record, cleaned for display.
 
-    ``password`` stays SecretStr — masked in every serialization of the
+    ``password`` stays SecretStr - masked in every serialization of the
     model. The plaintext surfaces only through ``display()``, the dossier
     reveal path (the one caller of ``get_secret_value()``).
     """
@@ -46,7 +46,7 @@ class DossierRecord(BaseModel):
     phone: str = ""
 
     def display(self, reveal: bool = False) -> str:
-        """Render one record. Plaintext password only when ``reveal=True`` — the
+        """Render one record. Plaintext password only when ``reveal=True`` - the
         gated reveal surface (``report.dossier_lines`` → MCP
         ``reveal_credentials``). Every default caller (the renderers,
         ``model_dump``, ``render_json``) leaves it masked, so no plaintext
@@ -140,7 +140,7 @@ class Coverage(BaseModel):
     follow_ups: list[str] = Field(default_factory=list)
 
 
-#: operator reference — nothing here is narrative; the report body never quotes it.
+#: operator reference - nothing here is narrative; the report body never quotes it.
 class EvidenceRow(BaseModel):
     """One ran source's provenance: what was retrieved, when, and a replay hash."""
 
@@ -153,14 +153,14 @@ class EvidenceRow(BaseModel):
 
 
 class SelectorRow(BaseModel):
-    """One selector and what it produced — the pivot lineage an analyst reads to
+    """One selector and what it produced - the pivot lineage an analyst reads to
     answer "how did we get here"."""
 
     value: str = ""
     origin: str = "input"  # "input" or "derived"
     #: how a derived selector was obtained, e.g. "email local-part"
     derivation: str = ""
-    #: how strongly this selector belongs to the target — caps its findings
+    #: how strongly this selector belongs to the target - caps its findings
     confidence: str = ""
     finding_count: int = 0
 

@@ -1,14 +1,14 @@
 """Whoxy reverse WHOIS tool.
 
 Given an email address, returns all domains that person has ever registered.
-This is genuinely person-specific data — reveals business activity, old projects,
+This is genuinely person-specific data - reveals business activity, old projects,
 and company names not found through breach or social media scanning.
 
 Key signals surfaced:
   - Domains registered to the email (active and expired)
-  - Company names from registrant records — pivot to OpenCorporates
-  - Physical addresses from WHOIS registrant data — fills physical data gap
-  - Expired domains — risk finding (can be re-registered for phishing/impersonation)
+  - Company names from registrant records - pivot to OpenCorporates
+  - Physical addresses from WHOIS registrant data - fills physical data gap
+  - Expired domains - risk finding (can be re-registered for phishing/impersonation)
 
 API: GET https://api.whoxy.com/?key=KEY&reverse=email&value=EMAIL&page=1
 Auth: ?key= query param

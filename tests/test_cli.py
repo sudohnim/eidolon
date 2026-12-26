@@ -25,7 +25,7 @@ def _fixture(tmp_path):
     out = tmp_path / "reports"
     targets = tmp_path / "targets.txt"
     targets.write_text(
-        "# first target — comments and blank lines are skipped\n"
+        "# first target - comments and blank lines are skipped\n"
         "\n"
         "email:test@example.com\n"
         "phone:+14155550100\n"

@@ -1,6 +1,6 @@
 """CourtListener precision: name-only full-text matches (e.g. an unrelated case
 where the name appears as an attorney) are dropped; only cases whose *case name*
-contains all the target's name tokens survive (still unverified — namesakes pass).
+contains all the target's name tokens survive (still unverified - namesakes pass).
 """
 
 import os

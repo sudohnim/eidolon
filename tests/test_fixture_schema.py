@@ -1,14 +1,14 @@
-"""Blindspot #2 — every source's fixture stays valid against its output schema.
+"""Blindspot #2 - every source's fixture stays valid against its output schema.
 
 Registry-driven guard: for each registered source, the TEST_MODE fixture (the
 payload every tool returns when TEST_MODE=true) must still validate against that
-tool's ``output_schema``. This is the schema-drift canary — a new field, a
+tool's ``output_schema``. This is the schema-drift canary - a new field, a
 renamed key, or a type change between a fixture and its schema fails here rather
 than silently returning a half-empty result through the whole pipeline.
 
 Scope note: this guards the fixture↔schema contract. It does NOT guard the
 vendor↔fixture contract (whether the fixture still matches what the live API
-returns) — that needs recorded real-response cassettes and network, tracked
+returns) - that needs recorded real-response cassettes and network, tracked
 separately. This canary is the cheap half that catches the common regression.
 """
 

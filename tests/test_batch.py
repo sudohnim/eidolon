@@ -34,7 +34,7 @@ class _FakeOutput(BaseModel):
 
 
 class _PacedTool(Tool[_FakeInput, _FakeOutput]):
-    """Records every call timestamp globally — used to prove cross-target pacing."""
+    """Records every call timestamp globally - used to prove cross-target pacing."""
 
     name = "paced"
     input_schema = _FakeInput

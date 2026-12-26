@@ -47,7 +47,7 @@ class TestDeterministicPivots:
         assert pivots[0].value == "user+amazon@gmail.com"
 
     def test_alternate_domain_dropped(self):
-        # Same local-part, different domain — NOT evidence it's the same person.
+        # Same local-part, different domain - NOT evidence it's the same person.
         state = self._make_state(
             "user@gmail.com",
             [{"email": "user@comcast.net", "database_name": "SomeSite"}],
@@ -56,7 +56,7 @@ class TestDeterministicPivots:
 
     def test_gmail_dot_variant_pivots(self):
         # nichole.lopez is the same mailbox as nicholelopez, but HIBP treats the
-        # string as distinct — so it's a grounded, worth-searching alternate.
+        # string as distinct - so it's a grounded, worth-searching alternate.
         state = self._make_state(
             "nicholelopez@gmail.com",
             [{"email": "nichole.lopez@gmail.com", "database_name": "SomeSite"}],

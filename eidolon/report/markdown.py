@@ -118,7 +118,7 @@ def render_markdown(model: ReportModel) -> str:
         lines += [_t(tp.headline), ""]
         for prop in tp.properties:
             line = (
-                f"- **{_i(prop.target)}** — "
+                f"- **{_i(prop.target)}** - "
                 f"{_i(str(prop.capture_count))} saved page(s)"
             )
             url = _u(prop.sample_url)
@@ -235,7 +235,7 @@ def render_technical(model: ReportModel) -> str:
                 lines.append(
                     f"- `{_i(sel.value)}` ({_i(sel.origin)}"
                     + (f" via {_i(sel.derivation)}" if sel.derivation else "")
-                    + f", {_i(sel.confidence)}) — {sel.finding_count} finding(s)"
+                    + f", {_i(sel.confidence)}) - {sel.finding_count} finding(s)"
                 )
             lines.append("")
 

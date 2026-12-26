@@ -1,4 +1,4 @@
-"""Apify — broker profiles via the TruePeopleSearch Contact Finder actor.
+"""Apify - broker profiles via the TruePeopleSearch Contact Finder actor.
 
 Requires APIFY_API_TOKEN + APIFY_ACTOR_ID. The actor needs a name and a place.
 """

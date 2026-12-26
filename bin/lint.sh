@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# bin/lint.sh — run black, isort, flake8, and mypy
+# bin/lint.sh - run black, isort, flake8, and mypy
 # Usage:
 #   ./bin/lint.sh          # check only (no changes)
 #   ./bin/lint.sh --fix    # auto-fix black + isort, then check

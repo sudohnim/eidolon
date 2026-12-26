@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# bin/ghunt-login.sh — one-time GHunt OAuth setup via GHunt Companion extension
+# bin/ghunt-login.sh - one-time GHunt OAuth setup via GHunt Companion extension
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -21,20 +21,20 @@ echo ""
 echo "GHunt needs your Google session cookies from a browser"
 echo "where you're already logged into Google."
 echo ""
-echo -e "${BOLD}Step 1 — Install the GHunt Companion extension${NC}"
+echo -e "${BOLD}Step 1 - Install the GHunt Companion extension${NC}"
 echo "  Chrome / Edge / Opera:"
 echo "  https://chromewebstore.google.com/detail/dpdcofblfbmmnikcbmmiakkclocadjab"
 echo ""
 echo "  Firefox:"
 echo "  https://addons.mozilla.org/firefox/addon/ghunt-companion/"
 echo ""
-echo -e "${BOLD}Step 2 — Copy your session${NC}"
+echo -e "${BOLD}Step 2 - Copy your session${NC}"
 echo "  1. Make sure you are logged into Google in that browser"
 echo "  2. Click the GHunt Companion extension icon"
 echo "  3. Click ${BOLD}\"Send cookies\"${NC} (or \"Copy session as base64\")"
-echo "     — it copies a base64 string to your clipboard"
+echo "     - it copies a base64 string to your clipboard"
 echo ""
-echo -e "${BOLD}Step 3 — Paste it below${NC}"
+echo -e "${BOLD}Step 3 - Paste it below${NC}"
 echo ""
 echo -e "${YELLOW}Paste the base64 string from the extension and press Enter:${NC}"
 read -r B64
@@ -58,7 +58,7 @@ printf "2\n%s\n" "$B64" | \
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo -e "  ${GREEN}GHunt authenticated.${NC}"
-echo "  Credentials saved — all future scans will include"
+echo "  Credentials saved - all future scans will include"
 echo "  Google account intel automatically."
 echo ""
 echo "  Run a scan:"

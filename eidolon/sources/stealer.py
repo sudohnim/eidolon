@@ -1,4 +1,4 @@
-"""Hudson Rock Cavalier — infostealer log lookup.
+"""Hudson Rock Cavalier - infostealer log lookup.
 
 Free, no API key required.
 GET https://cavalier.hudsonrock.com/api/json/v2/osint-tools/search-by-email?email=EMAIL
@@ -76,7 +76,7 @@ class Stealer(Tool[EmailInput | UsernameInput, StealerOutput]):
             return "no hits"
         families = ", ".join(out.malware_families) or "unknown family"
         return (
-            f"{out.stealer_count} hit(s) — {families} "
+            f"{out.stealer_count} hit(s) - {families} "
             f"({out.earliest_compromise or '?'} → {out.latest_compromise or '?'})"
         )
 

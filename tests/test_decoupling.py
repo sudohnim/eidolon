@@ -44,7 +44,7 @@ class FakeCorpTool(Tool[FakeCorpInput, FakeCorpOutput]):
         return FakeCorpOutput()
 
     def run(self, inp: FakeCorpInput) -> FakeCorpOutput:
-        # no fixture — this source always runs its real (trivial) path
+        # no fixture - this source always runs its real (trivial) path
         return self._run(inp, structlog.get_logger(f"eidolon.sources.{self.name}"))
 
     def to_findings(self, out: FakeCorpOutput) -> list[Finding]:
@@ -71,7 +71,7 @@ class TestDecouplingProof:
     def _run_scan_with_throwaway_source(self, monkeypatch):
         """Register the throwaway source at runtime: ONE SourceSpec appended to
         the registry. The wave runner, state, analysis and report pick it up
-        generically — no consumer code is touched. This is the literal
+        generically - no consumer code is touched. This is the literal
         "adding a source = one SourceSpec + one adapter + one to_findings"
         gate from the plan."""
 

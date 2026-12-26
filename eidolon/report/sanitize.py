@@ -37,7 +37,7 @@ def sanitize_inline(value: Any) -> str:
 def sanitize_url(value: Any) -> str:
     """A URL for a ``[link](url)`` / ``(url)`` target: no control bytes, no
     whitespace, no non-http(s) scheme. Returns ``""`` for anything that isn't a
-    clean http(s) URL. Whitespace is rejected, never glued — joining fragments
+    clean http(s) URL. Whitespace is rejected, never glued - joining fragments
     would happily turn ``.../opt-out ) javascript:alert(1)`` into a live link."""
     s = sanitize_text(value or "")
     if re.search(r"\s", s):

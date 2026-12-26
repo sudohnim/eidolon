@@ -1,7 +1,7 @@
 """Common Crawl presence check.
 
 Common Crawl (commoncrawl.org) is a free, openly published crawl of the public
-web — billions of pages captured every month. It is NOT a model and it does NOT
+web - billions of pages captured every month. It is NOT a model and it does NOT
 "train on" anyone. It is the *raw corpus* that most large-scale LLM training
 sets (Google's C4, The Pile's web slice, and many others) are filtered and
 deduplicated FROM. So if a person's website or public profile is in Common
@@ -11,11 +11,11 @@ built out of.
 HONEST FRAMING (important): a hit here means "your public pages are in the raw
 web archive that training sets are derived from." It does NOT mean any specific
 model memorized you, was trained on you, or can reproduce your content. We never
-claim a model trained on or memorized the person — only that their content is in
+claim a model trained on or memorized the person - only that their content is in
 the corpus that training data is sourced from.
 
 How it works (no API key required):
-  1. GET https://index.commoncrawl.org/collinfo.json — a JSON array of monthly
+  1. GET https://index.commoncrawl.org/collinfo.json - a JSON array of monthly
      index collections; each entry has "id" and "cdx-api". We use the newest.
   2. For each target, GET ``<cdx-api>?url=<target>&output=json&limit=50``.
      Bare domains are queried as ``<domain>/*`` to match every captured page.
@@ -145,7 +145,7 @@ class CommonCrawl(Tool[CommonCrawlInput, CommonCrawlOutput]):
         if not out.present:
             return ""
         return (
-            f"present in the public web archive — "
+            f"present in the public web archive - "
             f"{len(out.matched)} property(ies), "
             f"{out.total_captures} page capture(s)"
         )

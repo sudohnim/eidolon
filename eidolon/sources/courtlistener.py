@@ -1,4 +1,4 @@
-"""CourtListener — federal court docket search (courtlistener.com).
+"""CourtListener - federal court docket search (courtlistener.com).
 
 REST v4 API. Requires a free COURTLISTENER_API_TOKEN. Returns case name, docket
 number, court, dates, and nature of suit for a person's name.

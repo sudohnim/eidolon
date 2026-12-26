@@ -76,7 +76,7 @@ def _clean_handles(handles: list) -> list[str]:
 
 
 def _looks_like_street_address(s: str) -> bool:
-    """True only for real street addresses — rejects raw GEOINFO fragments like
+    """True only for real street addresses - rejects raw GEOINFO fragments like
     'US, san diego ca us 92115' that have no street number."""
     s = (s or "").strip()
     if not s:

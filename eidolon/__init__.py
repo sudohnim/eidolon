@@ -1,4 +1,4 @@
-"""Eidolon — local, privacy-first, MCP-native OSINT exposure scanner."""
+"""Eidolon - local, privacy-first, MCP-native OSINT exposure scanner."""
 
 from importlib import metadata as _metadata
 

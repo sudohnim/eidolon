@@ -139,10 +139,10 @@ class TestHostileMarkdownRender:
         md = render_technical(self._model())
         # good url survives intact as a link target
         assert "attack.mitre.org/techniques/T1566" in md
-        # the hostile variant (space + ) + nul) is gone — no whitespace/control
+        # the hostile variant (space + ) + nul) is gone - no whitespace/control
         # ever lands inside a link target
         assert "/techniques/T1566/ path" not in md
-        # bad-scheme urls are dropped entirely — no ftp:// in the output
+        # bad-scheme urls are dropped entirely - no ftp:// in the output
         assert "ftp://" not in md
         assert "javascript:" not in md
 

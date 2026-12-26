@@ -29,7 +29,7 @@ class XposedOrNot(Tool[EmailInput, XposedOrNotOutput]):
     name = "xposedornot"
     output_schema = XposedOrNotOutput
     vendor = "api.xposedornot.com"
-    # no `requires` — free, keyless API; always available
+    # no `requires` - free, keyless API; always available
 
     def to_findings(self, out: XposedOrNotOutput) -> list[Finding]:
         """One Breach per exposed breach; password-class breaches rank HIGH."""
@@ -69,7 +69,7 @@ class XposedOrNot(Tool[EmailInput, XposedOrNotOutput]):
         with client() as http:
             resp = http.get(url, params={"email": inp.email})
 
-        # A clean email yields 404 (nothing found) — a legitimate empty result.
+        # A clean email yields 404 (nothing found) - a legitimate empty result.
         if resp.status_code == 404:
             return XposedOrNotOutput()
         resp.raise_for_status()

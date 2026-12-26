@@ -316,7 +316,7 @@ class TestHttpClientHonorsPolicy:
 
     def test_http_tools_import_the_shared_client_not_bare_httpx(self):
         """Locks the boundary: HTTP tools route through `_http.client`, and the
-        async ones through `_http.async_client` — never a bare httpx client."""
+        async ones through `_http.async_client` - never a bare httpx client."""
         from pathlib import Path
 
         from eidolon import sources as sources_pkg
@@ -454,7 +454,7 @@ class TestSubprocessEgress:
             ) == text.count("subprocess_env("), path
 
     def test_require_proxy_without_proxy_skips(self, monkeypatch):
-        """Boundary returns 'skipped' — never egresses in the clear, and never
+        """Boundary returns 'skipped' - never egresses in the clear, and never
         masquerades as a successful empty run."""
         monkeypatch.setenv("EIDOLON_REQUIRE_PROXY", "true")
         monkeypatch.delenv("EIDOLON_PROXY", raising=False)

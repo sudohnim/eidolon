@@ -56,7 +56,7 @@ class HoleheOutput(BaseModel):
 class Holehe(Tool[EmailInput, HoleheOutput]):
     name = "holehe"
     output_schema = HoleheOutput
-    #: no single vendor — probes ~121 platforms' password-reset flows
+    #: no single vendor - probes ~121 platforms' password-reset flows
     vendor = ""
 
     def to_findings(self, out: HoleheOutput) -> list[Finding]:

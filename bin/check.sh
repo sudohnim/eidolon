@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# bin/check.sh — verify the eidolon Docker environment is ready
+# bin/check.sh - verify the eidolon Docker environment is ready
 set -euo pipefail
 
 RED='\033[0;31m'
@@ -29,19 +29,19 @@ echo "Docker"
 if command -v docker &>/dev/null; then
   ok "docker installed ($(docker --version | awk '{print $3}' | tr -d ','))"
 else
-  fail "docker not found — install from https://docs.docker.com/get-docker/"
+  fail "docker not found - install from https://docs.docker.com/get-docker/"
 fi
 
 if docker info &>/dev/null 2>&1; then
   ok "Docker daemon running"
 else
-  fail "Docker daemon not running — start Docker Desktop or dockerd"
+  fail "Docker daemon not running - start Docker Desktop or dockerd"
 fi
 
 if command -v docker &>/dev/null && docker compose version &>/dev/null 2>&1; then
   ok "docker compose available"
 else
-  fail "docker compose not found — requires Docker Compose v2"
+  fail "docker compose not found - requires Docker Compose v2"
 fi
 
 echo ""
@@ -71,7 +71,7 @@ echo "Images"
 if docker image inspect eidolon &>/dev/null 2>&1; then
   ok "eidolon image built"
 else
-  warn "eidolon image not built — run: docker compose build eidolon"
+  warn "eidolon image not built - run: docker compose build eidolon"
 fi
 
 echo ""

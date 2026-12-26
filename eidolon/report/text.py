@@ -18,7 +18,7 @@ def _clean_cred_address(a: str) -> str:
 
 
 def _clean_cred_hash(h: str) -> tuple[str, str]:
-    """DeHashed formats hashes as 'hash:salt||ALGO' — split out hash + algo."""
+    """DeHashed formats hashes as 'hash:salt||ALGO' - split out hash + algo."""
     from eidolon.sources.dehashed import hash_type
 
     raw = (h or "").split("||")[0].split(":")[0].strip()

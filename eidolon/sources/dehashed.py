@@ -1,7 +1,7 @@
 """DeHashed breach record tool.
 
-DeHashed returns actual breach record contents — plaintext passwords, hashed
-passwords, usernames, addresses, and phone numbers — not just metadata like HIBP.
+DeHashed returns actual breach record contents - plaintext passwords, hashed
+passwords, usernames, addresses, and phone numbers - not just metadata like HIBP.
 
 Complements HIBP:
   HIBP  → "you were in Adobe 2013, password class exposed"
@@ -33,7 +33,7 @@ class DehashedEntry(BaseModel):
     database_name: str = ""
     email: str = ""
     username: str = ""
-    password: str = ""  # plaintext — present in some older breaches
+    password: str = ""  # plaintext - present in some older breaches
     hashed_password: str = ""  # MD5 / SHA-1 / bcrypt etc.
     phone: str = ""
     name: str = ""

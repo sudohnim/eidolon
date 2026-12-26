@@ -18,7 +18,7 @@ from eidolon.sources.commoncrawl import (
 
 class TestCommonCrawlTool:
     def test_available_no_key(self):
-        # No API key required — always available.
+        # No API key required - always available.
         assert CommonCrawl().available() is True
 
     def test_output_schema(self):

@@ -1,7 +1,7 @@
-"""TruePeopleSearch — broker profiles scraped via Scrapfly.
+"""TruePeopleSearch - broker profiles scraped via Scrapfly.
 
 Requires SCRAPFLY_API_KEY. Returns name, age, current location, address history,
-and relatives — all free, no account required.
+and relatives - all free, no account required.
 """
 
 import html

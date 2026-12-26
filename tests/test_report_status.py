@@ -12,7 +12,7 @@ def test_skipped_source_shows_not_checked():
                 name="hibp",
                 status="skipped",
                 findings=[],
-                detail="not checked — set HIBP_API_KEY",
+                detail="not checked - set HIBP_API_KEY",
             )
         },
     )

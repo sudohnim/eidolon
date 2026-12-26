@@ -1,4 +1,4 @@
-"""Blindspot #1 — authorization / rules-of-engagement gate.
+"""Blindspot #1 - authorization / rules-of-engagement gate.
 
 A scan targets a real person: the human surfaces require an operator + reason,
 and every scan is written to an append-only audit log.
@@ -49,7 +49,7 @@ def test_record_writes_append_only_audit_without_secrets(tmp_path, monkeypatch):
     rows = [json.loads(ln) for ln in log.read_text().splitlines()]
     assert [r["scan_id"] for r in rows] == ["abcd1234", "efef5656"]  # append-only
     assert rows[0]["operator"] == "analyst" and rows[0]["attested"] is True
-    # audit never carries scan results / secrets — only the attestation + target
+    # audit never carries scan results / secrets - only the attestation + target
     assert set(rows[0]) == {
         "scan_id",
         "target",

@@ -70,7 +70,7 @@ from eidolon.sources.nvd import cpe_parts, product_label
 def _build_dossier(findings: list[Finding]) -> Dossier | None:
     """The leaked-credentials dossier, grouped by source breach.
 
-    The reveal path is ``DossierRecord.display()`` — nothing else reads the
+    The reveal path is ``DossierRecord.display()`` - nothing else reads the
     SecretStr. Values are cleaned at build time (display cleaning is content
     derivation); the plaintext surfaces only at render time.
     """
@@ -203,7 +203,7 @@ def _unanswered(state: ScanState) -> list[str]:
 
 
 def _confidence_summary(findings: list[Finding]) -> str:
-    """Confidence-qualified basis for the score — what an analyst needs to judge
+    """Confidence-qualified basis for the score - what an analyst needs to judge
     how much the number is worth."""
     counts: dict[str, int] = {}
     for f in findings:
@@ -1020,7 +1020,7 @@ def _coverage_subitems(name: str, findings: list[Finding]) -> list[str]:
         return out
     if name == "stealer":
         return [
-            f"{f.malware_family} on `{f.computer_name}` ({f.date_compromised}) — "
+            f"{f.malware_family} on `{f.computer_name}` ({f.date_compromised}) - "
             f"{f.credential_count} credentials stolen"
             for f in findings
             if isinstance(f, InfostealerLog)
@@ -1060,12 +1060,12 @@ def _coverage_subitems(name: str, findings: list[Finding]) -> list[str]:
 
 def _confidence_note(name: str, findings: list[Finding]) -> list[str]:
     """Data-driven caveat: if every finding a source produced is UNVERIFIED, say
-    so once, here — derived from Finding.confidence rather than hardcoded per
+    so once, here - derived from Finding.confidence rather than hardcoded per
     source, so a new source inherits the honesty automatically."""
     mine = [f for f in findings if f.provenance.source == name]
     if mine and all(f.confidence == Confidence.UNVERIFIED for f in mine):
         return [
-            "_unverified — same name/handle is not the same person; "
+            "_unverified - same name/handle is not the same person; "
             "excluded from the risk score_"
         ]
     return []
@@ -1073,7 +1073,7 @@ def _confidence_note(name: str, findings: list[Finding]) -> list[str]:
 
 def _follow_up_lines(state: ScanState) -> list[str]:
     """Correlation pivot summaries, from the typed CorrelationRun records
-    (run-level facts — the pivots' findings already live in state.findings)."""
+    (run-level facts - the pivots' findings already live in state.findings)."""
     kind_labels = {
         "username": "Username",
         "name": "Name",
@@ -1086,7 +1086,7 @@ def _follow_up_lines(state: ScanState) -> list[str]:
         if run.status != "ok" or not run.summary:
             continue
         label = kind_labels.get(run.pivot_type, run.pivot_type.title())
-        out.append(f"**{label} `{run.value}` ({run.source})** — {run.summary}")
+        out.append(f"**{label} `{run.value}` ({run.source})** - {run.summary}")
     return out
 
 

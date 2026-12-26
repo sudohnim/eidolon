@@ -145,7 +145,7 @@ def validate():
     source is configured at all (a scan would have nothing to report)."""
     if not any(get(k) for k in SOURCE_KEYS):
         print(
-            "WARNING: no data-source API keys configured — the scan will be "
+            "WARNING: no data-source API keys configured - the scan will be "
             "sparse. See .env.example for what each key unlocks."
         )
 

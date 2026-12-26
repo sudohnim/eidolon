@@ -376,7 +376,7 @@ def get_report(scan_id: str, fmt: Literal["md", "technical", "json"] = "md") -> 
 def reveal_credentials(scan_id: str) -> str:
     """Return the leaked-credentials dossier for a scan (plaintext passwords).
 
-    This is the explicit gate for the most sensitive output — only call it when
+    This is the explicit gate for the most sensitive output - only call it when
     the user has clearly asked to see the actual leaked credentials. Each call is in
     the audit log.
     """
@@ -404,7 +404,7 @@ def get_evidence(scan_id: str, source: str | None = None) -> dict:
     Operator/audit surface: for each ran source, the tool version, vendor host,
     latency, the sha256 of the raw response (replayable), whether the request
     egressed via a proxy, and the source's status/reason. Optional ``source``
-    filters to one source name. Never contains the target's harvested data —
+    filters to one source name. Never contains the target's harvested data -
     provenance only.
     """
     rows = []

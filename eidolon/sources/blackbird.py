@@ -34,7 +34,7 @@ BLACKBIRD_DIR = (
 class Blackbird(Tool[EmailInput, BlackbirdOutput]):
     name = "blackbird"
     output_schema = BlackbirdOutput
-    #: subprocess tool probing 600+ platforms — no single vendor host
+    #: subprocess tool probing 600+ platforms - no single vendor host
     vendor = ""
 
     def available(self) -> bool:

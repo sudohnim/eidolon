@@ -77,7 +77,7 @@ class TestPerSourceMapping:
         self._check_provenance(sr)
         assert len(sr.findings) == 4
         assert all(f.kind == "credential" for f in sr.findings)
-        # plaintext password is SecretStr — masked even in the envelope dump
+        # plaintext password is SecretStr - masked even in the envelope dump
         plain = [f for f in sr.findings if f.password is not None]
         assert len(plain) == 1
         assert plain[0].severity == Severity.CRITICAL
@@ -274,7 +274,7 @@ class TestMergeFindings:
     def test_source_tiebreak_is_deterministic(self):
         a = self._acct("adobe", sev=Severity.MEDIUM, active=True, source="holehe")
         b = self._acct("adobe", sev=Severity.MEDIUM, active=True, source="blackbird")
-        # blackbird < holehe alphabetically — wins from either arrival order
+        # blackbird < holehe alphabetically - wins from either arrival order
         assert merge_findings([a], [b])[0].provenance.source == "blackbird"
         assert merge_findings([b], [a])[0].provenance.source == "blackbird"
 

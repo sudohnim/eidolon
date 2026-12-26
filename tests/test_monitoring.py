@@ -42,7 +42,7 @@ class TestDiff:
         assert d.unchanged_count == 1  # B
 
     def test_first_seen_is_carried_forward(self):
-        """The age of an exposure is the number an analyst wants — a fact seen
+        """The age of an exposure is the number an analyst wants - a fact seen
         before keeps its original first_seen, not today's date."""
         old = datetime.now(timezone.utc) - timedelta(days=90)
         prev = [_breach("A", first_seen=old)]

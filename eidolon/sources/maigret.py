@@ -36,12 +36,12 @@ class MaigretOutput(BaseModel):
 class Maigret(Tool[UsernameInput, MaigretOutput]):
     name = "maigret"
     output_schema = MaigretOutput
-    #: checks 3155 sites for a username — no single vendor host
+    #: checks 3155 sites for a username - no single vendor host
     vendor = ""
 
     def to_findings(self, out: MaigretOutput) -> list[Finding]:
         """One Account per claimed profile. A username claim is NOT a
-        confirmed registration (anyone could hold the name), so active=False —
+        confirmed registration (anyone could hold the name), so active=False -
         merge precedence keeps a holehe/blackbird confirmation when both exist."""
         return [
             Account(

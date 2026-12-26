@@ -51,7 +51,7 @@ def _account(platform: str, conf: Confidence, source: str, active: bool = False)
 
 class TestConfidenceRank:
     def test_accepts_enum_and_raw_value(self):
-        # str(Confidence.POSSIBLE) is "Confidence.POSSIBLE" on a str-Enum — the
+        # str(Confidence.POSSIBLE) is "Confidence.POSSIBLE" on a str-Enum - the
         # rank lookup must go through .value or everything silently ranks 0
         assert confidence_rank(Confidence.POSSIBLE) == 1
         assert confidence_rank("possible") == 1

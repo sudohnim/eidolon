@@ -18,7 +18,7 @@ HIDDEN_INTRO = (
 def dossier_lines(state: ScanState) -> list[str]:
     """The leaked-credentials dossier as markdown lines (the reveal surface).
 
-    This is the gated path MCP ``reveal_credentials`` calls — the only caller
+    This is the gated path MCP ``reveal_credentials`` calls - the only caller
     of ``DossierRecord.display()`` outside the renderers. Returns [] when the
     scan surfaced no leaked credentials.
     """
@@ -27,7 +27,7 @@ def dossier_lines(state: ScanState) -> list[str]:
         return []
     n = sum(len(g.records) for g in model.dossier.groups)
     intro = (
-        "_Actual records found in breach dumps for this exact mailbox — "
+        "_Actual records found in breach dumps for this exact mailbox - "
         f"{n} record(s) across {len(model.dossier.groups)} source(s). "
         "Passwords are shown exactly as they leaked._"
     )

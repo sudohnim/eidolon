@@ -72,8 +72,8 @@ class Selector(BaseModel):
     """One identifier the scan searched on, and how much it belongs to the target.
 
     Entity resolution starts here: an OPERATOR-SUPPLIED selector is the target by
-    definition (CONFIRMED). A DERIVED one — a username guessed from an email
-    local-part, a name lifted from a third-party profile — is a hypothesis until
+    definition (CONFIRMED). A DERIVED one - a username guessed from an email
+    local-part, a name lifted from a third-party profile - is a hypothesis until
     something verifies it, so it starts UNVERIFIED.
 
     The load-bearing rule: **a finding is never more confident than the selector
@@ -106,7 +106,7 @@ class OrgLead(BaseModel):
 class ScanDiff(BaseModel):
     """What changed since the previous scan of this target.
 
-    ``compared`` is False on a first-ever scan — distinct from "compared and
+    ``compared`` is False on a first-ever scan - distinct from "compared and
     nothing changed", which a bare empty diff could not express.
     """
 

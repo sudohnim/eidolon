@@ -50,7 +50,7 @@ class SourceLocked(NotSearched):
 
 
 class Tool(ABC, Generic[TIn, TOut]):
-    #: tool name — also the fixture stem (tests/fixtures/<name>_response.json)
+    #: tool name - also the fixture stem (tests/fixtures/<name>_response.json)
     name: ClassVar[str]
     #: pydantic schema the output is validated against
     output_schema: ClassVar[type[BaseModel]]
@@ -59,7 +59,7 @@ class Tool(ABC, Generic[TIn, TOut]):
     requires: ClassVar[list[str]] = []
     #: vendor host for provenance (evidence chain). Single-vendor HTTP tools
     #: set it; "" for offline tools, subprocess tools, and composites that fan
-    #: out across many vendors. Host only — never the full URL, so no target
+    #: out across many vendors. Host only - never the full URL, so no target
     #: value ever leaks into evidence.
     vendor: ClassVar[str] = ""
     #: seconds that a scan waits for this source
@@ -150,7 +150,7 @@ class Tool(ABC, Generic[TIn, TOut]):
         """Map a typed output to findings about the target. Default: none.
 
         Override per source. Findings constructed here leave provenance at its
-        default — ``collect()`` stamps it once at the boundary so every
+        default - ``collect()`` stamps it once at the boundary so every
         downstream consumer trusts a single provenance home.
         """
         return []

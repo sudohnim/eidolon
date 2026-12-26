@@ -1,4 +1,4 @@
-"""Blindspot #3 — the shared HTTP client retries transient failures with
+"""Blindspot #3 - the shared HTTP client retries transient failures with
 backoff and honors Retry-After, but never retries a caller error (4xx≠429)."""
 
 import threading

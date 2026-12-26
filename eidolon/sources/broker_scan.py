@@ -57,11 +57,11 @@ class BrokerScan(Tool[NameInput, BrokerScanOutput]):
 
     name = "broker_scan"
     output_schema = BrokerScanOutput
-    #: multi-vendor composite (apify + scrapfly scrapes) — no single host
+    #: multi-vendor composite (apify + scrapfly scrapes) - no single host
     vendor = ""
 
     def run(self, inp: NameInput) -> BrokerScanOutput:
-        # Composite: no single fixture to load in TEST_MODE — each vendor tool
+        # Composite: no single fixture to load in TEST_MODE - each vendor tool
         # loads its own, so always run the real aggregation path.
         log = get_logger(f"eidolon.sources.{self.name}").bind(tool=self.name)
         return self._run(inp, log)
@@ -97,7 +97,7 @@ class BrokerScan(Tool[NameInput, BrokerScanOutput]):
         return BrokerScanOutput(brokers_found=deduped, records=records)
 
     def to_findings(self, out: BrokerScanOutput) -> list[Finding]:
-        """One BrokerExposure per broker holding a profile — removable by
+        """One BrokerExposure per broker holding a profile - removable by
         construction, carrying the deterministic opt-out path."""
         findings: list[Finding] = []
         for p in out.brokers_found:

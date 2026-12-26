@@ -1,4 +1,4 @@
-"""OpenCorporates — officer/director records (opencorporates.com).
+"""OpenCorporates - officer/director records (opencorporates.com).
 
 Business registrations across 140+ jurisdictions. Requires a free
 OPENCORPORATES_API_KEY. Returns company name, role, jurisdiction, and status

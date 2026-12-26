@@ -58,7 +58,7 @@ if [ -f ".githooks/pre-commit" ]; then
     git config core.hooksPath .githooks
     ok "pre-commit hook enabled (runs lint checks on staged files)"
 else
-    warn ".githooks/pre-commit not found — skipping hook setup"
+    warn ".githooks/pre-commit not found - skipping hook setup"
 fi
 
 mkdir -p output && chmod 700 output  # reports hold personal data
@@ -83,7 +83,7 @@ fi
 echo ""
 echo "Checking Docker..."
 if ! command -v docker &>/dev/null; then
-    fail "Docker not found — install Docker Desktop: https://www.docker.com/products/docker-desktop"
+    fail "Docker not found - install Docker Desktop: https://www.docker.com/products/docker-desktop"
     ERRORS=$((ERRORS + 1))
 else
     ok "Docker $(docker --version | awk '{print $3}' | tr -d ',')"
@@ -95,7 +95,7 @@ echo "Running test suite in TEST_MODE..."
 if TEST_MODE=true uv run pytest tests/ -q 2>&1; then
     ok "All tests pass"
 else
-    fail "Tests failed — fix before running against real endpoints"
+    fail "Tests failed - fix before running against real endpoints"
     ERRORS=$((ERRORS + 1))
 fi
 

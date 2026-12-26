@@ -1,4 +1,4 @@
-"""FastPeopleSearch — broker profiles scraped via Scrapfly.
+"""FastPeopleSearch - broker profiles scraped via Scrapfly.
 
 Requires SCRAPFLY_API_KEY (render_js + asp bypass). Returns name, age, current
 location, and address history.

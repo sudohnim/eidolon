@@ -107,7 +107,7 @@ def resolve_name(state: ScanState) -> str | None:
 
     Priority:
     1. Explicit --name input from the user
-    2. GHunt display name (most reliable — pulled from Google account)
+    2. GHunt display name (most reliable - pulled from Google account)
     3. The name on a Gravatar profile, a PGP key or a register of the phone
     """
     if name := _given(state, "name"):
@@ -152,7 +152,7 @@ def commoncrawl_input(state: ScanState) -> CommonCrawlInput | None:
       1. Personal domains the person registered (reverse-WHOIS findings).
       2. Profile URLs of proven accounts (probe URLs filtered out).
 
-    Deduped (case-insensitive) and capped at 5 — the CDX index is rate-limited
+    Deduped (case-insensitive) and capped at 5 - the CDX index is rate-limited
     and we only need a representative sample of the person's footprint.
     """
     from eidolon.core.findings import Account

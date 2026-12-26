@@ -1,4 +1,4 @@
-"""XposedOrNot — free keyless breach source; fixture → findings mapping."""
+"""XposedOrNot - free keyless breach source; fixture → findings mapping."""
 
 import os
 
@@ -11,7 +11,7 @@ from eidolon.sources.xposedornot import XposedOrNot, XposedOrNotOutput  # noqa: 
 
 
 def test_always_available_no_key():
-    # free/keyless — must run even with no env configured
+    # free/keyless - must run even with no env configured
     assert XposedOrNot().available() is True
 
 

@@ -43,14 +43,14 @@ class PublicRecords(Tool[NameInput, PublicRecordsOutput]):
     vendor = ""
 
     def run(self, inp: NameInput) -> PublicRecordsOutput:
-        # Composite: no single fixture — each vendor loads its own in TEST_MODE.
+        # Composite: no single fixture - each vendor loads its own in TEST_MODE.
         log = get_logger(f"eidolon.sources.{self.name}").bind(tool=self.name)
         return self._run(inp, log)
 
     def _run(
         self, inp: NameInput, log: structlog.stdlib.BoundLogger
     ) -> PublicRecordsOutput:
-        # Sanitise name — strip anything that looks like SQL/URL injection
+        # Sanitise name - strip anything that looks like SQL/URL injection
         name = re.sub(r"[^\w\s\-.']", "", inp.name).strip()
         inp = inp.model_copy(update={"name": name})
 
@@ -73,7 +73,7 @@ class PublicRecords(Tool[NameInput, PublicRecordsOutput]):
         )
 
     def to_findings(self, out: PublicRecordsOutput) -> list[Finding]:
-        """CourtRecord per case + CorporateRecord per company role — public
+        """CourtRecord per case + CorporateRecord per company role - public
         record facts, INFO severity (presence, not exposure)."""
         findings: list[Finding] = [
             CourtRecord(
@@ -88,7 +88,7 @@ class PublicRecords(Tool[NameInput, PublicRecordsOutput]):
         ]
         findings += [
             CorporateRecordFinding(
-                # officer search matches on name only — namesake-prone
+                # officer search matches on name only - namesake-prone
                 confidence=Confidence.UNVERIFIED,
                 dedup_key=f"corp:{r.company_name}:{r.company_number}",
                 title=r.company_name,

@@ -59,8 +59,8 @@ class TestRenderers:
         assert _md_h2_titles(render_technical(empty)) == []
 
     def test_dossier_reveal_is_the_only_plaintext_path(self, scan_state):
-        """The dossier records carry the plaintext via display() — the reveal
-        path — while every serialization of the model keeps it masked."""
+        """The dossier records carry the plaintext via display() - the reveal
+        path - while every serialization of the model keeps it masked."""
         model = build_report_model(scan_state)
         assert model.dossier is not None
         # default display() masks; only the reveal surface exposes plaintext
@@ -120,7 +120,7 @@ class TestFixtureContentPinning:
     def test_dossier_and_coverage_shape(self, scan_state):
         model = build_report_model(scan_state)
         md, technical = render_markdown(model), render_technical(model)
-        # the dossier section renders, but masked — no plaintext to disk/stdout
+        # the dossier section renders, but masked - no plaintext to disk/stdout
         assert "## Your Actual Leaked Data" in md
         assert "hunter2" not in md
         assert "password: ********" in md
@@ -148,17 +148,17 @@ class TestModelBehaviour:
                     name="hibp",
                     status="skipped",
                     findings=[],
-                    detail="not checked — set HIBP_API_KEY",
+                    detail="not checked - set HIBP_API_KEY",
                 )
             },
         )
         model = build_report_model(state)
         assert model.coverage is not None
         assert model.coverage.skipped == [
-            CoverageRow(label="HIBP", summary="not checked — set HIBP_API_KEY")
+            CoverageRow(label="HIBP", summary="not checked - set HIBP_API_KEY")
         ]
         md = render_markdown(model)
-        assert "not checked — set HIBP_API_KEY" in md
+        assert "not checked - set HIBP_API_KEY" in md
         assert "HIBP:** 0" not in md
 
     def test_model_is_deterministic_for_same_state(self, scan_state):
@@ -170,7 +170,7 @@ class TestModelBehaviour:
 class TestEvidenceAppendix:
     """The report appendix carries
     per-source provenance (replayable sha256) and a
-    run-health rollup — and removes the hashes of sources that were skipped."""
+    run-health rollup - and removes the hashes of sources that were skipped."""
 
     def test_appendix_present_in_report(self, scan_state):
         model = build_report_model(scan_state)
@@ -214,7 +214,7 @@ class TestEvidenceAppendix:
                     name="hibp",
                     status="skipped",
                     findings=[],
-                    detail="not checked — set HIBP_API_KEY",
+                    detail="not checked - set HIBP_API_KEY",
                 )
             },
         )

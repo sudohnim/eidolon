@@ -78,7 +78,7 @@ def _apply_selector_confidence(
     Entity resolution's load-bearing rule: a finding cannot be more certain than
     the identifier it was found through. A username guessed from an email
     local-part is a hypothesis, so hits found through it stay UNVERIFIED no
-    matter how confidently the source reports them — that is what keeps a
+    matter how confidently the source reports them - that is what keeps a
     namesake's accounts out of the target's profile.
     """
     known = {sel.value.lower(): sel for sel in state.selectors}

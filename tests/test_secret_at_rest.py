@@ -1,4 +1,4 @@
-"""Blindspot #5 — plaintext credentials never reach disk/stdout by default.
+"""Blindspot #5 - plaintext credentials never reach disk/stdout by default.
 
 The redaction fix made masking a type property of ``SecretStr``; this locks it
 as an *invariant*: a full scan whose findings include a known plaintext password
