@@ -5,7 +5,6 @@ returns carrier hint, geocode, and timezone — all without any API calls or key
 VoIP numbers are flagged (is_voip) as a higher fraud-risk signal.
 """
 
-import re
 from typing import Literal
 
 import structlog
@@ -51,14 +50,6 @@ _LINE_TYPE_MAP = {
 }
 
 
-def normalize_phone(raw: str) -> str:
-    """Strip everything except digits and leading +; assume US for 10 digits."""
-    digits = re.sub(r"[^\d+]", "", raw)
-    if re.match(r"^\d{10}$", digits):
-        return f"+1{digits}"
-    return digits
-
-
 class Libphonenumber(Tool[PhoneInput, PhoneLookupOutput]):
     name = "libphonenumber"
     output_schema = PhoneLookupOutput
@@ -66,7 +57,7 @@ class Libphonenumber(Tool[PhoneInput, PhoneLookupOutput]):
     def _run(
         self, inp: PhoneInput, log: structlog.stdlib.BoundLogger
     ) -> PhoneLookupOutput:
-        phone = normalize_phone(inp.phone)
+        phone = inp.phone
         try:
             import phonenumbers
             from phonenumbers import carrier, geocoder

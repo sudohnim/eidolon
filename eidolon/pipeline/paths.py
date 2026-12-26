@@ -93,10 +93,6 @@ class Fix(NamedTuple):
 _COSTS = {"google": 2, "edit": 2, "whois": 2, "optout": 3, "delete": 5, "ask": 6}
 
 
-def _digits(phone: str) -> str:
-    return re.sub(r"\D", "", phone)[-10:]
-
-
 def start_page(state: ScanState, given: InputClassification) -> Page:
     """What a stranger knows before the first search."""
     label = f"your {given.type}"
@@ -104,9 +100,7 @@ def start_page(state: ScanState, given: InputClassification) -> Page:
     page = Page("start", person)
     if given.type == "username":
         page.usernames = {given.value.lower()}
-    elif given.type == "phone":
-        person.contacts = {_digits(given.value)}
-    elif given.type == "email":
+    elif given.type in ("email", "phone"):
         person.contacts = {given.value.lower()}
     else:
         person.name = given.value
@@ -209,11 +203,10 @@ def _ties(a: Page, b: Page) -> list[Tie]:
     if a.usernames & b.usernames:
         found.append(Tie("username", a))
     searched = b.finding.selector.lower()
-    contact = searched if "@" in searched else _digits(searched)
     if searched in a.usernames:
         found.append(Tie("username", a))
-    elif contact and contact in a.person.contacts:
-        found.append(Tie(_CONTACT, a, hidden=not b.person.contacts & {contact}))
+    elif searched and searched in a.person.contacts:
+        found.append(Tie(_CONTACT, a, hidden=searched not in b.person.contacts))
     if all(" " in p.person.name for p in (a, b)) and _same_name(
         a.person.name, b.person.name
     ):

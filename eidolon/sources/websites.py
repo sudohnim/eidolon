@@ -18,6 +18,7 @@ from pydantic import BaseModel
 
 from eidolon.core.findings import Account, Confidence, Finding, Severity
 from eidolon.core.names import given_names, name_words
+from eidolon.core.phones import numbers_in
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.inputs import NameInput
@@ -104,13 +105,12 @@ def _parse(url: str, page: str) -> Website:
     body = re.sub(r"<(script|style)\b.*?</\1>|<!--.*?-->", " ", page, flags=re.S | re.I)
     text = " ".join(html.unescape(re.sub(r"<[^>]*(>|$)", " ", body)).split())
     mails = re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", html.unescape(body))
-    phones = re.findall(r"(?<!\d)\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}(?!\d)", text)
     return Website(
         url=url,
         title=first(r"<title[^>]*>(.*?)</title>"),
         description=first(r'<meta[^>]*name="description"[^>]*content="([^"]*)"'),
         emails=list(dict.fromkeys(m.lower() for m in mails))[:5],
-        phones=list(dict.fromkeys(phones))[:5],
+        phones=list(numbers_in(text).values())[:5],
         text=text[:5000],
     )
 

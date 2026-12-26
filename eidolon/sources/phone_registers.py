@@ -19,7 +19,6 @@ from eidolon.core.findings import Confidence, Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.inputs import PhoneInput
-from eidolon.sources.libphonenumber import normalize_phone
 from eidolon.utils import daemon_future, load_data
 
 PAGE = 100
@@ -193,8 +192,8 @@ class PhoneRegisters(Tool[PhoneInput, PhoneRegistersOutput]):
     def _run(
         self, inp: PhoneInput, log: structlog.stdlib.BoundLogger
     ) -> PhoneRegistersOutput:
-        phone = normalize_phone(inp.phone)
-        if not re.fullmatch(r"\+1\d{10}", phone):
+        phone = inp.phone
+        if not phone.startswith("+1"):
             self.incomplete = "the registers hold US numbers only"
             return PhoneRegistersOutput()
         futures = [

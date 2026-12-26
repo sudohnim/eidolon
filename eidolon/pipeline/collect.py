@@ -5,6 +5,7 @@ import re
 
 from eidolon.core.findings import Confidence, Finding, confidence_rank
 from eidolon.core.names import given_names, name_words
+from eidolon.core.phones import shows
 from eidolon.core.places import state_code
 from eidolon.core.state import ScanState, Selector
 
@@ -27,7 +28,6 @@ def _identity_proof(finding: Finding, inputs: list[Selector]) -> Confidence | No
     if not profile:
         return None
     text = " ".join(str(v) for v in profile.values()).lower()
-    digits = re.sub(r"\D", "", text)
     best = None
     for sel in inputs:
         value = sel.value.lower()
@@ -36,7 +36,7 @@ def _identity_proof(finding: Finding, inputs: list[Selector]) -> Confidence | No
         # some sites show the Gravatar hash of the account's email
         if sel.kind == "email" and hashlib.md5(value.encode()).hexdigest() in text:
             return Confidence.CONFIRMED
-        if sel.kind == "phone" and re.sub(r"\D", "", value)[-10:] in digits:
+        if sel.kind == "phone" and shows(text, value):
             return Confidence.CONFIRMED
         first, _, rest = value.partition(" ")
         forms = "|".join(map(re.escape, given_names(first)))

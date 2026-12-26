@@ -26,6 +26,7 @@ from eidolon.core.findings import (
     confidence_rank,
 )
 from eidolon.core.names import name_words, other_middle, same_person
+from eidolon.core.phones import e164, numbers_in
 from eidolon.core.places import STATES, places_in
 from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
@@ -132,12 +133,11 @@ def _text(account: Account) -> str:
 
 def contacts(account: Account) -> set[str]:
     """The emails and phone numbers on the profile."""
-    text = " ".join(map(str, (account.payload.get("profile") or {}).values())).lower()
+    profile = account.payload.get("profile") or {}
+    text = " ".join(map(str, profile.values())).lower()
     mails = re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", text)
-    phones = re.findall(r"(?<!\d)\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}(?!\d)", text)
-    return {m for m in mails if "noreply" not in m} | {
-        re.sub(r"\D", "", p) for p in phones
-    }
+    phones = {e164(str(v)) for k, v in profile.items() if "phone" in k} - {""}
+    return {m for m in mails if "noreply" not in m} | {*numbers_in(text)} | phones
 
 
 def links(account: Account) -> set[str]:
@@ -252,9 +252,9 @@ def _people(state: ScanState, name: str, findings: list[Finding]) -> list[Person
                 person.relatives = {_plain(x) for x in r.relatives}
                 people.append(person)
         elif isinstance(f, Credential) and _mailbox(f.email) in mailboxes:
-            phone = re.sub(r"\D", "", f.phone)[-10:]
+            phone = e164(f.phone)
             person = Person(f, "a leaked record of your email", name, **_at(f.address))
-            person.contacts = {phone} if len(phone) == 10 else set()
+            person.contacts = {phone} - {""}
             people.append(person)
     return people
 

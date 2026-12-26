@@ -21,6 +21,7 @@ from pydantic import (
 )
 
 from eidolon.core.domains import domain_of, registrable
+from eidolon.core.phones import e164
 from eidolon.core.places import similar_states, state_code
 from eidolon.core.state import HideKind, InputClassification, KnownFacts, ScanState
 
@@ -44,12 +45,12 @@ def _email(value: str) -> str:
 
 
 def _phone(value: str) -> str:
-    digits = re.sub(r"[^\d+]", "", value)
-    if len(re.sub(r"\D", "", digits)) < 7:
-        raise ValueError(f"phone number too short: {value!r}")
-    if not digits.startswith("+"):
-        digits = f"+1{digits}" if len(digits) == 10 else f"+{digits}"
-    return digits
+    if not (number := e164(value)):
+        raise ValueError(
+            f"not a valid phone number: {value!r}. A number outside the USA needs "
+            "its country code, such as +44"
+        )
+    return number
 
 
 def _name(value: str) -> str:

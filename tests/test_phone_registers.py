@@ -56,7 +56,7 @@ ROW = {
 
 def test_each_register_gets_its_own_format(answer):
     seen = answer([ROW, ROW], total="2")
-    out = PhoneRegisters().run(PhoneInput(phone="(212) 555-0100"))
+    out = PhoneRegisters().run(PhoneInput(phone="+12125550100"))
     assert [e.model_dump() for e in out.entries] == [
         {
             "register_name": "New York attorneys",
@@ -77,7 +77,7 @@ def test_a_foreign_number_and_a_failure_are_not_called_clean(answer):
     seen = answer([], status=500)
     result = collect(PhoneRegisters(), PhoneInput(phone="+442079460000"))
     assert not seen and "US numbers only" in result.detail
-    result = collect(PhoneRegisters(), PhoneInput(phone="2125550100"))
+    result = collect(PhoneRegisters(), PhoneInput(phone="+12125550100"))
     assert "New York attorneys" in result.detail
 
 

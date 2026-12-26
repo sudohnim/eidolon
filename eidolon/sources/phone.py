@@ -9,7 +9,6 @@ from eidolon.sources.libphonenumber import (
     Libphonenumber,
     PhoneCarrierInfo,
     PhoneLookupOutput,
-    normalize_phone,
 )
 from eidolon.sources.numverify import Numverify, NumverifyOutput
 
@@ -55,15 +54,8 @@ class PhoneLookup(Tool[PhoneInput, PhoneLookupOutput]):
         # each take their own TEST_MODE path, so always run the real layers.
         return self._run_layers(inp.phone)
 
-    def _input_value(self, inp: PhoneInput) -> str:
-        try:
-            return normalize_phone(inp.phone)
-        except ValueError:
-            return inp.phone
-
     def _run_layers(self, phone: str) -> PhoneLookupOutput:
-        normalized = normalize_phone(phone)
-        baseline = Libphonenumber().run(PhoneInput(phone=normalized))
+        baseline = Libphonenumber().run(PhoneInput(phone=phone))
 
         numverify = Numverify()
         if not baseline.valid:

@@ -239,7 +239,11 @@ def test_scan_batch_aggregates_two_targets():
     [
         ({}, "target: give an email, a phone, a name or a username"),
         ({"email": "nobody"}, "target.email: invalid email address: 'nobody'"),
-        ({"phone": "123"}, "target.phone: phone number too short: '123'"),
+        (
+            {"phone": "123"},
+            "target.phone: not a valid phone number: '123'. A number outside the USA "
+            "needs its country code, such as +44",
+        ),
         ({"mail": "a@b.com"}, "target.mail: Extra inputs are not permitted"),
     ],
 )

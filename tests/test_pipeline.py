@@ -84,7 +84,7 @@ class TestFullPipeline:
 
     def test_multiple_inputs_all_classified(self):
         result = scan_person(
-            ScanRequest(email="test@example.com", name="John Doe", phone="+15551234567")
+            ScanRequest(email="test@example.com", name="John Doe", phone="+14155550100")
         )
         assert len(result.classifications) == 3
         types = {c.type for c in result.classifications}
