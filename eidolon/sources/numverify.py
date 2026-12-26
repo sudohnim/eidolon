@@ -1,8 +1,6 @@
-"""Numverify — optional real-time phone carrier/line-type confirmation.
+"""Numverify: the carrier and the line type of a phone number today.
 
-Supplements the offline libphonenumber baseline with a real-time carrier name
-and confirmed line type. Requires NUMVERIFY_API_KEY (free tier: 100 req/month).
-Free tier uses HTTP (not HTTPS) — the number is not sensitive here.
+The free plan has 100 requests in a month. The request always uses HTTPS.
 """
 
 import httpx
@@ -15,6 +13,12 @@ from eidolon.sources.base import SourceLocked, Tool
 from eidolon.sources.inputs import PhoneInput
 
 NUMVERIFY_URL = "https://apilayer.net/api/validate"
+
+
+_ERRORS = {
+    104: "the requests of this month are used",
+    105: "the plan of your key does not permit HTTPS",
+}
 
 
 class NumverifyOutput(BaseModel):
@@ -48,12 +52,10 @@ class Numverify(Tool[PhoneInput, NumverifyOutput]):
         resp.raise_for_status()
         data = resp.json()
 
-        # bad key, inactive user, usage limit, plan without this function
-        if (data.get("error") or {}).get("code") in (101, 102, 104, 105):
-            raise SourceLocked({"NUMVERIFY_API_KEY": "rejected"})
-        if not data.get("valid") and "error" in data:
-            log.warning("numverify error", info=data["error"].get("info", "unknown"))
-            return NumverifyOutput(valid=False)
+        if code := (data.get("error") or {}).get("code"):
+            if code in (101, 102):  # a bad key, or an account that is not active
+                raise SourceLocked({"NUMVERIFY_API_KEY": "rejected"})
+            raise RuntimeError(_ERRORS.get(code, f"error {code}"))
 
         return NumverifyOutput(
             valid=bool(data.get("valid")),

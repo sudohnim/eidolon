@@ -128,6 +128,16 @@ def test_phone_runs_offline_and_names_the_numverify_key(vendor):
     assert (sr.status, sr.locked_keys) == ("ok", {"NUMVERIFY_API_KEY": "missing"})
 
 
+@pytest.mark.parametrize(
+    "code, says", [(104, "of this month are used"), (105, "does not permit HTTPS")]
+)
+def test_numverify_says_why_it_gave_no_answer(vendor, monkeypatch, code, says):
+    monkeypatch.setenv("NUMVERIFY_API_KEY", "x")
+    vendor["reply"] = httpx.Response(200, json={"error": {"code": code}})
+    sr = collect(PhoneLookup(), PhoneInput(phone="+14155552671"))
+    assert sr.status == "ok" and says in sr.detail
+
+
 def test_report_opens_with_the_skipped_sources(vendor):
     state = ScanState(results={"hibp": collect(Hibp(), HIBP)})
     model = build_report_model(state)
