@@ -7,7 +7,7 @@ from eidolon.analysis.summary import analysis_node
 from eidolon.analysis.threat import mitre_node
 from eidolon.core import progress, repository, subjects
 from eidolon.core.monitoring import apply_temporal, previous_findings
-from eidolon.core.state import ScanState
+from eidolon.core.state import Found, ScanState
 from eidolon.pipeline.closing import closing_node
 from eidolon.pipeline.decisions import decision_node, rejected
 from eidolon.pipeline.earlier import carry_node
@@ -17,6 +17,15 @@ from eidolon.pipeline.pictures import picture_node
 from eidolon.pipeline.schedule import scan_node
 
 logger = logging.getLogger(__name__)
+
+
+def judge_node(state: ScanState) -> ScanState:
+    """Decide which results are about the target, with the answers of the user."""
+    found = state.found or Found(
+        findings=[*state.findings, *state.rejected], selectors=state.selectors
+    )
+    update = {"found": found, "findings": found.findings, "selectors": found.selectors}
+    return match_node(decision_node(state.model_copy(update=update)))
 
 
 def monitoring_node(state: ScanState) -> ScanState:
@@ -33,6 +42,7 @@ def monitoring_node(state: ScanState) -> ScanState:
     diff = apply_temporal(
         prior,
         list(state.findings),
+        now=state.scanned_at,
         finished=finished,
         not_searched=subjects.not_searched(old, state),
     )
@@ -64,9 +74,8 @@ Step = Callable[[ScanState], ScanState]
 STEPS: tuple[tuple[str, Step], ...] = (
     ("search the sources", scan_node),
     ("", carry_node),
-    ("", decision_node),
     ("compare the profile pictures", picture_node),
-    ("", match_node),
+    ("", judge_node),
     ("", org_node),
     ("", mitre_node),
     ("write the summary", analysis_node),
@@ -80,5 +89,12 @@ def run_steps(state: ScanState) -> ScanState:
     for stage, step in STEPS:
         if stage:
             progress.stage(state.run_id, stage)
+        state = step(state)
+    return state
+
+
+def judge_again(state: ScanState) -> ScanState:
+    """After a new answer of the user: the steps that ask no source."""
+    for step in (judge_node, mitre_node, analysis_node, monitoring_node):
         state = step(state)
     return state

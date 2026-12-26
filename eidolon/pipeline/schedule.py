@@ -9,13 +9,11 @@ from __future__ import annotations
 import logging
 import time
 from concurrent.futures import FIRST_COMPLETED, Future, wait
-from copy import deepcopy
 from dataclasses import dataclass
 
 from pydantic import BaseModel
 
 from eidolon.core import progress
-from eidolon.core.findings import Finding
 from eidolon.core.merge import merge_findings
 from eidolon.core.registry import REGISTRY, SourceSpec
 from eidolon.core.state import (
@@ -132,10 +130,8 @@ class _Schedule:
 
 
 def _apply(state: ScanState, call: _Call, result: SourceResult) -> ScanState:
-    # the rules change the findings, and each result is applied two times
-    copies: list[Finding] = deepcopy(result.findings)
     # cap before the merge, so that a guess cannot replace a proven result
-    fresh, derived = _apply_selector_confidence(state, copies)
+    fresh, derived = _apply_selector_confidence(state, result.findings)
     result = result.model_copy(update={"findings": fresh})
     update: dict = {
         "findings": sorted(

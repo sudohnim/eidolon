@@ -103,13 +103,10 @@ def _trust_usernames(state: ScanState) -> ScanState:
 
 def decision_node(state: ScanState) -> ScanState:
     if not state.mine and not state.not_mine:
-        return _trust_usernames(state)
+        return _trust_usernames(state.model_copy(update={"rejected": []}))
     mine = {decision_key(x): x for x in state.mine}
     kept = [f for f in state.findings if not rejected(state, f)]
-    others = {
-        f.dedup_key: f
-        for f in (*state.rejected, *(f for f in state.findings if rejected(state, f)))
-    }
+    others = [f for f in state.findings if rejected(state, f)]
     findings = [_own(f) if key_of(f) in mine else f for f in kept]
     findings = [
         (_decide_people(state, f) or f) if isinstance(f, BrokerExposure) else f
@@ -136,8 +133,8 @@ def decision_node(state: ScanState) -> ScanState:
         findings.append(_own(account))
     logger.info(
         "decisions: %d results removed, %d marked as the target's",
-        len(state.findings) - len(kept),
+        len(others),
         len(mine),
     )
-    update = {"findings": findings, "rejected": list(others.values())}
+    update = {"findings": findings, "rejected": others}
     return _trust_usernames(state.model_copy(update=update))

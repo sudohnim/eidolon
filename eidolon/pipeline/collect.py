@@ -83,6 +83,7 @@ def _apply_selector_confidence(
     """
     known = {sel.value: sel for sel in state.selectors}
     derived: list[Selector] = []
+    out: list[Finding] = []
     inputs = [sel for sel in state.selectors if sel.origin == "input"]
     name = next((sel.value for sel in inputs if sel.kind == "name"), "")
     code = state_code(state.location_state or "")
@@ -90,6 +91,7 @@ def _apply_selector_confidence(
     lived = {p.strip().lower() for x in state.known.past_places for p in x.split(",")}
     for f in findings:
         if not f.selector:
+            out.append(f)
             continue
         sel = known.get(f.selector)
         if sel is None:
@@ -107,22 +109,21 @@ def _apply_selector_confidence(
             )
             known[f.selector] = sel
             derived.append(sel)
+        level = f.confidence
         if sel.kind == "username" and sel.confidence in (
             Confidence.CONFIRMED,
             Confidence.PROBABLE,
         ):
-            f.confidence = max(f.confidence, Confidence.POSSIBLE, key=confidence_rank)
-        capped = min(f.confidence, sel.confidence, key=confidence_rank)
-        proof = _identity_proof(f, inputs)
-        f.confidence = max(capped, proof or capped, key=confidence_rank)
+            level = max(level, Confidence.POSSIBLE, key=confidence_rank)
+        capped = min(level, sel.confidence, key=confidence_rank)
+        level = max(capped, _identity_proof(f, inputs) or capped, key=confidence_rank)
         profile = dict(f.payload.get("profile") or {})
         if str(profile.get("country") or "").lower() in lived:
             profile.pop("country")
         sign = f.payload.get("other_person") or _other_person_sign(profile, name, in_us)
         # only a guessed username leads to other people
-        if sign and confidence_rank(f.confidence) <= confidence_rank(
-            Confidence.POSSIBLE
-        ):
-            f.confidence = Confidence.UNVERIFIED
-            f.payload["other_person"] = sign
-    return findings, derived
+        payload = f.payload
+        if sign and confidence_rank(level) <= confidence_rank(Confidence.POSSIBLE):
+            level, payload = Confidence.UNVERIFIED, {**payload, "other_person": sign}
+        out.append(f.model_copy(update={"confidence": level, "payload": payload}))
+    return out, derived

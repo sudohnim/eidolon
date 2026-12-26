@@ -79,17 +79,12 @@ def verify_scan(
 
 def decide(state: ScanState, mine: list[str], not_mine: list[str]) -> ScanState:
     """Apply the decisions of the user to a finished scan, with no new search."""
-    from eidolon.analysis.summary import analysis_node
-    from eidolon.analysis.threat import mitre_node
-    from eidolon.pipeline.decisions import decision_node
-    from eidolon.pipeline.matching import match_node
+    from eidolon.pipeline.steps import judge_again
 
     with subjects.edit(state) as subject:
         subject.add(subjects.Subject(mine=mine, not_mine=not_mine))
     said = {"mine": subject.mine, "not_mine": subject.not_mine}
-    state = state.model_copy(update=said)
-    state = match_node(decision_node(state))
-    return replan(analysis_node(mitre_node(state)))
+    return replan(judge_again(state.model_copy(update=said)))
 
 
 def mark_action(state: ScanState, action_id: str, status: str) -> ScanState:

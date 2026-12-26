@@ -186,11 +186,11 @@ def edit(state: ScanState) -> Iterator[Subject]:
 
 
 def last_scan(state: ScanState) -> dict:
-    """The newest other scan of the same person or company, or {}."""
+    """The last scan of the same person or company before this one, or {}."""
     with _LOCK:
         scans = _join(_same(Subject.of(state), _every())).scans
     for scan_id in sorted(scans, key=lambda x: scans[x], reverse=True):
-        if scan_id != state.run_id and repository.scan_path(scan_id):
+        if scans[scan_id] < state.scanned_at and repository.scan_path(scan_id):
             return repository.load_scan_state(scan_id)
     return {}
 

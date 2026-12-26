@@ -44,7 +44,9 @@ def save(state: ScanState) -> Path:
     date = state.scanned_at.astimezone()
     name = f"{_file_label(state)}_{date:%Y-%m-%d}_{state.run_id}.json"
     path = scan_path(state.run_id) or output_dir() / name
-    return write(path, state.model_dump_json(indent=2))
+    # "found" has the findings of all sources
+    copies = {"results": {"__all__": {"findings"}}}
+    return write(path, state.model_dump_json(indent=2, exclude=copies))
 
 
 def write(path: Path, text: str) -> Path:

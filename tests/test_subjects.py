@@ -37,10 +37,12 @@ def test_one_identifier_in_common_keeps_what_the_user_said(folder):
         assert [c.value for c in state.classifications if c.type == "org"] == [
             "jane.com"
         ]
-    assert scan(**JANE).known.employers == ["Acme"]
+    again = scan(**JANE)
+    assert again.known.employers == ["Acme"]
     assert files(folder) == 1
-    assert subjects.last_scan(both)["run_id"] != both.run_id
-    assert subjects.last_scan(first)["known"]["employers"] == ["Acme"]
+    assert subjects.last_scan(first) == {}
+    assert subjects.last_scan(both)["run_id"] == first.run_id
+    assert subjects.last_scan(again)["run_id"] == last.run_id
 
 
 @pytest.mark.parametrize(

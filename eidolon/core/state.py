@@ -236,6 +236,13 @@ class AnalysisResult(BaseModel):
     remediation: Remediation = Remediation()
 
 
+class Found(BaseModel):
+    """What the sources gave. No answer of the user changes it."""
+
+    findings: list[FindingUnion] = []
+    selectors: list[Selector] = []
+
+
 class ScanState(BaseModel):
     """The scan's state: classifications in, the Finding domain out.
 
@@ -271,6 +278,8 @@ class ScanState(BaseModel):
     #: the personal scans that a company scan started
     staff: list[StaffScan] = []
     findings: list[FindingUnion] = []
+    #: each answer of the user judges these results again
+    found: Found | None = None
     #: run-to-run monitoring result (what appeared/disappeared since last scan)
     diff: ScanDiff | None = None
     results: dict[str, SourceResult] = {}

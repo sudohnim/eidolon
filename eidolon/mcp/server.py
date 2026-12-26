@@ -349,9 +349,7 @@ def get_report(scan_id: str, fmt: Literal["md", "technical", "json"] = "md") -> 
     if fmt != "json":
         return _strip_dossier(render(repository.load(scan_id), fmt))
     state = _mask_credentials(repository.load_scan_state(scan_id))
-    # the top level has each finding too, there merged over all sources
-    for result in state.get("results", {}).values():
-        result["findings"] = len(result.get("findings") or [])
+    state.pop("found", None)
     return json.dumps(_compact(state), ensure_ascii=False, separators=(",", ":"))
 
 

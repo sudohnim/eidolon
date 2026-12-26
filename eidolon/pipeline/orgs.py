@@ -27,7 +27,7 @@ from eidolon.core.findings import (
     confidence_rank,
 )
 from eidolon.core.merge import merge_findings
-from eidolon.core.state import OrgLead, ScanState, SourceResult
+from eidolon.core.state import Found, OrgLead, ScanState, SourceResult
 from eidolon.pipeline.cves import look_up_cves, skipped
 from eidolon.sources.base import collect
 from eidolon.sources.crtsh import Crtsh
@@ -232,10 +232,13 @@ def org_node(state: ScanState) -> ScanState:
             lead.looked_up = True
         found, findings = _look_up_domains(domains)
         results |= found
+    raw = state.found or Found()
+    raw = raw.model_copy(update={"findings": merge_findings(raw.findings, findings)})
     return state.model_copy(
         update={
             "results": results,
             "findings": merge_findings(state.findings, findings),
+            "found": raw,
             "org_leads": leads,
         }
     )

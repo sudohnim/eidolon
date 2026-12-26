@@ -15,6 +15,7 @@ from eidolon.pipeline import pictures
 from eidolon.pipeline.collect import _apply_selector_confidence
 from eidolon.pipeline.intake import intake
 from eidolon.pipeline.matching import match_node
+from eidolon.pipeline.steps import judge_node
 from eidolon.report.builders import _clues
 
 
@@ -96,8 +97,9 @@ def test_a_picture_of_a_rejected_person_marks_the_profile(link):
         account("B", "https://b.com/me-small.jpg", Confidence.PROBABLE),
         account("C", "https://c.com/me.png", Confidence.CONFIRMED),
     )
-    state = ScanState(findings=[twin, own], rejected=[other])
-    twin, own = match_node(pictures.picture_node(state)).findings
+    other.url = "https://a.com/other"
+    state = ScanState(findings=[twin, own, other], not_mine=[other.url])
+    twin, own = judge_node(pictures.picture_node(state)).findings
     assert (twin.confidence, own.confidence) == ("unverified", "confirmed")
     assert "rejected" in twin.payload["other_person"]
 

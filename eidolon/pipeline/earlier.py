@@ -23,7 +23,10 @@ def carry_node(state: ScanState) -> ScanState:
     if not failed:
         return state
     try:
-        old = FindingAdapter.validate_python(last_scan(state).get("findings") or [])
+        last = last_scan(state)
+        # without the answers of the user: this scan applies them again
+        found = (last.get("found") or last).get("findings") or []
+        old = FindingAdapter.validate_python(found)
     except Exception as exc:
         logger.warning("carry: could not read the earlier scan - %s", exc)
         return state
