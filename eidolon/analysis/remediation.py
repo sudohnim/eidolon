@@ -256,15 +256,11 @@ def _build_deterministic_remediation(state: ScanState) -> Remediation:
         )
 
     # Broker opt-outs
-    brokers = set()
-    for finding in broker_pages(state):
-        brokers.add(finding.broker or finding.payload.get("broker", "?"))
-    if brokers:
-        rem.broker_optouts.append(
-            "These sites have a page about you: "
-            f"{', '.join(sorted(brokers)[:5])}. Ask each one to remove it"
-        )
-
+    if pages := {b.broker or b.domain: b.opt_out_url for b in broker_pages(state)}:
+        rem.broker_optouts += [
+            "These sites have a page that can be about you. Ask each one to remove it",
+            *(f"{site}: {url}" if url else site for site, url in sorted(pages.items())),
+        ]
     elif in_us:
         rem.broker_optouts += [
             "These sites sell the address and phone number of many people in the US. "

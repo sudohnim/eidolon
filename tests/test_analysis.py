@@ -145,12 +145,11 @@ def test_sim_swap_when_phone_valid():
 def test_broker_optouts_when_brokers_found():
     state = ScanState()
     state.findings = [
-        BrokerExposure(dedup_key=f"broker:{d}", broker=d)
-        for d in ("a.com", "b.com", "c.com")
+        BrokerExposure(dedup_key=f"broker:{n}", broker=f"{n}.com", opt_out_url="u")
+        for n in range(9)
     ]
     rem = _build_deterministic_remediation(state)
-    assert rem.broker_optouts
-    assert "a.com, b.com, c.com" in rem.broker_optouts[0]
+    assert rem.broker_optouts[1:10] == [f"{n}.com: u" for n in range(9)]
 
 
 def test_malware_comes_before_the_passwords():
