@@ -100,14 +100,10 @@ class TestDecouplingProof:
             + (SourceSpec("fakecorp", FakeCorpTool, ("email",), fakecorp_input),),
         )
 
-        from eidolon.pipeline.graph import build_graph
+        from eidolon.pipeline.steps import run_steps
 
-        graph = build_graph()
-        final = graph.invoke(
+        return run_steps(
             ScanState(raw_input="email:test@example.com\nname:John Doe\nstate:CA")
-        )
-        return (
-            final if isinstance(final, ScanState) else ScanState.model_validate(final)
         )
 
     def test_throwaway_source_surfaces_in_findings_and_report(

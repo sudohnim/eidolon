@@ -278,7 +278,7 @@ def _scan_person(
 ) -> ScanResult:
     from eidolon.core.authorization import record_authorization
     from eidolon.pipeline.classify import _classify_input
-    from eidolon.pipeline.graph import build_graph
+    from eidolon.pipeline.steps import run_steps
 
     auth = authorization or Authorization.unattested()
     if not auth.is_attested:
@@ -290,14 +290,8 @@ def _scan_person(
     run_id = run_id or uuid.uuid4().hex[:8]
     target = next((c.value for c in _classify_input(raw_input)), "unknown")
     record_authorization(auth, scan_id=run_id, target=target)
-    graph = build_graph()
-    final = graph.invoke(
-        ScanState(raw_input=raw_input, run_id=run_id, authorization=auth)
-    )
-    scan_state = (
-        final if isinstance(final, ScanState) else ScanState.model_validate(final)
-    )
-    return result_of(scan_state)
+    state = ScanState(raw_input=raw_input, run_id=run_id, authorization=auth)
+    return result_of(run_steps(state))
 
 
 def verify_scan(

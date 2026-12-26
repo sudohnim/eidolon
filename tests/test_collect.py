@@ -310,16 +310,10 @@ class TestPipelinePopulation:
         shutil.rmtree(out, ignore_errors=True)
 
     def _run(self):
-        from eidolon.pipeline.graph import build_graph
+        from eidolon.pipeline.steps import run_steps
 
-        graph = build_graph()
         raw = "email:test@example.com\nname:John Doe\nstate:CA"
-        final = graph.invoke(PipelineState(raw_input=raw))
-        return (
-            final
-            if isinstance(final, PipelineState)
-            else PipelineState.model_validate(final)
-        )
+        return run_steps(PipelineState(raw_input=raw))
 
     def test_findings_and_results_populated(self):
         state = self._run()

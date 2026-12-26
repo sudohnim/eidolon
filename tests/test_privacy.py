@@ -54,20 +54,19 @@ def test_json_report_masks_leaked_values_and_reveal_shows_them():
 @pytest.mark.parametrize("many", [False, True])
 def test_the_audit_entry_is_written_before_the_scan(monkeypatch, many):
     from eidolon.core import authorization
-    from eidolon.pipeline import graph
+    from eidolon.pipeline import steps
 
     log = []
 
-    class Broken:
-        def invoke(self, state):
-            log.append(("scan", state.run_id))
-            raise RuntimeError("scan died")
+    def broken(state):
+        log.append(("scan", state.run_id))
+        raise RuntimeError("scan died")
 
     def record(auth, *, scan_id, target):
         log.append((target, scan_id))
 
     monkeypatch.setattr(authorization, "record_authorization", record)
-    monkeypatch.setattr(graph, "build_graph", Broken)
+    monkeypatch.setattr(steps, "run_steps", broken)
     auth = Authorization(operator="op", reason="test")
     with pytest.raises(RuntimeError):
         if many:

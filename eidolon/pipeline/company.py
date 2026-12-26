@@ -39,9 +39,9 @@ from eidolon.core.state import (
 )
 from eidolon.pipeline import exposures
 from eidolon.pipeline.cves import look_up_cves, skipped
-from eidolon.pipeline.graph import monitoring_node, save_node
 from eidolon.pipeline.hosts import active_scan
 from eidolon.pipeline.staff import scan_people, staff_leaks
+from eidolon.pipeline.steps import monitoring_node, save_node
 from eidolon.sources.base import Tool, collect
 from eidolon.sources.certspotter import CertSpotter
 from eidolon.sources.crtsh import Crtsh, CrtshInput, CrtshOrg, CrtshOrgInput

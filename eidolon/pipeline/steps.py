@@ -1,12 +1,7 @@
-"""LangGraph pipeline assembly."""
+"""The steps of a personal scan, in their order."""
 
 import logging
 from collections.abc import Callable
-from functools import partial
-from typing import Any
-
-from langgraph.graph import END, StateGraph
-from langgraph.graph.state import CompiledStateGraph
 
 from eidolon.analysis.narrative import analysis_node
 from eidolon.analysis.threat import mitre_node
@@ -54,35 +49,28 @@ def save_node(state: ScanState) -> ScanState:
     return state
 
 
-def _staged(
-    stage: str, node: Callable[[ScanState], ScanState], state: ScanState
-) -> ScanState:
-    """Run a slow node, and tell a waiting client what it does."""
-    progress.stage(state.run_id, stage)
-    return node(state)
+Step = Callable[[ScanState], ScanState]
+
+#: (what a waiting client reads, the step); "" keeps the text of the step before
+STEPS: tuple[tuple[str, Step], ...] = (
+    ("", intake_node),
+    ("search the sources", scan_node),
+    ("", carry_node),
+    ("", decision_node),
+    ("compare the profile pictures", picture_node),
+    ("", match_node),
+    ("", org_node),
+    ("", mitre_node),
+    ("write the summary", analysis_node),
+    ("", monitoring_node),
+    ("", closing_node),
+    ("", save_node),
+)
 
 
-def build_graph() -> CompiledStateGraph:
-    """Build the scan pipeline graph."""
-    steps: list[tuple[str, Any]] = [
-        ("intake", intake_node),
-        ("scan", partial(_staged, "search the sources", scan_node)),
-        ("carry", carry_node),
-        ("decisions", decision_node),
-        ("pictures", partial(_staged, "compare the profile pictures", picture_node)),
-        ("matching", match_node),
-        ("orgs", org_node),
-        ("mitre", mitre_node),
-        ("analysis", partial(_staged, "write the summary", analysis_node)),
-        ("monitoring", monitoring_node),
-        ("closing", closing_node),
-        ("save", save_node),
-    ]
-    builder = StateGraph(ScanState)
-    for name, node in steps:
-        builder.add_node(name, node)
-    names = [name for name, _ in steps]
-    builder.set_entry_point(names[0])
-    for name, following in zip(names, [*names[1:], END]):
-        builder.add_edge(name, following)
-    return builder.compile()
+def run_steps(state: ScanState) -> ScanState:
+    for stage, step in STEPS:
+        if stage:
+            progress.stage(state.run_id, stage)
+        state = step(state)
+    return state

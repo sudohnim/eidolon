@@ -437,18 +437,17 @@ def test_one_dead_scan_does_not_hide_the_others(monkeypatch):
     import threading
     import time
 
-    from eidolon.pipeline import graph
+    from eidolon.pipeline import steps
 
-    real, go_on = graph.build_graph(), threading.Event()
+    real, go_on = steps.run_steps, threading.Event()
 
-    class Graph:
-        def invoke(self, state):
-            if "555" in state.raw_input:
-                go_on.wait(10)
-                raise RuntimeError("scan died")
-            return real.invoke(state)
+    def run(state):
+        if "555" in state.raw_input:
+            go_on.wait(10)
+            raise RuntimeError("scan died")
+        return real(state)
 
-    monkeypatch.setattr(graph, "build_graph", Graph)
+    monkeypatch.setattr(steps, "run_steps", run)
     batch_id = server.scan_batch(
         authorized_by="op",
         reason="test",

@@ -14,7 +14,7 @@ os.environ.setdefault("OLLAMA_HOST", "http://localhost:11434")
 os.environ["AI_PLATFORMS"] = "claude,chatgpt,gemini,grok"
 
 from eidolon.core.state import PipelineState, SourceResult  # noqa: E402
-from eidolon.pipeline.graph import build_graph  # noqa: E402
+from eidolon.pipeline.steps import run_steps  # noqa: E402
 from eidolon.report import (  # noqa: E402
     build_report_model,
     render_json,
@@ -33,14 +33,7 @@ def scan_state(tmp_path_factory):
     env = pytest.MonkeyPatch()
     env.setenv("RESULTS_OUTPUT_PATH", str(out))
     try:
-        graph = build_graph()
-        final = graph.invoke(PipelineState(raw_input=RAW_INPUT))
-        state = (
-            final
-            if isinstance(final, PipelineState)
-            else PipelineState.model_validate(final)
-        )
-        yield state
+        yield run_steps(PipelineState(raw_input=RAW_INPUT))
     finally:
         env.undo()
         shutil.rmtree(out, ignore_errors=True)

@@ -1,22 +1,7 @@
-"""run_batch — bounded concurrent multi-target scans (SCALE.1).
+"""run_batch: scans of many targets at the same time.
 
-The single-target path (``run_scan``, one identity per invocation) is unchanged;
-``run_batch`` runs the same compiled graph per target under a bounded pool and
-returns one ``ScanState`` per target. Escaping a single identity via concurrency
-on top of the per-target path — never by changing it.
-
-Chosen design (per PLAN.md §0 — simplicity + robustness over cleverness): a
-bounded ``ThreadPoolExecutor`` running the compiled graph directly per target.
-A worker/greenlet pool with per-target backpressure would add a job-queue layer
-with no payoff at this stage — the graph invoke is the expensive, bounded step,
-and ``ThreadPoolExecutor(max_workers=...)`` caps it cleanly. Order of targets is
-preserved (``pool.map``) so batch output lines up with the input.
-
-Isolation: each target mints its own ``run_id`` in intake and writes its own
-report artifact; nothing mutable is shared between targets. The ONE thing that
-_is_ shared, deliberately, is the OPSEC per-vendor pacing map (SCALE.3) — two
-targets hitting the same vendor are paced as one, so concurrent scans cannot
-blow a quota or raise attribution signal by doubling call rate.
+The targets share only the pacing of the vendors, so two scans do not double the
+number of calls to one vendor.
 """
 
 from __future__ import annotations
@@ -117,9 +102,8 @@ def run_batch(
     inputs = check_targets(targets)
 
     from eidolon.core.authorization import record_authorization
-    from eidolon.pipeline.graph import build_graph
+    from eidolon.pipeline.steps import run_steps
 
-    graph = build_graph()
     auth = authorization or Authorization.unattested()
     if not auth.is_attested:
         logger.warning(
@@ -134,7 +118,7 @@ def run_batch(
         state = ScanState(raw_input=inputs[number], run_id=run_id, authorization=auth)
         outcome: ScanState | Exception
         try:
-            outcome = ScanState.model_validate(graph.invoke(state))
+            outcome = run_steps(state)
         except Exception as exc:
             logger.error("target %d failed: %s", number + 1, config.scrub(str(exc)))
             outcome = exc
