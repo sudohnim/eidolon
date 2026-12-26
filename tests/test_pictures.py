@@ -3,6 +3,8 @@
 import hashlib
 import io
 import random
+import threading
+import time
 
 import httpx
 import pytest
@@ -117,6 +119,22 @@ def test_only_public_https_pictures_are_read(link):
         "https://e.com/me.png",
         "https://www.gravatar.com/avatar/1?d=404&s=200",
     ]
+
+
+def test_a_slow_picture_does_not_hold_the_scan(link, monkeypatch):
+    slow = threading.Event()
+    real = pictures._fetch
+    monkeypatch.setattr(pictures, "MAX_SECONDS", 0.2)
+    monkeypatch.setattr(
+        pictures, "_fetch", lambda url: slow.wait(10) if "slow" in url else real(url)
+    )
+    started = time.monotonic()
+    found, _ = link(
+        account("A", "https://slow.com/me.png"), account("B", "https://b.com/me.png")
+    )
+    slow.set()
+    assert time.monotonic() - started < 2
+    assert ["picture" in f.payload for f in found] == [False, True]
 
 
 def test_the_gravatar_hash_of_the_email_proves_the_account():

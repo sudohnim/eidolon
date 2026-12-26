@@ -9,6 +9,7 @@ import io
 import logging
 import re
 import warnings
+from concurrent.futures import wait
 from contextvars import copy_context
 from urllib.parse import urlsplit
 
@@ -26,6 +27,8 @@ logger = logging.getLogger(__name__)
 
 MAX_PICTURES = 40
 MAX_BYTES = 5_000_000
+#: for all pictures together, because they load at the same time
+MAX_SECONDS = 15
 
 
 def picture_hash(data: bytes) -> int | None:
@@ -82,11 +85,12 @@ def picture_node(state: ScanState) -> ScanState:
     if len(accounts) < 2:
         return state
     futures = [daemon_future(copy_context().run, _fetch, _url(a)) for a in accounts]
+    done, _ = wait(futures, timeout=MAX_SECONDS)
     # by identity: a copy of the finding can be equal
     updates = {
         id(a): a.model_copy(update={"payload": {**a.payload, "picture": f"{h:x}"}})
         for a, f in zip(accounts, futures)
-        if (h := f.result()) is not None
+        if f in done and (h := f.result()) is not None
     }
     logger.info("pictures: %d compared", len(updates))
     findings = [updates.get(id(f), f) for f in state.findings]
