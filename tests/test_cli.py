@@ -1,13 +1,12 @@
 """SCALE.2 — the --targets-file CLI batch surface.
 
 The CLI pushes a multi-target file through the same bounded run_batch core as
-the library API, writing one independent report per target. Single-target
+the library API, writing one independent scan per target. Single-target
 flags take the unchanged run_scan path (covered by test_runner / the MCP
 tests) — this file pins the batch dispatch only.
 """
 
 import os
-import shutil
 from argparse import Namespace
 
 import pytest
@@ -19,7 +18,11 @@ os.environ.setdefault("APIFY_ACTOR_ID", "test")
 os.environ.setdefault("OLLAMA_HOST", "http://localhost:11434")
 os.environ["AI_PLATFORMS"] = "claude,chatgpt,gemini,grok"
 
+from eidolon import fix  # noqa: E402
 from eidolon import main as cli  # noqa: E402
+from eidolon.core import repository  # noqa: E402
+from eidolon.core.state import ScanState  # noqa: E402
+from eidolon.report import render  # noqa: E402
 
 
 def _fixture(tmp_path):
@@ -49,25 +52,30 @@ def _fixture(tmp_path):
     return out, targets, args
 
 
-def test_targets_file_writes_one_report_per_target(tmp_path, monkeypatch):
+def test_targets_file_writes_one_scan_per_target(tmp_path, monkeypatch):
     out, targets, args = _fixture(tmp_path)
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(out))
 
     cli._run_batch(args)
 
-    assert out.exists()
-    mds = sorted(out.glob("*.md"))
-    jsons = sorted(out.glob("*.json"))
-    assert len(mds) == 3, f"expected 3 md reports, got {[p.name for p in mds]}"
-    assert len(jsons) == 3, f"expected 3 json artifacts, got {[p.name for p in jsons]}"
+    scans = repository.list_scans()
+    assert len({s.scan_id for s in scans}) == len(list(out.iterdir())) == 3
+    for scan in scans:
+        assert "# Your Privacy Report" in render(repository.load(scan.scan_id))
 
-    # distinct run_ids: each target mints its own scan id (no shared state)
-    run_ids = [p.name.rsplit("_", 2)[-1].rsplit(".", 1)[0] for p in mds]
-    assert len(set(run_ids)) == 3
 
-    # every report is real content, not an empty stub
-    for p in mds:
-        assert "# Your Privacy Report" in p.read_text(encoding="utf-8")
+def test_report_prints_the_newest_scan(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
+    with pytest.raises(SystemExit, match="there is no scan"):
+        fix.main(["report"])
+    state = ScanState(raw_input="email:a@b.com", run_id="r1")
+    repository.save(state)
+    fix.main(["report"])
+    assert "# Your Privacy Report" in capsys.readouterr().out
+    fix.main(["report", "r1", "--format", "json"])
+    assert '"run_id": "r1"' in capsys.readouterr().out
+    with pytest.raises(SystemExit, match="no scan 'nope'"):
+        fix.main(["report", "nope"])
 
 
 def test_missing_targets_file_exits_nonzero(tmp_path, monkeypatch, capsys):
@@ -112,9 +120,3 @@ def test_targets_file_rejects_single_target_flags(monkeypatch):
     with pytest.raises(SystemExit) as exc:
         cli.main()
     assert exc.value.code == 1
-
-
-def test_batch_cleanup(tmp_path):
-    out = tmp_path / "reports"
-    if out.exists():
-        shutil.rmtree(out)

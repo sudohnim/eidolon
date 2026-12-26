@@ -20,6 +20,7 @@ from typing import Any, get_args
 
 from pydantic import BaseModel
 
+from eidolon.core import repository
 from eidolon.core.assets import new_assets
 from eidolon.core.authorization import Authorization
 from eidolon.core.findings import HostIssue, Severity, StaffLeak, Vulnerability
@@ -149,8 +150,8 @@ class ScanResult(BaseModel):
     alerts: list[str] = []
     skipped_sources: list[str] = []
     failed_sources: list[str] = []
-    report_json: str | None = None
-    report_md: str | None = None
+    #: the JSON file of the scan
+    path: str = ""
 
 
 def build_raw_input(
@@ -248,8 +249,7 @@ def run_scan(
     log before results are produced.
 
     Blocks until the pipeline finishes (a real scan can take several
-    minutes). Artifacts are written by report_node; the
-    repository locates them by ``scan_id``.
+    minutes).
     """
     raw_input = build_raw_input(
         email=email,
@@ -300,21 +300,13 @@ def _scan_person(
     return result_of(scan_state)
 
 
-def load_state(scan_id: str) -> ScanState:
-    """A finished scan. Raises FileNotFoundError if there is none."""
-    from eidolon.core import repository
-
-    live = repository.live_state(scan_id)
-    return live or ScanState.model_validate(repository.load_scan_state(scan_id))
-
-
 def verify_scan(
     scan_id: str,
     run_id: str | None = None,
     authorization: Authorization | None = None,
 ) -> ScanResult:
     """Scan the same person again, to prove which paths are closed."""
-    state = load_state(scan_id)
+    state = repository.load(scan_id)
     if not state.hide:
         raise ValueError("this scan has no private facts: scan again with --hide")
     # the plan can have a goal that an earlier scan gave
@@ -355,11 +347,10 @@ def mark_action(state: ScanState, action_id: str, status: str) -> ScanState:
 def replan(state: ScanState) -> ScanState:
     """Plan again from the same results, and write the report again."""
     from eidolon.pipeline.closing import close
-    from eidolon.report import write_report
 
     old = {"paths": state.paths, "actions": state.actions}
     state = close(state, old, scanned=False)
-    write_report(state)
+    repository.save(state)
     return state
 
 
@@ -444,10 +435,8 @@ def _alerts(state: ScanState) -> list[str]:
 
 def result_of(scan_state: ScanState) -> ScanResult:
     """The headline result of a finished scan."""
-    from eidolon.core.repository import report_paths
 
     analysis = scan_state.analysis_result or {}
-    paths = report_paths(scan_state.run_id)
     return ScanResult(
         scan_id=scan_state.run_id,
         identifier=_identifier(scan_state),
@@ -458,8 +447,7 @@ def result_of(scan_state: ScanState) -> ScanResult:
         alerts=_alerts(scan_state),
         skipped_sources=scan_state.skipped_sources(),
         failed_sources=scan_state.failed_sources(),
-        report_json=paths.get("json"),
-        report_md=paths.get("md"),
+        path=str(repository.scan_path(scan_state.run_id) or ""),
     )
 
 

@@ -60,7 +60,7 @@ def _md_h2_titles(md: str) -> list[str]:
 
 class TestRenderers:
     def test_the_sections_match_the_model(self, scan_state):
-        model = build_report_model(scan_state, results_json_path="/x/y.json")
+        model = build_report_model(scan_state)
         md = render_markdown(model)
 
         md_titles = _md_h2_titles(md)
@@ -106,7 +106,7 @@ class TestFixtureContentPinning:
     and is preserved by these assertions)."""
 
     def test_breaches_accounts_actions(self, scan_state):
-        model = build_report_model(scan_state, results_json_path="/x/y.json")
+        model = build_report_model(scan_state)
         md, technical = render_markdown(model), render_technical(model)
 
         # breaches: the fixture's three, in the breach-history section
@@ -147,7 +147,7 @@ class TestFixtureContentPinning:
         assert "testuser" in md and "4 profiles" in technical
 
     def test_dossier_and_coverage_shape(self, scan_state):
-        model = build_report_model(scan_state, results_json_path="/x/y.json")
+        model = build_report_model(scan_state)
         md, technical = render_markdown(model), render_technical(model)
         # the dossier section renders, but masked — no plaintext to disk/stdout
         assert "## Your Actual Leaked Data" in md

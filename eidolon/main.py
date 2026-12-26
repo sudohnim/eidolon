@@ -11,6 +11,7 @@ from eidolon.core import batch, repository, runner
 from eidolon.core.authorization import Authorization
 from eidolon.core.logging import configure_logging, get_logger
 from eidolon.core.scope import Scope
+from eidolon.report import render
 from eidolon.report.text import LOCKED_INTRO
 
 configure_logging()
@@ -245,9 +246,8 @@ targets.txt format: one target per line, "key:value" tokens separated by ';'
 
 
 def _print_report(scan_id: str) -> None:
-    print(repository.get_report(scan_id))
-    for kind, path in repository.report_paths(scan_id).items():
-        print(f"{kind.upper()} saved to: {path}")
+    print(render(repository.load(scan_id)))
+    print(f"Saved to: {repository.scan_path(scan_id)}")
 
 
 def _print_skipped(sources: list[str]) -> None:
@@ -329,10 +329,11 @@ def _run_batch(args: argparse.Namespace) -> None:
 
 def _alert(result: runner.ScanResult) -> None:
     """The count goes to the screen; the details go to the user's own program."""
-    logger.info("%d new assets and risks: %s", len(result.alerts), result.report_md)
+    logger.info("%d new assets and risks: %s", len(result.alerts), result.scan_id)
     command = config.get("EIDOLON_ALERT_COMMAND")
     if command and result.alerts:
-        text = "\n".join([*result.alerts, f"Report: {result.report_md}"])
+        hint = f"For the report: eidolon report {result.scan_id}"
+        text = "\n".join([*result.alerts, hint])
         done = subprocess.run(shlex.split(command), input=text, text=True)
         if done.returncode:
             logger.error("the alert command failed (exit %d)", done.returncode)
@@ -369,7 +370,7 @@ def _run_company(args: argparse.Namespace) -> None:
 
 def main():
     os.umask(0o077)  # reports hold personal data
-    if sys.argv[1:2] in (["fix"], ["verify"]):
+    if sys.argv[1:2] in (["fix"], ["verify"], ["report"]):
         from eidolon import fix
 
         return fix.main(sys.argv[1:])

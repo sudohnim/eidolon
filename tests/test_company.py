@@ -11,10 +11,11 @@ from eidolon.core import runner
 from eidolon.core.assets import Asset
 from eidolon.core.authorization import Authorization
 from eidolon.core.findings import Vulnerability
-from eidolon.core.repository import load_scan_state
+from eidolon.core.repository import load, load_scan_state
 from eidolon.core.scope import Scope
 from eidolon.core.state import ScanDiff, ScanState, SourceResult
 from eidolon.pipeline import company, exposures
+from eidolon.report import render
 from eidolon.sources.certspotter import CertSpotter, CertSpotterOutput
 from eidolon.sources.crtsh import Crtsh, CrtshOrg, CrtshOrgOutput, CrtshOutput
 from eidolon.sources.dns_records import DnsRecords
@@ -126,8 +127,7 @@ def scan(*not_mine, scope=None):
 
 
 def text(result):
-    with open(result.report_md) as fh:
-        return fh.read()
+    return render(load(result.scan_id))
 
 
 def test_the_owner_of_an_address_needs_a_proof(world):

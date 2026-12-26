@@ -129,10 +129,9 @@ class TestDecouplingProof:
         #    report/analysis/state to make this true. (In TEST_MODE the analysis
         #    narrative comes from the fixture, so the coverage row is the
         #    report surface here; the analysis surface is asserted below.)
-        from eidolon.report import write_report
+        from eidolon.report import render
 
-        md_path = write_report(state)
-        md = Path(md_path.replace(".md", "_technical.txt")).read_text()
+        md = render(state, "technical")
         assert "**fakecorp:** 1 breaches" in md  # coverage row, generic over sources
 
         # 4. the ANALYSIS consumer is generic over kinds too: what_is_known

@@ -6,8 +6,9 @@ import sys
 import pytest
 
 from eidolon import main as cli
-from eidolon.core.state import SourceResult
+from eidolon.core.state import ScanState, SourceResult
 from eidolon.pipeline import cves, hosts
+from eidolon.report import render
 
 IP = "93.184.216.34"
 
@@ -24,10 +25,9 @@ def scan(tmp_path, monkeypatch):
         argv = ["eidolon", "--scope", str(scope), *auth, *extra]
         monkeypatch.setattr(sys, "argv", argv)
         cli.main()
-        out = tmp_path / "out"
-        (md,) = out.glob("Example_LLC_*.md")
-        (technical,) = out.glob("*_technical.txt")
-        return md.read_text() + technical.read_text()
+        (path,) = (tmp_path / "out").glob("Example_LLC_*")
+        state = ScanState.model_validate_json(path.read_text())
+        return render(state) + render(state, "technical")
 
     return _scan
 

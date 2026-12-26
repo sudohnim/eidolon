@@ -261,7 +261,6 @@ class ScanState(BaseModel):
     carried: dict[str, str] = {}
     mitre_techniques: list[MitreTechnique] = []
     analysis_result: dict | None = None
-    report_path: str | None = None
 
     # ── Finding-domain read API ──────────────────────────────────────────────
     def findings_of(self, cls: type[F]) -> list[F]:

@@ -1,53 +1,24 @@
-"""The report package: the content is made once, as a ``ReportModel``.
-
-``write_report(state)`` writes the state (``.json``) and the report (``.md``),
-and returns the path of the report.
-"""
+"""The report of a scan, made from its state when a user asks for it."""
 
 from __future__ import annotations
 
-# stdlib json, aliased: importing the `eidolon.report.json` submodule below
-# rebinds the package-level `json` attribute to that submodule, which would
-# otherwise shadow this binding (json.dumps -> AttributeError).
-import json as _stdlib_json
-import logging
-import re
-import uuid
-from datetime import datetime
-from pathlib import Path
+from typing import Literal
 
-from eidolon import config
-from eidolon.core.repository import remember, report_paths
-from eidolon.core.state import PipelineState
+from eidolon.core.state import ScanState
 from eidolon.report.json import render_json
 from eidolon.report.markdown import render_markdown, render_technical
 from eidolon.report.model import ReportModel, build_report_model  # noqa: F401
-
-logger = logging.getLogger(__name__)
 
 __all__ = [
     "build_report_model",
     "dossier_lines",
     "render_markdown",
     "render_json",
-    "write_report",
+    "render",
 ]
 
 
-def _build_identifier(state: PipelineState) -> str:
-    """Pick the best identifier for the filename (email > phone > name > org)."""
-    priority = ["email", "phone", "name", "username", "org", "scope", "company"]
-    classifications_by_type = {c.type: c for c in state.classifications}
-    for kind in priority:
-        if kind in classifications_by_type:
-            value = classifications_by_type[kind].value
-            safe = re.sub(r"[^\w.\-]", "_", value)
-            safe = re.sub(r"_+", "_", safe).strip("_")
-            return safe
-    return "unknown"
-
-
-def dossier_lines(state: PipelineState) -> list[str]:
+def dossier_lines(state: ScanState) -> list[str]:
     """The leaked-credentials dossier as markdown lines (the reveal surface).
 
     This is the gated path MCP ``reveal_credentials`` calls — the only caller
@@ -73,33 +44,7 @@ def dossier_lines(state: PipelineState) -> list[str]:
     return lines
 
 
-def write_report(state: PipelineState) -> str:
-    """Write the scan's artifacts and return the markdown report path."""
-    output_dir = Path(config.get("RESULTS_OUTPUT_PATH"))
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    identifier = _build_identifier(state)
-    date_str = datetime.now().strftime("%Y-%m-%d")
-    # Reuse the run_id bound at intake so logs and the report filename match.
-    run_id = state.run_id or uuid.uuid4().hex[:8]
-    base_name = f"{identifier}_{date_str}_{run_id}"
-    if earlier := report_paths(run_id).get("json"):
-        base_name = Path(earlier).stem
-
-    json_path = output_dir / f"{base_name}.json"
-    md_path = output_dir / f"{base_name}.md"
-
-    # The persisted state artifact (the repository/MCP reload path reads this).
-    json_path.write_text(_stdlib_json.dumps(state.model_dump(mode="json"), indent=2))
-
-    remember(state)
-
-    model = build_report_model(state, results_json_path=str(json_path))
-
-    md_content = render_markdown(model)
-    md_path.write_text(md_content)
-    technical_path = output_dir / f"{base_name}_technical.txt"
-    technical_path.write_text(render_technical(model))
-
-    logger.info("report written")
-    return str(md_path)
+def render(state: ScanState, fmt: Literal["md", "technical"] = "md") -> str:
+    """The report as text. It masks the leaked passwords."""
+    model = build_report_model(state)
+    return render_technical(model) if fmt == "technical" else render_markdown(model)

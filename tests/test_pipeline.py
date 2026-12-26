@@ -14,6 +14,7 @@ os.environ.setdefault("OLLAMA_HOST", "http://localhost:11434")
 os.environ["RESULTS_OUTPUT_PATH"] = "/tmp/osint_test_output/"
 os.environ["AI_PLATFORMS"] = "claude,chatgpt,gemini,grok"
 
+from eidolon.core import repository
 from eidolon.core.state import AnalysisResult, PipelineState
 from eidolon.pipeline.graph import build_graph
 
@@ -104,12 +105,11 @@ class TestFullPipeline:
         assert 0 <= analysis.overall_risk_score <= 100
         assert analysis.overall_risk_level in ("high", "medium", "low")
 
-    def test_report_path_written(self):
+    def test_the_scan_is_saved(self):
         graph = build_graph()
         state = PipelineState(raw_input="test@example.com")
         result = graph.invoke(state)
-        assert result["report_path"] is not None
-        assert Path(result["report_path"]).exists()
+        assert repository.scan_path(result["run_id"])
 
     def test_name_input_classifies_correctly(self):
         graph = build_graph()

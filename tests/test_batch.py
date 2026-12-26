@@ -96,7 +96,7 @@ class TestRunBatch:
         yield
 
     def test_three_targets_under_concurrency_2(self):
-        from eidolon.core.repository import report_paths
+        from eidolon.core.repository import scan_path
 
         states = batch.run_batch(
             [
@@ -115,8 +115,7 @@ class TestRunBatch:
         for state in states:
             if not state.run_id:
                 raise AssertionError("batch state missing run_id")
-            paths = report_paths(state.run_id)
-            assert paths.get("md") or paths.get("json"), f"no report for {state.run_id}"
+            assert scan_path(state.run_id), f"no file for {state.run_id}"
 
     def test_batch_rejects_bad_concurrency(self):
         with pytest.raises(ValueError):

@@ -27,7 +27,6 @@ class ReportHeader(BaseModel):
     authorization_reason: str = ""
     risk_score: int | None = None
     risk_level: str = ""
-    results_json_path: str = ""
 
 
 class KnownGroup(BaseModel):

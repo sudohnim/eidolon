@@ -10,7 +10,7 @@ from langgraph.graph.state import CompiledStateGraph
 
 from eidolon.analysis.narrative import analysis_node
 from eidolon.analysis.threat import mitre_node
-from eidolon.core import progress
+from eidolon.core import progress, repository
 from eidolon.core.state import ScanState
 from eidolon.pipeline.classify import intake_node
 from eidolon.pipeline.closing import closing_node
@@ -20,7 +20,6 @@ from eidolon.pipeline.matching import match_node
 from eidolon.pipeline.orgs import org_node
 from eidolon.pipeline.pictures import picture_node
 from eidolon.pipeline.schedule import scan_node
-from eidolon.report import write_report
 
 logger = logging.getLogger(__name__)
 
@@ -50,9 +49,9 @@ def monitoring_node(state: ScanState) -> ScanState:
     return state.model_copy(update={"diff": diff})
 
 
-def report_node(state: ScanState) -> ScanState:
-    """Write the final report artifact."""
-    return state.model_copy(update={"report_path": write_report(state)})
+def save_node(state: ScanState) -> ScanState:
+    repository.save(state)
+    return state
 
 
 def _staged(
@@ -77,7 +76,7 @@ def build_graph() -> CompiledStateGraph:
         ("analysis", partial(_staged, "write the summary", analysis_node)),
         ("monitoring", monitoring_node),
         ("closing", closing_node),
-        ("report", report_node),
+        ("save", save_node),
     ]
     builder = StateGraph(ScanState)
     for name, node in steps:

@@ -261,10 +261,6 @@ def render_technical(model: ReportModel) -> str:
             for line in model.coverage.follow_ups:
                 lines.append(f"- {_i(line)}")
 
-    # ── Tail ──────────────────────────────────────────────────────────────
-    if model.header.results_json_path:
-        lines += ["", f"Full results: `{_i(model.header.results_json_path)}`"]
-
     # ── Evidence, Egress & Run Health appendix ────────────────────────────
     if model.appendix and (
         model.appendix.evidence or model.appendix.egress or model.appendix.run_health

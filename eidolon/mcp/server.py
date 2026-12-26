@@ -20,7 +20,7 @@ import json
 import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, redirect_stdout
-from typing import Any
+from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP
 
@@ -28,7 +28,6 @@ from eidolon.core import jobs, progress, repository
 from eidolon.core.authorization import Authorization
 from eidolon.core.runner import (
     decide,
-    load_state,
     mark_action,
     normalize_decision,
     result_of,
@@ -146,7 +145,7 @@ def get_plan(scan_id: str) -> dict:
     yourself: give the user its link.
     """
     try:
-        return _plan_of(load_state(scan_id))
+        return _plan_of(repository.load(scan_id))
     except FileNotFoundError as exc:
         return {"status": "error", "error": str(exc)}
 
@@ -166,7 +165,7 @@ def update_plan(
     from ``decide``. Never answer for the user. Sends nothing to any source.
     """
     try:
-        state = load_state(scan_id)
+        state = repository.load(scan_id)
         if mine or not_mine:
             values = [normalize_decision(x) for x in [*(mine or []), *(not_mine or [])]]
             cut = len(mine or [])
@@ -189,7 +188,7 @@ def verify_plan(authorized_by: str, reason: str, scan_id: str) -> dict:
     if auth is None:
         return _authorization_error()
     try:
-        if not load_state(scan_id).hide:
+        if not repository.load(scan_id).hide:
             return {"status": "error", "error": "this scan has no plan"}
     except FileNotFoundError as exc:
         return {"status": "error", "error": str(exc)}
@@ -321,7 +320,7 @@ def scan_status(scan_id: str) -> dict:
     job = jobs.get_job(scan_id)
     if job is None:
         # Unknown to this process (e.g. the server restarted) — recover from disk.
-        if repository.report_paths(scan_id):
+        if repository.scan_path(scan_id):
             return {
                 "scan_id": scan_id,
                 "status": "done",
@@ -359,7 +358,6 @@ def _batch_status(batch: jobs.BatchJob) -> dict:
                 "risk_score": result.risk_score,
                 "risk_level": result.risk_level,
                 "failed_sources": result.failed_sources,
-                "report": result.report_md,
             }
         if scan["error"]:
             row["error"] = scan["error"]
@@ -378,10 +376,9 @@ def _batch_status(batch: jobs.BatchJob) -> dict:
 
 def _saved_result(scan_id: str) -> dict | None:
     try:
-        state = ScanState.model_validate(repository.load_scan_state(scan_id))
+        return result_of(repository.load(scan_id)).model_dump()
     except Exception:
-        return None  # a report of an old version
-    return result_of(state).model_dump()
+        return None  # a scan of an old version
 
 
 def _skipped_sources(scan_id: str) -> list[str]:
@@ -411,17 +408,19 @@ def list_scans() -> list[dict]:
 
 
 @mcp.tool()
-def get_report(scan_id: str, fmt: str = "md") -> str:
-    """Return a scan's report. ``fmt`` is 'md' (default) or 'json'.
+def get_report(scan_id: str, fmt: Literal["md", "technical", "json"] = "md") -> str:
+    """Return a scan's report. ``fmt`` is 'md' (default), 'technical' (the sources,
+    the evidence and the network use) or 'json'.
 
-    Both leave out the leaked-credentials details; call
+    Each one leaves out the leaked-credentials details; call
     reveal_credentials(scan_id) to see those. The JSON has no empty fields and
     no proof data; call get_evidence(scan_id) for that.
     """
-    content = repository.get_report(scan_id, fmt)
-    if fmt == "md":
-        return _strip_dossier(content)
-    state = _mask_credentials(json.loads(content))
+    from eidolon.report import render
+
+    if fmt != "json":
+        return _strip_dossier(render(repository.load(scan_id), fmt))
+    state = _mask_credentials(repository.load_scan_state(scan_id))
     # the top level has each finding too, there merged over all sources
     for result in state.get("results", {}).values():
         result["findings"] = len(result.get("findings") or [])
@@ -439,8 +438,7 @@ def reveal_credentials(scan_id: str) -> str:
     from eidolon.report import dossier_lines
 
     live = repository.live_state(scan_id)
-    state = live or ScanState.model_validate(repository.load_scan_state(scan_id))
-    lines = dossier_lines(state)
+    lines = dossier_lines(repository.load(scan_id))
     if not lines:
         return f"No leaked credentials on record for scan {scan_id}."
     if not live:
@@ -462,7 +460,7 @@ def get_evidence(scan_id: str, source: str | None = None) -> dict:
     provenance only.
     """
     try:
-        state = ScanState.model_validate(repository.load_scan_state(scan_id))
+        state = repository.load(scan_id)
     except Exception as exc:
         return {"scan_id": scan_id, "error": f"cannot load scan state: {exc}"}
 

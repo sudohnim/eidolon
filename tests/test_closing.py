@@ -5,7 +5,7 @@ from datetime import date, timedelta
 import pytest
 
 from eidolon import fix
-from eidolon.core import runner
+from eidolon.core import repository, runner
 from eidolon.core.findings import (
     Account,
     Breach,
@@ -249,7 +249,7 @@ def test_fix_asks_before_each_change(monkeypatch, capsys):
     monkeypatch.setattr("builtins.input", lambda _: next(answers))
     fix._fix(state)
     assert calls[-1][3:] == ["PATCH", "/user", "--silent", "-f", "name="]
-    saved = runner.load_state("abcd1234")
+    saved = repository.load("abcd1234")
     assert [a.status for a in saved.actions] == ["done"]
     assert "eidolon verify" in capsys.readouterr().out
 
@@ -270,13 +270,13 @@ def test_fix_never_changes_the_github_account_of_somebody_else(monkeypatch):
 def test_a_full_scan_writes_the_plan_and_the_next_one_continues_it():
     first = runner.run_scan(name="John Smith", state="CA", hide=["address"])
     second = runner.verify_scan(first.scan_id)
-    state = runner.load_state(second.scan_id)
+    state = repository.load(second.scan_id)
     assert state.hide == ["address"]
     assert state.run_id != first.scan_id
     text = render_markdown(build_report_model(state))
     assert "## How to Close the Leaks" in text
     third = runner.run_scan(name="John Smith", state="CA")
-    assert runner.load_state(third.scan_id).hide == ["address"]
+    assert repository.load(third.scan_id).hide == ["address"]
 
 
 def test_the_mcp_tools_show_and_change_the_plan():

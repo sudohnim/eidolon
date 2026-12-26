@@ -92,7 +92,6 @@ class TestHostileMarkdownRender:
                 target="victim@example.com\x00\x1brun",
                 risk_score=42,
                 risk_level="MEDIUM\n## INJECT",
-                results_json_path="/x/y.json",
             ),
             summary_narrative=HOSTILE_ITEM + "\n" + HOSTILE_INDENT,
             known_groups=[

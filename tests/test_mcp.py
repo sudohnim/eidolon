@@ -224,7 +224,7 @@ def test_scan_batch_aggregates_two_targets():
     assert status["done"] == 2
     scans = status["scans"]
     assert [r["target"] for r in scans] == ["test@example.com", "+14155550100"]
-    assert all(r["report"] and r["risk_score"] is not None for r in scans)
+    assert all(r["risk_score"] is not None for r in scans)
     # each child is individually readable through the normal path
     for r in scans:
         assert "# Your Privacy Report" in server.get_report(r["scan_id"], "md")
@@ -418,7 +418,7 @@ def test_a_failed_source_is_not_a_clean_result():
 
 def test_the_json_report_is_small_and_has_every_finding():
     res = run_scan(email="test@example.com")
-    saved = repository.get_report(res.scan_id, "json")
+    saved = repository.scan_path(res.scan_id).read_text()
     text = server.get_report(res.scan_id, "json")
     full, small = json.loads(saved), json.loads(text)
     assert len(text) < len(saved) / 3

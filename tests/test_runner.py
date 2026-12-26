@@ -14,6 +14,7 @@ os.environ.setdefault("OLLAMA_HOST", "http://localhost:11434")
 os.environ["RESULTS_OUTPUT_PATH"] = "/tmp/eidolon_runner_test/"
 
 from eidolon.core import repository, runner  # noqa: E402
+from eidolon.report import render  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -51,18 +52,17 @@ def test_build_raw_input_formats_type_value_lines():
 # ── run_scan + repository round-trip ──────────────────────────────────────────
 
 
-def test_run_scan_returns_result_and_writes_reports():
+def test_run_scan_returns_result_and_writes_one_file():
     res = runner.run_scan(email="test@example.com")
     assert res.scan_id  # run_id minted by intake
     assert res.identifier == "test@example.com"
-    assert res.report_md and Path(res.report_md).exists()
-    assert res.report_json and Path(res.report_json).exists()
+    assert Path(res.path).exists()
+    assert len(list(Path(res.path).parent.glob(f"*{res.scan_id}*"))) == 1
 
 
-def test_repository_get_report_and_list():
+def test_repository_load_and_list():
     res = runner.run_scan(email="test@example.com")
-    md = repository.get_report(res.scan_id, "md")
-    assert "# Your Privacy Report" in md
+    assert "# Your Privacy Report" in render(repository.load(res.scan_id))
 
     scans = repository.list_scans()
     assert any(s.scan_id == res.scan_id for s in scans)
@@ -70,4 +70,4 @@ def test_repository_get_report_and_list():
 
 def test_repository_missing_scan_raises():
     with pytest.raises(FileNotFoundError):
-        repository.get_report("deadbeef", "md")
+        repository.load("deadbeef")

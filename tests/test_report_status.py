@@ -1,11 +1,9 @@
 """A skipped (unconfigured) source must render 'not checked', never '0 found'."""
 
 
-def test_skipped_source_shows_not_checked(tmp_path, monkeypatch):
-    monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path) + "/")
-
+def test_skipped_source_shows_not_checked():
     from eidolon.core.state import InputClassification, ScanState, SourceResult
-    from eidolon.report import write_report
+    from eidolon.report import render
 
     state = ScanState(
         raw_input="a@b.com",
@@ -21,8 +19,7 @@ def test_skipped_source_shows_not_checked(tmp_path, monkeypatch):
             )
         },
     )
-    md_path = write_report(state)
-    md = open(md_path).read()
+    md = render(state)
 
     assert "not checked" in md
     assert "HIBP_API_KEY" in md

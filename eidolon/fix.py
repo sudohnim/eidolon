@@ -1,4 +1,4 @@
-"""``eidolon fix`` and ``eidolon verify``: do the plan, then prove it.
+"""The commands for a finished scan: fix, verify and report.
 
 No change happens without the answer "a" or "o" of the user to that change.
 """
@@ -10,6 +10,7 @@ import subprocess
 import sys
 import webbrowser
 from collections.abc import Callable
+from typing import Literal
 
 from eidolon.core import repository, runner
 from eidolon.core.state import Action, LeakPath, ScanState
@@ -135,26 +136,45 @@ def _newest() -> str:
     sys.exit("Error: no scan has a plan. Scan with --hide first.")
 
 
+def _report(scan_id: str | None, fmt: Literal["md", "technical", "json"]) -> None:
+    from eidolon.report import render
+
+    scans = repository.list_scans()
+    if not scan_id and not scans:
+        sys.exit("Error: there is no scan.")
+    try:
+        state = repository.load(scan_id or scans[0].scan_id)
+    except FileNotFoundError as e:
+        sys.exit(f"Error: {e}")
+    print(state.model_dump_json(indent=2) if fmt == "json" else render(state, fmt))
+
+
 def main(argv: list[str]) -> None:
     parser = argparse.ArgumentParser(prog="eidolon")
     commands = parser.add_subparsers(dest="command", required=True)
     for name, text in (
         ("fix", "Go through the plan of a scan, one change at a time"),
         ("verify", "Scan again, and show which paths are closed"),
+        ("report", "Print the report of a scan"),
     ):
         command = commands.add_parser(name, help=text, description=text)
-        command.add_argument(
-            "scan_id", nargs="?", help="Default: the newest scan with a plan"
-        )
-    command.add_argument(
+        newest = "the newest scan" + (" with a plan" if name != "report" else "")
+        command.add_argument("scan_id", nargs="?", help=f"Default: {newest}")
+        if name == "report":
+            command.add_argument(
+                "--format", choices=("md", "technical", "json"), default="md"
+            )
+    commands.choices["verify"].add_argument(
         "--due",
         action="store_true",
         help="Scan only if a change is old enough to check. Use it in a daily job",
     )
     args = parser.parse_args(argv)
+    if args.command == "report":
+        return _report(args.scan_id, args.format)
     scan_id = args.scan_id or _newest()
     try:
-        state = runner.load_state(scan_id)
+        state = repository.load(scan_id)
         if not state.hide:
             sys.exit("Error: this scan has no plan. Scan with --hide first.")
         if args.command == "fix":
@@ -165,7 +185,7 @@ def main(argv: list[str]) -> None:
         result = runner.verify_scan(scan_id)
     except (FileNotFoundError, ValueError) as e:
         sys.exit(f"Error: {e}")
-    _print(runner.load_state(result.scan_id))
+    _print(repository.load(result.scan_id))
     for source in result.failed_sources:
         print(f"[FAILED] {source}")
-    print(f"\nReport: {result.report_md}")
+    print(f"\nFor the report: eidolon report {result.scan_id}")

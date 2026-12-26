@@ -1295,7 +1295,7 @@ def _build_appendix(state: ScanState) -> ReportAppendix | None:
 # ── The model builder ─────────────────────────────────────────────────────────
 
 
-def build_report_model(state: ScanState, *, results_json_path: str = "") -> ReportModel:
+def build_report_model(state: ScanState) -> ReportModel:
     """Derive the full report content from one scan state."""
     # analysis_result can be AnalysisResult model or dict (backward compat)
     ar = state.analysis_result
@@ -1324,7 +1324,6 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
             ),
             risk_score=analysis.get("overall_risk_score"),
             risk_level=str(analysis.get("overall_risk_level", "")).upper(),
-            results_json_path=results_json_path,
         ),
         locked=_build_locked(state),
         summary_narrative=str(analysis.get("identity_summary", "")),

@@ -39,7 +39,7 @@ from eidolon.core.state import (
 )
 from eidolon.pipeline import exposures
 from eidolon.pipeline.cves import look_up_cves, skipped
-from eidolon.pipeline.graph import monitoring_node, report_node
+from eidolon.pipeline.graph import monitoring_node, save_node
 from eidolon.pipeline.hosts import active_scan
 from eidolon.pipeline.staff import scan_people, staff_leaks
 from eidolon.sources.base import Tool, collect
@@ -623,4 +623,4 @@ def scan_company(
         },
         staff=staff,
     )
-    return report_node(monitoring_node(state))
+    return save_node(monitoring_node(state))

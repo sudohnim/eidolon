@@ -18,7 +18,7 @@ from eidolon.core.findings import Confidence, ExposedHost, Finding, Vulnerabilit
 from eidolon.core.scope import Scope
 from eidolon.core.state import InputClassification, ScanState, Selector, SourceResult
 from eidolon.pipeline.cves import look_up_cves, skipped
-from eidolon.pipeline.graph import monitoring_node, report_node
+from eidolon.pipeline.graph import monitoring_node, save_node
 from eidolon.sources.base import Tool, collect
 from eidolon.sources.nikto import Nikto, NiktoInput, site_url
 from eidolon.sources.nmap import Nmap, NmapInput
@@ -165,4 +165,4 @@ def scan_hosts(scope: Scope, authorization: Authorization, run_id: str) -> ScanS
             ]
         },
     )
-    return report_node(monitoring_node(state))
+    return save_node(monitoring_node(state))
