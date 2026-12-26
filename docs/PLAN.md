@@ -161,7 +161,7 @@ Proof: `run` = a run on 2026-12-26 shows the problem, `read` = the code shows it
 | SEC-14 | done | read | `report/__init__.py:45` | File names hold the email or the name of the target | Use the date and the scan ID | A folder listing shows no person |
 | SEC-15 | done | read | `mcp/server.py:432`, `core/authorization.py` | The audit log does not show who read the passwords | Log each call of `reveal_credentials` | The log has a line for each reveal |
 | SEC-16 | done | read | `bin/setup.sh`, `bin/run.sh`, `docker-compose.yml` | The scripts install programs from the network without a question, and images have no fixed version | Ask first, and pin the images | No script installs without a yes |
-| SEC-17 | open | read | `sources/maigret.py:95`, `bin/patch-ghunt.py`, `pyproject.toml:18` | The code patches two packages, and one of them has no fixed version | Pin `maigret`, and test that both patches still apply | A new version makes a test fail |
+| SEC-17 | done | read | `sources/maigret.py:95`, `bin/patch-ghunt.py`, `pyproject.toml:18` | The code patches two packages, and one of them has no fixed version | Pin `maigret`, and test that both patches still apply | A new version makes a test fail |
 
 ## 9. LEAK - one list of leaks
 

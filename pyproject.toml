@@ -14,7 +14,7 @@ dependencies = [
     "holehe>=1.61",
     "trio>=0.25.0",
     "ghunt==2.3.3",
-    "maigret>=0.6.1",
+    "maigret==0.6.1",
     "phonenumbers>=8.13.0",
     "pillow>=10.4.0",
     "dnspython>=2.6.0",

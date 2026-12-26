@@ -1,7 +1,10 @@
 """The package lists each library that it imports, and no other library."""
 
 import ast
+import inspect
 import re
+import runpy
+import ssl
 import subprocess
 import sys
 import tomllib
@@ -65,3 +68,25 @@ def test_each_image_has_a_fixed_version():
     for script in (ROOT / "bin").glob("*.sh"):
         for line in re.findall("docker run .*", script.read_text()):
             assert "--pull never" in line, script.name
+
+
+def test_the_patches_of_ghunt_apply():
+    patches = runpy.run_path(str(ROOT / "bin/patch-ghunt.py"))["PATCHES"]
+    for path, old, new, description in patches:
+        source = path.read_text()
+        assert old in source or new in source, description
+        compile(source.replace(old, new), path, "exec")
+
+
+def test_the_patch_of_maigret_applies(monkeypatch):
+    from maigret import checking
+
+    from eidolon.sources.maigret import _share_tls_context
+
+    monkeypatch.setattr(checking, "ssl", ssl)
+    assert "ssl.create_default_context()" in inspect.getsource(checking)
+    _share_tls_context()
+    assert checking.ssl.create_default_context() is (
+        checking.ssl.create_default_context()
+    )
+    assert ssl.create_default_context() is not ssl.create_default_context()
