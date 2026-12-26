@@ -12,6 +12,7 @@ from __future__ import annotations
 import ipaddress
 import logging
 import re
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -130,6 +131,8 @@ class _Scan:
     def __init__(self, company: str, given: list[str], rejected: set[str]) -> None:
         self.company = company
         self.rejected = rejected
+        #: held to change the fields below, not during a request
+        self.lock = threading.RLock()
         self.results: dict[str, SourceResult] = {}
         self.domains = {
             d: Asset(kind="domain", value=d, owner="company", evidence=["you gave it"])
@@ -172,15 +175,16 @@ class _Scan:
             found = self.run(label, tool, DomainInput(domain=domain))
             if not _FREE_LIMIT.search(self.results[label].detail or ""):
                 return found
-            del self.results[label]
-        left_out = self.over_limit.setdefault(source, set())
-        left_out.add(domain)
-        detail = (
-            f"not checked for {', '.join(sorted(left_out))} - the free limit is used, "
-            "so scan again later"
-        )
-        # the name of the tool tells the comparison that this source did not finish
-        self.results[source] = skipped(tool.name, detail)
+        with self.lock:
+            self.results.pop(label, None)
+            left_out = self.over_limit.setdefault(source, set())
+            left_out.add(domain)
+            detail = (
+                f"not checked for {', '.join(sorted(left_out))} - the free limit is "
+                "used, so scan again later"
+            )
+            # its name tells the comparison that this source did not finish
+            self.results[source] = skipped(tool.name, detail)
         return []
 
     def owned(self) -> set[str]:
@@ -217,11 +221,18 @@ class _Scan:
             )
             valid = pool.submit(self.valid_certificates, domain)
             listed = pool.submit(self.run_free, "Host search", HostSearch(), domain)
-        expiry = {f.title: str(f.payload["last_expiry"]) for f in old.result()}
-        found, complete = valid.result()
+        with self.lock:
+            self.add_certificates(
+                domain, old.result(), *valid.result(), listed.result()
+            )
+
+    def add_certificates(
+        self, domain: str, old: list, found: list, complete: bool, listed: list
+    ) -> None:
+        expiry = {f.title: str(f.payload["last_expiry"]) for f in old}
         current = {f.title for f in found if f.kind == "subdomain"}
         self.names.setdefault(domain, set()).update(
-            expiry, current, (f.title for f in listed.result())
+            expiry, current, (f.title for f in listed)
         )
         self.certified |= {*expiry, *current}
         self.valid |= current
@@ -252,7 +263,11 @@ class _Scan:
         inp = DnsInput(domain=domain, hosts=[*sorted(names), *sorted(guesses)])
         label = f"DNS {domain}"
         found = self.run(label, DnsRecords(), inp)
-        if self.results[label].status != "ok":
+        with self.lock:
+            self.add_dns(domain, names, found, self.results[label].status == "ok")
+
+    def add_dns(self, domain: str, names: set[str], found: list, ok: bool) -> None:
+        if not ok:
             self.unknown |= {domain, *names}
             self.domains[domain].state = "unknown"
         for f in found:

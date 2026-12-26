@@ -501,3 +501,27 @@ def test_each_fixture_fits_its_source(tool):
     from eidolon.utils import load_fixture
 
     tool.output_schema.model_validate(load_fixture(tool.name))
+
+
+def test_many_domains_at_the_same_time_lose_nothing(world, monkeypatch):
+    many = [f"d{n}.com" for n in range(100)]
+    world.names |= {d: {f"www.{d}": LATER} for d in many}
+    world.dns |= {f"www.{d}": (OWN, "") for d in many}
+    limit = SourceResult(name="hostsearch", detail="HTTP 429")
+    collect = world.collect
+    monkeypatch.setattr(
+        company,
+        "collect",
+        lambda tool, inp: limit if tool.name == "hostsearch" else collect(tool, inp),
+    )
+    monkeypatch.setattr(company, "MAX_DOMAINS", 200)
+    before = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)
+    try:
+        search = company._Scan("Example Inc", many, set())
+        search.find_domains(many)
+    finally:
+        sys.setswitchinterval(before)
+    assert {f"www.{d}" for d in many} <= set(search.hosts)
+    [row] = [r for n, r in search.results.items() if n.startswith("Host search")]
+    assert all(f"{d}," in row.detail or f"{d} -" in row.detail for d in many)
