@@ -1,5 +1,7 @@
 """A leaked record can have a list in each field."""
 
+import hashlib
+
 import httpx
 import pytest
 
@@ -40,3 +42,16 @@ def test_two_phone_numbers_stay_apart(leaks):
 
 def test_a_record_of_another_mailbox_is_dropped(leaks):
     assert leaks({"email": ["jane@c.com"], "password": ["x"]}).findings == []
+
+
+def test_the_key_of_a_finding_does_not_help_to_guess_the_password(leaks, output_folder):
+    record = {"email": "jane@b.com", "password": "hunter2"}
+    [first] = leaks(record).findings
+    [again] = leaks(record).findings
+    assert first.dedup_key == again.dedup_key
+    for name in ("md5", "sha1", "sha256"):
+        assert hashlib.new(name, b"hunter2").hexdigest()[:4] not in first.dedup_key
+    key = output_folder / "local.key"
+    assert key.stat().st_mode & 0o077 == 0
+    key.unlink()
+    assert leaks(record).findings[0].dedup_key != first.dedup_key

@@ -5,9 +5,12 @@ Only this module knows where a scan is. ``scan_id`` is the ``run_id`` of the sca
 
 from __future__ import annotations
 
+import hmac
 import json
 import re
+import secrets
 import tempfile
+import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -30,6 +33,8 @@ class ScanRef(BaseModel):
 #: unmasked states of this process; the files on disk hold no plaintext password
 _live: dict[str, ScanState] = {}
 
+
+_KEY_LOCK = threading.Lock()
 
 #: "found" has the findings of all sources
 _COPIES = {"results": {"__all__": {"findings"}}}
@@ -64,6 +69,17 @@ def write(path: Path, text: str) -> Path:
     ) as tmp:
         tmp.write(text)
     return Path(tmp.name).replace(path)
+
+
+def private_mark(text: str) -> str:
+    """The same short code for the same text. Without the key on this disk, nobody
+    can use it to check a guess of the text."""
+    path = output_dir() / "local.key"
+    with _KEY_LOCK:
+        if not path.exists():
+            write(path, secrets.token_hex(32))
+        key = path.read_text().encode()
+    return hmac.new(key, text.encode(), "sha256").hexdigest()[:16]
 
 
 def _file_label(state: ScanState) -> str:

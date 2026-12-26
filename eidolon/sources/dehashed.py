@@ -15,7 +15,6 @@ Requires: DEHASHED_API_KEY in .env (DEHASHED_EMAIL no longer needed for v2).
 Skips gracefully if key is missing.
 """
 
-import hashlib
 from itertools import zip_longest
 
 import httpx
@@ -24,6 +23,7 @@ from pydantic import BaseModel, SecretStr
 
 from eidolon import config
 from eidolon.core.findings import Credential, Finding, Severity
+from eidolon.core.repository import private_mark
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.inputs import EmailInput
@@ -116,12 +116,10 @@ class Dehashed(Tool[EmailInput, DehashedOutput]):
             db = e.database_name or "Unknown source"
             secret_part = "nosec"
             if secret := e.password or e.hashed_password:
-                # too short to confirm a guess of the password
-                mark = hashlib.sha256(secret.encode("utf-8")).hexdigest()[:4]
-                secret_part = f"{'pw' if e.password else 'hash'}:{mark}"
+                secret_part = f"{'pw' if e.password else 'hash'}:{private_mark(secret)}"
             key = f"credential:{db}:{e.email}:{e.username}:{secret_part}"
             if key in used:
-                key += f":{e.phone or e.address}"
+                key += f":{private_mark(e.phone or e.address)}"
             used.add(key)
             findings.append(
                 Credential(
