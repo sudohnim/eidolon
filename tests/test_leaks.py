@@ -132,3 +132,11 @@ def test_a_removal_names_the_law_of_the_place(place, says):
     [leak] = leaks_of(ScanState(location_state=place, findings=[page]))
     assert says in leak.fix.inputs["law"]
     assert ("drop" in leak.fix.inputs) is (place == "CA")
+
+
+def test_a_removal_has_what_the_site_needs():
+    page = BrokerExposure(
+        dedup_key="b", broker="MyLife", domain="mylife.com", confidence="confirmed"
+    )
+    [leak] = leaks_of(ScanState(findings=[page]))
+    assert "Must call 1-888-704-1900" in leak.fix.inputs["steps"][0]

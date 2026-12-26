@@ -19,7 +19,7 @@ from eidolon.analysis.facts import (
     password_storage,
     plain_case,
 )
-from eidolon.analysis.sites import deletion_url, register
+from eidolon.analysis.sites import broker_steps, deletion_url, register
 from eidolon.core.findings import (
     Account,
     Breach,
@@ -504,6 +504,9 @@ def _broker_fix(state: ScanState, found: list[BrokerExposure]) -> LeakFix:
     place = state.location_state or ""
     sites = listed(dict.fromkeys(b.broker or b.domain for b in found))
     pages = [r.url for b in found for r in b.records if r.url]
+    steps = [
+        f"{b.broker or b.domain}: {s}" for b in found if (s := broker_steps(b.domain))
+    ]
     return LeakFix(
         skill="broker-optout",
         title=f"Ask {sites} to remove your page",
@@ -513,6 +516,7 @@ def _broker_fix(state: ScanState, found: list[BrokerExposure]) -> LeakFix:
             "site": sites,
             "pages": pages,
             "form": found[0].opt_out_url,
+            "steps": steps,
             "law": _deletion_right(place),
             # one request to all registered data brokers
             **(

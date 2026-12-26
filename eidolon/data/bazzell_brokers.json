@@ -77,7 +77,7 @@
     "tier": 1,
     "removal_method": "phone",
     "optout_url": "https://www.mylife.com/privacy-policy/",
-    "notes": "Must call 1-888-704-1900 to request removal. Very aggressive re-aggregation — check monthly.",
+    "notes": "Must call 1-888-704-1900 to request removal. Very aggressive re-aggregation - check monthly.",
     "easyoptouts_covered": false,
     "gdpr_applicable": false,
     "estimated_days_to_remove": 30,
@@ -288,7 +288,7 @@
     "tier": 2,
     "removal_method": "form",
     "optout_url": "https://www.equifax.com/personal/credit-report-services/",
-    "notes": "Credit bureau — freeze credit at freeze.equifax.com. Opt out of marketing data at equifax.com/privacy.",
+    "notes": "Credit bureau - freeze credit at freeze.equifax.com. Opt out of marketing data at equifax.com/privacy.",
     "easyoptouts_covered": false,
     "gdpr_applicable": false,
     "estimated_days_to_remove": 3
@@ -299,7 +299,7 @@
     "tier": 2,
     "removal_method": "form",
     "optout_url": "https://www.experian.com/privacy/opting_out.html",
-    "notes": "Credit bureau — freeze at experian.com/freeze. Opt out of marketing data separately.",
+    "notes": "Credit bureau - freeze at experian.com/freeze. Opt out of marketing data separately.",
     "easyoptouts_covered": false,
     "gdpr_applicable": false,
     "estimated_days_to_remove": 3
@@ -310,7 +310,7 @@
     "tier": 2,
     "removal_method": "form",
     "optout_url": "https://freeze.transunion.com/",
-    "notes": "Credit bureau — freeze credit at freeze.transunion.com. This is a freeze, not data removal.",
+    "notes": "Credit bureau - freeze credit at freeze.transunion.com. This is a freeze, not data removal.",
     "easyoptouts_covered": false,
     "gdpr_applicable": false,
     "estimated_days_to_remove": 1
@@ -321,7 +321,7 @@
     "tier": 3,
     "removal_method": "none",
     "optout_url": "",
-    "notes": "Public government victim notification service. No removal possible — public record.",
+    "notes": "Public government victim notification service. No removal possible - public record.",
     "easyoptouts_covered": false,
     "gdpr_applicable": false,
     "estimated_days_to_remove": 0
@@ -332,7 +332,7 @@
     "tier": 3,
     "removal_method": "none",
     "optout_url": "",
-    "notes": "RECAP archive of public court records. No removal possible — public record. Contact court clerk to seal records at the source.",
+    "notes": "RECAP archive of public court records. No removal possible - public record. Contact court clerk to seal records at the source.",
     "easyoptouts_covered": false,
     "gdpr_applicable": false,
     "estimated_days_to_remove": 0
