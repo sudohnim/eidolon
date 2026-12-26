@@ -1,6 +1,7 @@
 """What a Google account shows, from the program GHunt and its Google login."""
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -53,6 +54,15 @@ def _read(answer: dict) -> GHuntOutput:
     )
 
 
+def _check(errors: str) -> None:
+    """Raise, unless GHunt says that there is no public account."""
+    if re.search("target wasn't found|not match a public Google Account", errors):
+        return
+    if re.search("GHunt(LoginError|InvalidSession|AndroidAppOAuth2Error)", errors):
+        raise RuntimeError("the Google login is not valid now: run 'ghunt login'")
+    raise RuntimeError(f"GHunt stopped: {(errors.strip() or '-').splitlines()[-1]}")
+
+
 class Ghunt(Tool[EmailInput, GHuntOutput]):
     name = "ghunt"
     output_schema = GHuntOutput
@@ -95,8 +105,8 @@ class Ghunt(Tool[EmailInput, GHuntOutput]):
                 env=subprocess_env("ghunt"),
             )
             text = answer.read_text() if answer.exists() else ""
-        if not text or result.returncode != 0:
-            log.warning("ghunt gave no answer", code=result.returncode)
+        if not text:
+            _check(result.stderr)
             return GHuntOutput()
         output = _read(json.loads(text))
         log.info("ok", found=output.found)

@@ -102,7 +102,7 @@ Proof: `run` = a run on 2026-12-26 shows the problem, `read` = the code shows it
 | ID | Status | Proof | Where | Problem | Fix | Done when |
 |---|---|---|---|---|---|---|
 | BUG-01 | done | run | `sources/ghunt.py:104` | GHunt 2.3.3 writes `PROFILE_CONTAINER`, and the parser reads `profile`. The name, the picture and the services are always empty. | Read the real layout | A file in the real layout gives the name |
-| BUG-02 | open | run | `sources/ghunt.py:97` | An expired Google login gives "Not found" with the status ok | Give an error that names the login command | The source fails, and a leak does not close |
+| BUG-02 | done | run | `sources/ghunt.py:97` | An expired Google login gives "Not found" with the status ok | Give an error that names the login command | The source fails, and a leak does not close |
 | BUG-03 | open | run | `pipeline/decisions.py:135`, `core/runner.py:327` | "Not mine" removes a result forever, also when the user changes the answer | The last answer counts, and the result comes back | An answer can change in the CLI and in MCP |
 | BUG-04 | open | run | `sources/broker_scan.py:138`, `core/runner.py:127` | "Missisipi" becomes Michigan, "Ontario" becomes "on", and a line break in the state adds a decision | A word that is close to a state of the USA gives an error with the correct name. Another region stays, and no US source uses it. | A typo gives an error before the scan |
 | BUG-05 | open | run | `core/runner.py:45`, `sources/libphonenumber.py:59`, `pipeline/correlate.py:42` | "020 7946 0958" becomes +02079460958, and a leaked copy of the own number starts a new search | One function that uses the library `phonenumbers` | An invalid number gives an error, and one number has one form |

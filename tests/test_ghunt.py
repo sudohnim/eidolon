@@ -96,3 +96,23 @@ def test_the_report_names_what_the_google_account_shows(ghunt):
 def test_a_new_layout_is_an_error(ghunt):
     result = ghunt({"profile": {"name": "Jane Doe"}})
     assert result.status == "error" and "layout" in result.detail
+
+
+@pytest.mark.parametrize(
+    "stderr, status, detail",
+    [
+        ("[-] The target wasn't found.", "ok", ""),
+        ("[-] Given information does not match a public Google Account.", "ok", ""),
+        ("ghunt.errors.GHuntLoginError: [-] Not logged in.", "error", "ghunt login"),
+        (
+            "ghunt.errors.GHuntInvalidSession: Please generate a new session",
+            "error",
+            "ghunt login",
+        ),
+        ("Traceback\nhttpx.ConnectError: no route", "error", "ConnectError: no route"),
+    ],
+)
+def test_only_a_clear_answer_reads_as_not_found(ghunt, stderr, status, detail):
+    result = ghunt(stderr=stderr, code=1)
+    assert result.status == status and not result.findings
+    assert detail in (result.detail or "")
