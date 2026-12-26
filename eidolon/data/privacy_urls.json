@@ -364,9 +364,7 @@
     "framework": "ccpa",
     "deletion_url": "https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-your-personal-account/deleting-your-personal-account",
     "request_email": "privacy@github.com",
-    "notes": "Delete account via Settings > Account > Delete this account. Submit CCPA/data request to privacy@github.com",
-    "ai_setting": "Copilot settings > Model training and improvements > \"Allow GitHub to use my data for AI model training\"",
-    "ai_url": "https://docs.github.com/en/copilot/how-tos/manage-your-account/manage-policies"
+    "notes": "Delete account via Settings > Account > Delete this account. Submit CCPA/data request to privacy@github.com"
   },
   {
     "names": [

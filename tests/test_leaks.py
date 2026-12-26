@@ -147,7 +147,7 @@ def test_sites_that_train_ai_give_one_leak_with_their_settings():
         return Account(dedup_key=platform, title=platform, platform=platform, **more)
 
     mine = [account(p, confidence="confirmed") for p in ("LinkedIn", "Tumblr", "Etsy")]
-    maybe = account("GitHub", confidence="possible")
+    maybe = account("WordPress", confidence="possible")
     leaks = leaks_of(ScanState(findings=[*mine, maybe]))
     [leak] = [x for x in leaks if "train AI" in x.leak]
     assert leak.leak.startswith("LinkedIn and Tumblr can train")
