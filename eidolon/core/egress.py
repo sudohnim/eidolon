@@ -87,16 +87,14 @@ def _enforce_pacing(tool_name: str, policy: EgressPolicy) -> None:
     import time
 
     key = tool_name.upper()
-    now = time.monotonic()
-
+    wait = policy.min_interval_s + random.uniform(0, policy.jitter_s)
     with _pacing_lock:
+        # take the next free time, and wait for it without the lock
+        now = time.monotonic()
         last = _last_call_ts.get(key)
-        if last is not None:
-            elapsed = now - last
-            wait = policy.min_interval_s + random.uniform(0, policy.jitter_s)
-            if elapsed < wait:
-                time.sleep(wait - elapsed)
-        _last_call_ts[key] = time.monotonic()
+        start = _last_call_ts[key] = now if last is None else max(now, last + wait)
+    if start > now:
+        time.sleep(start - now)
 
 
 def enforce_pacing_for_run(tool_name: str) -> None:

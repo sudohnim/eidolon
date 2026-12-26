@@ -2,6 +2,7 @@
 
 import os
 import re
+import threading
 import time
 from pathlib import Path
 
@@ -164,6 +165,24 @@ class TestPacingEnforcement:
             assert elapsed >= 0.13  # Allow small margin
         finally:
             unbind_policy(token)
+
+    def test_a_pause_for_one_vendor_does_not_stop_another_one(self):
+        def slow():
+            token = bind_policy(EgressPolicy(min_interval_s=0.5))
+            for _ in range(2):
+                enforce_pacing_for_run("vendor-a")
+            unbind_policy(token)
+
+        thread = threading.Thread(target=slow)
+        thread.start()
+        time.sleep(0.1)
+        token = bind_policy(EgressPolicy(min_interval_s=0.5))
+        start = time.monotonic()
+        enforce_pacing_for_run("vendor-b")
+        elapsed = time.monotonic() - start
+        unbind_policy(token)
+        thread.join()
+        assert elapsed < 0.2
 
     def test_pacing_is_per_tool(self, monkeypatch):
         monkeypatch.setenv("EIDOLON_PACING_HIBP", "0.15,0.0")
