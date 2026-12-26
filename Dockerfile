@@ -34,8 +34,7 @@ RUN uv sync --no-dev --frozen && .venv/bin/python bin/patch-ghunt.py
 
 # World-writable, because bin/run.sh runs the image with the uid of the user
 FROM base AS runtime
-RUN install -d -m 1777 /app/output /opt/blackbird/results /opt/blackbird/logs \
-    /home/nonroot/.malfrats /home/nonroot/.malfrats/ghunt \
+RUN install -d -m 1777 /app/output /home/nonroot/.malfrats /home/nonroot/.malfrats/ghunt \
     && chmod 1777 /home/nonroot
 ENV HOME=/home/nonroot PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app

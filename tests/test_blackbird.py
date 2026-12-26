@@ -1,7 +1,6 @@
 """A failed Blackbird run is not a clean result."""
 
 import json
-import os
 
 import pytest
 
@@ -20,16 +19,13 @@ def run(tmp_path, monkeypatch):
     """Blackbird prints the lines, and writes the accounts that it found."""
     monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.setattr(blackbird, "BLACKBIRD_DIR", tmp_path)
-    file = tmp_path / "results" / "a@b.com_01_01_2026_blackbird" / "a.json"
-    file.parent.mkdir(parents=True)
 
-    def go(*lines, found=None, old=None):
-        if old:
-            file.write_text(json.dumps(old))
-            os.utime(file, (0, 0))
+    def go(*lines, found=None):
         text = f"print({chr(10).join(lines)!r})\n"
         if found:
-            text += f"open({str(file)!r}, 'w').write({json.dumps(found)!r})\n"
+            text += "import pathlib; f = pathlib.Path('results/a@b.com_1/a.json')\n"
+            text += "f.parent.mkdir(parents=True)\n"
+            text += f"f.write_text({json.dumps(found)!r})\n"
         (tmp_path / "blackbird.py").write_text(text)
         return collect(blackbird.Blackbird(), EmailInput(email="a@b.com"))
 
@@ -48,6 +44,8 @@ def test_an_answer_of_some_sites_has_a_note(run):
     assert "1 of 3 sites" in result.detail
 
 
-def test_the_file_of_an_older_run_does_not_count(run):
-    result = run(DONE, NONE, old=FOUND)
+def test_no_result_file_stays_on_the_disk(run, tmp_path):
+    run(DONE, found=FOUND)
+    assert [p.name for p in tmp_path.rglob("*")] == ["blackbird.py"]
+    result = run(DONE, NONE)
     assert (result.status, result.findings) == ("ok", [])
