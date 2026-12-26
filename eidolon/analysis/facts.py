@@ -41,6 +41,10 @@ def password_storage(breach: Breach) -> tuple[int, str]:
     return _STORAGE.get(risk, _UNKNOWN_STORAGE)
 
 
+def is_real(breach: Breach) -> bool:
+    return not breach.payload.get("fabricated")
+
+
 def breaches_that_lost(state: ScanState, what: str) -> list[Breach]:
     """Breaches with this kind of data, newest first. For passwords the worst
     storage comes first, without the ones whose password this scan has itself."""
@@ -51,7 +55,7 @@ def breaches_that_lost(state: ScanState, what: str) -> list[Breach]:
     }
     lost = [
         b
-        for b in newest_breaches(state)
+        for b in filter(is_real, newest_breaches(state))
         if any(re.search(what, d, re.I) for d in b.data_classes)
     ]
     if what != "password":
@@ -141,7 +145,7 @@ def _state_top_risks(state: ScanState) -> list[str]:
             f"Someone could register your old domain {listed(expired)} and receive "
             "email that people still send to it."
         )
-    leaks = [b for b in state.findings_of(Breach) if not b.is_spam_list]
+    leaks = [b for b in state.findings_of(Breach) if is_real(b) and not b.is_spam_list]
     if names := {b.title for b in leaks} - clear - hashed - {*passwords, *ids}:
         risks.append(
             f"Someone could write a convincing fake email with your data from the "
@@ -171,6 +175,8 @@ _WORST_DATA = ("password", _ID_NUMBERS, "physical address", "phone number", "bir
 
 
 def _harm(breach: Breach) -> int:
+    if not is_real(breach):
+        return -1
     lost = [
         any(re.search(w, d, re.I) for d in breach.data_classes) for w in _WORST_DATA
     ]
@@ -198,18 +204,8 @@ def lost_data(breach: Breach) -> str:
             word = f"{word} {password_storage(breach)[1]}".strip()
         words.append(word)
     more = f" and {len(words) - 4} more" if len(words) > 5 else ""
-    return ", ".join(words[:4] if more else words) + more
-
-
-def _password_breaches(state: ScanState) -> list[str]:
-    """Breaches that exposed passwords (hashed or plaintext)."""
-    out = []
-    for f in state.findings or []:
-        if isinstance(f, Breach):
-            data = f.data_classes
-            if any("password" in d.lower() for d in data):
-                out.append(f.title or f.payload.get("breach_name", "?"))
-    return out
+    lost = ", ".join(words[:4] if more else words) + more
+    return ". ".join(filter(None, [lost, breach.payload.get("note")]))
 
 
 def _addresses(state: ScanState) -> list[str]:
@@ -338,6 +334,7 @@ def score_parts(state: ScanState) -> list[tuple[str, int]]:
     def of(kind: type[Finding]) -> list[Any]:
         return [f for f in findings if isinstance(f, kind)]
 
+    breaches = sum(map(is_real, of(Breach)))
     creds = of(Credential)
     plain = sum(c.password is not None for c in creds)
     hashed = sum(bool(c.password_hash) and c.password is None for c in creds)
@@ -357,8 +354,8 @@ def score_parts(state: ScanState) -> list[tuple[str, int]]:
 
     parts = [
         (
-            _count(len(of(Breach)), "data breach", "data breaches"),
-            min(len(of(Breach)) * 2, 30),
+            _count(breaches, "data breach", "data breaches"),
+            min(breaches * 2, 30),
         ),
         (f"passwords lost in {_count(len(lost), 'breach', 'breaches')}", lost_points),
         (f"ID numbers lost in {_count(ids, 'breach', 'breaches')}", 15 * bool(ids)),
@@ -394,7 +391,7 @@ def _state_identity_summary(state: ScanState) -> str:
     if state.findings_of(InfostealerLog):
         says.append("Malware on a computer of yours copied the saved passwords.")
 
-    if breaches := state.findings_of(Breach):
+    if breaches := list(filter(is_real, state.findings_of(Breach))):
         passwords = breaches_that_lost(state, "password")
         plain = sum(password_storage(b)[1] == "in plain text" for b in passwords)
         lost = {

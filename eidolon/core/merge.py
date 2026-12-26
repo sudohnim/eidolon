@@ -59,6 +59,9 @@ def _corroborate(a: Finding, b: Finding, winner: Finding) -> Finding:
     }:
         payload["profile"] = profile
     update = {"sources": srcs, "confidence": best, "payload": payload}
+    if payload.get("fabricated"):
+        # the other source lists the false data as a real breach
+        update["severity"] = Severity.LOW
     if isinstance(winner, Account) and isinstance(other, Account) and not winner.url:
         update["url"] = other.url
     return winner.model_copy(update=update)

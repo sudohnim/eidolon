@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from eidolon.analysis.facts import (
     _ID_NUMBERS,
     breaches_that_lost,
+    is_real,
     password_storage,
     worst_breaches,
 )
@@ -52,7 +53,7 @@ def _extract_attack_signals(state: ScanState) -> list[MitreSignal]:
     """Map findings to MITRE ATT&CK signals."""
     # the report names the first ones, so the worst breaches come first
     findings = [
-        *worst_breaches(state),
+        *filter(is_real, worst_breaches(state)),
         *(f for f in state.findings if not isinstance(f, Breach)),
     ]
     lost_ids = {b.dedup_key for b in breaches_that_lost(state, _ID_NUMBERS)}

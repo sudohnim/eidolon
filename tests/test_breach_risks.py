@@ -2,17 +2,22 @@
 
 from datetime import date
 
+import pytest
+
 from eidolon.analysis.facts import (
     _state_identity_summary,
     _state_top_risks,
     _state_what_is_known,
+    lost_data,
     score_parts,
 )
 from eidolon.analysis.remediation import _build_deterministic_remediation
 from eidolon.analysis.threat import mitre_node
 from eidolon.core.findings import Account, Breach, Credential
+from eidolon.core.merge import merge_findings
 from eidolon.core.state import ScanState
 from eidolon.report.builders import _clues
+from eidolon.sources.hibp import BreachRecord, Hibp, HibpOutput
 from eidolon.sources.xposedornot import XonBreach, XposedOrNot, XposedOrNotOutput
 
 
@@ -99,6 +104,47 @@ def test_a_breach_without_a_site_is_a_collection():
     combo, shop = XposedOrNot().to_findings(out)
     assert combo.payload == {"password_risk": "plaintext", "collection": True}
     assert shop.payload == {}
+
+
+def _hibp(name, **flags):
+    record = BreachRecord(
+        name=name,
+        domain="a.com",
+        data_classes=["Passwords"],
+        **{"is_verified": True, **flags},
+    )
+    [found] = Hibp().to_findings(HibpOutput(breaches=[record]))
+    return found
+
+
+@pytest.mark.parametrize(
+    "flags, severity, note",
+    [
+        ({}, "high", ""),
+        ({"is_verified": False}, "high", "Nobody could prove"),
+        ({"is_malware": True}, "high", "Malware on computers"),
+        ({"is_spam_list": True}, "low", "A list for spam"),
+        ({"is_fabricated": True}, "low", "this data is false"),
+    ],
+)
+def test_the_kind_of_a_breach_decides_its_severity(flags, severity, note):
+    found = _hibp("Site", **flags)
+    assert found.severity == severity
+    assert note in lost_data(found)
+
+
+def test_false_data_is_no_risk():
+    false = _hibp("Site", is_fabricated=True)
+    out = XposedOrNotOutput(
+        breaches=[XonBreach(name="Site", data_classes=["Passwords"])]
+    )
+    for findings in ([false], merge_findings([false], XposedOrNot().to_findings(out))):
+        [breach] = findings
+        assert breach.severity == "low"
+        state = ScanState(findings=findings)
+        assert score_parts(state) == [] == _state_top_risks(state)
+        assert _build_deterministic_remediation(state).change_passwords == []
+        assert "is false" in _state_what_is_known(state).breach_history[0]
 
 
 def test_the_summary_says_what_was_lost():

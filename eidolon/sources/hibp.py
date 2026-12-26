@@ -26,6 +26,16 @@ class BreachRecord(BaseModel):
     is_malware: bool = False
 
 
+def _note(b: BreachRecord) -> str:
+    if b.is_fabricated:
+        return "Have I Been Pwned says that this data is false"
+    if b.is_malware:
+        return "Malware on computers copied this data"
+    if b.is_spam_list:
+        return "A list for spam, not a break-in"
+    return "" if b.is_verified else "Nobody could prove that this data is real"
+
+
 class HibpOutput(BaseModel):
     breaches: list[BreachRecord] = []
 
@@ -51,21 +61,28 @@ class Hibp(Tool[EmailInput, HibpOutput]):
                 breach_date = None
             pw_class = any("password" in c.lower() for c in b.data_classes)
             severity = (
-                Severity.HIGH
-                if pw_class
-                else Severity.LOW if b.is_spam_list else Severity.MEDIUM
+                Severity.LOW
+                if b.is_fabricated or b.is_spam_list
+                else Severity.HIGH if pw_class or b.is_malware else Severity.MEDIUM
             )
+            facts = {
+                "note": _note(b),
+                "fabricated": b.is_fabricated,
+                # stolen logins from many sites have no site
+                "collection": not b.domain,
+            }
             findings.append(
                 Breach(
                     dedup_key=f"breach:{name}",
                     title=b.title or name,
                     severity=severity,
-                    confidence=Confidence.CONFIRMED,
+                    confidence=(
+                        Confidence.POSSIBLE if b.is_fabricated else Confidence.CONFIRMED
+                    ),
                     breach_date=breach_date,
                     data_classes=list(b.data_classes),
                     is_spam_list=b.is_spam_list,
-                    # stolen logins from many sites have no site
-                    payload={} if b.domain else {"collection": True},
+                    payload={k: v for k, v in facts.items() if v},
                 )
             )
         return findings
