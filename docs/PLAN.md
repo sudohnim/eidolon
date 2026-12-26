@@ -190,7 +190,7 @@ The user does each login and each CAPTCHA.
 |---|---|---|---|---|
 | SKILL-01 | done | `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | A plugin with the MCP server and the skills of `eidolon/skills/` | `claude plugin validate .` passes |
 | SKILL-02 | done | `eidolon/skills/confirm-identity/SKILL.md` | Ask the user which pages are theirs, the most important ones first | The answers are in the plan |
-| SKILL-03 | open | `eidolon/skills/public-record/SKILL.md` | Say what stays public, what can change, and how to prevent the next record | Tested on the scan of the user |
+| SKILL-03 | done | `eidolon/skills/public-record/SKILL.md` | Say what stays public, what can change, and how to prevent the next record | Tested on the scan of the user |
 | SKILL-04 | open | `eidolon/skills/broker-optout/SKILL.md` | Search the broker sites, record the pages, and fill the opt-out forms in the browser | Each site has its data in the data file |
 | SKILL-05 | open | `eidolon/skills/profile-cleanup/SKILL.md` | Remove facts from a profile, change a username, and stop AI training | The skill names each fact and its page |
 | SKILL-06 | open | `eidolon/skills/account-delete/SKILL.md` | Delete accounts that the user does not need | The link comes from the data file |
