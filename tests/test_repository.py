@@ -112,3 +112,20 @@ def test_a_file_has_each_result_one_time_and_loses_nothing(output_folder):
     repository._live.clear()
     again = repository.load(state.run_id)
     assert again.found.model_dump(mode="json") == state.found.model_dump(mode="json")
+
+
+def test_a_scan_reads_an_earlier_one_one_time(output_folder, monkeypatch):
+    target = ScanRequest(email="test@example.com", name="John Smith", state="CA")
+    old = repository.scan_path(runner.scan_person(target).run_id)
+    read, reads = type(old).read_text, []
+
+    def count(path, *args, **kwargs):
+        reads.append(path)
+        return read(path, *args, **kwargs)
+
+    monkeypatch.setattr(type(old), "read_text", count)
+    runner.scan_person(target)
+    assert reads.count(old) == 1
+    repository.list_scans()
+    reads.clear()
+    assert len(repository.list_scans()) == 2 and not reads

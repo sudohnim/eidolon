@@ -13,6 +13,7 @@ import tempfile
 import threading
 import uuid
 from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
@@ -152,9 +153,15 @@ def load_scan_state(scan_id: str) -> dict:
     return _read(path)
 
 
+@lru_cache(maxsize=4)
+def _text(path: Path, changed: int) -> str:
+    """One scan compares itself several times with the last one."""
+    return path.read_text()
+
+
 def _read(path: Path) -> dict:
     """A scan as a dict. Raises ValueError if the file is not a scan."""
-    data = json.loads(path.read_text())
+    data = json.loads(_text(path, path.stat().st_mtime_ns))
     if not isinstance(data, dict) or not data.get("run_id"):
         raise ValueError(f"{path.name} is not a scan")
     if not data.get("scanned_at"):  # a scan of version 0.1
@@ -176,6 +183,19 @@ def _best_identifier(classifications: list) -> str:
     return "unknown"
 
 
+@lru_cache(maxsize=10_000)
+def _listed(path: Path, changed: int) -> tuple[datetime, ScanRef]:
+    data = _read(path)
+    when = datetime.fromisoformat(data["scanned_at"]).astimezone()
+    ref = ScanRef(
+        scan_id=str(data["run_id"]),
+        identifier=_best_identifier(data.get("classifications") or []),
+        date=f"{when:%Y-%m-%d}",
+        path=str(path),
+    )
+    return when, ref
+
+
 def list_scans() -> list[ScanRef]:
     """All scans on the disk, newest first. Another JSON file is not an error."""
     out = output_dir()
@@ -184,16 +204,8 @@ def list_scans() -> list[ScanRef]:
     dated: list[tuple[datetime, ScanRef]] = []
     for path in out.glob("*.json"):
         try:
-            data = _read(path)
-            when = datetime.fromisoformat(data["scanned_at"]).astimezone()
+            dated.append(_listed(path, path.stat().st_mtime_ns))
         except (OSError, ValueError):
             continue
-        ref = ScanRef(
-            scan_id=str(data["run_id"]),
-            identifier=_best_identifier(data.get("classifications") or []),
-            date=f"{when:%Y-%m-%d}",
-            path=str(path),
-        )
-        dated.append((when, ref))
     dated.sort(key=lambda t: t[0], reverse=True)
     return [ref for _, ref in dated]
