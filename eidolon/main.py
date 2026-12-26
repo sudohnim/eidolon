@@ -60,10 +60,10 @@ Examples (add --authorized-by and --reason to each one):
   eidolon --name "John Smith" --state CA --username jsmith --from jsmith --hide address
   eidolon --company "Example Inc" --domain example.com --every 24
 
-targets.txt format: one target per line, "key:value" tokens separated by ';'
-(values may contain spaces). Unknown keys are dropped with a warning.
+targets.txt has one target on each line. The keys are the names of the flags, and
+a ';' separates them. A key can come two times when its flag is repeatable.
   email:target@example.com
-  name:John Smith;state:CA
+  name:John Smith;state:CA;hide:address;hide:phone
   phone:+14155550100;name:Jane Doe
 """,
     )
@@ -235,37 +235,18 @@ def _run_batch(args: argparse.Namespace) -> None:
         with open(args.targets_file, "r", encoding="utf-8") as fh:
             lines = fh.readlines()
     except OSError as e:
-        logger.error("cannot read targets file %s: %s", args.targets_file, e)
-        sys.exit(1)
+        sys.exit(f"Error: cannot read the targets file: {e}")
 
-    targets: list[dict[str, str]] = []
-    target_lines: list[int] = []
-    for lineno, line in enumerate(lines, start=1):
-        line = line.strip()
-        if not line or line.startswith("#"):
+    targets = []
+    for number, line in enumerate(lines, 1):
+        if not (line := line.strip()) or line.startswith("#"):
             continue
-        target = batch.parse_target_line(line)
-        if not target:
-            logger.warning("targets-file line %d: no valid keys, skipped", lineno)
-            continue
-        targets.append(target)
-        target_lines.append(lineno)
-
+        try:
+            targets.append(batch.parse_target(line))
+        except ValueError as e:
+            sys.exit(f"Error: line {number} of {args.targets_file}: {e}")
     if not targets:
-        logger.error("targets file %s contained no valid targets", args.targets_file)
-        sys.exit(1)
-
-    # per-line fields must already satisfy the name/location rule per target
-    for lineno, target in zip(target_lines, targets):
-        if "name" in target and not any(
-            k in target for k in ("city", "state", "zip_code")
-        ):
-            logger.error(
-                "targets-file line %d: --name target needs at least one of "
-                "city/state/zip",
-                lineno,
-            )
-            sys.exit(1)
+        sys.exit(f"Error: {args.targets_file} has no targets.")
 
     logger.info(
         "Batch scan: %d targets, max_concurrency=%d", len(targets), args.max_concurrency

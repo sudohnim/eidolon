@@ -134,51 +134,51 @@ class ScanRequest(BaseModel):
     email: Annotated[str, AfterValidator(_email)] | None = None
     phone: Annotated[str, AfterValidator(_phone)] | None = None
     name: Annotated[str, AfterValidator(_name)] | None = Field(
-        None, description="The full name"
+        default=None, description="The full name"
     )
     username: Annotated[str, AfterValidator(_username)] | None = Field(
-        None, description="A username that the person uses, without the @"
+        default=None, description="A username that the person uses, without the @"
     )
     city: Annotated[str, AfterValidator(_word)] | None = None
     state: Annotated[str, AfterValidator(_state)] | None = Field(
-        None, description="A state, such as CA or California"
+        default=None, description="A state, such as CA or California"
     )
     zip_code: Annotated[str, AfterValidator(_zip)] | None = None
     orgs: list[Annotated[str, AfterValidator(_org)]] = Field(
-        [],
+        default=[],
         description="Companies and websites that the USER confirmed as the person's "
         "own. A report names the candidates. Never add one yourself.",
     )
     mine: list[Decision] = Field(
-        [],
+        default=[],
         description="Profile links, addresses and employers from a report that the "
         "USER said are the person's. Later scans remember them.",
     )
     not_mine: list[Decision] = Field(
-        [],
+        default=[],
         description="Profile links, addresses and employers from a report that the "
         "USER said are another person's. Later scans remember them.",
     )
     employers: list[Text] = Field(
-        [],
+        default=[],
         description="Facts that the USER gave, such as this one, tell people with "
         "one name apart. No source gets them, and later scans remember them.",
     )
     schools: list[Text] = []
     past_places: list[Text] = Field(
-        [], description="Earlier cities, states or countries"
+        default=[], description="Earlier cities, states or countries"
     )
     middle_name: Annotated[str, AfterValidator(_word)] = Field(
-        "", description="The middle name, or its first letter"
+        default="", description="The middle name, or its first letter"
     )
     birth_year: Annotated[int, AfterValidator(_birth_year)] | None = None
     hide: list[Hide] = Field(
-        [],
+        default=[],
         description="What the USER wants to keep private. The scan then finds the "
         "paths to it: see get_plan.",
     )
     start_from: list[str] = Field(
-        [],
+        default=[],
         description="The identifiers in this request that a stranger knows. "
         "Default: each one.",
     )
@@ -186,7 +186,9 @@ class ScanRequest(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _drop_empty(cls, data: Any) -> Any:
-        return {k: v for k, v in data.items() if v} if isinstance(data, dict) else data
+        if not isinstance(data, dict):
+            return data
+        return {k: v for k, v in data.items() if v or k not in cls.model_fields}
 
     @model_validator(mode="after")
     def _check(self) -> ScanRequest:
@@ -222,6 +224,11 @@ class ScanRequest(BaseModel):
             for kind, value in given
             if value
         ]
+
+    @property
+    def label(self) -> str:
+        """The most exact identifier."""
+        return self.identifiers()[0].value
 
     @property
     def known(self) -> KnownFacts:

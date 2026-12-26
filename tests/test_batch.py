@@ -18,6 +18,7 @@ import tempfile  # noqa: E402
 from eidolon.core import batch  # noqa: E402
 from eidolon.core import egress  # noqa: E402
 from eidolon.core.registry import SourceSpec  # noqa: E402
+from eidolon.core.request import ScanRequest  # noqa: E402
 from eidolon.pipeline import schedule  # noqa: E402
 from eidolon.sources.base import Tool  # noqa: E402
 
@@ -55,30 +56,40 @@ class _PacedTool(Tool[_FakeInput, _FakeOutput]):
         return self._run(inp, None)
 
 
-class TestParseTargetLine:
-    def test_simple_email(self):
-        assert batch.parse_target_line("email:test@example.com") == {
-            "email": "test@example.com"
-        }
+def test_a_line_can_have_each_field_of_a_scan():
+    line = (
+        "name:John Smith; state:CA; zip:94110; org:a.com; org:b.com; "
+        "not-mine:https://x.com/js; employer:Acme: Inc; past-place:Reno; "
+        "birth-year:1990; username:jsmith; hide:address; from:jsmith"
+    )
+    assert batch.parse_target(line) == ScanRequest(
+        name="John Smith",
+        state="CA",
+        zip_code="94110",
+        orgs=["a.com", "b.com"],
+        not_mine=["https://x.com/js"],
+        employers=["Acme: Inc"],
+        past_places=["Reno"],
+        birth_year=1990,
+        username="jsmith",
+        hide=["address"],
+        start_from=["jsmith"],
+    )
 
-    def test_name_with_spaces_and_state(self):
-        assert batch.parse_target_line("name:John Smith;state:CA") == {
-            "name": "John Smith",
-            "state": "CA",
-        }
 
-    def test_zip_alias_maps_to_zip_code(self):
-        assert batch.parse_target_line("zip:94110") == {"zip_code": "94110"}
-
-    def test_unknown_key_dropped(self):
-        assert batch.parse_target_line("email:a@b.com;frobnicate:yes") == {
-            "email": "a@b.com"
-        }
-
-    def test_empty_and_garbage_lines(self):
-        assert batch.parse_target_line("") == {}
-        assert batch.parse_target_line("   ") == {}
-        assert batch.parse_target_line(";;;") == {}
+@pytest.mark.parametrize(
+    "line, error",
+    [
+        ("email:a@b.com;frobnicate:yes", "frobnicate: Extra inputs"),
+        ("email:nobody", "email: invalid email"),
+        ("name:John Smith", "a name alone also needs"),
+        (";;;", "give an email"),
+        ("jsmith", "jsmith: Extra inputs"),
+    ],
+)
+def test_a_wrong_line_gives_an_error(line, error):
+    with pytest.raises(ValueError, match=error):
+        batch.parse_target(line)
 
 
 class TestRunBatch:
@@ -92,9 +103,9 @@ class TestRunBatch:
 
         states = batch.run_batch(
             [
-                {"email": "test@example.com"},
-                {"phone": "+14155550100"},
-                {"name": "John Smith", "state": "CA"},
+                ScanRequest(email="test@example.com"),
+                ScanRequest(phone="+14155550100"),
+                ScanRequest(name="John Smith", state="CA"),
             ],
             max_concurrency=2,
         )
@@ -111,7 +122,7 @@ class TestRunBatch:
 
     def test_batch_rejects_bad_concurrency(self):
         with pytest.raises(ValueError):
-            batch.run_batch([{"email": "a@b.com"}], max_concurrency=0)
+            batch.run_batch([ScanRequest(email="a@b.com")], max_concurrency=0)
 
     def test_empty_targets(self):
         assert batch.run_batch([]) == []
@@ -137,7 +148,7 @@ class TestBatchPacingSharedAcrossTargets:
 
     def test_cross_target_calls_are_spaced_together(self, monkeypatch):
         states = batch.run_batch(
-            [{"email": "a@b.com"}, {"email": "c@d.com"}], max_concurrency=2
+            [ScanRequest(email=x) for x in ("a@b.com", "c@d.com")], max_concurrency=2
         )
         stamps = sorted(_PacedTool.timestamps)
         assert len(stamps) == 2, f"expected one call per target, got {stamps}"

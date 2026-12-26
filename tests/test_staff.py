@@ -31,12 +31,12 @@ def leaks(world, monkeypatch):  # noqa: F811
     world.logins, world.breaches, world.scanned = [LOGINS], {}, []
 
     def run_batch(targets, authorization):
-        world.scanned += [t["email"] for t in targets]
+        world.scanned += [t.email for t in targets]
         assert authorization.reason == "test"
         return [
             ScanState(
                 run_id="abc123",
-                classifications=[InputClassification(type="email", value=t["email"])],
+                classifications=[InputClassification(type="email", value=t.email)],
                 analysis_result={
                     "overall_risk_score": 70,
                     "overall_risk_level": "high",

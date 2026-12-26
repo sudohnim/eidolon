@@ -76,7 +76,15 @@ def test_missing_targets_file_exits_nonzero(tmp_path, monkeypatch, capsys):
     args.targets_file = str(tmp_path / "nope.txt")
     with pytest.raises(SystemExit) as exc:
         cli._run_batch(args)
-    assert exc.value.code == 1
+    assert "cannot read the targets file" in str(exc.value)
+
+
+def test_a_wrong_line_stops_the_batch_before_it_starts(tmp_path, monkeypatch):
+    out, targets, args = _fixture(tmp_path)
+    monkeypatch.setattr(cli.batch, "run_batch", lambda *a: pytest.fail("it started"))
+    targets.write_text("# people\nemail:test@example.com\nmail:a@b.com\n")
+    with pytest.raises(SystemExit, match="line 3 of .*mail: Extra inputs"):
+        cli._run_batch(args)
 
 
 def test_targets_file_rejects_single_target_flags(monkeypatch):

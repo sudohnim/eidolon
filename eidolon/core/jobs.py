@@ -23,6 +23,7 @@ from typing import Callable, Literal, TypedDict, cast
 from eidolon import config
 from eidolon.core import progress
 from eidolon.core.authorization import Authorization
+from eidolon.core.batch import run_batch
 from eidolon.core.request import ScanRequest, normalize_domain, normalize_fact
 from eidolon.core.runner import (
     ScanResult,
@@ -148,23 +149,9 @@ def _start(scan: Callable[..., ScanResult]) -> dict:
 
 
 def start_batch(
-    targets: list[dict[str, str]],
-    max_concurrency: int = 3,
-    *,
-    authorization: Authorization | None = None,
+    targets: list[ScanRequest], max_concurrency: int, authorization: Authorization
 ) -> dict:
-    """Kick off a batch of targets on a background thread.
-
-    Returns immediately with a ``batch_id`` — poll ``get_batch`` / MCP
-    ``scan_status`` for the progress of each target. ``authorization`` covers
-    the whole batch.
-    """
-    from eidolon.core import batch
-
-    try:
-        batch.check_targets(targets)
-    except ValueError as exc:
-        return {"status": "error", "error": str(exc)}
+    """Start the scans of many targets, and return the ``batch_id`` at once."""
 
     def _change(
         number: int, run_id: str, outcome: ScanState | Exception | None
@@ -188,7 +175,7 @@ def start_batch(
             "status": "running",
             "scans": [
                 {
-                    "target": batch.label(target),
+                    "target": target.label,
                     "status": "waiting",
                     "scan_id": "",
                     "result": None,
@@ -201,7 +188,7 @@ def start_batch(
 
     def _work() -> None:
         try:
-            batch.run_batch(targets, max_concurrency, authorization, _change)
+            run_batch(targets, max_concurrency, authorization, _change)
             with _LOCK:
                 _BATCHES[batch_id]["status"] = "done"
         except Exception as exc:  # never let the thread die silently

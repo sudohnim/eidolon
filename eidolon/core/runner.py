@@ -55,8 +55,7 @@ def scan_person(
     if not auth.is_attested:
         logger.warning("scan without an authorization, recorded as 'unattested'")
     run_id = run_id or uuid.uuid4().hex[:8]
-    target = request.identifiers()[0].value
-    record_authorization(auth, scan_id=run_id, target=target)
+    record_authorization(auth, scan_id=run_id, target=request.label)
     return run_steps(intake(request, run_id, auth))
 
 

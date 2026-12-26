@@ -207,9 +207,9 @@ def test_list_scans_includes_the_new_scan():
 def test_scan_batch_aggregates_two_targets():
     import time
 
-    out = server.scan_batch(
-        authorized_by="op",
-        reason="test",
+    out = call(
+        "scan_batch",
+        **WHO,
         targets=[{"email": "test@example.com"}, {"phone": "+14155550100"}],
         max_concurrency=2,
     )
@@ -248,8 +248,9 @@ def test_wrong_input_starts_no_scan(target, error, monkeypatch):
     with pytest.raises(ToolError) as caught:
         call("scan_target", target=target, **WHO)
     assert str(caught.value) == error
-    batch = server.scan_batch(**WHO, targets=[{"username": "janed"}, target])
-    assert batch["error"].startswith("target 2: ") and "batch_id" not in batch
+    with pytest.raises(ToolError) as caught:
+        call("scan_batch", targets=[{"username": "janed"}, target], **WHO)
+    assert str(caught.value) == error.replace("target", "targets.1", 1)
 
 
 def test_a_running_scan_tells_its_progress():
@@ -290,7 +291,7 @@ def test_only_three_scans_run_at_the_same_time(monkeypatch):
     request = ScanRequest(email="a@example.com")
     started = [server.scan_target(**WHO, target=request) for _ in range(3)]
     assert all(s["status"] == "running" for s in started)
-    batch = server.scan_batch(**WHO, targets=[{"phone": "+14155550100"}])
+    batch = call("scan_batch", targets=[{"phone": "+14155550100"}], **WHO)
     assert "3 scans are already running" in batch["error"]
     release.set()
     for s in started:
@@ -451,9 +452,9 @@ def test_one_dead_scan_does_not_hide_the_others(monkeypatch):
         return real(state)
 
     monkeypatch.setattr(steps, "run_steps", run)
-    batch_id = server.scan_batch(
-        authorized_by="op",
-        reason="test",
+    batch_id = call(
+        "scan_batch",
+        **WHO,
         targets=[{"phone": "+14155550100"}, {"email": "test@example.com"}],
     )["batch_id"]
 

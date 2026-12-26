@@ -159,7 +159,7 @@ def _plan_of(state: ScanState) -> dict:
 def scan_batch(
     authorized_by: str,
     reason: str,
-    targets: list[dict[str, str]],
+    targets: list[ScanRequest],
     max_concurrency: int = 3,
 ) -> dict:
     """Start a batch of privacy-OSINT scans. Returns immediately with a batch_id.
@@ -167,9 +167,6 @@ def scan_batch(
     ``authorized_by`` (operator) and ``reason`` are REQUIRED and cover the whole
     batch; each target's scan is audit-logged individually.
 
-    Each target is a dict with keys email / phone / name / username / city /
-    state / zip_code. It needs an email, phone, name or username, and a name
-    works best with a city/state.
     At most 3 scans or batches run at a time. scan_status(batch_id) shows each
     target with its score or its error; read a target that is done with
     get_report(scan_id), also while the others still run.
@@ -177,7 +174,7 @@ def scan_batch(
     auth = _authorization(authorized_by, reason)
     if auth is None:
         return _authorization_error()
-    return jobs.start_batch(targets, max_concurrency, authorization=auth)
+    return jobs.start_batch(targets, max_concurrency, auth)
 
 
 @mcp.tool()

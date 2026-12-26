@@ -11,7 +11,7 @@ from eidolon import config
 from eidolon.core.authorization import Authorization
 from eidolon.core.batch import run_batch
 from eidolon.core.findings import StaffLeak
-from eidolon.core.request import is_email
+from eidolon.core.request import ScanRequest, is_email
 from eidolon.core.state import ScanState, SourceResult, StaffScan
 from eidolon.pipeline.cves import skipped
 from eidolon.sources.base import collect
@@ -69,7 +69,7 @@ def scan_people(
     people = people[:MAX_PEOPLE]
     states: list[ScanState] = []
     try:
-        targets = [{"email": email} for email in people]
+        targets = [ScanRequest(email=email) for email in people]
         states = run_batch(targets, authorization=authorization)
         error = f"{len(people) - len(states)} of {len(people)} scans failed"
     except Exception as exc:  # the company report is still useful

@@ -67,7 +67,7 @@ def test_mcp_scan_target_refuses_without_authorization():
 
 def test_mcp_scan_batch_refuses_without_authorization():
     out = server.scan_batch(
-        authorized_by="op", reason="   ", targets=[{"email": "test@example.com"}]
+        authorized_by="op", reason="   ", targets=[ScanRequest(email="a@b.com")]
     )
     assert out["status"] == "error"
     assert "authorization required" in out["error"]

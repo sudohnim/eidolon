@@ -71,7 +71,7 @@ def test_the_audit_entry_is_written_before_the_scan(monkeypatch, many):
     auth = Authorization(operator="op", reason="test")
     with pytest.raises(RuntimeError):
         if many:
-            batch.run_batch([{"email": "a@b.com"}], authorization=auth)
+            batch.run_batch([ScanRequest(email="a@b.com")], authorization=auth)
         else:
             runner.run_scan(ScanRequest(email="a@b.com"), auth)
     assert [what for what, _ in log] == ["a@b.com", "scan"]
