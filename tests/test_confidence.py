@@ -25,7 +25,8 @@ from eidolon.core.findings import (  # noqa: E402
 )
 from eidolon.core.merge import merge_findings  # noqa: E402
 from eidolon.core.request import ScanRequest
-from eidolon.core.state import AnalysisResult, ScanState  # noqa: E402
+from eidolon.core.state import AnalysisResult, ScanState, Selector  # noqa: E402
+from eidolon.pipeline.collect import _apply_selector_confidence
 from eidolon.pipeline.intake import intake
 from eidolon.sources.inputs import EmailInput  # noqa: E402
 
@@ -167,9 +168,6 @@ class TestSelectorEntityResolution:
     """A finding is never more confident than the selector that produced it."""
 
     def test_derived_selector_caps_its_findings(self):
-        from eidolon.core.state import Selector
-        from eidolon.pipeline.collect import _apply_selector_confidence
-
         state = ScanState(
             selectors=[
                 Selector(
@@ -192,6 +190,25 @@ class TestSelectorEntityResolution:
         assert [d.value for d in derived] == ["a"]
         assert derived[0].origin == "derived"
         assert derived[0].derived_from == "a@b.com"
+
+    @pytest.mark.parametrize(
+        "found, origin",
+        [
+            ("hann", ""),
+            ("Johanna.Kim", "johanna.kim@example.com"),
+            ("johannakim", "Johanna Kim"),
+        ],
+    )
+    def test_a_username_names_its_real_origin(self, found, origin):
+        state = ScanState(
+            selectors=[
+                Selector(kind="email", value="johanna.kim@example.com"),
+                Selector(kind="name", value="Johanna Kim"),
+            ]
+        )
+        finding = Account(dedup_key="a", platform="X", selector=found)
+        _, [sel] = _apply_selector_confidence(state, [finding])
+        assert sel.derived_from == origin
 
     def test_input_selectors_are_confirmed_at_intake(self):
         out = intake(ScanRequest(email="a@b.com"))

@@ -29,6 +29,13 @@ def name_words(text: str) -> list[str]:
     return re.findall(r"[a-z0-9]+", fold(text).lower().replace("'", ""))
 
 
+def guess_username(kind: str, value: str) -> str:
+    """The username that a person with this email address or name can have."""
+    if kind == "email":
+        return value.split("@")[0]
+    return "".join(name_words(value)) if kind == "name" else ""
+
+
 def same_person(name: str, listed: str) -> bool:
     """First name before last name, as whole words; middle names can differ and
     the first name can be a short form."""

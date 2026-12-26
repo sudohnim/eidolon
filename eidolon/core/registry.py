@@ -11,6 +11,7 @@ from typing import Callable
 
 from pydantic import BaseModel
 
+from eidolon.core.names import guess_username
 from eidolon.core.state import ScanState
 from eidolon.sources.base import Tool
 from eidolon.sources.blackbird import Blackbird
@@ -92,10 +93,9 @@ def username_input(state: ScanState) -> UsernameInput | None:
 
 def likely_username_input(state: ScanState) -> UsernameInput | None:
     """The username, or a guess from the email address or from the name."""
-    username = (
-        _given(state, "username")
-        or _given(state, "email").split("@")[0]
-        or _given(state, "name").replace(" ", "").lower()
+    username = _given(state, "username") or next(
+        filter(None, (guess_username(k, _given(state, k)) for k in ("email", "name"))),
+        "",
     )
     return UsernameInput(username=username) if username else None
 

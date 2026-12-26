@@ -4,7 +4,7 @@ import hashlib
 import re
 
 from eidolon.core.findings import Confidence, Finding, confidence_rank
-from eidolon.core.names import given_names, name_words
+from eidolon.core.names import given_names, guess_username, name_words
 from eidolon.core.phones import shows
 from eidolon.core.places import state_code
 from eidolon.core.state import ScanState, Selector
@@ -81,7 +81,7 @@ def _apply_selector_confidence(
     matter how confidently the source reports them — that is what keeps a
     namesake's accounts out of the target's profile.
     """
-    known = {sel.value: sel for sel in state.selectors}
+    known = {sel.value.lower(): sel for sel in state.selectors}
     derived: list[Selector] = []
     out: list[Finding] = []
     inputs = [sel for sel in state.selectors if sel.origin == "input"]
@@ -92,21 +92,23 @@ def _apply_selector_confidence(
         if not f.selector:
             out.append(f)
             continue
-        sel = known.get(f.selector)
+        value = f.selector.lower()
+        sel = known.get(value)
         if sel is None:
             # first sighting of a selector the scan derived rather than was given
             parent = next(
-                (i for i in inputs if f.selector and f.selector in i.value), None
+                (i for i in inputs if guess_username(i.kind, i.value).lower() == value),
+                None,
             )
             sel = Selector(
-                kind="username" if parent and "@" in parent.value else "other",
+                kind="username" if parent else "other",
                 value=f.selector,
                 origin="derived",
                 derived_from=parent.value if parent else "",
-                derivation="email local-part" if parent else "discovered",
+                derivation=f"a guess from the {parent.kind}" if parent else "",
                 confidence=Confidence.UNVERIFIED,
             )
-            known[f.selector] = sel
+            known[value] = sel
             derived.append(sel)
         level = f.confidence
         if sel.kind == "username" and sel.confidence in (
