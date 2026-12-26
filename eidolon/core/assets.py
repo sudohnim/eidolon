@@ -27,18 +27,6 @@ class Asset(BaseModel):
     last_seen: datetime | None = None
 
 
-def previous_assets(identifier: str, exclude_run_id: str) -> list[Asset]:
-    """The inventory of the last scan of this company, or []."""
-    from eidolon.core import repository
-
-    for ref in repository.list_scans():
-        if ref.identifier == identifier and ref.scan_id != exclude_run_id:
-            data = repository.load_scan_state(ref.scan_id)
-            if assets := data.get("assets"):
-                return [Asset.model_validate(a) for a in assets]
-    return []
-
-
 def continue_inventory(
     previous: list[Asset], current: list[Asset], unknown: set[str], now: datetime
 ) -> list[Asset]:

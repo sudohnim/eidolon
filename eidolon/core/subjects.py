@@ -74,7 +74,10 @@ class Subject(BaseModel):
             left = [x for x in old if decision_key(x) not in against]
             return list(dict.fromkeys([*left, *new]))
 
-        self.signs = keep(self.signs, set(), newer.signs)
+        others = {f"domain:{x}" for x in newer.not_mine}
+        self.signs = [
+            x for x in keep(self.signs, set(), newer.signs) if x not in others
+        ]
         self.mine = keep(self.mine, said, newer.mine)
         self.not_mine = keep(self.not_mine, said, newer.not_mine)
         self.orgs = keep(self.orgs, no, newer.orgs)

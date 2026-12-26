@@ -15,9 +15,10 @@ import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, cast
 
-from eidolon.core.assets import Asset, continue_inventory, previous_assets
+from eidolon.core import subjects
+from eidolon.core.assets import Asset, continue_inventory
 from eidolon.core.authorization import Authorization
 from eidolon.core.domains import registrable
 from eidolon.core.egress import resolve_policy
@@ -516,12 +517,23 @@ def scan_company(
 ) -> ScanState:
     if resolve_policy("dns").proxy:
         raise ValueError("a company scan needs DNS, and DNS does not use the proxy")
+    state = ScanState(
+        run_id=run_id,
+        authorization=authorization,
+        classifications=[InputClassification(type="company", value=company)],
+        mine=domains,
+        not_mine=not_mine,
+    )
+    with subjects.edit(state) as subject:
+        subject.add(subjects.Subject.of(state))
+    state.not_mine = subject.not_mine
+    rejected = set(subject.not_mine)
     before = [
         a
-        for a in previous_assets(company, run_id)
-        if not {a.value, registrable(a.value)} & set(not_mine)
+        for a in map(Asset.model_validate, subjects.last_scan(state).get("assets", []))
+        if not {a.value, registrable(a.value)} & rejected
     ]
-    scan = _Scan(company, domains, set(not_mine))
+    scan = _Scan(company, domains, rejected)
     for asset in before:
         # a proven domain stays proven when a source does not answer today
         if asset.kind == "domain" and asset.owner == "company":
@@ -599,27 +611,22 @@ def scan_company(
         scan.unknown |= {a.value for a in before if not a.names}
     current = [*scan.domains.values(), *scan.candidates(), *names, *addresses]
     now = datetime.now(timezone.utc)
-    state = ScanState(
-        run_id=run_id,
-        authorization=authorization,
-        classifications=[InputClassification(type="company", value=company)],
-        selectors=[
-            Selector(
-                kind="ip",
-                value=a.value,
-                derivation=", ".join(a.names),
-                confidence=Confidence.PROBABLE,
-            )
-            for a in addresses
-            if a.owner != "provider"
-        ],
-        findings=findings,
-        results=scan.results | cve_results,
-        assets=continue_inventory(before, current, scan.unknown, now),
-        analysis_result={
-            "top_risks": _stolen_logins(findings, scan.owned())
-            + _top_risks(findings, {a.value: a.names for a in addresses})
-        },
-        staff=staff,
-    )
+    state.selectors = [
+        Selector(
+            kind="ip",
+            value=a.value,
+            derivation=", ".join(a.names),
+            confidence=Confidence.PROBABLE,
+        )
+        for a in addresses
+        if a.owner != "provider"
+    ]
+    state.findings = cast(list, findings)
+    state.results = scan.results | cve_results
+    state.assets = continue_inventory(before, current, scan.unknown, now)
+    state.analysis_result = {
+        "top_risks": _stolen_logins(findings, scan.owned())
+        + _top_risks(findings, {a.value: a.names for a in addresses})
+    }
+    state.staff = staff
     return save_node(monitoring_node(state))

@@ -117,10 +117,10 @@ def world(tmp_path, monkeypatch):
     return world
 
 
-def scan(*not_mine, scope=None):
+def scan(*not_mine, scope=None, domain="example.com"):
     auth = Authorization(operator="op", reason="test")
     result = runner.run_company_scan(
-        "Example Inc", ["example.com"], list(not_mine), authorization=auth, scope=scope
+        "Example Inc", [domain], list(not_mine), authorization=auth, scope=scope
     )
     assets = load_scan_state(result.scan_id)["assets"]
     return result, {a["value"]: a for a in assets}
@@ -167,8 +167,9 @@ def test_a_domain_needs_two_signs_and_then_starts_a_new_search(world):
     assert assets["db.example.net"]["owner"] == "company"
     assert assets["stranger.org"]["owner"] == "unclear"
     assert "Is This Domain Yours?" in text(result)
-    _, assets = scan("example.net")
-    assert "example.net" not in assets and "db.example.net" not in assets
+    for not_mine in (["example.net"], []):  # the next scan remembers it
+        _, assets = scan(*not_mine)
+        assert "example.net" not in assets and "db.example.net" not in assets
 
 
 def test_the_company_name_server_is_a_sign(world):
@@ -334,6 +335,24 @@ def test_the_next_scan_continues_the_inventory(world):
     assert assets["example.com"]["first_seen"] == first["example.com"]["first_seen"]
     assert "Not Online Any More" in text(result)
     assert "Under example.com: new.example.com (NEW)" in text(result)
+
+
+def test_another_company_with_the_same_name_has_its_own_inventory(world):
+    scan()
+    world.dns["example.org"] = (OWN, "")
+    result, assets = scan(domain="example.org")
+    assert "example.com" not in assets and result.alerts == []
+    _, assets = scan()
+    assert "example.org" not in assets and "vpn.example.com" in assets
+
+
+def test_a_domain_of_another_company_leaves_the_file(world):
+    world.shared, world.issued = {"example.net": 2}, {"example.net": 1}
+    scan()
+    scan("example.net")
+    world.shared = world.issued = {}
+    _, assets = scan(domain="example.net")
+    assert "example.com" not in assets
 
 
 def test_a_source_that_is_down_removes_nothing(world):
