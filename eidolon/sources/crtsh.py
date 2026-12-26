@@ -32,7 +32,6 @@ class CrtshOutput(BaseModel):
 class Crtsh(Tool[DomainInput, CrtshOutput]):
     name = "crtsh"
     output_schema = CrtshOutput
-    input_type = "domain"
     vendor = "crt.sh"
 
     def to_findings(self, out: CrtshOutput) -> list[Finding]:
@@ -97,7 +96,6 @@ class CrtshOrg(Tool[CompanyInput, CrtshOrgOutput]):
 
     name = "crtsh_org"
     output_schema = CrtshOrgOutput
-    input_type = "org"
     vendor = "crt.sh"
 
     def to_findings(self, out: CrtshOrgOutput) -> list[Finding]:

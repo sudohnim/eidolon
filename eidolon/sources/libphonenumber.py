@@ -61,7 +61,6 @@ def normalize_phone(raw: str) -> str:
 
 class Libphonenumber(Tool[PhoneInput, PhoneLookupOutput]):
     name = "libphonenumber"
-    input_type = "phone"
     output_schema = PhoneLookupOutput
 
     def _run(

@@ -31,7 +31,6 @@ def _owner(entities: list[dict]) -> str:
 class Rdap(Tool[IpInput, RdapOutput]):
     name = "rdap"
     output_schema = RdapOutput
-    input_type = "org"
     vendor = "rdap.org"
 
     def to_findings(self, out: RdapOutput) -> list[Finding]:

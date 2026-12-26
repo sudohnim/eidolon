@@ -188,7 +188,6 @@ def _query_target(
 
 class CommonCrawl(Tool[CommonCrawlInput, CommonCrawlOutput]):
     name = "commoncrawl"
-    input_type = "name"
     output_schema = CommonCrawlOutput
     timeout_s = 45
     vendor = "index.commoncrawl.org"

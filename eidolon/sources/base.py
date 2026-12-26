@@ -27,7 +27,7 @@ from eidolon.core.egress import (
 )
 from eidolon.core.findings import Finding, Provenance
 from eidolon.core.logging import get_logger
-from eidolon.core.state import InputType, SourceResult, ToolResult
+from eidolon.core.state import SourceResult
 from eidolon.sources._http import contacted
 from eidolon.utils import daemon_future, load_fixture
 
@@ -50,8 +50,6 @@ class Tool(ABC, Generic[TIn, TOut]):
     name: ClassVar[str]
     #: pydantic schema the output is validated against
     output_schema: ClassVar[type[BaseModel]]
-    #: default ToolResult.input_type; override _input_type() for dynamic cases
-    input_type: ClassVar[InputType] = "email"
     #: env vars this tool needs to run (e.g. ["HIBP_API_KEY"]). Drives both the
     #: default availability check and the user-facing "skipped" message.
     requires: ClassVar[list[str]] = []
@@ -91,8 +89,7 @@ class Tool(ABC, Generic[TIn, TOut]):
 
     @abstractmethod
     def _run(self, inp: TIn, log: structlog.stdlib.BoundLogger) -> TOut:
-        """Do the work and return an ``output_schema`` instance. Raise on failure;
-        ``run_to_result`` turns the exception into ToolResult(success=False)."""
+        """Do the work and return an ``output_schema`` instance. Raise on failure."""
         raise NotImplementedError
 
     def run(self, inp: TIn) -> TOut:
@@ -100,27 +97,23 @@ class Tool(ABC, Generic[TIn, TOut]):
         if config.is_test_mode():
             out = self.output_schema.model_validate(load_fixture(self.name))
             return out  # type: ignore[return-value]
-        if not self.available():
-            log.info("skipped — not configured")
-            return self.output_schema()  # type: ignore[return-value]
         return self._run(inp, log)
 
     def _run_vendors(self, calls: "list[tuple[Tool, BaseModel]]") -> list[Any]:
         """A composite's vendor outputs, None for each vendor that gave nothing.
         Raises when no vendor ran, so the composite never reads as clean."""
         futures = [
-            daemon_future(copy_context().run, run_to_result, vendor, inp)
-            for vendor, inp in calls
+            daemon_future(copy_context().run, ask, vendor, inp) for vendor, inp in calls
         ]
         self._settle(futures)
         results = [
-            f.result() if f.done() else _no_answer(vendor, inp)
-            for f, (vendor, inp) in zip(futures, calls)
+            f.result() if f.done() else _failed(vendor, "no answer in time")
+            for f, (vendor, _) in zip(futures, calls)
         ]
         for r in results:
             self.locked_keys.update(r.locked_keys)
-        failed = [r.error or r.tool for r in results if r.status == "error"]
-        partial = [(r.error or "").removeprefix("INCOMPLETE: ") for r in results]
+        failed = [r.detail or r.name for r in results if r.status == "error"]
+        partial = [(r.detail or "").removeprefix("INCOMPLETE: ") for r in results]
         notes = [p for p, r in zip(partial, results) if p and r.status == "ok"]
         if failed:
             notes.append(f"failed: {', '.join(failed)}")
@@ -129,15 +122,7 @@ class Tool(ABC, Generic[TIn, TOut]):
             raise SourceLocked(self.locked_keys)
         if not any(r.status == "ok" for r in results):
             raise RuntimeError("the sites refused the search")
-        return [
-            vendor.output_schema.model_validate(r.data) if r.status == "ok" else None
-            for (vendor, _), r in zip(calls, results)
-        ]
-
-    # ── overridable hooks (used by run_to_result for the envelope) ────────────
-
-    def _input_type(self, inp: TIn) -> InputType:
-        return self.input_type
+        return [r.output for r in results]
 
     def _input_value(self, inp: TIn) -> str:
         """What the source searches for: the first field with a value."""
@@ -165,17 +150,9 @@ class Tool(ABC, Generic[TIn, TOut]):
         return ""
 
 
-def _no_answer(tool: Tool, inp: BaseModel) -> ToolResult:
-    return ToolResult(
-        success=False,
-        status="error",
-        tool=tool.name,
-        input_type=tool._input_type(inp),
-        input_value=tool._input_value(inp),
-        timestamp=datetime.now(timezone.utc),
-        data={},
-        error=f"{tool.name} error: no answer in time",
-    )
+def _failed(tool: Tool, reason: str) -> SourceResult:
+    detail = f"{tool.name} error: {reason}"
+    return SourceResult(name=tool.name, status="error", detail=detail)
 
 
 def _rejected_keys(tool: Tool, exc: Exception) -> dict[str, str]:
@@ -188,147 +165,92 @@ def _rejected_keys(tool: Tool, exc: Exception) -> dict[str, str]:
     return dict.fromkeys(tool.requires, "rejected") if status in (401, 402, 403) else {}
 
 
-def run_to_result(tool: Tool[TIn, TOut], inp: TIn) -> ToolResult:
-    """Run a tool and wrap its typed output in the pipeline's ToolResult envelope.
-    Never raises — failures come back as ToolResult(success=False, ...)."""
-    ts = datetime.now(timezone.utc)
-    itype = tool._input_type(inp)
-    ivalue = tool._input_value(inp)
-    # "not configured" is a distinct, visible state — never let a missing key
-    # masquerade as "ran and found nothing". (TEST_MODE always runs via fixtures.)
+def ask(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
+    """Run a source and keep its typed output. It never raises."""
+    # a source without its key is not a source that found nothing
     if not config.is_test_mode() and not tool.available():
-        return ToolResult(
-            success=True,
+        return SourceResult(
+            name=tool.name,
             status="skipped",
-            tool=tool.name,
-            input_type=itype,
-            input_value=ivalue,
-            timestamp=ts,
-            data={},
-            error=tool.skip_reason(),
+            detail=tool.skip_reason(),
             locked_keys=tool.missing_keys(),
         )
     try:
-        out = tool.run(inp)
-        return ToolResult(
-            success=True,
-            status="ok",
-            tool=tool.name,
-            input_type=itype,
-            input_value=ivalue,
-            timestamp=ts,
-            data=out.model_dump(),
-            error=f"INCOMPLETE: {tool.incomplete}" if tool.incomplete else None,
-            locked_keys=tool.locked_keys,
-        )
+        output = tool.run(inp)
     except Exception as exc:
-        locked = _rejected_keys(tool, exc)
-        if locked:
-            return ToolResult(
-                success=True,
+        if locked := _rejected_keys(tool, exc):
+            return SourceResult(
+                name=tool.name,
                 status="skipped",
-                tool=tool.name,
-                input_type=itype,
-                input_value=ivalue,
-                timestamp=ts,
-                data={},
-                error=str(SourceLocked(locked)),
+                detail=str(SourceLocked(locked)),
                 locked_keys=locked,
             )
         reason = config.scrub(str(exc))
         get_logger(f"eidolon.sources.{tool.name}").error("tool failed", error=reason)
-        return ToolResult(
-            success=False,
-            status="error",
-            tool=tool.name,
-            input_type=itype,
-            input_value=ivalue,
-            timestamp=ts,
-            data={},
-            error=f"{tool.name} error: {reason}",
-        )
+        return _failed(tool, reason)
+    return SourceResult(
+        name=tool.name,
+        detail=f"INCOMPLETE: {tool.incomplete}" if tool.incomplete else None,
+        locked_keys=tool.locked_keys,
+        output=output,
+    )
 
 
 def collect(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
     """Run one source and give its findings. It never raises."""
-    log = get_logger(f"eidolon.sources.{tool.name}").bind(tool=tool.name)
-
     policy = resolve_policy(tool.name)
-    policy_token = bind_policy(policy)
-
     if policy.require_proxy and not policy.proxy:
-        unbind_policy(policy_token)
         return SourceResult(
             name=tool.name,
             status="skipped",
-            findings=[],
-            detail="egress policy requires a proxy; none configured — skipped",
+            detail="egress policy requires a proxy; none is configured",
         )
 
+    policy_token = bind_policy(policy)
     enforce_pacing_for_run(tool.name)
-
     hosts: set[str] = set()
     hosts_token = contacted.set(hosts)
+    retrieved_at = datetime.now(timezone.utc)
     t0 = time.monotonic()
-    result = run_to_result(tool, inp)
+    result = ask(tool, inp)
     latency_ms = int((time.monotonic() - t0) * 1000)
     contacted.reset(hosts_token)
-
     unbind_policy(policy_token)
 
     findings: list[Finding] = []
     response_sha256 = ""
-    summary = ""
-    if result.status == "ok":
+    if result.output:
+        out = cast(TOut, result.output)
         try:
-            out = cast(TOut, tool.output_schema.model_validate(result.data))
             response_sha256 = hashlib.sha256(
                 out.model_dump_json().encode("utf-8")
             ).hexdigest()
             findings = tool.to_findings(out)
-            summary = tool.run_summary(out)
+            result.summary = tool.run_summary(out)
         except Exception as exc:  # mapping must never sink the envelope
+            log = get_logger(f"eidolon.sources.{tool.name}")
             log.error("finding mapping failed", error=str(exc))
-            result = result.model_copy(
-                update={
-                    "success": False,
-                    "status": "error",
-                    "data": {},
-                    "error": f"{tool.name} mapping error: {exc}",
-                }
-            )
             findings = []
+            result = _failed(tool, f"mapping: {exc}")
+        result.output = None
 
-    # egress_proxied is True only when a proxy was configured for this tool
-    egress_proxied = bool(policy.proxy)
-
-    provenance = Provenance(
+    evidence = Provenance(
         source=tool.name,
-        retrieved_at=result.timestamp,
+        retrieved_at=retrieved_at,
         status=result.status,
-        detail=result.error,
+        detail=result.detail,
         tool_version=__version__,
         source_host=", ".join(sorted(hosts)) or tool.vendor,
         latency_ms=latency_ms,
         response_sha256=response_sha256,
-        egress_proxied=egress_proxied,
+        egress_proxied=bool(policy.proxy),
     )
     for f in findings:
-        f.provenance = provenance.model_copy()
-        # Pivot lineage: the selector this finding came from (the email queried,
-        # the username pivoted to). Answers "how did we get here" per finding.
+        f.provenance = evidence.model_copy()
+        # the identifier that led to this finding
         if not f.selector:
-            f.selector = result.input_value
+            f.selector = tool._input_value(inp)
         # This source asserts the fact; merge unions these for corroboration.
         if tool.name not in f.sources:
             f.sources = [*f.sources, tool.name]
-
-    return SourceResult(
-        name=tool.name,
-        status=result.status,
-        findings=findings,
-        detail=result.error,
-        summary=summary,
-        locked_keys=result.locked_keys,
-        evidence=provenance,
-    )
+    return result.model_copy(update={"findings": findings, "evidence": evidence})

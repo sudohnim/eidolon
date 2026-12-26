@@ -1,12 +1,10 @@
 import os
-from datetime import datetime, timezone
 
 os.environ.setdefault("TEST_MODE", "true")
 
 from eidolon.core.findings import Account, Finding
 from eidolon.core.registry import commoncrawl_input
-from eidolon.core.state import ScanState, ToolResult
-from eidolon.sources.base import run_to_result
+from eidolon.core.state import ScanState
 from eidolon.sources.commoncrawl import (
     CommonCrawl,
     CommonCrawlInput,
@@ -16,45 +14,20 @@ from eidolon.sources.commoncrawl import (
 )
 
 
-def _result(tool: str, data: dict, success: bool = True) -> ToolResult:
-    return ToolResult(
-        success=success,
-        tool=tool,
-        input_type="email",
-        input_value="test@example.com",
-        timestamp=datetime.now(timezone.utc),
-        data=data,
-    )
-
-
 class TestCommonCrawlTool:
-    def test_returns_tool_result(self):
-        result = run_to_result(CommonCrawl(), CommonCrawlInput(targets=["janedoe.com"]))
-        assert isinstance(result, ToolResult)
-
-    def test_success_in_test_mode(self):
-        result = run_to_result(CommonCrawl(), CommonCrawlInput(targets=["janedoe.com"]))
-        assert result.success is True
-
-    def test_tool_name(self):
-        result = run_to_result(CommonCrawl(), CommonCrawlInput(targets=["janedoe.com"]))
-        assert result.tool == "commoncrawl"
-
     def test_available_no_key(self):
         # No API key required — always available.
         assert CommonCrawl().available() is True
 
     def test_output_schema(self):
-        result = run_to_result(CommonCrawl(), CommonCrawlInput(targets=["janedoe.com"]))
-        output = CommonCrawlOutput(**result.data)
+        output = CommonCrawl().run(CommonCrawlInput(targets=["janedoe.com"]))
         assert output.present is True
         assert output.total_captures == 31
         assert output.index_id == "CC-MAIN-2026-22"
         assert len(output.matched) == 2
 
     def test_matched_property_fields(self):
-        result = run_to_result(CommonCrawl(), CommonCrawlInput(targets=["janedoe.com"]))
-        output = CommonCrawlOutput(**result.data)
+        output = CommonCrawl().run(CommonCrawlInput(targets=["janedoe.com"]))
         first = output.matched[0]
         assert first.target == "janedoe.com"
         assert first.capture_count == 27
@@ -255,7 +228,7 @@ class TestCommonCrawlNode:
 
     def test_runs_and_stores_result_in_test_mode(self):
         # With a candidate target, the node runs the tool (TEST_MODE fixture) and
-        # stores a successful ToolResult.
+        # stores its result.
         state = ScanState(
             findings=[
                 Finding(

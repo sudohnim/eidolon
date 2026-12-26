@@ -28,7 +28,6 @@ class XposedOrNotOutput(BaseModel):
 class XposedOrNot(Tool[EmailInput, XposedOrNotOutput]):
     name = "xposedornot"
     output_schema = XposedOrNotOutput
-    input_type = "email"
     vendor = "api.xposedornot.com"
     # no `requires` — free, keyless API; always available
 

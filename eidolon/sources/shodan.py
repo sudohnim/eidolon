@@ -107,7 +107,6 @@ def _build_host_result(ip: str, shodan_data: dict | None) -> ShodanHostResult | 
 
 class Shodan(Tool[IpInput, ShodanOutput]):
     name = "shodan"
-    input_type = "org"
     output_schema = ShodanOutput
     vendor = "internetdb.shodan.io"
 

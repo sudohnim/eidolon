@@ -71,7 +71,6 @@ def _company(row: dict, prefix: str) -> NyCompany:
 
 class NyCorporations(Tool[NyCorporationsInput, NyCorporationsOutput]):
     name = "ny_corporations"
-    input_type = "name"
     output_schema = NyCorporationsOutput
     vendor = "data.ny.gov"
 

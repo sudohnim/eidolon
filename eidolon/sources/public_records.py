@@ -38,7 +38,6 @@ class PublicRecords(Tool[NameInput, PublicRecordsOutput]):
 
     name = "public_records"
     output_schema = PublicRecordsOutput
-    input_type = "name"
     #: multi-vendor composite (courtlistener.com, opencorporates.com, data.ny.gov)
     vendor = ""
 

@@ -52,7 +52,6 @@ def site_url(name: str, port: int, tls: bool) -> str:
 
 class Nikto(Tool[NiktoInput, NiktoOutput]):
     name = "nikto"
-    input_type = "org"
     output_schema = NiktoOutput
 
     def available(self) -> bool:

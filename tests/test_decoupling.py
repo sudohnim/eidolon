@@ -1,8 +1,6 @@
 """A new source needs no change in the analysis or in the report."""
 
 import os
-import re
-from pathlib import Path
 
 import pytest
 
@@ -119,17 +117,3 @@ class TestDecouplingProof:
         #    (the breach-history section of every report) derives from findings
         known = _state_what_is_known(state)
         assert any("FakeCorp" in entry for entry in known["breach_history"])
-
-
-class TestNoRawDictConsumers:
-    def test_no_package_file_reparses_toolresult_data(self):
-        root = Path(__file__).resolve().parents[1]
-        patterns = re.compile(r"\.data\.get\(|\.data\[")
-        dirty = []
-        for path in (root / "eidolon").rglob("*.py"):
-            rel = str(path.relative_to(root))
-            if "__pycache__" in rel:
-                continue
-            if patterns.search(path.read_text()):
-                dirty.append(rel)
-        assert not dirty, f"files still reading raw dicts: {dirty}"

@@ -245,7 +245,6 @@ def _complaints(phone: str) -> tuple[int, str]:
 
 class PhoneRegisters(Tool[PhoneInput, PhoneRegistersOutput]):
     name = "phone_registers"
-    input_type = "phone"
     output_schema = PhoneRegistersOutput
     timeout_s = 45
     #: one open-data host per state or city

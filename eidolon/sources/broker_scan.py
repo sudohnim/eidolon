@@ -58,7 +58,6 @@ class BrokerScan(Tool[NameInput, BrokerScanOutput]):
 
     name = "broker_scan"
     output_schema = BrokerScanOutput
-    input_type = "name"
     #: multi-vendor composite (apify + scrapfly scrapes) — no single host
     vendor = ""
 

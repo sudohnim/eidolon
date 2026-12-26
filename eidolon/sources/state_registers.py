@@ -1087,7 +1087,6 @@ def _providers(inp: NameInput) -> tuple[list[RegisterEntry], bool]:
 
 class StateRegisters(Tool[NameInput, StateRegistersOutput]):
     name = "state_registers"
-    input_type = "name"
     output_schema = StateRegistersOutput
     #: one open-data host per state or city
     vendor = ""

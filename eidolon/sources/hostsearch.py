@@ -21,7 +21,6 @@ class HostSearchOutput(BaseModel):
 class HostSearch(Tool[DomainInput, HostSearchOutput]):
     name = "hostsearch"
     output_schema = HostSearchOutput
-    input_type = "domain"
     vendor = "api.hackertarget.com"
 
     def to_findings(self, out: HostSearchOutput) -> list[Finding]:

@@ -8,25 +8,7 @@ from eidolon.core.assets import Asset
 from eidolon.core.authorization import Authorization
 from eidolon.core.findings import Confidence, Finding, FindingUnion, Provenance
 
-InputType = Literal["email", "phone", "name", "org", "domain"]
-
 F = TypeVar("F", bound=Finding)
-
-
-class ToolResult(BaseModel):
-    success: bool
-    tool: str
-    input_type: InputType
-    input_value: str
-    timestamp: datetime
-    data: dict
-    error: str | None = None
-    # "ok"      — ran, result in data (may legitimately be empty = nothing found)
-    # "skipped" — not configured (no API key); NOT the same as "found nothing"
-    # "error"   — ran and failed (error holds the message)
-    status: Literal["ok", "skipped", "error"] = "ok"
-    #: env var -> "missing" or "rejected"
-    locked_keys: dict[str, str] = {}
 
 
 class InputClassification(BaseModel):
@@ -35,24 +17,25 @@ class InputClassification(BaseModel):
 
 
 class SourceResult(BaseModel):
-    """One source's contribution to a scan: the collect() envelope.
+    """What one source gave.
 
-    ``findings`` are stamped with ``Provenance`` by ``collect()`` — every
-    downstream consumer trusts that stamp. ``summary`` is the source's own
-    one-line account of its run ("3 breaches", "4 profiles / 3155 platforms")
-    — run facts that are about the check, not facts about the target, so they
-    live here rather than as findings.
+    ``skipped`` means that it did not run, for example because its key is missing.
+    That is not the same as ``ok`` without findings.
     """
 
     name: str = ""
     status: Literal["ok", "skipped", "error"] = "ok"
     findings: list[FindingUnion] = []
+    #: why it is skipped, failed or incomplete
     detail: str | None = None
+    #: its own line about the run, e.g. "3 breaches"
     summary: str = ""
     #: env var -> "missing" or "rejected"; set on "ok" when one vendor is locked
     locked_keys: dict[str, str] = {}
     #: None when the source did not run
     evidence: Provenance | None = None
+    #: the typed answer, until ``collect()`` makes the findings; it is not saved
+    output: BaseModel | None = Field(default=None, exclude=True, repr=False)
 
 
 class MitreTechnique(BaseModel):
@@ -76,8 +59,7 @@ class CorrelationRun(BaseModel):
     """One executed correlation pivot, as a consumer-readable record.
 
     The pivot's findings already merged into ``state.findings``; this carries
-    the run-level facts (what value was pivoted on, what the re-run reported)
-    so no consumer re-parses the pivot ToolResults.
+    the run-level facts (what value was pivoted on, what the re-run reported).
     """
 
     pivot_type: str = ""

@@ -20,7 +20,6 @@ from eidolon.sources.inputs import NameInput
 class Apify(Tool[NameInput, BrokerProfilesOutput]):
     name = "apify"
     requires = ["APIFY_API_TOKEN", "APIFY_ACTOR_ID"]
-    input_type = "name"
     output_schema = BrokerProfilesOutput
 
     def _run(

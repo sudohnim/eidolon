@@ -93,7 +93,6 @@ def parse(xml: str) -> NmapOutput:
 
 class Nmap(Tool[NmapInput, NmapOutput]):
     name = "nmap"
-    input_type = "org"
     output_schema = NmapOutput
 
     def available(self) -> bool:

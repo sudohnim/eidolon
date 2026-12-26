@@ -89,7 +89,6 @@ def federal_courts(state: str) -> str:
 class CourtListener(Tool[NameInput, CourtListenerOutput]):
     name = "courtlistener"
     requires = ["COURTLISTENER_API_TOKEN"]
-    input_type = "name"
     output_schema = CourtListenerOutput
     vendor = "www.courtlistener.com"
 

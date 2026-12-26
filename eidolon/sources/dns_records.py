@@ -134,7 +134,6 @@ def _host(resolver: dns.resolver.Resolver, name: str, unanswered: set[str]) -> D
 class DnsRecords(Tool[DnsInput, DnsOutput]):
     name = "dns"
     output_schema = DnsOutput
-    input_type = "domain"
 
     def to_findings(self, out: DnsOutput) -> list[Finding]:
         findings: list[Finding] = [

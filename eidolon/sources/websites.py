@@ -117,7 +117,6 @@ def _parse(url: str, page: str) -> Website:
 
 class Websites(Tool[NameInput, WebsitesOutput]):
     name = "websites"
-    input_type = "name"
     output_schema = WebsitesOutput
     timeout_s = 45
     #: each candidate has its own host

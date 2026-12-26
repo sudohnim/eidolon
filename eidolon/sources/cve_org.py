@@ -46,7 +46,6 @@ def _to_match(cve_id: str, record: dict) -> CveMatch:
 
 class CveOrg(Tool[CveOrgInput, CveOrgOutput]):
     name = "cve_org"
-    input_type = "org"
     output_schema = CveOrgOutput
     vendor = "cveawg.mitre.org"
 

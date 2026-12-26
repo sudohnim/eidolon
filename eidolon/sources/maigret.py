@@ -35,7 +35,6 @@ class MaigretOutput(BaseModel):
 
 class Maigret(Tool[UsernameInput, MaigretOutput]):
     name = "maigret"
-    input_type = "name"
     output_schema = MaigretOutput
     #: checks 3155 sites for a username — no single vendor host
     vendor = ""

@@ -35,7 +35,6 @@ class OpenCorporatesOutput(BaseModel):
 class OpenCorporates(Tool[NameInput, OpenCorporatesOutput]):
     name = "opencorporates"
     requires = ["OPENCORPORATES_API_KEY"]
-    input_type = "name"
     output_schema = OpenCorporatesOutput
     vendor = "api.opencorporates.com"
 

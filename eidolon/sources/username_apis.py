@@ -214,7 +214,6 @@ def _look_up(site: Site, username: str) -> NamedAccount | None:
 
 class UsernameApis(Tool[UsernameInput, NameSearchOutput]):
     name = "username_apis"
-    input_type = "name"
     output_schema = NameSearchOutput
     timeout_s = 45
     #: one API per site

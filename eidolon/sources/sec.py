@@ -51,7 +51,6 @@ def _is_target(name: str, listed: str) -> bool:
 
 class Sec(Tool[NameInput, SecOutput]):
     name = "sec"
-    input_type = "name"
     output_schema = SecOutput
     vendor = "efts.sec.gov"
 

@@ -56,7 +56,6 @@ class StaffLogins(Tool[StaffLoginsInput, StaffLoginsOutput]):
     name = "staff_logins"
     requires: ClassVar[list[str]] = ["HUDSONROCK_API_KEY"]
     output_schema = StaffLoginsOutput
-    input_type = "domain"
     vendor = "api.hudsonrock.com"
 
     def to_findings(self, out: StaffLoginsOutput) -> list[Finding]:
@@ -131,7 +130,6 @@ class StaffBreaches(Tool[DomainInput, StaffBreachesOutput]):
     name = "staff_breaches"
     requires: ClassVar[list[str]] = ["HIBP_API_KEY"]
     output_schema = StaffBreachesOutput
-    input_type = "domain"
     vendor = "haveibeenpwned.com"
 
     def to_findings(self, out: StaffBreachesOutput) -> list[Finding]:

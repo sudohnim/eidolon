@@ -110,7 +110,6 @@ def parse(report: ET.Element) -> list[OpenVasIssue]:
 
 class OpenVas(Tool[OpenVasInput, OpenVasOutput]):
     name = "openvas"
-    input_type = "org"
     output_schema = OpenVasOutput
     requires = ["GVM_PASSWORD"]
 

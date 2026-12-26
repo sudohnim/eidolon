@@ -30,7 +30,6 @@ class CertSpotterOutput(BaseModel):
 class CertSpotter(Tool[DomainInput, CertSpotterOutput]):
     name = "certspotter"
     output_schema = CertSpotterOutput
-    input_type = "domain"
     vendor = "api.certspotter.com"
 
     def to_findings(self, out: CertSpotterOutput) -> list[Finding]:

@@ -26,7 +26,6 @@ SCRAPFLY_URL = "https://api.scrapfly.io/scrape"
 class FastPeopleSearch(Tool[NameInput, BrokerProfilesOutput]):
     name = "fastpeoplesearch"
     requires = ["SCRAPFLY_API_KEY"]
-    input_type = "name"
     output_schema = BrokerProfilesOutput
     vendor = "api.scrapfly.io"
 

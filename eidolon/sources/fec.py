@@ -52,7 +52,6 @@ def _job(row: dict) -> str:
 
 class Fec(Tool[NameInput, FecOutput]):
     name = "fec"
-    input_type = "name"
     output_schema = FecOutput
     vendor = "api.open.fec.gov"
 

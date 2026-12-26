@@ -179,7 +179,6 @@ def english(descriptions: list[dict] | None) -> str:
 
 class Nvd(Tool[NvdInput, NvdOutput]):
     name = "nvd"
-    input_type = "org"
     output_schema = NvdOutput
     vendor = "services.nvd.nist.gov"
 

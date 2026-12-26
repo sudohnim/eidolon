@@ -28,7 +28,6 @@ class NumverifyOutput(BaseModel):
 class Numverify(Tool[PhoneInput, NumverifyOutput]):
     name = "numverify"
     requires = ["NUMVERIFY_API_KEY"]
-    input_type = "phone"
     output_schema = NumverifyOutput
     vendor = "apilayer.net"
 

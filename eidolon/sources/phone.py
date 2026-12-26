@@ -3,7 +3,7 @@
 import structlog
 
 from eidolon.core.findings import Finding, PhoneIntel, Severity
-from eidolon.sources.base import Tool, run_to_result
+from eidolon.sources.base import Tool, ask
 from eidolon.sources.inputs import PhoneInput
 from eidolon.sources.libphonenumber import (
     Libphonenumber,
@@ -47,7 +47,6 @@ class PhoneLookup(Tool[PhoneInput, PhoneLookupOutput]):
 
     name = "phone_lookup"
     output_schema = PhoneLookupOutput
-    input_type = "phone"
     #: the library; Numverify adds its host
     vendor = "offline"
 
@@ -72,10 +71,12 @@ class PhoneLookup(Tool[PhoneInput, PhoneLookupOutput]):
         if not numverify.available():
             self.locked_keys = numverify.missing_keys()
             return baseline
-        result = run_to_result(numverify, PhoneInput(phone=baseline.phone))
+        result = ask(numverify, PhoneInput(phone=baseline.phone))
         self.locked_keys = result.locked_keys
-        nv = NumverifyOutput.model_validate(result.data)
-        return _merge_numverify(baseline, nv.model_dump()) if nv.valid else baseline
+        nv = result.output
+        if not isinstance(nv, NumverifyOutput) or not nv.valid:
+            return baseline
+        return _merge_numverify(baseline, nv.model_dump())
 
     def _run(
         self, inp: PhoneInput, log: structlog.stdlib.BoundLogger

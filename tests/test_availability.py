@@ -6,7 +6,7 @@ import pytest
 from eidolon import config
 from eidolon.core.state import ScanState
 from eidolon.report import build_report_model, render_markdown
-from eidolon.sources.base import collect, run_to_result
+from eidolon.sources.base import collect
 from eidolon.sources.broker_scan import BrokerScan
 from eidolon.sources.hibp import Hibp
 from eidolon.sources.inputs import EmailInput, NameInput, PhoneInput
@@ -40,12 +40,11 @@ def test_unconfigured_tool_is_skipped_not_empty(monkeypatch):
     monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.delenv("HIBP_API_KEY", raising=False)
 
-    r = run_to_result(Hibp(), EmailInput(email="a@b.com"))
+    r = collect(Hibp(), EmailInput(email="a@b.com"))
 
     assert r.status == "skipped"
-    assert r.success is True  # not an error — just not run
-    assert r.data == {}
-    assert "HIBP_API_KEY" in (r.error or "")  # tells the user which key to set
+    assert r.findings == []
+    assert "HIBP_API_KEY" in (r.detail or "")  # tells the user which key to set
 
 
 def test_skip_reason_names_missing_key(monkeypatch):
@@ -59,9 +58,9 @@ def test_skip_reason_names_missing_key(monkeypatch):
 
 def test_configured_tool_runs_ok(monkeypatch):
     monkeypatch.setenv("TEST_MODE", "true")  # fixture path
-    r = run_to_result(Hibp(), EmailInput(email="a@b.com"))
+    r = collect(Hibp(), EmailInput(email="a@b.com"))
     assert r.status == "ok"
-    assert r.success is True
+    assert r.findings and r.output is None
 
 
 def test_env_template_comment_is_not_a_key(monkeypatch):

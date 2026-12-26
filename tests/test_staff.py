@@ -13,7 +13,7 @@ from eidolon.core.scope import Scope
 from eidolon.core.state import InputClassification, ScanState
 from eidolon.pipeline import staff
 from eidolon.sources import staff_leaks
-from eidolon.sources.base import run_to_result
+from eidolon.sources.base import ask
 from eidolon.sources.inputs import DomainInput
 from tests.test_company import OWN, scan, text, world  # noqa: F401
 
@@ -178,6 +178,6 @@ def test_hudson_rock_reads_all_pages_and_keeps_no_password(answers):
 def test_hibp_needs_a_domain_that_the_user_controls(answers, status, people, error):
     answers(lambda request: httpx.Response(status, json={"Jane": ["Adobe"]}))
     inp = DomainInput(domain="example.com")
-    result = run_to_result(staff_leaks.StaffBreaches(), inp)
-    assert error in (result.error or "")
-    assert len((result.data or {}).get("breaches", {})) == people
+    result = ask(staff_leaks.StaffBreaches(), inp)
+    assert error in (result.detail or "")
+    assert len(result.output.breaches if result.output else {}) == people

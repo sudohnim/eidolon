@@ -183,7 +183,6 @@ def _orcid(inp: NameInput) -> tuple[list[NamedAccount], str]:
 
 class NameSearch(Tool[NameInput, NameSearchOutput]):
     name = "name_search"
-    input_type = "name"
     output_schema = NameSearchOutput
     timeout_s = 45
     #: one API per site
