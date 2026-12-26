@@ -1,6 +1,8 @@
 """The paths to a private fact, the plan that breaks them, and the proof."""
 
+import json
 from datetime import date, datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
 
@@ -237,21 +239,53 @@ def test_the_start_must_be_in_the_scan():
     assert request.start_from == ["+14155550100"]
 
 
-def test_fix_asks_before_each_change(monkeypatch, capsys):
-    page = account("GitHub", **NAMED)
-    state = scan(page, broker())
-    calls, answers = [], iter(["a"])
+@pytest.fixture
+def github(monkeypatch):
+    """A GitHub account that the program gh reads and changes."""
+    user = {"login": "nightowl", "name": "Jane Doe", "bio": None}
 
-    class Done:
-        returncode, stderr, stdout = 0, "", "nightowl\n"
+    def gh(command, **_):
+        for field in command[7::2] if "PATCH" in command else []:
+            name, _, value = field.partition("=")
+            user[name] = value
+        out = user["login"] + "\n" if "--jq" in command else json.dumps(user)
+        return SimpleNamespace(returncode=0, stderr="", stdout=out)
 
-    monkeypatch.setattr(fix.subprocess, "run", lambda c, **_: calls.append(c) or Done)
+    monkeypatch.setattr(fix.subprocess, "run", gh)
+    return user
+
+
+def test_fix_asks_before_each_change(monkeypatch, capsys, github):
+    state = scan(account("GitHub", **NAMED), broker())
+    answers = iter(["a", "y"])
     monkeypatch.setattr("builtins.input", lambda _: next(answers))
     fix._fix(state)
-    assert calls[-1][3:] == ["PATCH", "/user", "--silent", "-f", "name="]
+    assert github["name"] == ""
     saved = repository.load("abcd1234")
     assert [a.status for a in saved.actions] == ["done"]
     assert "eidolon verify" in capsys.readouterr().out
+    fix.main(["undo"])
+    assert github["name"] == "Jane Doe"
+    with pytest.raises(SystemExit, match="no change"):
+        fix.main(["undo"])
+
+
+def test_nothing_changes_when_the_old_values_are_not_saved(monkeypatch, github):
+    state = scan(account("GitHub", **NAMED), broker())
+
+    def full(*_):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(repository, "write", full)
+    assert not fix._github(state.actions[0]) and github["name"] == "Jane Doe"
+
+
+def test_fix_does_not_choose_between_two_people(monkeypatch):
+    for name in ("John Smith", "Mary Jones"):
+        runner.run_scan(ScanRequest(name=name, state="CA", hide=["address"]))
+    monkeypatch.setattr("builtins.input", lambda _: pytest.fail("it asked"))
+    with pytest.raises(SystemExit, match="more than one person"):
+        fix.main(["fix"])
 
 
 def test_fix_never_changes_the_github_account_of_somebody_else(monkeypatch):

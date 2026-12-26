@@ -178,6 +178,11 @@ def _every() -> list[Subject]:
     return every
 
 
+def everyone() -> list[Subject]:
+    with _LOCK:
+        return _every()
+
+
 @contextmanager
 def edit(state: ScanState) -> Iterator[Subject]:
     """The file of the person or company of this scan. It is saved at the end."""

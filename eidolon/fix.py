@@ -1,4 +1,4 @@
-"""The commands for a finished scan: fix, verify and report.
+"""The commands for a finished scan: fix, undo, verify and report.
 
 No change happens without the answer "a" or "o" of the user to that change.
 """
@@ -6,13 +6,15 @@ No change happens without the answer "a" or "o" of the user to that change.
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 import webbrowser
 from collections.abc import Callable
+from pathlib import Path
 from typing import Literal
 
-from eidolon.core import repository, runner
+from eidolon.core import repository, runner, subjects
 from eidolon.core.authorization import Authorization
 from eidolon.core.state import Action, LeakPath, ScanState
 from eidolon.pipeline.closing import due, path_line, safe_link, undecided
@@ -29,28 +31,60 @@ def _ask(question: str, answers: str) -> str:
             return answer
 
 
+def _gh(*args: str) -> subprocess.CompletedProcess[str]:
+    """Call the GitHub API with the login of the user. Raises OSError without gh."""
+    return subprocess.run(["gh", "api", *args], capture_output=True, text=True)
+
+
+def _undo_file(login: str) -> Path:
+    return repository.output_dir() / "undo" / f"github-{login.lower()}.json"
+
+
 def _github(action: Action) -> bool:
-    """Clear the fields with the GitHub login of the user."""
-    fields = [x for name in action.github for x in ("-f", f"{name}=")]
+    """Clear the fields with the GitHub login of the user, and keep the old values."""
     try:
-        done = subprocess.run(
-            ["gh", "api", "-X", "PATCH", "/user", "--silent", *fields],
-            capture_output=True,
-            text=True,
-        )
-    except OSError:
-        print("  The GitHub program gh is not installed.")
+        old = json.loads(_gh("/user").stdout)
+        path = _undo_file(old["login"])
+        first = json.loads(path.read_text()) if path.exists() else {}
+        # the oldest value is the one of the user
+        kept = {name: old.get(name) or "" for name in action.github} | first
+        repository.write(path, json.dumps(kept, indent=2))
+    except (OSError, ValueError, KeyError):
+        print("  The old values could not be saved, so nothing changed.")
         return False
+    if done := _set_github(dict.fromkeys(action.github, "")):
+        print("  To get the old values back: eidolon undo")
+    return done
+
+
+def _set_github(values: dict[str, str]) -> bool:
+    fields = [x for name, value in values.items() for x in ("-f", f"{name}={value}")]
+    done = _gh("-X", "PATCH", "/user", "--silent", *fields)
     if done.returncode:
         print(f"  GitHub refused it: {sanitize_inline(done.stderr)[:200]}")
         print("  To give gh the permission: gh auth refresh -s user")
     return not done.returncode
 
 
+def _undo() -> None:
+    """Write the saved values of the GitHub profile again."""
+    if not (login := _github_login()):
+        sys.exit("Error: gh has no GitHub login.")
+    path = _undo_file(login)
+    if not path.exists():
+        sys.exit(f"Error: there is no change of {login} to undo.")
+    values = json.loads(path.read_text())
+    for name, value in values.items():
+        print(f"{name}: {sanitize_inline(value) or '(empty)'}")
+    if _ask("Write these values to your GitHub profile? [y]es [n]o:", "yn") == "y":
+        if _set_github(values):
+            path.unlink()
+            print("Your GitHub profile has the old values again.")
+
+
 def _github_login() -> str:
     try:
-        command = ["gh", "api", "/user", "--jq", ".login"]
-        return subprocess.run(command, capture_output=True, text=True).stdout.strip()
+        return _gh("/user", "--jq", ".login").stdout.strip()
     except OSError:
         return ""
 
@@ -133,10 +167,20 @@ def _print(state: ScanState) -> None:
 
 
 def _newest() -> str:
+    """The newest scan with a plan, if only one person has a plan."""
+    newest: dict[str, repository.ScanRef] = {}
+    owners = {x: s.id for s in subjects.everyone() for x in s.scans}
     for ref in repository.list_scans():
         if repository.load_scan_state(ref.scan_id).get("hide"):
-            return ref.scan_id
-    sys.exit("Error: no scan has a plan. Scan with --hide first.")
+            newest.setdefault(owners.get(ref.scan_id, ref.identifier), ref)
+    if not newest:
+        sys.exit("Error: no scan has a plan. Scan with --hide first.")
+    if len(newest) > 1:
+        rows = [f"  {r.scan_id}  {r.identifier}, {r.date}" for r in newest.values()]
+        sys.exit(
+            "\n".join(["Error: name the scan, more than one person has one:", *rows])
+        )
+    return next(iter(newest.values())).scan_id
 
 
 def _report(scan_id: str | None, fmt: Literal["md", "technical", "json"]) -> None:
@@ -159,8 +203,11 @@ def main(argv: list[str]) -> None:
         ("fix", "Go through the plan of a scan, one change at a time"),
         ("verify", "Scan again, and show which paths are closed"),
         ("report", "Print the report of a scan"),
+        ("undo", "Write the old values of your GitHub profile again"),
     ):
         command = commands.add_parser(name, help=text, description=text)
+        if name == "undo":
+            continue
         newest = "the newest scan" + (" with a plan" if name != "report" else "")
         command.add_argument("scan_id", nargs="?", help=f"Default: {newest}")
         if name == "report":
@@ -175,6 +222,8 @@ def main(argv: list[str]) -> None:
         help="Scan only if a change is old enough to check. Use it in a daily job",
     )
     args = parser.parse_args(argv)
+    if args.command == "undo":
+        return _undo()
     if args.command == "report":
         return _report(args.scan_id, args.format)
     scan_id = args.scan_id or _newest()

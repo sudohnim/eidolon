@@ -312,7 +312,7 @@ def _run_company(args: argparse.Namespace) -> None:
 
 def main():
     os.umask(0o077)  # reports hold personal data
-    if sys.argv[1:2] in (["fix"], ["verify"], ["report"]):
+    if sys.argv[1:2] in (["fix"], ["undo"], ["verify"], ["report"]):
         from eidolon import fix
 
         return fix.main(sys.argv[1:])
