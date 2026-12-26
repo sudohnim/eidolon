@@ -31,8 +31,16 @@ scope.toml
 .pytest_cache/
 vendor/
 tests/
-*.md
-# …but the package metadata (pyproject readme) needs README.md at build time
+docs/
+assets/
+.claude/
+.claude-plugin/
+.githooks/
+.rtk/
+.ruff_cache/
+.serena/
+/*.md
+# the package needs its readme
 !README.md
 
 # OS
