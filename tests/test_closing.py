@@ -441,3 +441,23 @@ def test_a_company_scan_has_no_plan():
     repository.save(state.model_copy(update={"classifications": given}))
     with pytest.raises(ValueError, match="not a scan of a person"):
         server.get_plan("abcd1234")
+
+
+def test_each_answer_can_change():
+    runner.replan(scan(account("GitHub", **NAMED), broker()))
+    first = server.get_plan("abcd1234")["leaks"][0]["id"]
+
+    def after(**said):
+        leaks = server.update_plan("abcd1234", **said)["leaks"]
+        return {x["id"]: x["status"] for x in leaks}
+
+    for key, status in (
+        ("done", "done"),
+        ("not_wanted", "accepted"),
+        ("open_again", "open"),
+        ("done", "done"),
+    ):
+        assert after(**{key: [first]})[first] == status
+    before = after()
+    assert len(after(not_mine=[HOME])) < len(before)
+    assert after(mine=[HOME]) == before

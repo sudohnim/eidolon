@@ -88,22 +88,26 @@ def get_plan(scan_id: str) -> dict:
 def update_plan(
     scan_id: str,
     done: list[str] | None = None,
-    skipped: list[str] | None = None,
+    not_wanted: list[str] | None = None,
+    open_again: list[str] | None = None,
     mine: list[str] | None = None,
     not_mine: list[str] | None = None,
 ) -> dict:
-    """Record what the USER said about a plan, and return the new plan.
+    """Record what the USER said about the leaks, and return the new list.
 
-    ``done`` and ``skipped`` list ids of changes that the user did, or does not
-    want: the plan then finds another way. ``mine`` and ``not_mine`` list values
-    from ``decide``. Never answer for the user. Sends nothing to any source.
+    ``done`` lists the ids of the leaks with a finished change, ``not_wanted`` those
+    that the user does not want to change (the plan then finds another way), and
+    ``open_again`` takes an earlier answer back. ``mine`` and ``not_mine`` list
+    ``values`` of undecided leaks. The last answer counts, so each one can change.
+    Never answer for the user. Sends nothing to any source.
     """
     state = plan_of(scan_id)
     if mine or not_mine:
         values = [normalize_decision(x) for x in [*(mine or []), *(not_mine or [])]]
         cut = len(mine or [])
         state = decide(state, values[:cut], values[cut:])
-    for status, ids in (("done", done), ("accepted", skipped)):
+    answers = {"done": done, "accepted": not_wanted, "open": open_again}
+    for status, ids in answers.items():
         if ids:
             state = answer(state, ids, status)
     return _plan_of(state)

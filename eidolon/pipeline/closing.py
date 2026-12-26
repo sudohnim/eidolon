@@ -414,8 +414,9 @@ def close(
             if p.id not in known
         ]
         now = _on_paths(now, pages, every, changes)
-        # the user looked at this page and does not want to change it
-        kept = {p for x in leaks if x.status == "accepted" and x.paths for p in x.pages}
+        # the user has given an answer about this page
+        said = [x for x in leaks if x.status in ("done", "accepted") and x.paths]
+        kept = {p for x in said for p in x.pages}
         now = [x for x in now if x.paths or not set(x.pages) <= kept]
         every = _compare(state, every, paths, scanned, skipped)
     state = state.model_copy(update={"paths": every})
