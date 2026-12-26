@@ -428,7 +428,7 @@ def test_the_json_report_is_small_and_has_every_finding():
         n: r["status"] for n, r in full["results"].items()
     }
     # "False" is an answer, an empty field is not
-    assert any(f["removable"] is False for f in small["findings"])
+    assert any(f.get("active") is False for f in small["findings"])
     assert "provenance" not in text and '""' not in text
 
 

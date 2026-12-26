@@ -24,23 +24,3 @@ def test_skipped_source_shows_not_checked():
     assert "not checked" in md
     assert "HIBP_API_KEY" in md
     assert "0 breaches" not in md  # the bug: skipped must NOT read as "found none"
-
-
-def test_coverage_reports_skipped_never_clean():
-    """The honesty gate: skipped sources are visible in coverage() with their
-    reason, and analysis risk treats them as unknown (not as clean)."""
-    from eidolon.core.state import ScanState, SourceResult
-
-    state = ScanState(
-        raw_input="a@b.com",
-        results={
-            "hibp": SourceResult(
-                name="hibp", status="skipped", findings=[], detail="set HIBP_API_KEY"
-            )
-        },
-    )
-    coverage = {c.name: c for c in state.coverage()}
-    assert coverage["hibp"].status == "skipped"
-    assert coverage["hibp"].detail == "set HIBP_API_KEY"
-    # skipped ≠ clean: no findings, but the source is visibly not-checked
-    assert state.results["hibp"].findings == []

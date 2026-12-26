@@ -84,15 +84,6 @@ def confidence_rank(c: "Confidence | str") -> int:
     return _CONFIDENCE_RANK.get(getattr(c, "value", c), 0)
 
 
-class RemovalHint(BaseModel):
-    """Deterministic removal path for a removable finding."""
-
-    #: short label, e.g. "gdpr" / "ccpa" / "optout" / "account_deletion"
-    mechanism: str = ""
-    #: where to act (empty when the path is procedural, not a URL)
-    url: str = ""
-
-
 class Provenance(BaseModel):
     """Where a finding came from and how it was retrieved.
 
@@ -147,8 +138,6 @@ class Finding(BaseModel):
     first_seen: datetime | None = None
     last_seen: datetime | None = None
     provenance: Provenance = Field(default_factory=Provenance)
-    removable: bool = False
-    removal: RemovalHint | None = None
     #: JSON primitives only (str/int/float/bool/None/list/dict) - this model
     #: round-trips through ``model_dump_json()``.
     payload: dict[str, Any] = Field(default_factory=dict)
@@ -222,9 +211,6 @@ class BrokerExposure(Finding):
     opt_out_url: str = ""
     #: what the broker has on the target
     data_points: list[str] = Field(default_factory=list)
-    #: the BROKER's own match-strength string ("high"/"medium"/...) — distinct
-    #: from Finding.confidence, which rates the identity tie to this target.
-    match_strength: str = ""
     #: every person on the site who matches the name and the location
     records: list[BrokerRecord] = Field(default_factory=list)
 
@@ -240,8 +226,6 @@ class Paste(Finding):
     #: email:password lines for this address in the paste
     credential_count: int = 0
     has_plaintext_password: bool = False
-    #: posted within the 90-day recency window (stamped at collect)
-    recent: bool = False
 
 
 class InfostealerLog(Finding):
@@ -381,11 +365,8 @@ class AiTrainingHit(Finding):
     #: human-facing name (e.g. "Discord")
     display_name: str = ""
     risk_level: str = ""
-    trains_by_default: bool = False
     opt_out_available: bool = False
     opt_out_url: str = ""
-    #: data categories the platform is known to hold
-    data_known: list[str] = Field(default_factory=list)
 
 
 class GoogleFootprint(Finding):

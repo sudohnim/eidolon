@@ -7,7 +7,6 @@
         "name": "Gather Victim Identity Information: Credentials",
         "headline": "Someone collects your leaked logins to break into your accounts",
         "tactic": "Reconnaissance",
-        "tactic_id": "TA0043",
         "what_it_is": "Someone gathers the usernames and passwords that have leaked from past data breaches, then keeps them handy to try logging in as you later.",
         "why_this_finding": "Sites that had your email lost the passwords of their users, so yours can be in the copy that strangers trade.",
         "url": "https://attack.mitre.org/techniques/T1589/001/"
@@ -17,7 +16,6 @@
         "name": "Brute Force: Credential Stuffing",
         "headline": "Someone reuses your leaked password on your other accounts",
         "tactic": "Credential Access",
-        "tactic_id": "TA0006",
         "what_it_is": "Someone takes one leaked email-and-password pair and tries it on lots of other websites, hoping you used the same password in more than one place.",
         "why_this_finding": "A stranger can try the password that you had on these sites on the other sites and apps you use. Each place where you used the same password could be opened.",
         "url": "https://attack.mitre.org/techniques/T1110/004/"
@@ -29,7 +27,6 @@
         "name": "Credentials from Password Stores",
         "headline": "Malware grabbed every password saved in your browser",
         "tactic": "Credential Access",
-        "tactic_id": "TA0006",
         "what_it_is": "Taking all the passwords you've saved in your web browser, your password app, or your computer's built-in keychain in one go.",
         "why_this_finding": "A piece of malware ran on a computer linked to you and copied every password the browser had remembered at once — not just one site, but the whole saved collection.",
         "url": "https://attack.mitre.org/techniques/T1555/"
@@ -39,7 +36,6 @@
         "name": "Steal Web Session Cookie",
         "headline": "Someone slips into your logged-in sessions, even with 2FA on",
         "tactic": "Credential Access",
-        "tactic_id": "TA0006",
         "what_it_is": "Copying the little 'you're still signed in' tokens your browser keeps after you log in, so someone can step into your open session without ever needing your password or a verification code.",
         "why_this_finding": "The same malware also copied your active sign-in tokens. That can let a stranger pick up where you left off in an account that's already logged in, even if you have two-step verification turned on.",
         "url": "https://attack.mitre.org/techniques/T1539/"
@@ -49,7 +45,6 @@
         "name": "Valid Accounts",
         "headline": "Someone logs into your real accounts as if they were you",
         "tactic": "Initial Access",
-        "tactic_id": "TA0001",
         "what_it_is": "Simply signing in with your real, stolen login instead of forcing a way in. Because it looks like a normal login, it's easy to miss.",
         "why_this_finding": "With your stolen passwords and sign-in tokens, a stranger can log straight into your real accounts as if they were you. Nothing looks obviously broken, so it can go unnoticed.",
         "url": "https://attack.mitre.org/techniques/T1078/"
@@ -61,7 +56,6 @@
         "name": "Gather Victim Identity Information",
         "headline": "Someone opens credit in your name",
         "tactic": "Reconnaissance",
-        "tactic_id": "TA0043",
         "what_it_is": "Someone uses a leaked ID number, with your name and address, to pass as you at a bank, a lender or a tax office.",
         "why_this_finding": "Sites that had your data lost the ID numbers of their users. You can change a password, but an ID number stays the same for many years.",
         "url": "https://attack.mitre.org/techniques/T1589/"
@@ -73,7 +67,6 @@
         "name": "Phishing",
         "headline": "Someone sends you a convincing fake message",
         "tactic": "Initial Access",
-        "tactic_id": "TA0001",
         "what_it_is": "A message that looks like it comes from a company you know, and asks you to open a link, pay or sign in.",
         "why_this_finding": "These sites lost data about their users. A stranger who knows that you are a customer can write a message that looks real.",
         "url": "https://attack.mitre.org/techniques/T1566/"

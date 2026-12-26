@@ -5,11 +5,6 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# Nothing is hard-required. Every data-source tool self-gates via its `requires`
-# list and is reported as "skipped — no token" when its key is absent, so a scan
-# runs with whatever the user has configured.
-REQUIRED_VARS: list[str] = []
-
 # env var -> (what it unlocks, plan it needs, where to get it); paid plans first
 SOURCE_KEYS: dict[str, tuple[str, str, str]] = {
     "HIBP_API_KEY": (

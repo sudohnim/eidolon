@@ -57,14 +57,6 @@ class SourceResult(BaseModel):
     evidence: Provenance | None = None
 
 
-class SourceCoverage(BaseModel):
-    """One source's run status — the coverage rollup consumers render."""
-
-    name: str = ""
-    status: Literal["ok", "skipped", "error"] = "ok"
-    detail: str | None = None
-
-
 class MitreTechnique(BaseModel):
     """One mapped MITRE ATT&CK technique (deterministic analysis output).
 
@@ -75,7 +67,6 @@ class MitreTechnique(BaseModel):
     name: str = ""  # "Credentials from Password Stores"
     headline: str = ""  # plain-English title for non-technical readers
     tactic: str = ""  # "Credential Access"
-    tactic_id: str = ""  # "TA0006"
     severity: Literal["critical", "high", "medium", "low"] = "medium"
     what_it_is: str = ""  # plain-English: what the technique is
     why_this_finding: str = ""  # plain-English: why our finding enables it
@@ -273,13 +264,6 @@ class ScanState(BaseModel):
         # isinstance narrows the discriminated union to the base type (every
         # member IS a Finding; the check is for the type checker).
         return [f for f in self.findings if isinstance(f, Finding) and f.kind == kind]
-
-    def coverage(self) -> list[SourceCoverage]:
-        """Per-source run status rollup."""
-        return [
-            SourceCoverage(name=r.name, status=r.status, detail=r.detail)
-            for r in self.results.values()
-        ]
 
     def locked_sources(self) -> list[tuple[str, str]]:
         """(source, how to turn it on) per missing or rejected key."""

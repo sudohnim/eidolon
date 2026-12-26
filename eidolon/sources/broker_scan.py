@@ -25,7 +25,6 @@ from eidolon.core.findings import (
     BrokerRecord,
     Confidence,
     Finding,
-    RemovalHint,
     Severity,
 )
 from eidolon.core.logging import get_logger
@@ -292,13 +291,10 @@ class BrokerScan(Tool[BrokerScanInput, BrokerScanOutput]):
                     dedup_key=f"broker:{p.broker_domain}",
                     title=p.broker_name or p.broker_domain,
                     severity=severity_by_confidence.get(p.confidence, Severity.MEDIUM),
-                    removable=True,
-                    removal=RemovalHint(mechanism="optout", url=p.optout_url),
                     broker=p.broker_name,
                     domain=p.broker_domain,
                     opt_out_url=p.optout_url,
                     data_points=list(p.data_found),
-                    match_strength=p.confidence,
                     records=out.records.get(p.broker_domain, []),
                     # name + location match: plausible, identity not verified
                     confidence=Confidence.POSSIBLE,

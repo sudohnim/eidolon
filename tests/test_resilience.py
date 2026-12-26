@@ -95,8 +95,6 @@ class TestPerToolTimeout:
         # the slow tool's slot holds a visible error, not a silent hole
         assert out.results["sleeper"].status == "error"
         assert "timed out" in (out.results["sleeper"].detail or "").lower()
-        coverage = {c.name: c.status for c in out.coverage()}
-        assert coverage["sleeper"] == "error"
 
     def test_fast_tool_returns_ok_within_its_wave(self, monkeypatch):
         monkeypatch.setenv("TEST_MODE", "false")
@@ -128,7 +126,7 @@ class TestNodeRaiseIsVisible:
         monkeypatch.setattr(schedule, "REGISTRY", (spec,))
         out = schedule.scan_node(_base_state())
         assert out.results["hibp"].status == "error"
-        assert {c.name for c in out.coverage()} == {"hibp"}
+        assert set(out.results) == {"hibp"}
 
     def test_raising_tool_results_in_error_slot(self, monkeypatch):
         """The tool-level raise (pre-collect) still lands an error slot."""

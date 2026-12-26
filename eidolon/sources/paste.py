@@ -112,7 +112,6 @@ class Paste(Tool[PasteInput, PasteOutput]):
                     date=p.date,
                     credential_count=p.credential_count,
                     has_plaintext_password=p.has_plaintext_password,
-                    recent=_is_recent(p.date),
                 )
             )
         return findings

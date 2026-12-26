@@ -6,7 +6,6 @@ from pydantic import BaseModel
 from eidolon.core.findings import (
     AiTrainingHit,
     Finding,
-    RemovalHint,
     Severity,
 )
 from eidolon.sources.base import Tool
@@ -78,22 +77,14 @@ class AiAudit(Tool[AiAuditInput, AiAuditOutput]):
         }
         findings: list[Finding] = []
         for p in out.platforms_found:
-            opt_out = p.opt_out_available and bool(p.opt_out_url)
             findings.append(
                 AiTrainingHit(
                     dedup_key=f"ai:{p.platform_id}",
                     title=p.display_name or p.platform_id,
                     severity=severity_by_risk.get(p.risk_level, Severity.LOW),
-                    removable=opt_out,
-                    removal=(
-                        RemovalHint(mechanism="optout", url=p.opt_out_url)
-                        if opt_out
-                        else None
-                    ),
                     platform=p.platform_id,
                     display_name=p.display_name,
                     risk_level=p.risk_level,
-                    trains_by_default=p.trains_consumer_by_default,
                     opt_out_available=p.opt_out_available,
                     opt_out_url=p.opt_out_url,
                 )

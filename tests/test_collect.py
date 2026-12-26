@@ -159,14 +159,13 @@ class TestPerSourceMapping:
         vuln = [f for f in sr.findings if f.vulns]
         assert vuln and vuln[0].severity == Severity.HIGH
 
-    def test_ai_audit_hits_with_removal(self):
+    def test_ai_audit_hits_with_opt_out(self):
         sr = collect(AiAudit(), AiAuditInput(platforms=["claude", "chatgpt"]))
         self._check_provenance(sr)
         assert len(sr.findings) == 4
         assert all(f.kind == "ai_training_hit" for f in sr.findings)
-        removable = [f for f in sr.findings if f.removable]
-        assert removable
-        assert all(f.removal and f.removal.url for f in removable)
+        optional = [f for f in sr.findings if f.opt_out_available]
+        assert optional and all(f.opt_out_url for f in optional)
 
     def test_commoncrawl_presence(self):
         sr = collect(CommonCrawl(), CommonCrawlInput(targets=["janedoe.com"]))
@@ -184,8 +183,7 @@ class TestPerSourceMapping:
         self._check_provenance(sr)
         assert len(sr.findings) == 4
         assert all(f.kind == "broker_exposure" for f in sr.findings)
-        # brokers are removable by construction, with the opt-out path attached
-        assert all(f.removable and f.removal and f.removal.url for f in sr.findings)
+        assert all(f.opt_out_url for f in sr.findings)
         domains = {f.domain for f in sr.findings}
         assert "spokeo.com" in domains
 
@@ -364,8 +362,6 @@ class TestPipelinePopulation:
         }
         assert expected_sources <= set(state.results.keys())
         assert all(state.results[n].status == "ok" for n in expected_sources)
-        coverage = {c.name: c.status for c in state.coverage()}
-        assert coverage["hibp"] == "ok"
 
     def test_expected_finding_mix(self):
         state = self._run()
