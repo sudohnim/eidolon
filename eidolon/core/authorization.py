@@ -59,21 +59,34 @@ def record_authorization(auth: Authorization, *, scan_id: str, target: str) -> N
     not accrete audit files. Best-effort: an audit-write failure is logged, it
     does not sink the scan.
     """
-    if config.is_test_mode():
-        return
     try:
-        out = Path(config.get("RESULTS_OUTPUT_PATH"))
-        out.mkdir(parents=True, exist_ok=True)
-        entry = {
-            "scan_id": scan_id,
-            "target": target,
-            "operator": auth.operator,
-            "reason": auth.reason,
-            "attested": auth.is_attested,
-            "authorized_at": auth.authorized_at.isoformat(),
-            "recorded_at": datetime.now(timezone.utc).isoformat(),
-        }
-        with (out / AUDIT_LOG_NAME).open("a", encoding="utf-8") as f:
-            f.write(json.dumps(entry) + "\n")
+        _append(
+            scan_id=scan_id,
+            target=target,
+            operator=auth.operator,
+            reason=auth.reason,
+            attested=auth.is_attested,
+            authorized_at=auth.authorized_at.isoformat(),
+        )
     except OSError as exc:  # audit is best-effort; never sink a scan on it
         logger.warning("could not write authorization audit entry: %s", exc)
+
+
+def record_reveal(auth: Authorization, *, scan_id: str) -> None:
+    """Raises OSError: without a line in the log, nobody sees the passwords."""
+    _append(
+        event="reveal_credentials",
+        scan_id=scan_id,
+        operator=auth.operator,
+        reason=auth.reason,
+    )
+
+
+def _append(**entry: str | bool) -> None:
+    if config.is_test_mode():
+        return
+    out = Path(config.get("RESULTS_OUTPUT_PATH"))
+    out.mkdir(parents=True, exist_ok=True)
+    entry["recorded_at"] = datetime.now(timezone.utc).isoformat()
+    with (out / AUDIT_LOG_NAME).open("a", encoding="utf-8") as f:
+        f.write(json.dumps(entry) + "\n")

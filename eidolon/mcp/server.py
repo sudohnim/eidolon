@@ -17,7 +17,7 @@ from pydantic import ValidationError
 
 from eidolon import config
 from eidolon.core import jobs, progress, repository
-from eidolon.core.authorization import Authorization
+from eidolon.core.authorization import Authorization, record_reveal
 from eidolon.core.request import ScanRequest, normalize_decision, problems
 from eidolon.core.runner import decide, mark_action, result_of
 from eidolon.core.scope import Scope
@@ -308,15 +308,18 @@ def reveal_credentials(scan_id: str) -> str:
     """Return the leaked-credentials dossier for a scan (plaintext passwords).
 
     This is the explicit gate for the most sensitive output — only call it when
-    the user has clearly asked to see the actual leaked credentials.
+    the user has clearly asked to see the actual leaked credentials. Each call is in
+    the audit log.
     """
 
     from eidolon.report import dossier_lines
 
     live = repository.live_state(scan_id)
-    lines = dossier_lines(repository.load(scan_id))
+    state = repository.load(scan_id)
+    lines = dossier_lines(state)
     if not lines:
         return f"No leaked credentials on record for scan {scan_id}."
+    record_reveal(state.authorization or Authorization.unattested(), scan_id=scan_id)
     if not live:
         lines.append(
             "Passwords show as ******** because they are never stored on disk. "

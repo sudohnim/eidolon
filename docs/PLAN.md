@@ -159,7 +159,7 @@ Proof: `run` = a run on 2026-12-26 shows the problem, `read` = the code shows it
 | SEC-12 | done | read | `fix.py:30`, `fix.py:131` | "Apply" clears GitHub fields and keeps no copy, and the default scan can be of another person | Save the old values, and add an undo. Ask when more than one person has a plan. | The old values can come back |
 | SEC-13 | done | read | `core/repository.py` | No command deletes the data of a person | `eidolon delete`, for one scan, one person or an age | The files and the person file are gone |
 | SEC-14 | done | read | `report/__init__.py:45` | File names hold the email or the name of the target | Use the date and the scan ID | A folder listing shows no person |
-| SEC-15 | open | read | `mcp/server.py:432`, `core/authorization.py` | The audit log does not show who read the passwords | Log each call of `reveal_credentials` | The log has a line for each reveal |
+| SEC-15 | done | read | `mcp/server.py:432`, `core/authorization.py` | The audit log does not show who read the passwords | Log each call of `reveal_credentials` | The log has a line for each reveal |
 | SEC-16 | open | read | `bin/setup.sh`, `bin/run.sh`, `docker-compose.yml` | The scripts install programs from the network without a question, and images have no fixed version | Ask first, and pin the images | No script installs without a yes |
 | SEC-17 | open | read | `sources/maigret.py:95`, `bin/patch-ghunt.py`, `pyproject.toml:18` | The code patches two packages, and one of them has no fixed version | Pin `maigret`, and test that both patches still apply | A new version makes a test fail |
 
