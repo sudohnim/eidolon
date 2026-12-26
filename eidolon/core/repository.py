@@ -9,7 +9,7 @@ import json
 import re
 import tempfile
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -43,7 +43,8 @@ def save(state: ScanState) -> Path:
     _live[state.run_id] = state
     while len(_live) > 20:
         _live.pop(next(iter(_live)))
-    name = f"{_file_label(state)}_{datetime.now():%Y-%m-%d}_{state.run_id}.json"
+    date = state.scanned_at.astimezone()
+    name = f"{_file_label(state)}_{date:%Y-%m-%d}_{state.run_id}.json"
     path = scan_path(state.run_id) or out / name
     # a crash must not leave half a file
     with tempfile.NamedTemporaryFile("w", dir=out, suffix=".tmp", delete=False) as tmp:
@@ -77,7 +78,20 @@ def load_scan_state(scan_id: str) -> dict:
     path = scan_path(scan_id)
     if path is None:
         raise FileNotFoundError(f"no scan {scan_id!r}")
-    return json.loads(path.read_text())
+    return _read(path)
+
+
+def _read(path: Path) -> dict:
+    """A scan as a dict. Raises ValueError if the file is not a scan."""
+    data = json.loads(path.read_text())
+    if not isinstance(data, dict) or not data.get("run_id"):
+        raise ValueError(f"{path.name} is not a scan")
+    if not data.get("scanned_at"):  # a scan of version 0.1
+        runs = (data.get("results") or {}).values()
+        times = [(run.get("evidence") or {}).get("retrieved_at") for run in runs]
+        written = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
+        data["scanned_at"] = max(filter(None, times), default=written.isoformat())
+    return data
 
 
 def _best_identifier(classifications: list) -> str:
@@ -96,26 +110,19 @@ def list_scans() -> list[ScanRef]:
     out = _output_dir()
     if not out.exists():
         return []
-    dated: list[tuple[float, ScanRef]] = []
-    for jp in out.glob("*.json"):
+    dated: list[tuple[datetime, ScanRef]] = []
+    for path in out.glob("*.json"):
         try:
-            data = json.loads(jp.read_text())
-        except (json.JSONDecodeError, OSError, ValueError):
-            continue  # unreadable / not JSON — not a scan artifact
-        if not isinstance(data, dict) or not data.get("run_id"):
-            continue  # not a scan-state dump
-        scan_id = str(data["run_id"])
-        mtime = jp.stat().st_mtime
-        dated.append(
-            (
-                mtime,
-                ScanRef(
-                    scan_id=scan_id,
-                    identifier=_best_identifier(data.get("classifications") or []),
-                    date=datetime.fromtimestamp(mtime).strftime("%Y-%m-%d"),
-                    path=str(jp),
-                ),
-            )
+            data = _read(path)
+            when = datetime.fromisoformat(data["scanned_at"]).astimezone()
+        except (OSError, ValueError):
+            continue
+        ref = ScanRef(
+            scan_id=str(data["run_id"]),
+            identifier=_best_identifier(data.get("classifications") or []),
+            date=f"{when:%Y-%m-%d}",
+            path=str(path),
         )
+        dated.append((when, ref))
     dated.sort(key=lambda t: t[0], reverse=True)
     return [ref for _, ref in dated]

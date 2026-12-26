@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Literal, TypeVar
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from eidolon.config import SOURCE_KEYS
 from eidolon.core.assets import Asset
@@ -217,6 +217,7 @@ class ScanState(BaseModel):
     """
 
     run_id: str = ""
+    scanned_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     authorization: Authorization | None = None
     classifications: list[InputClassification] = []
     #: every identifier searched on, input vs derived (entity resolution)

@@ -6,6 +6,7 @@ import os
 os.environ.setdefault("TEST_MODE", "true")
 
 from eidolon.core import repository  # noqa: E402
+from eidolon.core.state import ScanState  # noqa: E402
 
 
 def _write_scan(out, name, *, run_id, classifications):
@@ -56,3 +57,21 @@ def test_corrupt_and_non_scan_json_are_skipped(tmp_path, monkeypatch):
     (tmp_path / "sidecar.json").write_text('{"note": "not a scan"}')  # no run_id
     scans = repository.list_scans()
     assert [s.scan_id for s in scans] == ["00001111"]  # only the valid one, no crash
+
+
+def test_an_answer_to_an_old_scan_does_not_make_it_the_newest(tmp_path, monkeypatch):
+    monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
+    old, new = (ScanState(run_id=x) for x in ("00000001", "00000002"))
+    for state in (old, new, old):
+        repository.save(state)
+    assert [s.scan_id for s in repository.list_scans()] == ["00000002", "00000001"]
+
+
+def test_a_scan_of_the_first_version_has_the_time_of_its_sources(tmp_path, monkeypatch):
+    monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
+    evidence = {"source": "fec", "retrieved_at": "2026-03-01T12:00:00+00:00"}
+    results = {"fec": {"evidence": evidence}, "sec": {"evidence": None}}
+    data = {"run_id": "0000000a", "raw_input": "name:Jane", "results": results}
+    (tmp_path / "jane_2026-03-01_0000000a.json").write_text(json.dumps(data))
+    assert repository.list_scans()[0].date == "2026-03-01"
+    assert repository.load("0000000a").scanned_at.month == 3
