@@ -14,6 +14,7 @@ from eidolon.report.builders import _record_groups
 from eidolon.sources import state_registers as sr
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import NameInput
+from eidolon.utils import load_data
 
 ROWS = {
     "e9ss-239a": [
@@ -306,3 +307,14 @@ def test_a_name_with_more_after_it_is_found(listed, found):
 def test_florida_is_not_searched_for_couples():
     where = {s: sr._where(sr.REGISTERS[s][0], "Jane", "Doe") for s in ("fl", "mt")}
     assert "%& JANE" not in where["fl"] and "%& JANE" in where["mt"]
+
+
+def test_each_register_says_who_holds_it():
+    data = load_data("registers.json")
+    labels = [r["label"] for r in data["registers"]]
+    urls = [r["url"] for r in data["registers"] if "url" in r]
+    assert len(set(labels)) == len(labels) and len(set(urls)) == len(urls)
+    for register in data["registers"]:
+        assert register["holder"] and register["kind"] in data["kinds"]
+        assert register.get("page", "https://").startswith("https://")
+    assert {sr.PROVIDERS_LABEL, "US election donations"} <= set(labels)

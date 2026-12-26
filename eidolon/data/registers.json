@@ -1,0 +1,756 @@
+{
+  "kinds": {
+    "donation": {
+      "stays": "Donations to campaigns are public by law. The entry stays.",
+      "change": "Ask the campaign or the holder to correct an error in the address.",
+      "prevent": "Before the next donation, ask the campaign if it can list a business address or a PO box."
+    },
+    "property": {
+      "stays": "The name of the owner and the address of the property stay public.",
+      "change": "Ask the holder to send the tax bill to a PO box or a business address. The register then shows that address as the mailing address.",
+      "prevent": "A trust or a company can own the next property, so that the register does not show your name. Ask a lawyer first."
+    },
+    "license": {
+      "stays": "Your name and the license stay public.",
+      "change": "Give the holder a business address, a business phone number and a business email in place of the private ones.",
+      "prevent": "Use the business address on each new application and renewal."
+    },
+    "payroll": {
+      "stays": "The pay of public employees is public by law. The entry stays, and it shows no home address.",
+      "change": "Ask the holder to correct an error.",
+      "prevent": ""
+    },
+    "permit": {
+      "stays": "The permit or the ticket and the address of the building stay public.",
+      "change": "Ask the holder to correct an error.",
+      "prevent": "On the next form, give a business address as the address of the owner."
+    },
+    "company": {
+      "stays": "The company and the names in its filings stay public.",
+      "change": "File a new address for the company, for example the address of a registered agent.",
+      "prevent": "Use the address of a registered agent for each new company and each new filing."
+    },
+    "court": {
+      "stays": "Court records stay public.",
+      "change": "A court can seal a record or remove private data from it, but only if you ask the court. Ask a lawyer first.",
+      "prevent": ""
+    }
+  },
+  "registers": [
+    {
+      "label": "US health provider register",
+      "area": "us",
+      "kind": "license",
+      "holder": "US Centers for Medicare and Medicaid Services (NPPES)",
+      "page": "https://nppes.cms.hhs.gov/"
+    },
+    {
+      "label": "US election donations",
+      "area": "us",
+      "kind": "donation",
+      "holder": "US Federal Election Commission",
+      "page": "https://www.fec.gov/"
+    },
+    {
+      "label": "New York State campaign donations",
+      "area": "ny",
+      "kind": "donation",
+      "holder": "New York State Board of Elections",
+      "page": "https://publicreporting.elections.ny.gov/",
+      "url": "https://data.ny.gov/resource/e9ss-239a.json",
+      "by_name": [
+        {"names": ["flng_ent_first_name", "flng_ent_last_name"], "place": ["flng_ent_add1", "flng_ent_city", "flng_ent_state", "flng_ent_zip"], "date": "sched_date", "job": ["emp_occupation", "employer"]}
+      ]
+    },
+    {
+      "label": "New York City campaign donations",
+      "area": "ny",
+      "kind": "donation",
+      "holder": "New York City Campaign Finance Board",
+      "page": "https://www.nyccfb.info/",
+      "url": "https://data.cityofnewyork.us/resource/rjkp-yttg.json",
+      "by_name": [
+        {"names": ["name"], "place": ["strno", "strname", "city", "state", "zip"], "date": "date", "job": ["occupation", "empname"]}
+      ]
+    },
+    {
+      "label": "New York City property deeds and mortgages",
+      "area": "ny",
+      "kind": "property",
+      "holder": "New York City Department of Finance, Office of the City Register",
+      "page": "https://www.nyc.gov/site/finance/property/acris.page",
+      "url": "https://data.cityofnewyork.us/resource/636b-3b5g.json",
+      "by_name": [
+        {"names": ["name"], "place": ["address_1", "address_2", "city", "state", "zip"], "date": "good_through_date"}
+      ]
+    },
+    {
+      "label": "New York property tax rolls",
+      "area": "ny",
+      "kind": "property",
+      "holder": "The assessor of the county or the city. The New York State Department of Taxation and Finance publishes the data.",
+      "page": "https://www.tax.ny.gov/pit/property/learn/index.htm",
+      "url": "https://data.ny.gov/resource/7vem-aaz7.json",
+      "by_name": [
+        {"names": ["primary_owner_first_name", "primary_owner_last_name"], "place": ["mailing_address_number", "mailing_address_street", "mailing_address_suff", "mailing_address_city", "mailing_address_state", "mailing_address_zip"], "date": "roll_year", "role": "Property owner"}
+      ]
+    },
+    {
+      "label": "New York attorneys",
+      "area": "ny",
+      "kind": "license",
+      "holder": "New York State Unified Court System, Office of Court Administration",
+      "page": "https://iapps.courts.state.ny.us/attorneyservices/",
+      "url": "https://data.ny.gov/resource/eqw2-r5nb.json",
+      "by_name": [
+        {"names": ["first_name", "last_name"], "place": ["street_1", "street_2", "city", "state", "zip"], "date": "year_admitted", "job": ["company_name"], "role": "Attorney"}
+      ],
+      "by_phone": {"phone": "phone_number", "person": ["first_name", "last_name"], "business": "company_name", "place": ["street_1", "street_2", "city", "state", "zip"], "date": "year_admitted"}
+    },
+    {
+      "label": "New York notaries",
+      "area": "ny",
+      "kind": "license",
+      "holder": "New York State Department of State, Division of Licensing Services",
+      "page": "https://dos.ny.gov/licensing-services",
+      "url": "https://data.ny.gov/resource/rwbv-mz6z.json",
+      "by_name": [
+        {"names": ["commission_holder_name"], "place": ["business_address_1_if_available", "business_city_if_available", "business_state_if_available", "business_zip_if_available"], "date": "term_issue_date", "role": "Notary", "last_first": false}
+      ]
+    },
+    {
+      "label": "New York real estate licenses",
+      "area": "ny",
+      "kind": "license",
+      "holder": "New York State Department of State, Division of Licensing Services",
+      "page": "https://dos.ny.gov/licensing-services",
+      "url": "https://data.ny.gov/resource/yg7h-zjbf.json",
+      "by_name": [
+        {"names": ["license_holder_name"], "place": ["business_address_1", "business_city", "business_state", "business_zip"], "date": "license_expiration_date", "job": ["license_type", "business_name"]}
+      ]
+    },
+    {
+      "label": "New York City building permits",
+      "area": "ny",
+      "kind": "permit",
+      "holder": "New York City Department of Buildings",
+      "page": "https://www.nyc.gov/site/buildings/index.page",
+      "url": "https://data.cityofnewyork.us/resource/ipu4-2q9a.json",
+      "by_name": [
+        {"names": ["owner_s_first_name", "owner_s_last_name"], "place": ["owner_s_house__", "owner_s_house_street_name", "city", "state", "owner_s_zip_code"], "date": "issuance_date", "role": "Owner on a building permit"},
+        {"names": ["owner_s_first_name", "owner_s_last_name"], "place": ["house__", "street_name", "borough", "", "zip_code"], "date": "issuance_date", "role": "Owner of this building on a permit"}
+      ],
+      "by_phone": {"phone": "permittee_s_phone__", "person": ["permittee_s_first_name", "permittee_s_last_name"], "business": "permittee_s_business_name", "date": "issuance_date"}
+    },
+    {
+      "label": "New York City property lots",
+      "area": "ny",
+      "kind": "property",
+      "holder": "New York City Department of City Planning, from the tax roll of the Department of Finance",
+      "page": "https://www.nyc.gov/site/finance/property/property.page",
+      "url": "https://data.cityofnewyork.us/resource/64uk-42ks.json",
+      "by_name": [
+        {"names": ["ownername"], "place": ["address", "", "borough", "zipcode"], "role": "Property owner"},
+        {"names": ["ownername"], "place": ["address", "", "borough", "zipcode"], "role": "Property owner", "last_first": false}
+      ]
+    },
+    {
+      "label": "New York City building code tickets",
+      "area": "ny",
+      "kind": "permit",
+      "holder": "New York City Department of Buildings",
+      "page": "https://www.nyc.gov/site/buildings/index.page",
+      "url": "https://data.cityofnewyork.us/resource/6bgk-3dad.json",
+      "by_name": [
+        {"names": ["respondent_name"], "place": ["respondent_house_number", "respondent_street", "respondent_city", "", "respondent_zip"], "date": "issue_date", "role": "Got a building code ticket"}
+      ]
+    },
+    {
+      "label": "New York City landlords",
+      "area": "ny",
+      "kind": "license",
+      "holder": "New York City Department of Housing Preservation and Development",
+      "page": "https://www.nyc.gov/site/hpd/index.page",
+      "url": "https://data.cityofnewyork.us/resource/feu5-w2e2.json",
+      "by_name": [
+        {"names": ["firstname", "lastname"], "place": ["businesshousenumber", "businessstreetname", "businessapartment", "businesscity", "businessstate", "businesszip"], "job": ["type", "corporationname"]}
+      ]
+    },
+    {
+      "label": "New York City civil service lists",
+      "area": "ny",
+      "kind": "payroll",
+      "holder": "New York City Department of Citywide Administrative Services",
+      "page": "https://www.nyc.gov/site/dcas/index.page",
+      "url": "https://data.cityofnewyork.us/resource/vx8i-nprf.json",
+      "by_name": [
+        {"names": ["first_name", "last_name"], "date": "established_date", "job": ["list_title_desc"], "works_in": ["new york", "queens", "new york city", "brooklyn", "bronx", "the bronx", "manhattan", "nyc", "staten island"]}
+      ]
+    },
+    {
+      "label": "New York tax preparers",
+      "area": "ny",
+      "kind": "license",
+      "holder": "New York State Department of Taxation and Finance",
+      "page": "https://www.tax.ny.gov/tp/",
+      "url": "https://data.ny.gov/resource/b7jj-bh4g.json",
+      "by_name": [
+        {"names": ["first_name", "last_name"], "place": ["city", "state", "zip"], "role": "Tax preparer"}
+      ]
+    },
+    {
+      "label": "New York City payroll",
+      "area": "ny",
+      "kind": "payroll",
+      "holder": "New York City Office of Payroll Administration",
+      "page": "https://www.nyc.gov/site/opa/index.page",
+      "url": "https://data.cityofnewyork.us/resource/k397-673e.json",
+      "by_name": [
+        {"names": ["first_name", "last_name"], "date": "fiscal_year", "job": ["title_description", "agency_name"], "works_in": ["new york", "queens", "new york city", "brooklyn", "bronx", "the bronx", "manhattan", "nyc", "staten island"]}
+      ]
+    },
+    {
+      "label": "New York transit payroll",
+      "area": "ny",
+      "kind": "payroll",
+      "holder": "Metropolitan Transportation Authority",
+      "page": "https://www.mta.info/open-data",
+      "url": "https://data.ny.gov/resource/kcjb-nf3e.json",
+      "by_name": [
+        {"names": ["name"], "date": "balance_year", "job": ["working_title", "working_agency"], "works_in": ["new york", "queens", "new york city", "brooklyn", "bronx", "the bronx", "manhattan", "nyc", "staten island"]}
+      ]
+    },
+    {
+      "label": "New York state authority payroll",
+      "area": "ny",
+      "kind": "payroll",
+      "holder": "New York State Authorities Budget Office",
+      "page": "https://www.abo.ny.gov/",
+      "url": "https://data.ny.gov/resource/unag-2p27.json",
+      "by_name": [
+        {"names": ["first_name", "last_name"], "date": "fiscal_year_end_date", "job": ["title", "authority_name"]}
+      ]
+    },
+    {
+      "label": "New York local authority payroll",
+      "area": "ny",
+      "kind": "payroll",
+      "holder": "New York State Authorities Budget Office",
+      "page": "https://www.abo.ny.gov/",
+      "url": "https://data.ny.gov/resource/fx93-cifz.json",
+      "by_name": [
+        {"names": ["first_name", "last_name"], "date": "fiscal_year_end_date", "job": ["title", "authority_name"]}
+      ]
+    },
+    {
+      "label": "New York State property owners",
+      "area": "ny",
+      "kind": "property",
+      "holder": "The assessor of the county or the city. The State of New York publishes the data.",
+      "page": "https://www.tax.ny.gov/pit/property/learn/index.htm",
+      "url": "https://nysgeohub.ny.gov/arcgis/rest/services/Parcels/NYS_Tax_Parcel_Centroid_Points/FeatureServer/0",
+      "by_name": [
+        {"names": ["PRIMARY_OWNER"], "place": ["MAIL_ADDR", "MAIL_CITY", "MAIL_STATE", "MAIL_ZIP"], "date": "ROLL_YR", "role": "Property owner", "arcgis": true, "second": "ADD_OWNER"}
+      ]
+    },
+    {
+      "label": "Los Angeles campaign donations",
+      "area": "ca",
+      "kind": "donation",
+      "holder": "Los Angeles City Ethics Commission",
+      "page": "https://ethics.lacity.gov/",
+      "url": "https://data.lacity.org/resource/m6g2-gc6c.json",
+      "by_name": [
+        {"names": ["con_name"], "place": ["con_city_nm", "con_state_nm", "con_zip_cd"], "date": "con_date", "last_first": false}
+      ]
+    },
+    {
+      "label": "Los Angeles payroll",
+      "area": "ca",
+      "kind": "payroll",
+      "holder": "Los Angeles City Controller",
+      "page": "https://controller.lacity.gov/",
+      "url": "https://controllerdata.lacity.org/resource/g9h8-fvhu.json",
+      "by_name": [
+        {"names": ["first_name", "last_name"], "date": "pay_year", "job": ["job_title", "fms_department_title"], "works_in": ["los angeles"]}
+      ]
+    },
+    {
+      "label": "Denver property owners",
+      "area": "co",
+      "kind": "property",
+      "holder": "City and County of Denver, Assessor",
+      "page": "https://www.denvergov.org/",
+      "url": "https://data.colorado.gov/resource/tsdg-z9uy.json",
+      "by_name": [
+        {"names": ["owner_name"], "place": ["owner_address_line1", "owner_address_line2", "owner_city", "owner_state", "owner_zip"], "date": "sale_year", "role": "Property owner"}
+      ]
+    },
+    {
+      "label": "Colorado professional licenses",
+      "area": "co",
+      "kind": "license",
+      "holder": "Colorado Department of Regulatory Agencies (DORA)",
+      "page": "https://dora.colorado.gov/",
+      "url": "https://data.colorado.gov/resource/7s5z-vewr.json",
+      "by_name": [
+        {"names": ["firstname", "lastname"], "place": ["city", "state", "mailzipcode"], "date": "licenselastreneweddate", "job": ["licensetype"]}
+      ]
+    },
+    {
+      "label": "Colorado property owners",
+      "area": "co",
+      "kind": "property",
+      "holder": "The assessor of the county or the city. The State of Colorado publishes the data.",
+      "url": "https://gis.colorado.gov/public/rest/services/Address_and_Parcel/Colorado_Public_Parcels/FeatureServer/0",
+      "by_name": [
+        {"names": ["owner"], "place": ["ownerAdd", "ownAddCty", "ownAddStt", "ownAddZip"], "role": "Property owner", "arcgis": true, "second": "owner2", "gap": "no names in 23 of 64 counties, such as El Paso, Fremont and Summit"}
+      ]
+    },
+    {
+      "label": "Connecticut property owners",
+      "area": "ct",
+      "kind": "property",
+      "holder": "The assessor of the county or the city. The Connecticut Office of Policy and Management publishes the data.",
+      "url": "https://data.ct.gov/resource/ibe8-9i3q.json",
+      "by_name": [
+        {"names": ["owner"], "place": ["mailing_address", "mailing_address_2", "mailing_city", "mailing_state", "mailing_zip"], "role": "Property owner"}
+      ]
+    },
+    {
+      "label": "Delaware well permits",
+      "area": "de",
+      "kind": "permit",
+      "holder": "Delaware Department of Natural Resources and Environmental Control, Division of Water",
+      "page": "https://dnrec.delaware.gov/",
+      "url": "https://data.delaware.gov/resource/2655-qn8j.json",
+      "by_name": [
+        {"names": ["owner"], "place": ["owneraddressfull"], "date": "permitapprovaldate", "role": "Owner on a well permit", "one_line": true}
+      ]
+    },
+    {
+      "label": "Delaware notaries",
+      "area": "de",
+      "kind": "license",
+      "holder": "Delaware Secretary of State",
+      "page": "https://notary.delaware.gov/",
+      "url": "https://data.delaware.gov/resource/q8dr-mj6p.json",
+      "by_name": [
+        {"names": ["full_name"], "place": ["city", "", ""], "role": "Notary", "last_first": false}
+      ]
+    },
+    {
+      "label": "Delaware professional licenses",
+      "area": "de",
+      "kind": "license",
+      "holder": "Delaware Division of Professional Regulation",
+      "page": "https://dpr.delaware.gov/",
+      "url": "https://data.delaware.gov/resource/pjnv-eaih.json",
+      "by_name": [
+        {"names": ["first_name", "last_name"], "place": ["city", "state", "zip_code"], "date": "issue_date", "job": ["license_type"]}
+      ]
+    },
+    {
+      "label": "Hawaii campaign donations",
+      "area": "hi",
+      "kind": "donation",
+      "holder": "Hawaii Campaign Spending Commission",
+      "page": "https://ags.hawaii.gov/campaign/",
+      "url": "https://hicscdata.hawaii.gov/resource/jexd-xbcg.json",
+      "by_name": [
+        {"names": ["contributor_name"], "place": ["street_address_1", "street_address_2", "city", "state", "zip_code"], "date": "date", "job": ["occupation", "employer"]}
+      ]
+    },
+    {
+      "label": "Chicago business owners",
+      "area": "il",
+      "kind": "license",
+      "holder": "City of Chicago, Business Affairs and Consumer Protection",
+      "page": "https://www.chicago.gov/city/en/depts/bacp.html",
+      "url": "https://data.cityofchicago.org/resource/ezma-pppn.json",
+      "by_name": [
+        {"names": ["owner_first_name", "owner_last_name"], "job": ["owner_title", "doing_business_as_name"], "works_in": ["chicago"]}
+      ]
+    },
+    {
+      "label": "Cook County property owners",
+      "area": "il",
+      "kind": "property",
+      "holder": "Cook County Assessor",
+      "page": "https://www.cookcountyassessoril.gov/",
+      "url": "https://datacatalog.cookcountyil.gov/resource/3723-97qp.json",
+      "by_name": [
+        {"names": ["owner_address_name"], "place": ["owner_address_full", "owner_address_city_name", "owner_address_state", "owner_address_zipcode_1"], "date": "year", "role": "Property owner", "last_first": false, "recent_only": true}
+      ]
+    },
+    {
+      "label": "Illinois professional licenses",
+      "area": "il",
+      "kind": "license",
+      "holder": "Illinois Department of Financial and Professional Regulation",
+      "page": "https://idfpr.illinois.gov/",
+      "url": "https://illinois-edp.data.socrata.com/resource/pzzh-kp68.json",
+      "by_name": [
+        {"names": ["first_name", "last_name"], "place": ["city", "state", "zip"], "date": "effective_date", "job": ["description"]}
+      ]
+    },
+    {
+      "label": "Cook County payroll",
+      "area": "il",
+      "kind": "payroll",
+      "holder": "Cook County Comptroller",
+      "page": "https://www.cookcountyil.gov/agency/comptroller",
+      "url": "https://datacatalog.cookcountyil.gov/resource/xu6t-uvny.json",
+      "by_name": [
+        {"names": ["first_name", "last_name"], "date": "fiscal_year", "job": ["job_title", "office_name"], "works_in": ["chicago"]}
+      ]
+    },
+    {
+      "label": "Chicago payroll",
+      "area": "il",
+      "kind": "payroll",
+      "holder": "City of Chicago, Human Resources",
+      "page": "https://www.chicago.gov/city/en/depts/dhr.html",
+      "url": "https://data.cityofchicago.org/resource/xzkq-xp2w.json",
+      "by_name": [
+        {"names": ["name"], "job": ["job_titles", "department"], "works_in": ["chicago"]}
+      ]
+    },
+    {
+      "label": "Baton Rouge property owners",
+      "area": "la",
+      "kind": "property",
+      "holder": "East Baton Rouge Parish Assessor",
+      "page": "https://www.ebrpa.org/",
+      "url": "https://data.brla.gov/resource/ei2c-krsr.json",
+      "by_name": [
+        {"names": ["owner"], "place": ["owner_address", "owner_city_state_zip"], "date": "sale_year", "role": "Property owner", "one_line": true}
+      ]
+    },
+    {
+      "label": "New Orleans business owners",
+      "area": "la",
+      "kind": "license",
+      "holder": "City of New Orleans, Bureau of Revenue",
+      "page": "https://nola.gov/",
+      "url": "https://data.nola.gov/resource/hjcd-grvu.json",
+      "by_name": [
+        {"names": ["ownername"], "place": ["mailaddress", "mailcity", "mailstate", "mailzip"], "date": "businessstartdate", "job": ["businessname"], "last_first": false}
+      ],
+      "by_phone": {"phone": "phonenumber", "person": ["ownername"], "business": "businessname", "place": ["address", "city", "state", "zip"], "date": "businessstartdate"}
+    },
+    {
+      "label": "Baton Rouge payroll",
+      "area": "la",
+      "kind": "payroll",
+      "holder": "City of Baton Rouge, Human Resources",
+      "page": "https://www.brla.gov/",
+      "url": "https://data.brla.gov/resource/g9vh-zeiw.json",
+      "by_name": [
+        {"names": ["first_name", "last_name"], "date": "year", "job": ["job_title", "department_name"], "works_in": ["baton rouge"]}
+      ]
+    },
+    {
+      "label": "New Jersey state payroll",
+      "area": "nj",
+      "kind": "payroll",
+      "holder": "New Jersey Office of Management and Budget",
+      "page": "https://www.nj.gov/treasury/omb/",
+      "url": "https://data.nj.gov/resource/iqwc-r2w7.json",
+      "by_name": [
+        {"names": ["first_name", "last_name"], "date": "calendar_year", "job": ["master_title_desc", "master_department_agency_desc"]}
+      ]
+    },
+    {
+      "label": "New Jersey public pension members",
+      "area": "nj",
+      "kind": "payroll",
+      "holder": "New Jersey Division of Pensions and Benefits",
+      "page": "https://www.nj.gov/treasury/pensions/",
+      "url": "https://data.nj.gov/resource/44xg-bswk.json",
+      "by_name": [
+        {"names": ["member_first_name", "member_last_name"], "date": "as_of_date", "job": ["employer_name"]}
+      ]
+    },
+    {
+      "label": "Cincinnati payroll",
+      "area": "oh",
+      "kind": "payroll",
+      "holder": "City of Cincinnati",
+      "page": "https://www.cincinnati-oh.gov/",
+      "url": "https://data.cincinnati-oh.gov/resource/wmj4-ygbf.json",
+      "by_name": [
+        {"names": ["name"], "date": "job_entry_dt", "job": ["business_title", "deptname"], "works_in": ["cincinnati"]}
+      ]
+    },
+    {
+      "label": "Vermont state payroll",
+      "area": "vt",
+      "kind": "payroll",
+      "holder": "Vermont Department of Human Resources",
+      "page": "https://humanresources.vermont.gov/",
+      "url": "https://data.vermont.gov/resource/jgqy-2smf.json",
+      "by_name": [
+        {"names": ["name"], "date": "data_as_of", "job": ["job_title", "department"]}
+      ]
+    },
+    {
+      "label": "Vermont property owners",
+      "area": "vt",
+      "kind": "property",
+      "holder": "The town or the city. The Vermont Center for Geographic Information publishes the data.",
+      "page": "https://vcgi.vermont.gov/",
+      "url": "https://services1.arcgis.com/BkFxaEFNwHqX3tAw/arcgis/rest/services/FS_VCGI_OPENDATA_Cadastral_VTPARCELS_poly_standardized_parcels_SP_v1/FeatureServer/0",
+      "by_name": [
+        {"names": ["OWNER1"], "place": ["ADDRGL1", "CITYGL", "STGL", "ZIPGL"], "date": "YEAR", "role": "Property owner", "arcgis": true, "second": "OWNER2"}
+      ]
+    },
+    {
+      "label": "Oregon building licenses",
+      "area": "or",
+      "kind": "license",
+      "holder": "Oregon Building Codes Division",
+      "page": "https://www.oregon.gov/bcd/",
+      "url": "https://data.oregon.gov/resource/vhbr-cuaq.json",
+      "by_name": [
+        {"names": ["full_name"], "place": ["addr1", "addr2", "city", "state", "zipcode"], "job": ["lictype"], "last_first": false}
+      ]
+    },
+    {
+      "label": "Texas notaries",
+      "area": "tx",
+      "kind": "license",
+      "holder": "Texas Secretary of State",
+      "page": "https://www.sos.texas.gov/",
+      "url": "https://data.texas.gov/resource/gmd3-bnrd.json",
+      "by_name": [
+        {"names": ["first_name", "last_name"], "place": ["address"], "date": "effective_date", "role": "Notary", "one_line": true}
+      ]
+    },
+    {
+      "label": "Collin County property owners",
+      "area": "tx",
+      "kind": "property",
+      "holder": "Collin Central Appraisal District",
+      "page": "https://www.collincad.org/",
+      "url": "https://data.texas.gov/resource/vffy-snc6.json",
+      "by_name": [
+        {"names": ["ownername"], "place": ["owneraddrline1", "owneraddrline2", "owneraddrcity", "owneraddrstate", "owneraddrzip"], "date": "deedeffdate", "role": "Property owner"}
+      ]
+    },
+    {
+      "label": "Williamson County property owners",
+      "area": "tx",
+      "kind": "property",
+      "holder": "Williamson Central Appraisal District",
+      "page": "https://www.wcad.org/",
+      "url": "https://data.wcad.org/resource/bbia-wsxs.json",
+      "by_name": [
+        {"names": ["namefirst", "namelast"], "place": ["address1", "address2", "city", "state", "zip"], "date": "dateaddrchanged", "role": "Property owner"}
+      ]
+    },
+    {
+      "label": "Cambridge property owners",
+      "area": "ma",
+      "kind": "property",
+      "holder": "City of Cambridge, Assessing Department",
+      "page": "https://www.cambridgema.gov/assess",
+      "url": "https://data.cambridgema.gov/resource/eey2-rv59.json",
+      "by_name": [
+        {"names": ["owner_name"], "place": ["owner_address", "owner_city", "owner_state", "owner_zip"], "date": "yearofassessment", "role": "Property owner"}
+      ]
+    },
+    {
+      "label": "Providence property owners",
+      "area": "ri",
+      "kind": "property",
+      "holder": "City of Providence, Tax Assessor",
+      "page": "https://www.providenceri.gov/tax-assessor/",
+      "url": "https://data.providenceri.gov/resource/xvti-7dtw.json",
+      "by_name": [
+        {"names": ["first_name", "last_name"], "place": ["formated_address", "city", "state", "zip_postal"], "role": "Property owner"}
+      ]
+    },
+    {
+      "label": "Norfolk property owners",
+      "area": "va",
+      "kind": "property",
+      "holder": "City of Norfolk, Real Estate Assessor",
+      "page": "https://www.norfolk.gov/291/Real-Estate-Assessor",
+      "url": "https://data.norfolk.gov/resource/yvpm-8aid.json",
+      "by_name": [
+        {"names": ["owner"], "place": ["property_street_number", "property_street_name", "property_street_type", "property_city", "", "property_zip"], "date": "transfer_date", "role": "Property owner"}
+      ]
+    },
+    {
+      "label": "Minneapolis area property owners",
+      "area": "mn",
+      "kind": "property",
+      "holder": "Hennepin County, Resident and Real Estate Services",
+      "page": "https://www.hennepin.us/",
+      "url": "https://gis.hennepin.us/arcgis/rest/services/HennepinData/LAND_PROPERTY/MapServer/1",
+      "by_name": [
+        {"names": ["OWNER_NM"], "place": ["HOUSE_NO", "STREET_NM", "MAILING_MUNIC_NM", "", "ZIP_CD"], "role": "Property owner", "arcgis": true}
+      ]
+    },
+    {
+      "label": "Minnesota property owners",
+      "area": "mn",
+      "kind": "property",
+      "holder": "The assessor of the county or the city. The State of Minnesota publishes the data.",
+      "url": "https://enterprise.gisdata.mn.gov/aghost/rest/services/us_mn_state_mngeo/plan_parcels_open/FeatureServer/0",
+      "by_name": [
+        {"names": ["owner_name"], "place": ["own_add_l1", "own_add_l3"], "role": "Property owner", "one_line": true, "arcgis": true, "gap": "no names in 40 of 87 counties, such as Scott, Stearns and Blue Earth"}
+      ]
+    },
+    {
+      "label": "Seattle payroll",
+      "area": "wa",
+      "kind": "payroll",
+      "holder": "City of Seattle, Department of Human Resources",
+      "page": "https://www.seattle.gov/human-resources",
+      "url": "https://cos-data.seattle.gov/resource/2khk-5ukd.json",
+      "by_name": [
+        {"names": ["first_name", "last_name"], "job": ["job_title", "department"], "works_in": ["seattle"]}
+      ]
+    },
+    {
+      "label": "Washington health care licenses",
+      "area": "wa",
+      "kind": "license",
+      "holder": "Washington State Department of Health",
+      "page": "https://doh.wa.gov/",
+      "url": "https://data.wa.gov/resource/qxh8-f4bd.json",
+      "by_name": [
+        {"names": ["firstname", "lastname"], "date": "lastissuedate", "job": ["credentialtype"]}
+      ]
+    },
+    {
+      "label": "Washington State campaign donations",
+      "area": "wa",
+      "kind": "donation",
+      "holder": "Washington State Public Disclosure Commission",
+      "page": "https://www.pdc.wa.gov/",
+      "url": "https://data.wa.gov/resource/kv7h-kjye.json",
+      "by_name": [
+        {"names": ["contributor_name"], "place": ["contributor_address", "contributor_city", "contributor_state", "contributor_zip"], "date": "receipt_date", "job": ["contributor_occupation", "contributor_employer_name"]}
+      ]
+    },
+    {
+      "label": "Arkansas property owners",
+      "area": "ar",
+      "kind": "property",
+      "holder": "The assessor of the county or the city. The Arkansas GIS Office publishes the data.",
+      "page": "https://gis.arkansas.gov/",
+      "url": "https://gis.arkansas.gov/arcgis/rest/services/FEATURESERVICES/Planning_Cadastre/FeatureServer/0",
+      "by_name": [
+        {"names": ["ownername"], "place": ["adrlabel", "adrcity", "", "adrzip5"], "role": "Property owner", "arcgis": true}
+      ]
+    },
+    {
+      "label": "Florida property owners",
+      "area": "fl",
+      "kind": "property",
+      "holder": "The property appraiser of the county. The Florida Department of Revenue publishes the data.",
+      "page": "https://floridarevenue.com/property/",
+      "url": "https://services9.arcgis.com/Gh9awoU677aKree0/arcgis/rest/services/Florida_Statewide_Parcel_Centroid_Version/FeatureServer/0",
+      "by_name": [
+        {"names": ["OWN_NAME"], "place": ["OWN_ADDR1", "OWN_ADDR2", "OWN_CITY", "OWN_STATE", "OWN_ZIPCD"], "date": "ASMNT_YR", "role": "Property owner", "arcgis": true, "gap": "only the first owner of each home", "couples": false}
+      ]
+    },
+    {
+      "label": "North Carolina property owners",
+      "area": "nc",
+      "kind": "property",
+      "holder": "The assessor of the county or the city. NC OneMap publishes the data.",
+      "page": "https://www.nconemap.gov/",
+      "url": "https://services.nconemap.gov/secure/rest/services/NC1Map_Parcels/MapServer/0",
+      "by_name": [
+        {"names": ["ownname"], "place": ["mailadd", "mcity", "mstate", "mzip"], "role": "Property owner", "arcgis": true, "second": "ownname2"}
+      ]
+    },
+    {
+      "label": "Montana property owners",
+      "area": "mt",
+      "kind": "property",
+      "holder": "Montana Department of Revenue",
+      "page": "https://revenue.mt.gov/",
+      "url": "https://services.arcgis.com/qnjIrwR8z5Izc0ij/arcgis/rest/services/Montana_Cadastral_Framework/FeatureServer/1",
+      "by_name": [
+        {"names": ["OwnerName"], "place": ["OwnerAddress1", "OwnerCity", "OwnerState", "OwnerZipCode"], "date": "TaxYear", "role": "Property owner", "arcgis": true}
+      ]
+    },
+    {
+      "label": "New York contractors",
+      "area": "ny",
+      "kind": "license",
+      "holder": "New York State Department of Labor",
+      "page": "https://dol.ny.gov/",
+      "url": "https://data.ny.gov/resource/i4jv-zkey.json",
+      "by_phone": {"phone": "phone", "business": "business_name", "place": ["address", "city", "state", "zip_code"], "date": "issued_date", "numeric": true}
+    },
+    {
+      "label": "New York child care programs",
+      "area": "ny",
+      "kind": "license",
+      "holder": "New York State Office of Children and Family Services",
+      "page": "https://ocfs.ny.gov/",
+      "url": "https://data.ny.gov/resource/cb42-qumz.json",
+      "by_phone": {"phone": "phone_number", "person": ["provider_name"], "business": "facility_name", "place": ["city", "state", "zip_code"], "date": "license_issue_date"}
+    },
+    {
+      "label": "New York City building licenses",
+      "area": "ny",
+      "kind": "license",
+      "holder": "New York City Department of Buildings",
+      "page": "https://www.nyc.gov/site/buildings/index.page",
+      "url": "https://data.cityofnewyork.us/resource/t8hj-ruu2.json",
+      "by_phone": {"phone": "business_phone_number", "person": ["first_name", "last_name"], "business": "business_name", "place": ["business_house_number", "business_street_name", "license_business_city", "business_state", "business_zip_code"]}
+    },
+    {
+      "label": "New York City business licenses",
+      "area": "ny",
+      "kind": "license",
+      "holder": "New York City Department of Consumer and Worker Protection",
+      "page": "https://www.nyc.gov/site/dca/index.page",
+      "url": "https://data.cityofnewyork.us/resource/w7w3-xahh.json",
+      "by_phone": {"phone": "contact_phone", "business": "business_name", "place": ["address_building", "address_street_name", "address_city", "address_state", "address_zip"], "date": "license_creation_date"}
+    },
+    {
+      "label": "Missouri alcohol licenses",
+      "area": "mo",
+      "kind": "license",
+      "holder": "Missouri Division of Alcohol and Tobacco Control",
+      "page": "https://atc.dps.mo.gov/",
+      "url": "https://data.mo.gov/resource/yyhn-562y.json",
+      "by_phone": {"phone": "phone_number", "business": "licensee", "place": ["street_number", "street", "city", "state", "zipcode"]}
+    },
+    {
+      "label": "Washington State contractors",
+      "area": "wa",
+      "kind": "license",
+      "holder": "Washington State Department of Labor and Industries",
+      "page": "https://www.lni.wa.gov/",
+      "url": "https://data.wa.gov/resource/m8qx-ubtq.json",
+      "by_phone": {"phone": "phonenumber", "person": ["primaryprincipalname"], "business": "businessname", "place": ["address1", "city", "state", "zip"], "date": "licenseeffectivedate", "numeric": true}
+    },
+    {
+      "label": "Seattle businesses",
+      "area": "wa",
+      "kind": "license",
+      "holder": "City of Seattle, Department of Finance and Administrative Services",
+      "page": "https://www.seattle.gov/city-finance",
+      "url": "https://cos-data.seattle.gov/resource/wnbq-64tb.json",
+      "by_phone": {"phone": "business_phone", "business": "business_legal_name", "place": ["street_address", "city", "state", "zip"], "date": "license_start_date"}
+    },
+    {
+      "label": "Orlando businesses",
+      "area": "fl",
+      "kind": "license",
+      "holder": "City of Orlando",
+      "page": "https://www.orlando.gov/",
+      "url": "https://data.cityoforlando.net/resource/7388-4re5.json",
+      "by_phone": {"phone": "phone", "person": ["business_owner_name"], "business": "business_name", "place": ["business_address"], "date": "business_open_date"}
+    }
+  ]
+}

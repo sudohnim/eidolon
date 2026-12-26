@@ -23,7 +23,7 @@ def load_fixture(name: str) -> dict:
     return json.loads((FIXTURES_DIR / f"{name}_response.json").read_text())
 
 
-def load_data(filename: str) -> object:
+def load_data(filename: str) -> Any:
     """Load a JSON file from eidolon/data/ (e.g. ai_policies.json)."""
     return json.loads((DATA_DIR / filename).read_text())
 
