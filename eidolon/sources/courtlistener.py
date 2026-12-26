@@ -9,7 +9,6 @@ import structlog
 from pydantic import BaseModel
 
 from eidolon import config
-from eidolon.core.places import state_code
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.inputs import NameInput
@@ -76,12 +75,11 @@ _DISTRICTS = {
 }
 
 
-def federal_courts(state: str) -> str:
+def federal_courts(code: str) -> str:
     """The IDs of the district and bankruptcy courts of a state.
 
     The plain state code is a state court, which has no federal cases.
     """
-    code = state_code(state)
     courts = [f"{code}{d}{kind}" for d in _DISTRICTS.get(code, ("",)) for kind in "db"]
     return " ".join("nebraskab" if c == "neb" else c for c in courts)
 
@@ -102,8 +100,8 @@ class CourtListener(Tool[NameInput, CourtListenerOutput]):
             "order_by": "score desc",
             "page_size": "10",
         }
-        if inp.state:
-            params["court"] = federal_courts(inp.state)
+        if inp.us_state:
+            params["court"] = federal_courts(inp.us_state)
 
         with client(
             timeout=httpx.Timeout(connect=5.0, read=30.0, write=30.0, pool=10.0)

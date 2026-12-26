@@ -22,7 +22,7 @@ from eidolon.core.findings import (
     InfostealerLog,
     PhoneIntel,
 )
-from eidolon.core.places import STATES, state_code
+from eidolon.core.places import state_code
 from eidolon.core.state import Remediation, ScanState
 from eidolon.utils import load_data
 
@@ -86,7 +86,7 @@ def _build_deterministic_remediation(state: ScanState) -> Remediation:
     rem = Remediation()
 
     code = state_code(state.location_state or "")
-    in_us = code in STATES.values()
+    in_us = bool(code)
 
     # A new password on an infected computer leaks again, so clean it first
     logs = state.findings_of(InfostealerLog)

@@ -35,6 +35,6 @@ def test_empty_or_single_char_tokens():
 
 def test_a_state_becomes_its_federal_courts():
     # "ny" is the state's own Court of Appeals, which has no federal cases
-    assert federal_courts("NY").split()[:4] == ["nynd", "nynb", "nysd", "nysb"]
-    assert federal_courts("New Jersey") == "njd njb"
-    assert federal_courts("NE") == "ned nebraskab"
+    assert federal_courts("ny").split()[:4] == ["nynd", "nynb", "nysd", "nysb"]
+    assert federal_courts("nj") == "njd njb"
+    assert federal_courts("ne") == "ned nebraskab"

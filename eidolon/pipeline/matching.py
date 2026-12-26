@@ -87,7 +87,7 @@ def _place(state: ScanState, account: Account, name: str) -> tuple[str, str]:
     city, region = state.location_city or "", state.location_state or ""
     if not (city or region):
         return "", ""
-    code = state_code(region) if region else ""
+    code = state_code(region)
     last = (name_words(name) or [""])[-1]
     past = _past(state)
     codes = {code, *(STATES.get(p.lower(), "") for p in past)} - {""}

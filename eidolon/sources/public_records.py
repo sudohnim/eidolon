@@ -15,6 +15,7 @@ from eidolon.core.findings import (
     Severity,
 )
 from eidolon.core.logging import get_logger
+from eidolon.core.places import state_code
 from eidolon.sources.base import Tool
 from eidolon.sources.courtlistener import CourtCase, CourtListener
 from eidolon.sources.inputs import NameInput
@@ -57,7 +58,7 @@ class PublicRecords(Tool[NameInput, PublicRecordsOutput]):
             (CourtListener(), inp),
             (OpenCorporates(), inp),
         ]
-        if inp.state.strip().lower() in ("ny", "new york"):
+        if state_code(inp.state) == "ny":
             ny = NyCorporationsInput(**inp.model_dump())
             calls.append((NyCorporations(), ny))
         court, corp, *registers = self._run_vendors(calls)

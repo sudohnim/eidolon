@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from difflib import get_close_matches
 from typing import Iterable
 
 #: name -> code
@@ -58,6 +59,8 @@ STATES = {
     "wisconsin": "wi",
     "wyoming": "wy",
     "district of columbia": "dc",
+    "washington dc": "dc",
+    "puerto rico": "pr",
 }
 
 #: a borough has many post office cities, but its own zip codes
@@ -80,17 +83,26 @@ BOROUGHS = frozenset(BOROUGH_ZIPS)
 
 
 def state_code(state: str) -> str:
-    """Convert full state name or abbreviation to 2-letter lowercase slug."""
-    s = state.strip().lower()
-    if len(re.sub(r"[^a-z]", "", s)) == 2:
-        return re.sub(r"[^a-z]", "", s)
-    return STATES.get(s, s[:2])
+    """The two letters of a US state, "" for a region of another country."""
+    words = re.sub(r"[^a-z ]", "", " ".join(state.lower().split()))
+    words = words.removesuffix(" state")
+    code = words.replace(" ", "")
+    return STATES.get(words) or (code if code in STATES.values() else "")
+
+
+def similar_states(text: str) -> list[str]:
+    """The states that a wrong or a short name can mean."""
+    text = text.strip(" .").lower()
+    names = [n for n in STATES if len(text) > 2 and n.startswith(text)]
+    # with a lower limit, "Kansai" is Kansas
+    names = names or get_close_matches(text, STATES, n=1, cutoff=0.85)
+    return [n.title() for n in names]
 
 
 def place_names(city: str, state: str) -> list[str]:
     """The ways a profile can write this city or state."""
-    code = state_code(state) if state else ""
-    name = next((n for n, c in STATES.items() if c == code), "")
+    code = state_code(state)
+    name = next((n for n, c in STATES.items() if c == code), state.strip().lower())
     places = [city.strip().lower(), name]
     if places[0] in BOROUGHS:
         places += ["new york", "nyc"]

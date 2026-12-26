@@ -2,6 +2,9 @@
 
 from pydantic import BaseModel
 
+from eidolon.core.places import state_code
+from eidolon.sources.base import NotSearched
+
 
 class EmailInput(BaseModel):
     email: str
@@ -22,6 +25,14 @@ class NameInput(BaseModel):
     city: str = ""
     state: str = ""
     zip_code: str = ""
+
+    @property
+    def us_state(self) -> str:
+        """The code of the state, for a source that has only records of the USA."""
+        code = state_code(self.state)
+        if self.state and not code:
+            raise NotSearched(f"it has only records of the USA, not of {self.state}")
+        return code
 
 
 class DomainInput(BaseModel):

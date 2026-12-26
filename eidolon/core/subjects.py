@@ -94,7 +94,8 @@ def signs(state: ScanState) -> set[str]:
     """What tells this person or company from another one."""
     city = (state.location_city or "").strip().lower()
     city = "new york" if city in WHOLE_CITY else city
-    region = state_code(state.location_state or "")
+    region = (state.location_state or "").strip().lower()
+    region = state_code(region) or region
     places = [state.location_zip, f"{city}, {region}" if city else ""]
     places = [p for p in places if p] or [region] * bool(region)
     out = set()

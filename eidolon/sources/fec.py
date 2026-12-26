@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from eidolon import config
 from eidolon.core.findings import Confidence, Finding, PersonRecord, Severity
 from eidolon.core.names import given_names, name_words, other_middle
-from eidolon.core.places import in_area, state_code
+from eidolon.core.places import in_area
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.inputs import NameInput
@@ -92,8 +92,8 @@ class Fec(Tool[NameInput, FecOutput]):
             "sort": "-contribution_receipt_date",
             "per_page": PAGE,
         }
-        if inp.state:
-            params["contributor_state"] = state_code(inp.state).upper()
+        if inp.us_state:
+            params["contributor_state"] = inp.us_state.upper()
         with client() as http:
             resp = http.get(FEC_URL, params=params)
         if resp.status_code == 429:

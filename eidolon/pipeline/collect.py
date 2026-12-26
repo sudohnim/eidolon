@@ -5,7 +5,7 @@ import re
 
 from eidolon.core.findings import Confidence, Finding, confidence_rank
 from eidolon.core.names import given_names, name_words
-from eidolon.core.places import STATES, state_code
+from eidolon.core.places import state_code
 from eidolon.core.state import ScanState, Selector
 
 #: values of a country field that do not place a person outside the US
@@ -86,8 +86,7 @@ def _apply_selector_confidence(
     out: list[Finding] = []
     inputs = [sel for sel in state.selectors if sel.origin == "input"]
     name = next((sel.value for sel in inputs if sel.kind == "name"), "")
-    code = state_code(state.location_state or "")
-    in_us = code in STATES.values()
+    in_us = bool(state_code(state.location_state or ""))
     lived = {p.strip().lower() for x in state.known.past_places for p in x.split(",")}
     for f in findings:
         if not f.selector:

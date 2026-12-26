@@ -49,7 +49,7 @@ def _is_near(location: str, inp: NameInput) -> bool:
     ):
         return True
     # "Reno, NV", but not the "in" of a sentence
-    code = state_code(inp.state).upper() if inp.state else ""
+    code = state_code(inp.state).upper()
     return bool(code and re.search(rf",\s*{code}\b", location))
 
 

@@ -25,7 +25,9 @@ class Apify(Tool[NameInput, BrokerProfilesOutput]):
     def _run(
         self, inp: NameInput, log: structlog.stdlib.BoundLogger
     ) -> BrokerProfilesOutput:
-        address = ", ".join(x for x in (inp.city, inp.state, inp.zip_code) if x)
+        address = ", ".join(
+            x for x in (inp.city, inp.us_state.upper(), inp.zip_code) if x
+        )
         if not address:
             log.info("skipped — actor requires a name and an address/state")
             return BrokerProfilesOutput()

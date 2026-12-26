@@ -7,6 +7,7 @@ and ``_run()``. ``collect()`` runs it and makes findings.
 from __future__ import annotations
 
 import hashlib
+import re
 import time
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
@@ -35,14 +36,16 @@ TIn = TypeVar("TIn", bound=BaseModel)
 TOut = TypeVar("TOut", bound=BaseModel)
 
 
-class SourceLocked(Exception):
+class NotSearched(Exception):
+    """The source sent nothing. The text says what it needs."""
+
+
+class SourceLocked(NotSearched):
     """No usable key. ``keys`` maps an env var to "missing" or "rejected"."""
 
     def __init__(self, keys: dict[str, str]) -> None:
         self.keys = keys
-        super().__init__(
-            "not checked - " + ", ".join(f"{k} is {why}" for k, why in keys.items())
-        )
+        super().__init__(", ".join(f"{k} is {why}" for k, why in keys.items()))
 
 
 class Tool(ABC, Generic[TIn, TOut]):
@@ -85,7 +88,7 @@ class Tool(ABC, Generic[TIn, TOut]):
     def skip_reason(self) -> str:
         """Human-readable reason the tool was skipped (which keys are missing)."""
         missing = self.missing_keys()
-        return str(SourceLocked(missing)) if missing else "not checked - not configured"
+        return f"not checked - {SourceLocked(missing) if missing else 'not configured'}"
 
     @abstractmethod
     def _run(self, inp: TIn, log: structlog.stdlib.BoundLogger) -> TOut:
@@ -113,13 +116,18 @@ class Tool(ABC, Generic[TIn, TOut]):
         for r in results:
             self.locked_keys.update(r.locked_keys)
         failed = [r.detail or r.name for r in results if r.status == "error"]
-        partial = [(r.detail or "").removeprefix("INCOMPLETE: ") for r in results]
+        partial = [
+            re.sub("^(INCOMPLETE: |not checked - )", "", r.detail or "")
+            for r in results
+        ]
         notes = [p for p, r in zip(partial, results) if p and r.status == "ok"]
         if failed:
             notes.append(f"failed: {', '.join(failed)}")
         self.incomplete = "; ".join(notes)
         if all(r.status == "skipped" for r in results):
-            raise SourceLocked(self.locked_keys)
+            if self.locked_keys:
+                raise SourceLocked(self.locked_keys)
+            raise NotSearched("; ".join(dict.fromkeys(partial)))
         if not any(r.status == "ok" for r in results):
             raise RuntimeError("the sites refused the search")
         return [r.output for r in results]
@@ -179,10 +187,12 @@ def ask(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
         output = tool.run(inp)
     except Exception as exc:
         if locked := _rejected_keys(tool, exc):
+            exc = SourceLocked(locked)
+        if isinstance(exc, NotSearched):
             return SourceResult(
                 name=tool.name,
                 status="skipped",
-                detail=str(SourceLocked(locked)),
+                detail=f"not checked - {exc}",
                 locked_keys=locked,
             )
         reason = config.scrub(str(exc))

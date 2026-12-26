@@ -21,6 +21,7 @@ from pydantic import (
 )
 
 from eidolon.core.domains import domain_of, registrable
+from eidolon.core.places import similar_states, state_code
 from eidolon.core.state import HideKind, InputClassification, KnownFacts, ScanState
 
 _EMAIL_RE = re.compile(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}")
@@ -71,9 +72,13 @@ def _word(value: str) -> str:
 
 
 def _state(value: str) -> str:
-    if not (v := value.strip()):
-        raise ValueError("state cannot be empty")
-    return v
+    """The code of a US state, or the name of another region."""
+    if code := state_code(value):
+        return code.upper()
+    if names := similar_states(value):
+        meant = " or ".join(names)
+        raise ValueError(f"unknown state: {value!r}. Do you mean {meant}?")
+    return _word(value)
 
 
 def _zip(value: str) -> str:

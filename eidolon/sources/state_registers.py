@@ -19,7 +19,7 @@ from pydantic import BaseModel
 
 from eidolon.core.findings import Confidence, Finding, PersonRecord, Severity
 from eidolon.core.names import NO_MIDDLE, fold, given_names, name_words, other_middle
-from eidolon.core.places import BOROUGH_ZIPS, in_area, state_code
+from eidolon.core.places import BOROUGH_ZIPS, in_area
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.inputs import NameInput
@@ -251,7 +251,7 @@ def _read(reg: Register, inp: NameInput) -> tuple[list[RegisterEntry], bool]:
         # some registers hold a zip code as a number: "6001.0"
         zip_code = zip_code.removesuffix(".0").zfill(5)[:5] if zip_code else ""
         # and a city as "AVON  CT"
-        city = re.sub(rf"\s+{state or state_code(inp.state)}$", "", city, flags=re.I)
+        city = re.sub(rf"\s+{state or inp.us_state}$", "", city, flags=re.I)
         parts = (" ".join(filter(None, street)), city, f"{state} {zip_code}".strip())
         address = ", ".join(filter(None, parts))
         dated = re.search(r"(19|20)\d\d", row.get(reg.date) or "")
@@ -287,7 +287,7 @@ def _providers(inp: NameInput) -> tuple[list[RegisterEntry], bool]:
         "enumeration_type": "NPI-1",
         "first_name": first,
         "last_name": last,
-        "state": state_code(inp.state).upper(),
+        "state": inp.us_state.upper(),
         "limit": PAGE,
     }
     with client() as http:
@@ -352,9 +352,9 @@ class StateRegisters(Tool[NameInput, StateRegistersOutput]):
     def _run(
         self, inp: NameInput, log: structlog.stdlib.BoundLogger
     ) -> StateRegistersOutput:
-        if len(inp.name.split()) < 2 or not inp.state:
+        if len(inp.name.split()) < 2 or not inp.us_state:
             return StateRegistersOutput()
-        registers = REGISTERS.get(state_code(inp.state), [])
+        registers = REGISTERS.get(inp.us_state, [])
         futures = [
             (r.label, daemon_future(copy_context().run, _read, r, inp))
             for r in registers
