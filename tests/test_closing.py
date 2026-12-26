@@ -461,3 +461,24 @@ def test_each_answer_can_change():
     before = after()
     assert len(after(not_mine=[HOME])) < len(before)
     assert after(mine=[HOME]) == before
+
+
+def test_the_command_and_the_mcp_tool_show_the_same_leaks(monkeypatch, capsys):
+    runner.replan(scan(account("GitHub", **NAMED), broker(), account("Chess")))
+    monkeypatch.setattr("builtins.input", lambda _: "l")
+    fix.main(["fix", "abcd1234"])
+    out = capsys.readouterr().out
+    leaks = server.get_plan("abcd1234")["leaks"]
+    assert len(leaks) == 3
+    for leak in leaks:
+        assert f"\n{leak['leak']}." in out and leak["fix"]["title"] in out
+
+
+def test_fix_can_change_an_answer(monkeypatch):
+    first = runner.replan(scan(broker(), hide=[], username="nightowl"))
+    runner.answer(first, [first.leaks[0].id], "accepted")
+    monkeypatch.setattr("builtins.input", lambda _: pytest.fail("it asked"))
+    fix.main(["fix", "abcd1234"])
+    monkeypatch.setattr("builtins.input", lambda _: "r")
+    fix.main(["fix", "abcd1234", "--all"])
+    assert repository.load("abcd1234").leaks[0].status == "open"

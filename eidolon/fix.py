@@ -108,6 +108,9 @@ def _do(leak: Leak) -> str:
         if isinstance(value, list) and name not in ("facts", "github"):
             print("\n".join(f"  {sanitize_inline(x)}" for x in value))
     options, keys = "[d]one  [n]ot wanted  [l]ater  [q]uit", "dnl"
+    if leak.status != "open":
+        print(f"  You said: {_TITLES[leak.status].lower()}.")
+        options, keys = "[r]eopen  " + options, keys + "r"
     if safe_link(page):
         print(f"  {page}")
         options, keys = "[o]pen the page  " + options, keys + "o"
@@ -122,7 +125,8 @@ def _do(leak: Leak) -> str:
         if answer == "o":
             webbrowser.open(page)
         elif answer != "a" or _github(list(fields)):
-            names = {"a": "done", "d": "done", "n": "accepted", "l": "later"}
+            names = {"a": "done", "d": "done", "n": "accepted", "r": "open"}
+            names["l"] = "later"
             return names.get(answer, "quit")
 
 
@@ -169,11 +173,13 @@ def _decide(state: ScanState) -> ScanState:
     return runner.decide(state, mine, others) if mine or others else state
 
 
-def _fix(state: ScanState) -> None:
+def _fix(state: ScanState, answered: bool = False) -> None:
+    """``answered``: go also through the leaks that have an answer."""
     state = _decide(state)
     seen: set[str] = set()
+    ask = {"open", "done", "accepted"} if answered else {"open"}
     while leak := next(
-        (x for x in state.leaks if x.status == "open" and x.id not in seen), None
+        (x for x in state.leaks if x.status in ask and x.id not in seen), None
     ):
         seen.add(leak.id)
         result = _do(leak)
@@ -279,6 +285,9 @@ def main(argv: list[str]) -> None:
             command.add_argument(
                 "--format", choices=("md", "technical", "json"), default="md"
             )
+    commands.choices["fix"].add_argument(
+        "--all", action="store_true", help="Also change the answers that you gave"
+    )
     delete = commands.add_parser("delete", help="Delete the data of scans")
     delete.add_argument("scan_id", nargs="?", help="The scan to delete")
     delete.add_argument(
@@ -308,7 +317,7 @@ def main(argv: list[str]) -> None:
     try:
         state = runner.plan_of(scan_id)
         if args.command == "fix":
-            return _fix(state)
+            return _fix(state, args.all)
         if args.due and not due(state):
             print("No change is due for a check.")
             return
