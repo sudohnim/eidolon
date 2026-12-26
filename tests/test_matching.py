@@ -179,11 +179,10 @@ def test_a_person_of_another_age_leaves_the_broker_page():
     assert broker_pages(match(other, birth_year=born)) == []
 
 
-def test_the_facts_are_remembered_and_go_to_no_source(output, tmp_path):
+def test_the_facts_are_remembered_and_go_to_no_source():
     first = match(employers=["Acme Rockets"], birth_year="1990")
-    (tmp_path / f"x_{first.run_id}.json").write_text(first.model_dump_json())
-    again = match(birth_year="1991").known
-    assert (again.employers, again.birth_year) == (["Acme Rockets"], 1991)
+    again = match(middle_name="Ann").known
+    assert (again.employers, again.birth_year) == (["Acme Rockets"], 1990)
     assert [c.type for c in first.classifications] == ["name"]
     for spec in REGISTRY:
         sent = spec.input_for(first) if spec.input_for else None

@@ -27,9 +27,9 @@ from eidolon.core.findings import (
 )
 from eidolon.core.names import name_words, other_middle, same_person
 from eidolon.core.places import STATES, places_in
+from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
 from eidolon.pipeline.correlate import _mailbox
-from eidolon.pipeline.decisions import _key
 from eidolon.utils import load_data
 
 WEIGHTS = {
@@ -143,7 +143,9 @@ def contacts(account: Account) -> set[str]:
 def links(account: Account) -> set[str]:
     profile = account.payload.get("profile") or {}
     texts = [*map(str, profile.values()), *account.payload.get("links", [])]
-    return {_key(link.rstrip(".")) for text in texts for link in _LINK.findall(text)}
+    return {
+        decision_key(link.rstrip(".")) for text in texts for link in _LINK.findall(text)
+    }
 
 
 def born(profile: dict) -> int | None:
@@ -220,7 +222,7 @@ def _of_account(a: Account) -> Person:
         school=_plain(str(profile.get("school") or "")),
         born=born(profile),
         picture=int(a.payload["picture"], 16) if a.payload.get("picture") else None,
-        url=_key(a.url),
+        url=decision_key(a.url),
         links=links(a),
     )
 

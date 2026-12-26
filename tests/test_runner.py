@@ -3,6 +3,7 @@
 import os
 import shutil
 from pathlib import Path
+from unittest.mock import ANY
 
 import pytest
 from pydantic import ValidationError
@@ -59,7 +60,7 @@ def test_an_empty_value_is_no_value():
     assert ScanRequest(email="a@b.com", **empty) == ScanRequest(email="a@b.com")
 
 
-def test_a_saved_scan_gives_its_request_back(tmp_path, monkeypatch):
+def test_the_same_scan_again_has_the_same_request(tmp_path, monkeypatch):
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
     request = ScanRequest(
         username="janed",
@@ -72,7 +73,10 @@ def test_a_saved_scan_gives_its_request_back(tmp_path, monkeypatch):
         hide=["address"],
         start_from=["janed"],
     )
-    assert ScanRequest.of(intake(request)) == request
+    first = intake(request)
+    assert intake(ScanRequest.of(first), first.run_id) == first.model_copy(
+        update={"scanned_at": ANY}
+    )
 
 
 # ── run_scan + repository round-trip ──────────────────────────────────────────

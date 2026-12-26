@@ -12,8 +12,10 @@ from datetime import date, timedelta
 from typing import cast
 from urllib.parse import urlsplit
 
+from eidolon.core import subjects
 from eidolon.core.findings import Account, BrokerExposure
 from eidolon.core.registry import resolve_name
+from eidolon.core.request import decision_key
 from eidolon.core.state import (
     Action,
     InputClassification,
@@ -22,8 +24,6 @@ from eidolon.core.state import (
     ScanState,
 )
 from eidolon.pipeline import paths as search
-from eidolon.pipeline.decisions import _key
-from eidolon.pipeline.earlier import earlier_scan
 from eidolon.pipeline.paths import Fix, Page, Tie
 from eidolon.sources.privacy_url_lookup import deletion_url
 
@@ -61,7 +61,7 @@ def _fix_id(fix: Fix) -> str:
 def starts(state: ScanState) -> list[InputClassification]:
     known = [c for c in state.classifications if c.type in (*_SAME, "username")]
     wanted = {x.lower() for x in state.start_from}
-    return [c for c in known if c.value.lower() in wanted] if wanted else known
+    return [c for c in known if c.value.lower() in wanted] or known
 
 
 def _why(tie: Tie) -> str:
@@ -229,10 +229,12 @@ def _compare(
             path.status = "unchecked"
         path.back = bool(was and (was.back or was.status == "closed"))
         out.append(path)
-    others = {_key(x) for x in state.not_mine}
+    others = {decision_key(x) for x in state.not_mine}
     level = {f.dedup_key: f.confidence for f in cast(list, state.findings)}
     for path in before.values():
-        said = {_key(x) for x in (path.shown, *(s.url for s in path.steps)) if x}
+        said = {
+            decision_key(x) for x in (path.shown, *(s.url for s in path.steps)) if x
+        }
         if said & others or path.hide not in state.hide or path.status == "undecided":
             continue
         if scanned and path.status != "closed":
@@ -250,23 +252,24 @@ def _compare(
     return out
 
 
-def close(state: ScanState, old: dict, scanned: bool = True) -> ScanState:
-    """Find the paths, compare them with the last scan, and plan the changes."""
+def close(
+    state: ScanState, before: list[LeakPath], did: list[Action], scanned: bool = True
+) -> ScanState:
+    """Find the paths, compare them with those ``before``, and plan the changes.
+    ``did`` has the changes that the user did or refused."""
     pages = search.pages(state, resolve_name(state) or "")
     sure = [p for p in pages if p.finding.confidence in ("probable", "confirmed")]
-    old_actions = [Action.model_validate(a) for a in old.get("actions") or []]
-    found, actions = _plan(state, sure, _find(state, sure), old_actions)
+    found, actions = _plan(state, sure, _find(state, sure), did)
     known = {p.id for p in found}
     maybe = [
         p.model_copy(update={"status": "undecided"})
         for p in _find(state, pages)
         if p.id not in known
     ]
-    before = [LeakPath.model_validate(p) for p in old.get("paths") or []]
     paths = _compare(state, found + maybe, before, scanned)
     status = {p.id: p.status for p in paths}
     planned = {a.id for a in actions}
-    for action in old_actions:
+    for action in did:
         if action.id in planned or action.status == "open":
             continue
         left = {status.get(p, "closed") for p in action.paths}
@@ -279,14 +282,12 @@ def close(state: ScanState, old: dict, scanned: bool = True) -> ScanState:
 
 def closing_node(state: ScanState) -> ScanState:
     try:
-        old = earlier_scan(state)
-        state = state.model_copy(
-            update={
-                "hide": state.hide or old.get("hide") or [],
-                "start_from": state.start_from or old.get("start_from") or [],
-            }
-        )
-        return close(state, old) if state.hide else state
+        if not state.hide:
+            return state
+        paths = subjects.last_scan(state).get("paths") or []
+        with subjects.edit(state) as subject:
+            did = subject.actions
+        return close(state, [LeakPath.model_validate(p) for p in paths], did)
     except Exception as exc:
         # the report must still come out
         logger.error("closing: no plan - %s", type(exc).__name__)
@@ -326,7 +327,7 @@ def undecided(state: ScanState) -> list[tuple[PathStep, str]]:
                     (x for r in f.records for x in (r.url, *r.addresses) if x), ""
                 )
             if value:
-                out.setdefault(_key(value), (step, value))
+                out.setdefault(decision_key(value), (step, value))
     return list(out.values())
 
 

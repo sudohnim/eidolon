@@ -73,8 +73,7 @@ def scan(*findings, old=None, ran=("maigret", "broker_scan"), failed=(), **targe
     results = {n: SourceResult(name=n) for n in ran}
     results |= {n: SourceResult(name=n, status="error") for n in failed}
     state = state.model_copy(update={"findings": list(findings), "results": results})
-    earlier = {"paths": old.paths, "actions": old.actions} if old else {}
-    return close(state, earlier)
+    return close(state, *((old.paths, old.actions) if old else ([], [])))
 
 
 NAMED = {"fullname": "Jane Quackenbush", "location": "Albany, NY"}

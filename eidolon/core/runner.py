@@ -11,7 +11,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from eidolon.core import repository
+from eidolon.core import repository, subjects
 from eidolon.core.assets import new_assets
 from eidolon.core.authorization import Authorization
 from eidolon.core.findings import HostIssue, Severity, StaffLeak, Vulnerability
@@ -86,12 +86,10 @@ def decide(state: ScanState, mine: list[str], not_mine: list[str]) -> ScanState:
     from eidolon.pipeline.decisions import decision_node
     from eidolon.pipeline.matching import match_node
 
-    state = state.model_copy(
-        update={
-            "mine": [*state.mine, *mine],
-            "not_mine": [*state.not_mine, *not_mine],
-        }
-    )
+    with subjects.edit(state) as subject:
+        subject.add(subjects.Subject(mine=mine, not_mine=not_mine))
+    said = {"mine": subject.mine, "not_mine": subject.not_mine}
+    state = state.model_copy(update=said)
     state = match_node(decision_node(state))
     return replan(analysis_node(mitre_node(state)))
 
@@ -105,6 +103,8 @@ def mark_action(state: ScanState, action_id: str, status: str) -> ScanState:
     if action_id not in {a.id for a in state.actions}:
         raise ValueError(f"no change {action_id!r} in this plan")
     actions = [mark(a, status) if a.id == action_id else a for a in state.actions]
+    with subjects.edit(state) as subject:
+        subject.add(subjects.Subject(actions=[a for a in actions if a.id == action_id]))
     return replan(state.model_copy(update={"actions": actions}))
 
 
@@ -112,8 +112,7 @@ def replan(state: ScanState) -> ScanState:
     """Plan again from the same results, and write the report again."""
     from eidolon.pipeline.closing import close
 
-    old = {"paths": state.paths, "actions": state.actions}
-    state = close(state, old, scanned=False)
+    state = close(state, state.paths, state.actions, scanned=False)
     repository.save(state)
     return state
 

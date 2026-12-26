@@ -52,7 +52,7 @@ def test_targets_file_writes_one_scan_per_target(tmp_path, monkeypatch):
     cli._run_batch(args)
 
     scans = repository.list_scans()
-    assert len({s.scan_id for s in scans}) == len(list(out.iterdir())) == 3
+    assert len({s.scan_id for s in scans}) == len(list(out.glob("*.json"))) == 3
     for scan in scans:
         assert "# Your Privacy Report" in render(repository.load(scan.scan_id))
 

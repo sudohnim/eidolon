@@ -31,24 +31,29 @@ class ScanRef(BaseModel):
 _live: dict[str, ScanState] = {}
 
 
-def _output_dir() -> Path:
+def output_dir() -> Path:
     return Path(config.get("RESULTS_OUTPUT_PATH"))
 
 
 def save(state: ScanState) -> Path:
     """Write the scan, and keep it in memory for the reveal gate."""
-    out = _output_dir()
-    out.mkdir(parents=True, exist_ok=True)
     state.run_id = state.run_id or uuid.uuid4().hex[:8]
     _live[state.run_id] = state
     while len(_live) > 20:
         _live.pop(next(iter(_live)))
     date = state.scanned_at.astimezone()
     name = f"{_file_label(state)}_{date:%Y-%m-%d}_{state.run_id}.json"
-    path = scan_path(state.run_id) or out / name
-    # a crash must not leave half a file
-    with tempfile.NamedTemporaryFile("w", dir=out, suffix=".tmp", delete=False) as tmp:
-        tmp.write(state.model_dump_json(indent=2))
+    path = scan_path(state.run_id) or output_dir() / name
+    return write(path, state.model_dump_json(indent=2))
+
+
+def write(path: Path, text: str) -> Path:
+    """Write a whole file: a crash must not leave half of it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        "w", dir=path.parent, suffix=".tmp", delete=False
+    ) as tmp:
+        tmp.write(text)
     return Path(tmp.name).replace(path)
 
 
@@ -67,7 +72,7 @@ def load(scan_id: str) -> ScanState:
 
 
 def scan_path(scan_id: str) -> Path | None:
-    out = _output_dir()
+    out = output_dir()
     if not scan_id or not out.exists():
         return None
     return max(out.glob(f"*_{scan_id}.json"), default=None)
@@ -107,7 +112,7 @@ def _best_identifier(classifications: list) -> str:
 
 def list_scans() -> list[ScanRef]:
     """All scans on the disk, newest first. Another JSON file is not an error."""
-    out = _output_dir()
+    out = output_dir()
     if not out.exists():
         return []
     dated: list[tuple[datetime, ScanRef]] = []

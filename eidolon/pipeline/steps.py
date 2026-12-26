@@ -5,7 +5,7 @@ from collections.abc import Callable
 
 from eidolon.analysis.summary import analysis_node
 from eidolon.analysis.threat import mitre_node
-from eidolon.core import progress, repository
+from eidolon.core import progress, repository, subjects
 from eidolon.core.state import ScanState
 from eidolon.pipeline.closing import closing_node
 from eidolon.pipeline.decisions import decision_node, rejected
@@ -41,6 +41,13 @@ def monitoring_node(state: ScanState) -> ScanState:
 
 def save_node(state: ScanState) -> ScanState:
     repository.save(state)
+    said = subjects.Subject(
+        signs=sorted(subjects.signs(state)),
+        actions=state.actions,
+        scans={state.run_id: state.scanned_at},
+    )
+    with subjects.edit(state) as subject:
+        subject.add(said)
     return state
 
 

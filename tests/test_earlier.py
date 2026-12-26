@@ -1,6 +1,5 @@
 """A failed source keeps its last known results."""
 
-import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -10,6 +9,7 @@ from eidolon.core.request import ScanRequest
 from eidolon.core.state import SourceResult
 from eidolon.pipeline.earlier import carry_node
 from eidolon.pipeline.intake import intake
+from eidolon.pipeline.steps import save_node
 from eidolon.report.builders import build_report_model
 
 JANE = ScanRequest(name="Jane Doe", city="Queens", state="NY")
@@ -36,8 +36,7 @@ def earlier(tmp_path, monkeypatch):
         PersonRecord(dedup_key="c", provenance=came_from("state_registers")),
         Credential(dedup_key="d", provenance=came_from("fec")),
     ]
-    data = old.model_copy(update={"findings": findings}).model_dump(mode="json")
-    (tmp_path / f"x_{old.run_id}.json").write_text(json.dumps(data))
+    save_node(old.model_copy(update={"findings": findings}))
 
 
 def test_a_failed_source_keeps_its_recent_results():

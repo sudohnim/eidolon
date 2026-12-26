@@ -1,0 +1,192 @@
+"""One file for each person or company, over all its scans.
+
+A scan is one moment. This file keeps the rest: who it is, what the user said,
+and the list of the scans.
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+from pydantic import BaseModel, Field
+
+from eidolon.core import repository
+from eidolon.core.names import name_words
+from eidolon.core.places import WHOLE_CITY, state_code
+from eidolon.core.request import decision_key
+from eidolon.core.state import Action, HideKind, KnownFacts, ScanState
+
+logger = logging.getLogger(__name__)
+
+#: the fields that an old scan and this version have in common
+_KEPT = {
+    *("scanned_at", "classifications", "assets", "actions", "known", "hide"),
+    *("mine", "not_mine", "start_from"),
+    *("location_city", "location_state", "location_zip"),
+}
+_LOCK = threading.Lock()
+
+
+class Subject(BaseModel):
+    id: str = Field(default_factory=lambda: uuid.uuid4().hex[:8])
+    changed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    #: "email:jane@b.com": a scan with the same sign is about the same subject
+    signs: list[str] = []
+    mine: list[str] = []
+    not_mine: list[str] = []
+    #: the companies and websites that the user confirmed
+    orgs: list[str] = []
+    known: KnownFacts = KnownFacts()
+    hide: list[HideKind] = []
+    start_from: list[str] = []
+    #: each change that is not open
+    actions: list[Action] = []
+    #: the id and the time of each scan
+    scans: dict[str, datetime] = {}
+
+    @classmethod
+    def of(cls, state: ScanState) -> Subject:
+        """What one scan says."""
+        return cls(
+            changed_at=state.scanned_at,
+            signs=sorted(signs(state)),
+            mine=state.mine,
+            not_mine=state.not_mine,
+            orgs=[c.value for c in state.classifications if c.type == "org"],
+            known=state.known,
+            hide=state.hide,
+            start_from=state.start_from,
+            actions=state.actions,
+        )
+
+    def add(self, newer: Subject) -> None:
+        """Take over what is newer. The last answer about a page counts."""
+        no = {decision_key(x) for x in newer.not_mine}
+        said = no | {decision_key(x) for x in newer.mine}
+
+        def keep(old: list[str], against: set[str], new: list[str]) -> list[str]:
+            left = [x for x in old if decision_key(x) not in against]
+            return list(dict.fromkeys([*left, *new]))
+
+        self.signs = keep(self.signs, set(), newer.signs)
+        self.mine = keep(self.mine, said, newer.mine)
+        self.not_mine = keep(self.not_mine, said, newer.not_mine)
+        self.orgs = keep(self.orgs, no, newer.orgs)
+        facts = {k: v for k, v in newer.known.model_dump().items() if v}
+        self.known = self.known.model_copy(update=facts)
+        self.hide = newer.hide or self.hide
+        self.start_from = newer.start_from or self.start_from
+        actions = {a.id: a for a in (*self.actions, *newer.actions)}
+        self.actions = [a for a in actions.values() if a.status != "open"]
+        self.scans |= newer.scans
+
+
+def signs(state: ScanState) -> set[str]:
+    """What tells this person or company from another one."""
+    city = (state.location_city or "").strip().lower()
+    city = "new york" if city in WHOLE_CITY else city
+    region = state_code(state.location_state or "")
+    places = [state.location_zip, f"{city}, {region}" if city else ""]
+    places = [p for p in places if p] or [region] * bool(region)
+    out = set()
+    for given in state.classifications:
+        if given.type in ("email", "phone", "username", "scope"):
+            out.add(f"{given.type}:{given.value.lower()}")
+        elif given.type == "name":
+            name = " ".join(name_words(given.value))
+            out |= {f"home:{name}, {place}" for place in places}
+        elif given.type == "company":
+            owned = [a for a in state.assets if a.owner == "company"]
+            domains = [a.value for a in owned if a.kind == "domain"]
+            out |= {f"domain:{d.lower()}" for d in (*state.mine, *domains)}
+    return out
+
+
+def _apart(a: KnownFacts, b: KnownFacts) -> bool:
+    """Whether two people with one name and one place are not the same."""
+    years = {x.birth_year for x in (a, b)} - {None}
+    short, long = sorted((x.middle_name.lower() for x in (a, b)), key=len)
+    return len(years) > 1 or not long.startswith(short)
+
+
+def _same(one: Subject, every: list[Subject]) -> list[Subject]:
+    """The files about the same person or company, the oldest first."""
+    exact, near = [], []
+    for subject in sorted(every, key=lambda s: s.changed_at, reverse=True):
+        shared = set(one.signs) & set(subject.signs)
+        if any(not s.startswith("home:") for s in shared):
+            exact.append(subject)
+        elif shared:
+            near.append(subject)
+    for subject in near:
+        if not any(_apart(subject.known, s.known) for s in (one, *exact)):
+            exact.append(subject)
+    return sorted(exact, key=lambda s: s.changed_at)
+
+
+def _join(same: list[Subject]) -> Subject:
+    first, *newer = same or [Subject()]
+    for subject in newer:
+        first.add(subject)
+    return first
+
+
+def _folder() -> Path:
+    return repository.output_dir() / "subjects"
+
+
+def _write(subject: Subject) -> None:
+    text = subject.model_dump_json(indent=2)
+    repository.write(_folder() / f"{subject.id}.json", text)
+
+
+def _every() -> list[Subject]:
+    """All files. The first time, the scans on the disk make them."""
+    if _folder().exists():
+        paths = sorted(_folder().glob("*.json"))
+        return [Subject.model_validate_json(p.read_text()) for p in paths]
+    every: list[Subject] = []
+    for ref in reversed(repository.list_scans()):
+        data = repository.load_scan_state(ref.scan_id)
+        kept = {k: data[k] for k in _KEPT & data.keys()}
+        try:
+            one = Subject.of(ScanState.model_validate(kept))
+        except ValueError:
+            logger.warning("subjects: scan %s is not readable", ref.scan_id)
+            continue
+        one.scans = {ref.scan_id: one.changed_at}
+        if one.signs:
+            same = _same(one, every)
+            every = [*(s for s in every if s not in same), _join([*same, one])]
+    for subject in every:
+        _write(subject)
+    return every
+
+
+@contextmanager
+def edit(state: ScanState) -> Iterator[Subject]:
+    """The file of the person or company of this scan. It is saved at the end."""
+    with _LOCK:
+        same = _same(Subject.of(state), _every())
+        subject = _join(same)
+        yield subject
+        subject.changed_at = datetime.now(timezone.utc)
+        _write(subject)
+        for other in same[1:]:
+            (_folder() / f"{other.id}.json").unlink()
+
+
+def last_scan(state: ScanState) -> dict:
+    """The newest other scan of the same person or company, or {}."""
+    with _LOCK:
+        scans = _join(_same(Subject.of(state), _every())).scans
+    for scan_id in sorted(scans, key=lambda x: scans[x], reverse=True):
+        if scan_id != state.run_id and repository.scan_path(scan_id):
+            return repository.load_scan_state(scan_id)
+    return {}

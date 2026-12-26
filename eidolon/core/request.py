@@ -99,6 +99,16 @@ def normalize_decision(value: str) -> str:
     return v
 
 
+def decision_key(text: str) -> str:
+    """The comparable form of a profile link, an address or an employer."""
+    text = text.strip().lower()
+    link = re.sub(r"^https?://(www\.)?", "", text)
+    # a person can copy a link without "https://"
+    if link != text or re.fullmatch(r"[\w-]+(\.[\w-]+)+/\S+", text):
+        return link.rstrip("/")
+    return " ".join(re.findall(r"[a-z0-9]+", text))
+
+
 def normalize_fact(value: str) -> str:
     """An employer, a school, a place or a company."""
     v = " ".join(value.split())
@@ -236,16 +246,14 @@ class ScanRequest(BaseModel):
 
     @classmethod
     def of(cls, state: ScanState) -> ScanRequest:
-        """The request for the same scan again, with what the user said since."""
+        """The same scan again. The file of the person has what the user said."""
         given: dict[str, Any] = {c.type: c.value for c in state.classifications}
         given["orgs"] = [c.value for c in state.classifications if c.type == "org"]
-        given |= state.model_dump(include={"mine", "not_mine", "hide", "start_from"})
         return cls(
             **{k: v for k, v in given.items() if k in cls.model_fields},
             city=state.location_city,
             state=state.location_state,
             zip_code=state.location_zip,
-            **state.known.model_dump(),
         )
 
 

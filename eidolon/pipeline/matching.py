@@ -20,8 +20,8 @@ from eidolon.core.findings import (
 from eidolon.core.names import name_words, other_middle, same_person
 from eidolon.core.places import STATES, place_names, places_in, state_code
 from eidolon.core.registry import resolve_name
+from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
-from eidolon.pipeline.decisions import _key
 from eidolon.pipeline.people import (
     SURE,
     Proof,
@@ -113,7 +113,7 @@ def _place(state: ScanState, account: Account, name: str) -> tuple[str, str]:
 
 def _linked(state: ScanState, account: Account) -> list[str]:
     """The sites of the target's proven profiles that link to this one."""
-    own = _key(account.url)
+    own = decision_key(account.url)
     return [
         a.platform
         for a in state.findings_of(Account)
