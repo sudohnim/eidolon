@@ -93,7 +93,7 @@ Proof: `run` = a run on 2026-12-26 shows the problem, `read` = the code shows it
 | ARC-11 | done | `sources/base.py:238`, `sources/base.py:319`, `core/state.py:16` | A typed output becomes a dict and a typed output again, in two envelopes | One envelope: `SourceResult` | `ToolResult` does not exist |
 | ARC-12 | done | `sources/dehashed.py`, `sources/fastpeoplesearch.py`, `sources/truepeoplesearch.py`, `sources/whoxy.py`, `sources/courtlistener.py:103`, `sources/opencorporates.py:47`, `sources/commoncrawl.py`, `sources/numverify.py` | 8 classes repeat the key check of the base class | Delete the copies | `requires` is the only key check |
 | ARC-13 | done | `sources/state_registers.py:70`, `sources/phone_registers.py:45`, `sources/places.py:42` | 900 lines of data are in the code, and two datasets are listed twice | Move the data to `data/registers.json`. Add who holds each register, and what a person can do. | The public-record skill can read the owner of each register |
-| ARC-14 | open | `core/findings.py:450` | The types and the merge rules are in one module | Move the merge rules to `core/merge.py` | `findings.py` has only types |
+| ARC-14 | done | `core/findings.py:450` | The types and the merge rules are in one module | Move the merge rules to `core/merge.py` | `findings.py` has only types |
 | ARC-15 | open | `core/state.py:263`, `core/state.py:367` | `analysis_result` is a dict, although a type for it exists | Use the type | No string key reads the analysis |
 | ARC-16 | open | `sources/mitre.py`, `sources/ai_audit.py`, `sources/privacy_url_lookup.py` | Three modules in `sources/` ask no source | Move them to `analysis/` | Each module in `sources/` asks a source |
 

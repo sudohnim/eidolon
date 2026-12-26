@@ -22,8 +22,8 @@ from eidolon.core.findings import (  # noqa: E402
     Provenance,
     Severity,
     confidence_rank,
-    merge_findings,
 )
+from eidolon.core.merge import merge_findings  # noqa: E402
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState  # noqa: E402
 from eidolon.pipeline.intake import intake

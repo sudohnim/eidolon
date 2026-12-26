@@ -15,7 +15,8 @@ from dataclasses import dataclass
 from pydantic import BaseModel
 
 from eidolon.core import progress
-from eidolon.core.findings import Finding, merge_findings
+from eidolon.core.findings import Finding
+from eidolon.core.merge import merge_findings
 from eidolon.core.registry import REGISTRY, SourceSpec
 from eidolon.core.state import (
     CorrelationRun,

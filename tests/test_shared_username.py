@@ -1,6 +1,7 @@
 """One username can belong to many people: the report must not join them."""
 
-from eidolon.core.findings import Account, Provenance, merge_findings
+from eidolon.core.findings import Account, Provenance
+from eidolon.core.merge import merge_findings
 from eidolon.core.state import InputClassification, ScanState
 from eidolon.report.builders import build_report_model
 

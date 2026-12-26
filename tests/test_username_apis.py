@@ -4,7 +4,8 @@ import json
 
 import httpx
 
-from eidolon.core.findings import Account, merge_findings
+from eidolon.core.findings import Account
+from eidolon.core.merge import merge_findings
 from eidolon.sources import username_apis as ua
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import UsernameInput

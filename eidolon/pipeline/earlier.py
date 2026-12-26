@@ -5,7 +5,8 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timedelta, timezone
 
-from eidolon.core.findings import Credential, Finding, FindingAdapter, merge_findings
+from eidolon.core.findings import Credential, Finding, FindingAdapter
+from eidolon.core.merge import merge_findings
 from eidolon.core.state import ScanState
 from eidolon.core.subjects import last_scan
 

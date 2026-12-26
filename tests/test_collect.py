@@ -13,8 +13,8 @@ os.environ["AI_PLATFORMS"] = "claude,chatgpt,gemini,grok"
 
 from eidolon.core.findings import (  # noqa: E402
     Severity,
-    merge_findings,
 )
+from eidolon.core.merge import merge_findings  # noqa: E402
 from eidolon.core.state import ScanState, SourceResult  # noqa: E402
 from eidolon.sources.ai_audit import AiAudit, AiAuditInput  # noqa: E402
 from eidolon.sources.base import collect  # noqa: E402

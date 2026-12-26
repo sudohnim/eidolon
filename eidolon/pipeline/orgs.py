@@ -25,8 +25,8 @@ from eidolon.core.findings import (
     Finding,
     Vulnerability,
     confidence_rank,
-    merge_findings,
 )
+from eidolon.core.merge import merge_findings
 from eidolon.core.state import OrgLead, ScanState, SourceResult
 from eidolon.pipeline.cves import look_up_cves, skipped
 from eidolon.sources.base import collect
