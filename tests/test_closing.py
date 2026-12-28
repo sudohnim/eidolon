@@ -542,6 +542,37 @@ def test_a_copy_does_not_say_that_a_change_failed():
     assert (after.status, after.back) == ("done", False)
 
 
+def _other_broker():
+    """A second site of the same owner, with the same form."""
+    update = {"dedup_key": "broker:peek.com", "broker": "Peek", "domain": "peek.com"}
+    return broker().model_copy(update=update)
+
+
+@pytest.mark.parametrize(
+    "found, more, status",
+    [
+        ([broker(), _other_broker()], {}, "open"),
+        ([_other_broker()], {}, "open"),
+        ([], {}, "closed"),
+        ([], {"failed": ["broker_scan"]}, "unchecked"),
+        ([], {"ran": ["maigret"]}, "unchecked"),
+    ],
+)
+def test_a_broker_page_closes_only_when_a_new_search_does_not_find_it(
+    found, more, status
+):
+    """The user sent the form, and its waiting time is over."""
+    target = {"name": "Jane Quackenbush", "state": "NY", "hide": []}
+    first = scan(broker(), _other_broker(), **target)
+    leak = first.leaks[0].answered("done")
+    assert "Spokeo and Peek" in leak.leak and leak.check_on
+    leak.check_on = f"{date.today() - timedelta(days=1)}"
+    first = first.model_copy(update={"leaks": [leak]})
+    (now,) = scan(*found, old=first, **more, **target).leaks
+    assert now.status == ("done" if status == "unchecked" else status)
+    assert now.back == (status == "open")
+
+
 def test_a_change_waits_before_the_check():
     state = done(scan(account("GitHub", **NAMED), broker()))
     assert not due(state)
