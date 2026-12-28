@@ -1,0 +1,450 @@
+[
+  {
+    "id": "511c4e",
+    "leak": "US election donations shows DOE, JOHN P: 12-34 31st Ave Apt 2, Astoria, NY 11101",
+    "proof": [
+      {
+        "text": "US election donations shows DOE, JOHN P: 12-34 31st Ave Apt 2, Astoria, NY 11101",
+        "url": "https://www.fec.gov/data/receipts/individual-contributions/?contributor_name=DOE%2C%20JOHN%20P"
+      }
+    ],
+    "is_it_you": "probable",
+    "status": "open",
+    "severity": "high",
+    "fix": {
+      "skill": "public-record",
+      "title": "Prevent the next entry in US election donations",
+      "how": "Ask the campaign or the holder to correct an error in the address.",
+      "inputs": {
+        "register": "US election donations",
+        "url": "https://www.fec.gov/data/receipts/individual-contributions/?contributor_name=DOE%2C%20JOHN%20P",
+        "kind": "donation",
+        "holder": "US Federal Election Commission",
+        "page": "https://www.fec.gov/",
+        "stays": "Donations to campaigns are public by law. The entry stays.",
+        "prevent": "Before the next donation, ask the campaign if it can list a business address or a PO box."
+      },
+      "done_by": "the user",
+      "effort": 4,
+      "days": null
+    },
+    "paths": [],
+    "pages": [
+      "fec:doe, john p:12-34 31st ave apt 2, astoria, ny 11101"
+    ],
+    "sources": [
+      "fec"
+    ],
+    "searched": [
+      "test user"
+    ],
+    "done_on": "",
+    "check_on": "",
+    "closed_on": "",
+    "back": false
+  },
+  {
+    "id": "75bf41",
+    "leak": "BeenVerified sells a page that can be about you with your name and address",
+    "proof": [
+      {
+        "text": "People-search sites: BeenVerified",
+        "url": ""
+      }
+    ],
+    "is_it_you": "possible",
+    "status": "undecided",
+    "severity": "medium",
+    "fix": {
+      "skill": "confirm-identity",
+      "title": "Say if this is about you",
+      "how": "",
+      "inputs": {
+        "values": [
+          "https://beenverified.com"
+        ]
+      },
+      "done_by": "the user",
+      "effort": 1,
+      "days": null
+    },
+    "paths": [],
+    "pages": [
+      "broker:beenverified.com"
+    ],
+    "sources": [
+      "broker_scan"
+    ],
+    "searched": [
+      "test user"
+    ],
+    "done_on": "",
+    "check_on": "",
+    "closed_on": "",
+    "back": false
+  },
+  {
+    "id": "60ffcc",
+    "leak": "Spokeo sells a page that can be about you with your name, age, address, phone, relatives and email",
+    "proof": [
+      {
+        "text": "People-search sites: Spokeo",
+        "url": ""
+      }
+    ],
+    "is_it_you": "possible",
+    "status": "undecided",
+    "severity": "medium",
+    "fix": {
+      "skill": "confirm-identity",
+      "title": "Say if this is about you",
+      "how": "",
+      "inputs": {
+        "values": [
+          "https://spokeo.com"
+        ]
+      },
+      "done_by": "the user",
+      "effort": 1,
+      "days": null
+    },
+    "paths": [],
+    "pages": [
+      "broker:spokeo.com"
+    ],
+    "sources": [
+      "broker_scan"
+    ],
+    "searched": [
+      "test user"
+    ],
+    "done_on": "",
+    "check_on": "",
+    "closed_on": "",
+    "back": false
+  },
+  {
+    "id": "d0e436",
+    "leak": "TruthFinder sells a page that can be about you with your name",
+    "proof": [
+      {
+        "text": "People-search sites: TruthFinder",
+        "url": ""
+      }
+    ],
+    "is_it_you": "possible",
+    "status": "undecided",
+    "severity": "medium",
+    "fix": {
+      "skill": "confirm-identity",
+      "title": "Say if this is about you",
+      "how": "",
+      "inputs": {
+        "values": [
+          "https://truthfinder.com"
+        ]
+      },
+      "done_by": "the user",
+      "effort": 1,
+      "days": null
+    },
+    "paths": [],
+    "pages": [
+      "broker:truthfinder.com"
+    ],
+    "sources": [
+      "broker_scan"
+    ],
+    "searched": [
+      "test user"
+    ],
+    "done_on": "",
+    "check_on": "",
+    "closed_on": "",
+    "back": false
+  },
+  {
+    "id": "90f6d0",
+    "leak": "Whitepages sells a page that can be about you with your name, address and phone",
+    "proof": [
+      {
+        "text": "People-search sites: Whitepages",
+        "url": ""
+      }
+    ],
+    "is_it_you": "possible",
+    "status": "undecided",
+    "severity": "medium",
+    "fix": {
+      "skill": "confirm-identity",
+      "title": "Say if this is about you",
+      "how": "",
+      "inputs": {
+        "values": [
+          "https://whitepages.com"
+        ]
+      },
+      "done_by": "the user",
+      "effort": 1,
+      "days": null
+    },
+    "paths": [],
+    "pages": [
+      "broker:whitepages.com"
+    ],
+    "sources": [
+      "broker_scan"
+    ],
+    "searched": [
+      "test user"
+    ],
+    "done_on": "",
+    "check_on": "",
+    "closed_on": "",
+    "back": false
+  },
+  {
+    "id": "55dc6b",
+    "leak": "Stack Overflow shows your real name (Test User) and your place (Reno, NV). It can be yours",
+    "proof": [
+      {
+        "text": "Stack Overflow matches you: name",
+        "url": "https://stackoverflow.com/users/1/test-user"
+      }
+    ],
+    "is_it_you": "possible",
+    "status": "undecided",
+    "severity": "low",
+    "fix": {
+      "skill": "confirm-identity",
+      "title": "Say if this is about you",
+      "how": "",
+      "inputs": {
+        "values": [
+          "https://stackoverflow.com/users/1/test-user"
+        ]
+      },
+      "done_by": "the user",
+      "effort": 1,
+      "days": null
+    },
+    "paths": [],
+    "pages": [
+      "account:https://stackoverflow.com/users/1/test-user"
+    ],
+    "sources": [
+      "name_search"
+    ],
+    "searched": [
+      "test user"
+    ],
+    "done_on": "",
+    "check_on": "",
+    "closed_on": "",
+    "back": false
+  },
+  {
+    "id": "92ddc9",
+    "leak": "A company register shows your name as legal contact at DOE HOLDINGS LLC. It can be about you",
+    "proof": [
+      {
+        "text": "A company register shows your name as legal contact at DOE HOLDINGS LLC",
+        "url": "https://data.ny.gov/resource/n9v6-gdp6.json?dos_id=5839343"
+      }
+    ],
+    "is_it_you": "possible",
+    "status": "undecided",
+    "severity": "info",
+    "fix": {
+      "skill": "confirm-identity",
+      "title": "Say if this is about you",
+      "how": "",
+      "inputs": {
+        "values": [
+          "https://data.ny.gov/resource/n9v6-gdp6.json?dos_id=5839343"
+        ]
+      },
+      "done_by": "the user",
+      "effort": 1,
+      "days": null
+    },
+    "paths": [],
+    "pages": [
+      "corp:DOE HOLDINGS LLC:5839343"
+    ],
+    "sources": [
+      "public_records"
+    ],
+    "searched": [
+      "test user"
+    ],
+    "done_on": "",
+    "check_on": "",
+    "closed_on": "",
+    "back": false
+  },
+  {
+    "id": "f8765f",
+    "leak": "A company register shows your name as officer, director or promoter at Example Robotics, Inc. It can be about you",
+    "proof": [
+      {
+        "text": "A company register shows your name as officer, director or promoter at Example Robotics, Inc.",
+        "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001999999"
+      }
+    ],
+    "is_it_you": "possible",
+    "status": "undecided",
+    "severity": "info",
+    "fix": {
+      "skill": "confirm-identity",
+      "title": "Say if this is about you",
+      "how": "",
+      "inputs": {
+        "values": [
+          "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001999999"
+        ]
+      },
+      "done_by": "the user",
+      "effort": 1,
+      "days": null
+    },
+    "paths": [],
+    "pages": [
+      "corp:example robotics, inc.:0001999999"
+    ],
+    "sources": [
+      "sec"
+    ],
+    "searched": [
+      "test user"
+    ],
+    "done_on": "",
+    "check_on": "",
+    "closed_on": "",
+    "back": false
+  },
+  {
+    "id": "63f715",
+    "leak": "5 pages have your username or your name. Each one can belong to another person",
+    "proof": [
+      {
+        "text": "Chess matches you: name",
+        "url": "https://www.chess.com/member/testuser"
+      },
+      {
+        "text": "GitHub matches you: a username like your name",
+        "url": "https://github.com/testuser"
+      },
+      {
+        "text": "Instagram matches you: a username like your name",
+        "url": "https://www.instagram.com/testuser"
+      },
+      {
+        "text": "Reddit matches you: a username like your name",
+        "url": "https://www.reddit.com/user/testuser"
+      },
+      {
+        "text": "Twitter matches you: a username like your name",
+        "url": "https://twitter.com/testuser"
+      }
+    ],
+    "is_it_you": "unverified",
+    "status": "undecided",
+    "severity": "info",
+    "fix": {
+      "skill": "confirm-identity",
+      "title": "Say which of these are about you",
+      "how": "",
+      "inputs": {
+        "values": [
+          "https://www.chess.com/member/testuser",
+          "https://github.com/testuser",
+          "https://www.instagram.com/testuser",
+          "https://www.reddit.com/user/testuser",
+          "https://twitter.com/testuser"
+        ]
+      },
+      "done_by": "the user",
+      "effort": 1,
+      "days": null
+    },
+    "paths": [],
+    "pages": [
+      "account:chess",
+      "account:github",
+      "account:instagram",
+      "account:reddit",
+      "account:twitter"
+    ],
+    "sources": [
+      "maigret",
+      "username_apis"
+    ],
+    "searched": [
+      "testuser"
+    ],
+    "done_on": "",
+    "check_on": "",
+    "closed_on": "",
+    "back": false
+  },
+  {
+    "id": "9ac750",
+    "leak": "4 public records have your name, but nothing else matches",
+    "proof": [
+      {
+        "text": "US election donations shows DOE, JOHN: 9 Elm St, Buffalo, NY 14201",
+        "url": "https://www.fec.gov/data/receipts/individual-contributions/?contributor_name=DOE%2C%20JOHN"
+      },
+      {
+        "text": "New York property tax rolls shows John Doe: 9 Elm St, Buffalo, NY 14201",
+        "url": ""
+      },
+      {
+        "text": "A court record shows the case Doe v. Acme Corp",
+        "url": "https://www.courtlistener.com/docket/12345/"
+      },
+      {
+        "text": "A company register shows your name as director at Acme Technologies Inc",
+        "url": "https://opencorporates.com/officers/12345"
+      }
+    ],
+    "is_it_you": "unverified",
+    "status": "undecided",
+    "severity": "info",
+    "fix": {
+      "skill": "confirm-identity",
+      "title": "Say which of these are about you",
+      "how": "",
+      "inputs": {
+        "values": [
+          "9 Elm St, Buffalo, NY 14201",
+          "https://www.courtlistener.com/docket/12345/",
+          "https://opencorporates.com/officers/12345"
+        ]
+      },
+      "done_by": "the user",
+      "effort": 1,
+      "days": null
+    },
+    "paths": [],
+    "pages": [
+      "fec:doe, john:9 elm st, buffalo, ny 14201",
+      "register:new york property tax rolls:john doe:9 elm st, buffalo, ny 14201",
+      "court:Doe v. Acme Corp:1:23-cv-00123",
+      "corp:Acme Technologies Inc:C1234567"
+    ],
+    "sources": [
+      "fec",
+      "public_records",
+      "state_registers"
+    ],
+    "searched": [
+      "test user"
+    ],
+    "done_on": "",
+    "check_on": "",
+    "closed_on": "",
+    "back": false
+  }
+]

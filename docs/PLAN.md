@@ -191,7 +191,7 @@ The tests must first show that the present result stays the same.
 
 | ID | Status | Where | Task | Done when |
 |---|---|---|---|---|
-| NET-01 | open | new `tests/test_snapshots.py` | Keep the full output of the scans in test mode: the leaks, `get_plan` and the report. A person, a name without an email, and a second scan | A refactoring that changes one word shows a diff |
+| NET-01 | done | new `tests/test_snapshots.py` | Keep the full output of the scans in test mode: the leaks, `get_plan` and the report. A person, a name without an email, and a second scan | A refactoring that changes one word shows a diff |
 | NET-02 | open | the same | Keep the names, the inputs and the descriptions of all MCP tools | A change of a tool is always deliberate |
 | NET-03 | open | `tests/fixtures/scans/` | Keep one saved scan of each old format, with invented people | Each one loads, or gives a clear message |
 | NET-04 | open | `tests/test_packaging.py` | Import each module of the package | A deleted module makes a test fail. Today mypy passes with 18 deleted modules. |
