@@ -179,7 +179,7 @@ They answer the questions that can stop the product.
 | ID | Status | Where | Task | Done when |
 |---|---|---|---|---|
 | RECON-01 | done | the sites of batch 1 | Open the search and the form of each site without personal data. Note the fields, the CAPTCHA, the confirmation, and if the site refuses the browser | Each of the 6 sites has a level, and SITE-01 to SITE-06 can start |
-| RECON-02 | open | the browser tools of section 9 | Open the same 6 sites with the browser of the AI client, with Playwright MCP and with agent-browser. Ask the user before each install | A table shows which tool each site accepts |
+| RECON-02 | done | the browser tools of section 9 | Open the same 6 sites with the browser of the AI client, with Playwright MCP and with agent-browser. Ask the user before each install | A table shows which tool each site accepts |
 | RECON-03 | open | a form on localhost | Let the agent type a value by its name from a local file. Then search all replies and pictures of the tool for the value | We know if the model can see the personal data |
 | RECON-04 | user | one real site | Do one opt-out with the agent and the draft of a playbook, before any code. The user watches and approves | We know the minutes of the user, and if the site confirms |
 | RECON-05 | open | `docs/PLAN.md` | Decide with the results. If 3 or more of the 6 sites refuse each tool, change the product to guided steps before LOOP starts | The decision is in section 6 |
@@ -194,12 +194,31 @@ No form was sent, so the steps after the first page are not proven.
 | `peopleconnect.us` | `suppression.peopleconnect.us/login` | Email address, checkbox for the terms | None on the first step | Link in an email | `confirm` |
 | `infotracer.com` | `/do-not-sell-share-my-personal-information/` | First name, last name, state (required), city | Turnstile | The site says within 15 days | `assist` |
 | `everyjoe.com` | It is now `thisnation.com`, a people-search site: `/do-not-sell/` | Link of the record, email address | Cloudflare check | Link in an email | `assist` |
-| `spokeo.com` | `/optout` | Not seen | Empty answer 403, no check to pass | Not seen | `assist` |
+| `spokeo.com` | `/optout` | Link of the record, email address (seen in RECON-02) | Empty answer 403 to this browser only | Our data says that a link in an email follows | `confirm` |
 | `whitepages.com` | `/suppression-requests`, 5 steps | Link of the profile | DataDome script, but the page opens. Our data says that a phone check follows | Not seen | `assist` |
 | `beenverified.com` | `/svc/optout/search/optouts` | Not seen | Cloudflare check that a person must click | Not seen | `assist` |
 
 One site refuses this browser, and two show a check before the form.
 `peopleconnect.us` only hides the report from a search by name. It does not delete the data.
+
+### Results of RECON-02
+
+Visited on 2026-12-28 with Google Chrome, an empty profile and the normal settings of each tool.
+The versions are `@playwright/mcp` 0.0.88 and `agent-browser` 0.45.1.
+
+| Site | Built-in browser | Playwright MCP, visible window | agent-browser, visible window | agent-browser, no window |
+|---|---|---|---|---|
+| `peopleconnect.us` | Form | Form | Form | Form |
+| `infotracer.com` | Form with Turnstile | Form with Turnstile | Form with Turnstile | Form with Turnstile |
+| `everyjoe.com` (`thisnation.com`) | Check | Check | Check | Check |
+| `spokeo.com` | Refused | Form | Form | Refused |
+| `whitepages.com` | Form | Form | Form | Check |
+| `beenverified.com` | Check | Check | Check | Check |
+
+"Check" is a Cloudflare page before the form. The user must pass it.
+No site refuses each tool.
+Both tools open the same sites, but only with a visible window: a run on a schedule needs one too.
+Playwright MCP stays the first candidate, because it types a value from a local file by its name. RECON-03 tests that.
 
 ## 11. NET - tests before the refactoring
 
