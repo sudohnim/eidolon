@@ -5,6 +5,7 @@ The head has the facts that a program needs, and the text has the steps.
 
 from __future__ import annotations
 
+import hashlib
 import tomllib
 from datetime import date
 from functools import lru_cache
@@ -121,3 +122,8 @@ def text_of(site: str) -> str:
     if not (playbook := playbook_of(site)):
         raise ValueError(f"there is no playbook for {site!r}")
     return (SITES / f"{playbook.site}.md").read_text()
+
+
+def version(site: str) -> str:
+    """Changes with each change of the playbook."""
+    return hashlib.sha256(text_of(site).encode()).hexdigest()[:8]

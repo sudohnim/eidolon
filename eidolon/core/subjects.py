@@ -21,6 +21,7 @@ from eidolon.config import is_test_mode
 from eidolon.core import repository
 from eidolon.core.leaks import Leak
 from eidolon.core.names import name_words
+from eidolon.core.optout import OptOut
 from eidolon.core.pages import SeenPage
 from eidolon.core.places import WHOLE_CITY, state_code
 from eidolon.core.request import decision_key
@@ -53,6 +54,8 @@ class Subject(BaseModel):
     leaks: list[Leak] = []
     #: what the user saw in a browser, one entry for each link
     pages: list[SeenPage] = []
+    #: one entry for each page on a people-search site, and one for each search
+    optouts: list[OptOut] = []
     #: the id and the time of each scan
     scans: dict[str, datetime] = {}
 
@@ -90,6 +93,9 @@ class Subject(BaseModel):
         self.start_from = newer.start_from or self.start_from
         self.leaks = list({x.id: x for x in (*self.leaks, *newer.leaks)}.values())
         self.pages = list({p.key: p for p in (*self.pages, *newer.pages)}.values())
+        self.optouts = list(
+            {x.key: x for x in (*self.optouts, *newer.optouts)}.values()
+        )
         self.scans |= newer.scans
 
 

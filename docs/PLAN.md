@@ -347,7 +347,7 @@ Eidolon cannot see what the browser does, so the approval in code protects only 
 
 | ID | Status | Where | Task | Done when |
 |---|---|---|---|---|
-| LOOP-01 | open | `eidolon/core/subjects.py` | Keep the state of each site for each person: status, dates, the page, and the version of the playbook. The states are in section 20 | The state is there after a restart, and `eidolon delete --person` deletes it |
+| LOOP-01 | done | `eidolon/core/subjects.py` | Keep the state of each site for each person: status, dates, the page, and the version of the playbook. The states are in section 20 | The state is there after a restart, and `eidolon delete --person` deletes it |
 | LOOP-02 | open | `eidolon/mcp/server.py` | New tool `get_run(scan_id)`: the next sites, with what to do for each one. It gives a few sites at a time, and never more `assist` sites than fit in the shortest `link_minutes` | A run that stops continues at the same site |
 | LOOP-03 | open | the same | New tool `update_run(...)`: records found, not found, sent, confirmed, gone, broken | A wrong order of states gives an error |
 | LOOP-04 | open | the same | New tool `approve_batch(...)`: keeps the sites, the pages, the names of the fields and the receivers that the user approved | A site outside the batch cannot get the status `sent` |
