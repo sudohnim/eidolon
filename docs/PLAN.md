@@ -292,7 +292,7 @@ The 18 modules are 2,945 of 19,751 lines, and 7 other modules use them (commit `
 
 | ID | Status | Where | Task | Done when |
 |---|---|---|---|---|
-| SPLIT-01 | open | new repository | Copy the 18 modules of section 23 with their tests, and the parts that they need, such as `_http.py` and `base.py`. Make no shared library. Needs USER-12 | The new program scans a scope file and a company in test mode |
+| SPLIT-01 | open | new repository `scanman` | Copy the 18 modules of section 23 with their tests, and the parts that they need, such as `_http.py` and `base.py`. Make no shared library. Needs USER-12 | The new program scans a scope file and a company in test mode |
 | SPLIT-02 | open | `eidolon/pipeline/orgs.py` | Keep the lookup of a domain that shows the name or the address of the person. Remove the port and CVE checks | The module imports no module of section 23 |
 | SPLIT-03 | open | `eidolon/core/state.py` | Remove the fields of company and host scans. An old scan of a company gives a clear message | An old scan of a person still loads |
 | SPLIT-04 | open | `eidolon/report/builders.py` | Remove the parts for hosts, CVEs and assets | The report of a person does not change |
@@ -697,7 +697,7 @@ USER-01 to USER-11 come from the plan before this one.
 | USER-09 | user | Version and release | The version is still 0.1.0. When do you publish? | 0.2.0 after your review of this branch |
 | USER-10 | user | GitHub "apply" | Only a test copy of GitHub was used. A real test changes your profile. | Try it with one field on your account |
 | USER-11 | user | California DROP | One request to the state of California removes a person from each registered broker. It is for residents only. | Add it to `broker-optout` as the first step for people in California |
-| USER-12 | user | Name of the security app | Which name and which repository does the new app get? | A new private repository first |
+| USER-12 | done | Name of the security app | Which name and which repository does the new app get? | `scanman`, in a new private repository |
 | USER-13 | user | License of the playbooks | Which license do the playbooks get? | CC0. Then each project can use them and send repairs back. |
 | USER-14 | user | Mailbox | Do you make a separate Gmail account that gets only the forwarded mail of the sites? | Yes. The forms still get your real address. The main inbox has password resets and mail of the bank. |
 | USER-15 | user | Volunteers | Who are the 2 or 3 people for the trial? | People who agree in writing and never used an opt-out service |
