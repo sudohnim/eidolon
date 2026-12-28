@@ -68,7 +68,7 @@ If the trial fails two times, Eidolon stays a scanner with a good list of fixes.
 | 4 | REF | Clean the code that the loop needs | 10 |
 | 5 | FMT | One playbook for each site, in a format that a program can check | 9 |
 | 6 | SITE, batch 1 | The first six playbooks | 6 |
-| 7 | LOOP | Search, prepare, approve, send, prove | 13 |
+| 7 | LOOP | Search, prepare, approve, send, prove | 14 |
 | 8 | MAIL | Confirmations and requests through the mailbox of the user | 7 |
 | 9 | TRY | Decide with real numbers | 4 |
 | 10 | SAFE | Hard to misuse | 7 |
@@ -335,6 +335,7 @@ Eidolon cannot see what the browser does, so the approval in code protects only 
 | LOOP-11 | open | `eidolon/skills/confirm-identity` | Before the batch, show the pages that can be another person | A page without an answer is never in a batch |
 | LOOP-12 | open | `docs/SETUP_CHECKLIST.md` | Explain the browser tool that RECON-02 chose, and the local file with the personal values | The model gets the names of the values, not the values |
 | LOOP-13 | open | `tests/` | A test site on localhost: a form, a confirmation, a changed field, a changed domain and an error page | The tests use no real broker |
+| LOOP-14 | open | `SKILL.md` of `broker-optout`, `eidolon/core/subjects.py` | One site can have more than one record of the person. Show all of them, let the user mark each one that is theirs, and repeat the steps for each one. Keep a state for each record. Search again after each one, because a site can show only one choice at a time | A site is done only when a new search shows no record that the user marked |
 
 ## 16. MAIL - the mailbox
 
@@ -409,6 +410,7 @@ needs = ["page link", "email"]
 goal = "The page of the person is gone, and a new search does not find it"
 confirmation = "The page says: check your email"
 confirm_by = "email link"
+records = "one at a time"
 link_minutes = 15
 days = 7
 checked = 2026-12-27
