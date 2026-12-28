@@ -196,7 +196,7 @@ The tests must first show that the present result stays the same.
 | NET-03 | done | `tests/fixtures/scans/` | Keep one saved scan of each old format, with invented people | Each one loads, or gives a clear message |
 | NET-04 | done | `tests/test_packaging.py` | Import each module of the package | A deleted module makes a test fail. Today mypy passes with 18 deleted modules. |
 | NET-05 | done | `pyproject.toml`, `mypy` | Allow missing types only for the libraries that have none. Turn on `strict_optional` | mypy finds a deleted module. The trial shows 7 untyped imports and no other error. |
-| NET-06 | open | new `tests/test_layers.py` | A test for the layers: `core` imports nothing above it, a source imports only `core`, and there is no import cycle | The test has a list of the present exceptions, and REF empties the list |
+| NET-06 | done | new `tests/test_layers.py` | A test for the layers: `core` imports nothing above it, a source imports only `core`, and there is no import cycle | The test has a list of the present exceptions, and REF empties the list |
 | NET-07 | open | `tests/` | Write a test for each error that the tests did not find: the list is in section 7 | Each of the 14 errors makes a test fail, or the code is not necessary and goes |
 | NET-08 | open | new `bin/mutate.py` | Keep the script that puts small errors into a copy of the code. Run it by hand before and after a refactoring | `leaks`, `closing` and `paths` find 9 of 10 errors |
 | NET-09 | open | `setup.cfg` | Turn on the limit for complex functions in flake8, with the value 15 | Only `render_markdown` and `render_technical` are above it, until REF corrects them |
