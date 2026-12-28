@@ -70,12 +70,13 @@ If the trial fails two times, Eidolon stays a scanner with a good list of fixes.
 | 6 | SITE, batch 1 | The first six playbooks | 6 |
 | 7 | LOOP | Search, prepare, approve, send, prove | 14 |
 | 8 | MAIL | Confirmations and requests through the mailbox of the user | 7 |
-| 9 | TRY | Decide with real numbers | 4 |
-| 10 | SAFE | Hard to misuse | 7 |
-| 11 | SITE, batches 2 to 6 | All other sites | 84 |
-| 12 | RUN | A run every 4 months, and a check of the forms each month | 6 |
-| 13 | OPEN | Anyone can use it | 9 |
-| 14 | USER | Decisions that only the user can make | 20 |
+| 9 | SAFE | Hard to misuse | 7 |
+| 10 | AGENT | One agent does the work, and code holds the limits | 8 |
+| 11 | TRY | Decide with real numbers | 4 |
+| 12 | SITE, batches 2 to 6 | All other sites | 84 |
+| 13 | RUN | A run every 4 months, and a check of the forms each month | 6 |
+| 14 | OPEN | Anyone can use it | 9 |
+| 15 | USER | Decisions that only the user can make | 20 |
 
 ## 6. Decisions
 
@@ -99,6 +100,8 @@ If the trial fails two times, Eidolon stays a scanner with a good list of fixes.
 | Browser | Playwright MCP, on the computer of the user and with a visible window | It types a value from a local file by its name, and it opens each form that a tool can open |
 | One browser for a site | The agent opens the link of an email in the browser that sent the form | A link from another browser failed in RECON-04 |
 | Browser in a cloud | No | Another company gets the personal data |
+| Number of agents | One conversation, and no team. `get_run` gives the steps | The steps have a fixed order. A new agent must first make a failed test pass (AGENT-06) |
+| A rule without an exception | Code of the server holds it. A hook of Claude Code is a second lock | A model can ignore a text, and only one client has hooks |
 | Shared library | None now | Two apps with one copy each are simpler than three packages |
 
 ## 7. Results of the recon
@@ -746,3 +749,19 @@ USER-01 to USER-11 come from the plan before this one.
 - Do not add a database, payment or a hosted service in this plan.
 - Do not send test traffic to a host: the security app does that.
 - Do not write a playbook from memory or only from a reference. Visit the site.
+
+## 30. AGENT - the agent that closes the leaks
+
+This phase comes after SAFE and before TRY.
+It follows five pages of Anthropic: "Building effective agents", "How Anthropic's engineers turn ideas into AI agents", "Building always-on agents", "Rethinking Claude Code best practices" and "Best practices for Claude Code".
+
+| ID | Status | Where | Task | Done when |
+|---|---|---|---|---|
+| AGENT-01 | open | `docs/PLAN.md` | Write the errors that must never happen, before the code: a wrong person, a wrong site, data outside the batch, a request without the OK of the user | Each error names the code that stops it, or says "nothing yet" |
+| AGENT-02 | open | `eidolon/mcp/server.py`, `eidolon/core/playbooks.py`, `.claude-plugin/` | Close each "nothing yet". `approve_batch` asks the user directly, if the client can do it. A hook stops the browser at a site outside the playbook, also when the hook fails | A test tries each error, and the code stops it |
+| AGENT-03 | open | new `eidolon/skills/close-leaks` | A skill that takes the next leak and uses the skill of its fix. Only the user starts it | One request starts the work, and it stops at each decision of the user |
+| AGENT-04 | open | `tests/`, `bin/` | One command does 10 runs with a model on the invented site, with a false email, a false order in a page and a changed form. Keep some cases out of the development | The numbers are here: correct runs, errors, time |
+| AGENT-05 | user | the user | A run on the real leaks that searches and prepares everything, and sends nothing. The user checks the result | The user finds no wrong person and no wrong site |
+| AGENT-06 | open | `.claude-plugin/` | Add an agent only for a case that fails in AGENT-04 or AGENT-05. The first candidate is `mail-reader`, which reads mail and can do nothing else | The numbers are better with it, or the row is `dropped` |
+| AGENT-07 | later | RUN-01 to RUN-03 | The run without the user has only the search tools, and a limit for its steps | It cannot send, also when a page tells it to |
+| AGENT-08 | later | playbooks | Five large sites: the profile settings and the deletion of the account | The user does the login, and the agent does the rest after the OK |
