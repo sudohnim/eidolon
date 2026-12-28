@@ -7,7 +7,7 @@ from eidolon.core.names import same_person
 from eidolon.core.request import ScanRequest
 from eidolon.pipeline.collect import _apply_selector_confidence
 from eidolon.pipeline.intake import intake
-from eidolon.report.builders import _clues
+from eidolon.report.accounts import clues
 from eidolon.sources import github
 from eidolon.sources import name_search as ns
 from eidolon.sources.base import collect
@@ -94,7 +94,7 @@ def test_the_name_and_the_place_must_match(scan):
         "https://orcid.org/1",
     ]
     school = 'the school "Example College (PhD)"'
-    assert school in _clues(found[-1].model_copy(update={"selector": "x"}))
+    assert school in clues(found[-1].model_copy(update={"selector": "x"}))
     # a namesake can live in the same city
     assert {f.confidence.value for f in found} == {"possible"}
 

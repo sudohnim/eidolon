@@ -6,7 +6,7 @@ import pytest
 from eidolon.analysis.facts import _state_what_is_known
 from eidolon.core.findings import Breach
 from eidolon.core.state import ScanState
-from eidolon.report.builders import _first
+from eidolon.report.text import first
 from eidolon.sources import stealer
 from eidolon.sources.inputs import EmailInput, UsernameInput
 from eidolon.sources.stealer import Stealer
@@ -32,8 +32,8 @@ def test_the_newest_breaches_come_first():
 
 
 def test_first_never_hides_a_single_item():
-    assert _first("abc", 2, "{} more") == ["a", "b", "c"]
-    assert _first("abcd", 2, "{} more") == ["a", "b", "2 more"]
+    assert first("abc", 2, "{} more") == ["a", "b", "c"]
+    assert first("abcd", 2, "{} more") == ["a", "b", "2 more"]
 
 
 def test_stealer_keeps_a_plus_in_the_address(monkeypatch: pytest.MonkeyPatch):

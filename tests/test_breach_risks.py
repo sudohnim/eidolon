@@ -12,7 +12,7 @@ from eidolon.core.findings import Account, Breach, Credential
 from eidolon.core.merge import merge_findings
 from eidolon.core.state import ScanState
 from eidolon.pipeline.leaks import leaks_of
-from eidolon.report.builders import _clues
+from eidolon.report.accounts import clues
 from eidolon.sources.hibp import BreachRecord, Hibp, HibpOutput
 from eidolon.sources.xposedornot import XonBreach, XposedOrNot, XposedOrNotOutput
 
@@ -91,7 +91,7 @@ def test_an_empty_profile_field_is_no_clue():
     account = Account(
         title="X", dedup_key="x", platform="X", url="u", payload={"profile": profile}
     )
-    assert _clues(account) == 'X shows the name "Jane Doe". u'
+    assert clues(account) == 'X shows the name "Jane Doe". u'
 
 
 def test_a_breach_without_a_site_is_a_collection():

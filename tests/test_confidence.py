@@ -209,14 +209,14 @@ class TestOtherPerson:
 
     def _groups(self, target=None, **profile):
         from eidolon.pipeline.collect import _apply_selector_confidence
-        from eidolon.report.builders import _candidate_groups
+        from eidolon.report.accounts import candidate_groups
 
         target = target or {"city": "Queens", "state": "NY"}
         state = intake(ScanRequest(name="Jane Doe", **target))
         account = _account("site", Confidence.UNVERIFIED, "maigret")
         account.selector, account.payload = "janedoe", {"profile": profile}
         found, _ = _apply_selector_confidence(state, [account])
-        groups = _candidate_groups(state.model_copy(update={"findings": found}))
+        groups = candidate_groups(state.model_copy(update={"findings": found}))
         return [g.title for g in groups], found[0].confidence.value
 
     def test_another_country_or_last_name_is_a_sign(self):
@@ -238,12 +238,12 @@ class TestOtherPerson:
         assert self._groups(target, **profile) == ([], "confirmed")
 
     def test_a_name_that_repeats_the_username_is_no_clue(self):
-        from eidolon.report.builders import _clues
+        from eidolon.report.accounts import clues
 
         account = _account("site", Confidence.UNVERIFIED, "maigret")
         account.selector = "janedoe"
         account.payload = {"profile": {"fullname": "JaneDoe"}}
-        assert _clues(account) == ""
+        assert clues(account) == ""
 
 
 def test_a_better_result_without_a_link_takes_the_link_of_the_other():

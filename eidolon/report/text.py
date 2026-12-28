@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from typing import Iterable
 
 
 def _clean_cred_username(u: str) -> str:
@@ -46,3 +47,14 @@ LOCKED_INTRO = (
     f"{INCOMPLETE} Each one needs its own account or paid plan. To include it, get a "
     "key there, add the key to the .env file and scan again."
 )
+
+
+MAX_ISSUES = 25
+
+
+def first(items: Iterable[object], count: int, rest: str) -> list[str]:
+    """The first items, then one line with the number of the others."""
+    shown = [str(i) for i in items]
+    more = len(shown) - count
+    # one hidden item needs as much space as the line that counts it
+    return shown if more < 2 else [*shown[:count], rest.format(more)]

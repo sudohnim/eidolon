@@ -53,7 +53,7 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 
 ### Same Name, but Nothing Else Matches
 
-- Another person with your name can own these, so they do not change your score. If one is yours, tell the next scan.
+- Another person with your name can own these. If one is yours, tell the next scan.
 - Chess: https://www.chess.com/member/testuser
 
 ### Accounts With This Username
