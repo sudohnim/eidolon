@@ -413,7 +413,13 @@ def _missing(
     level = {f.dedup_key: f.confidence for f in cast(list, state.findings)}
     # without the proof of a failed source, a page can look like a stranger's
     doubt = any(level.get(p) == "unverified" for p in leak.pages)
-    here = [x for x in now if x.paths or (x.status == "undecided" and not doubt)]
+    here = [
+        x
+        for x in now
+        if x.paths
+        or x.fix.skill == leak.fix.skill
+        or (x.status == "undecided" and not doubt)
+    ]
     if any(set(leak.pages) <= set(x.pages) for x in here):
         return "covered"
     ran = {r.name for r in state.results.values()} - state.unfinished()

@@ -22,6 +22,7 @@ from eidolon.core.findings import (
     PersonRecord,
 )
 from eidolon.core.places import state_code
+from eidolon.core.playbooks import playbook_of
 from eidolon.core.state import HideKind, InputClassification, ScanState
 from eidolon.pipeline.decisions import _handle
 from eidolon.pipeline.people import (
@@ -36,7 +37,6 @@ from eidolon.pipeline.people import (
     shared,
     strength,
 )
-from eidolon.utils import load_data
 
 #: with at most 10 other people who fit, a stranger can look at each one
 CROWD = -1.0
@@ -262,7 +262,7 @@ def _whole(page: Page) -> Fix | None:
     """The change that removes the full page."""
     f = page.finding
     if isinstance(f, BrokerExposure):
-        return Fix("optout", f.opt_out_url or page.key)
+        return Fix("optout", optout_key(f))
     if isinstance(f, Account):
         return Fix("ask" if f.title == "Website" else "delete", page.key)
     if f.kind == "registered_domain" and f.payload.get("active") is not False:
@@ -425,9 +425,12 @@ def plan(
         chosen = cheapest([w for ways in broken.values() for w in ways], done)
 
 
+def optout_key(b: BrokerExposure) -> str:
+    """The same for all sites that one request leaves, also if the form changes."""
+    playbook = playbook_of(b.domain)
+    return playbook.site if playbook else b.opt_out_url or b.dedup_key
+
+
 def optout_days(domain: str) -> int:
-    sites = load_data("bazzell_brokers.json")
-    assert isinstance(sites, list)
-    return next(
-        (s["estimated_days_to_remove"] for s in sites if s["domain"] == domain), 45
-    )
+    playbook = playbook_of(domain)
+    return playbook.days if playbook else 45

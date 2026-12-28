@@ -49,10 +49,3 @@ def register(label: str, kind: str = "") -> dict[str, str]:
     data = load_data("registers.json")
     assert isinstance(data, dict)
     return _registers().get(label) or {"kind": kind, **data["kinds"].get(kind, {})}
-
-
-def broker_steps(domain: str) -> str:
-    """What the opt-out of this people-search site needs, or ""."""
-    sites = load_data("bazzell_brokers.json")
-    assert isinstance(sites, list)
-    return next((s["notes"] for s in sites if s["domain"] == domain), "")

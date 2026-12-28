@@ -92,23 +92,19 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 - Google, for 12-34 31st Ave Apt 2: https://www.google.com/search?q=%2212-34+31ST+AVE+APT+2%22
 - LinkedIn, through Google: https://www.google.com/search?q=site%3Alinkedin.com%2Fin+%22Test+User%22+New+York
 - PDF files, through Google: https://www.google.com/search?q=%22Test+User%22+New+York+filetype%3Apdf
-- Intelius: https://www.google.com/search?q=site%3Aintelius.com+%22Test+User%22+New+York
-- PeopleFinder: https://www.google.com/search?q=site%3Apeoplefinder.com+%22Test+User%22+New+York
-- MyLife: https://www.google.com/search?q=site%3Amylife.com+%22Test+User%22+New+York
-- Radaris: https://www.google.com/search?q=site%3Aradaris.com+%22Test+User%22+New+York
-- FastPeopleSearch: https://www.fastpeoplesearch.com/name/test-user
-- TruePeopleSearch: https://www.truepeoplesearch.com/results?name=Test+User&citystatezip=New+York%2C+NY
-- PeopleLooker: https://www.google.com/search?q=site%3Apeoplelooker.com+%22Test+User%22+New+York
-- Instant Checkmate: https://www.google.com/search?q=site%3Ainstantcheckmate.com+%22Test+User%22+New+York
-- US Search: https://www.google.com/search?q=site%3Aussearch.com+%22Test+User%22+New+York
-- CheckPeople: https://www.google.com/search?q=site%3Acheckpeople.com+%22Test+User%22+New+York
-- ZabaSearch: https://www.google.com/search?q=site%3Azabasearch.com+%22Test+User%22+New+York
-- PeopleSmart: https://www.google.com/search?q=site%3Apeoplesmart.com+%22Test+User%22+New+York
+- 411.com: https://www.google.com/search?q=site%3A411.com+%22Test+User%22+New+York
 - Addresses.com: https://www.google.com/search?q=site%3Aaddresses.com+%22Test+User%22+New+York
 - AnyWho: https://www.google.com/search?q=site%3Aanywho.com+%22Test+User%22+New+York
-- 411.com: https://www.google.com/search?q=site%3A411.com+%22Test+User%22+New+York
-- Nuwber: https://www.google.com/search?q=site%3Anuwber.com+%22Test+User%22+New+York
-- Xlek: https://www.google.com/search?q=site%3Axlek.com+%22Test+User%22+New+York
+- CheckPeople: https://www.google.com/search?q=site%3Acheckpeople.com+%22Test+User%22+New+York
 - CyberBackgroundChecks: https://www.google.com/search?q=site%3Acyberbackgroundchecks.com+%22Test+User%22+New+York
+- FastPeopleSearch: https://www.fastpeoplesearch.com/name/test-user
+- InfoTracer: https://www.google.com/search?q=site%3Ainfotracer.com+OR+site%3Arecordsfinder.com+%22Test+User%22+New+York
+- MyLife: https://www.google.com/search?q=site%3Amylife.com+%22Test+User%22+New+York
+- Nuwber: https://www.google.com/search?q=site%3Anuwber.com+%22Test+User%22+New+York
+- PeopleLooker: https://www.google.com/search?q=site%3Apeoplelooker.com+%22Test+User%22+New+York
+- PeopleSmart: https://www.google.com/search?q=site%3Apeoplesmart.com+%22Test+User%22+New+York
 - PrivateEye: https://www.google.com/search?q=site%3Aprivateeye.com+%22Test+User%22+New+York
-- RecordsFinder: https://www.google.com/search?q=site%3Arecordsfinder.com+%22Test+User%22+New+York
+- Radaris: https://www.google.com/search?q=site%3Aradaris.com+%22Test+User%22+New+York
+- TruePeopleSearch: https://www.truepeoplesearch.com/results?name=Test+User&citystatezip=New+York%2C+NY
+- Xlek: https://www.google.com/search?q=site%3Axlek.com+%22Test+User%22+New+York
+- ZabaSearch: https://www.google.com/search?q=site%3Azabasearch.com+%22Test+User%22+New+York

@@ -22,7 +22,6 @@ from eidolon.analysis.facts import (
 )
 from eidolon.analysis.sites import (
     ai_setting,
-    broker_steps,
     deletion_url,
     register,
 )
@@ -43,6 +42,7 @@ from eidolon.core.findings import (
 )
 from eidolon.core.leaks import AGENT, Leak, LeakFix, Proof
 from eidolon.core.places import state_code
+from eidolon.core.playbooks import playbook_of
 from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
 from eidolon.pipeline import paths as search
@@ -541,9 +541,8 @@ def _broker_fix(state: ScanState, found: list[BrokerExposure]) -> LeakFix:
     place = state.location_state or ""
     sites = listed(dict.fromkeys(b.broker or b.domain for b in found))
     pages = [r.url for b in found for r in b.records if r.url]
-    steps = [
-        f"{b.broker or b.domain}: {s}" for b in found if (s := broker_steps(b.domain))
-    ]
+    books = [p for b in found if (p := playbook_of(b.domain))]
+    steps = list(dict.fromkeys(f"{p.name}: {p.steps}" for p in books))
     return LeakFix(
         skill="broker-optout",
         title=f"Ask {sites} to remove your page",
@@ -573,7 +572,7 @@ def _brokers(state: ScanState) -> Iterator[Leak]:
     forms: dict[str, list[BrokerExposure]] = {}
     for b in state.findings_of(BrokerExposure):
         if b.confidence in (Confidence.PROBABLE, Confidence.CONFIRMED):
-            forms.setdefault(b.opt_out_url or b.dedup_key, []).append(b)
+            forms.setdefault(search.optout_key(b), []).append(b)
             continue
         values = [r.url or next(iter(r.addresses), "") for r in b.records]
         yield ask(

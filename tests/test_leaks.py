@@ -167,7 +167,7 @@ def test_a_removal_has_what_the_site_needs():
         dedup_key="b", broker="MyLife", domain="mylife.com", confidence="confirmed"
     )
     [leak] = leaks_of(ScanState(findings=[page]))
-    assert "Must call 1-888-704-1900" in leak.fix.inputs["steps"][0]
+    assert "calls 1-888-704-1900" in leak.fix.inputs["steps"][0]
 
 
 def test_sites_that_train_ai_give_one_leak_with_their_settings():

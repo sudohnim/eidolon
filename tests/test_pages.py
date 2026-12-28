@@ -8,11 +8,11 @@ from eidolon.app import runner
 from eidolon.core import repository, subjects
 from eidolon.core.findings import BrokerExposure, BrokerRecord
 from eidolon.core.pages import SeenPage, with_pages
+from eidolon.core.playbooks import playbook_of
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.mcp import server
 from eidolon.pipeline.look import places_to_look
-from eidolon.utils import load_data
 
 NUWBER = "https://nuwber.com/person/1"
 JANE = {"name": "Jane Quackenbush", "city": "Albany", "state": "NY"}
@@ -87,8 +87,10 @@ def test_two_sites_with_one_form_are_one_leak(scan_id):
     for link in links:
         add(scan_id, url=link, **SHOWN)
     leaks = server.update_plan(scan_id, mine=links)["leaks"]
-    [leak] = of_site(leaks, "Intelius")
-    assert leak["fix"]["title"] == ("Ask TruthFinder and Intelius to remove your page")
+    [leak] = of_site(leaks, "intelius.com")
+    assert leak["fix"]["title"] == (
+        "Ask truthfinder.com and intelius.com to remove your page"
+    )
     assert len({x["id"] for x in leaks}) == len(leaks)
 
 
@@ -96,7 +98,6 @@ def test_an_archive_without_an_opt_out_is_no_people_search_site(scan_id):
     link = "https://www.courtlistener.com/docket/1/doe-v-roe/"
     with pytest.raises(ValueError, match="not in the list of people-search sites"):
         add(scan_id, url=link, **SHOWN)
-    assert all(s["optout_url"] for s in load_data("bazzell_brokers.json"))
 
 
 def test_a_link_of_another_site_must_come_from_the_user(scan_id):
@@ -154,3 +155,15 @@ def test_a_page_that_is_gone_leaves_the_other_pages_of_the_broker():
     state, changed = with_pages(ScanState(findings=[found]), gone)
     assert [r.url for r in state.findings[0].records] == urls[1:]
     assert found.dedup_key in changed
+
+
+def test_a_new_form_of_a_site_does_not_close_its_leak(scan_id, monkeypatch):
+    add(scan_id, **SHOWN)
+    [before] = of_site(server.update_plan(scan_id, mine=[NUWBER])["leaks"], "Nuwber")
+    new = playbook_of("nuwber.com").model_copy(
+        update={"optout": "https://nuwber.com/x"}
+    )
+    monkeypatch.setattr("eidolon.core.pages.playbook_of", lambda host: new)
+    [after] = of_site(add(scan_id, **SHOWN), "Nuwber")
+    assert after["fix"]["inputs"]["form"] == "https://nuwber.com/x"
+    assert (after["id"], after["status"]) == (before["id"], "open")

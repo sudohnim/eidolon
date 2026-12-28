@@ -532,6 +532,14 @@ def test_a_page_without_its_proof_is_not_closed_if_a_source_failed(failed, statu
     assert {x.id: x.status for x in second.leaks}[first.leaks[0].id] == status
 
 
+def test_a_leak_with_a_new_id_is_not_closed():
+    target = {"name": "Jane Quackenbush", "state": "NY", "hide": []}
+    first = scan(broker(), **target)
+    first.leaks[0].id = "the id of an earlier version"
+    second = scan(broker(), old=first, **target)
+    assert [x.status for x in second.leaks] == ["open"]
+
+
 def test_a_copy_does_not_say_that_a_change_failed():
     alone = {"username": "nightowl", "hide": []}
     first = scan(account("GitHub", **NAMED), **alone)
@@ -542,17 +550,18 @@ def test_a_copy_does_not_say_that_a_change_failed():
     assert (after.status, after.back) == ("done", False)
 
 
-def _other_broker():
-    """A second site of the same owner, with the same form."""
-    update = {"dedup_key": "broker:peek.com", "broker": "Peek", "domain": "peek.com"}
+def clone(name):
+    """A site of PeopleConnect: one form covers all of them."""
+    domain = f"{name.lower()}.com"
+    update = {"dedup_key": f"broker:{domain}", "broker": name, "domain": domain}
     return broker().model_copy(update=update)
 
 
 @pytest.mark.parametrize(
     "found, more, status",
     [
-        ([broker(), _other_broker()], {}, "open"),
-        ([_other_broker()], {}, "open"),
+        ([clone("Intelius"), clone("TruthFinder")], {}, "open"),
+        ([clone("TruthFinder")], {}, "open"),
         ([], {}, "closed"),
         ([], {"failed": ["broker_scan"]}, "unchecked"),
         ([], {"ran": ["maigret"]}, "unchecked"),
@@ -563,9 +572,9 @@ def test_a_broker_page_closes_only_when_a_new_search_does_not_find_it(
 ):
     """The user sent the form, and its waiting time is over."""
     target = {"name": "Jane Quackenbush", "state": "NY", "hide": []}
-    first = scan(broker(), _other_broker(), **target)
+    first = scan(clone("Intelius"), clone("TruthFinder"), **target)
     leak = first.leaks[0].answered("done")
-    assert "Spokeo and Peek" in leak.leak and leak.check_on
+    assert "Intelius and TruthFinder" in leak.leak and leak.check_on
     leak.check_on = f"{date.today() - timedelta(days=1)}"
     first = first.model_copy(update={"leaks": [leak]})
     (now,) = scan(*found, old=first, **more, **target).leaks

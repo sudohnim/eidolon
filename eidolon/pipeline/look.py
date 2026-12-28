@@ -3,16 +3,15 @@
 from __future__ import annotations
 
 import re
-from typing import Any
 from urllib.parse import quote, quote_plus, urlencode
 
 from eidolon.analysis.facts import area_records, place_key, plain_case
 from eidolon.core.findings import BrokerExposure
 from eidolon.core.names import fold
 from eidolon.core.places import state_code
+from eidolon.core.playbooks import playbook_of, playbooks
 from eidolon.core.state import ScanState
 from eidolon.sources.registry import resolve_name
-from eidolon.utils import load_data
 
 
 def places_to_look(state: ScanState) -> dict[str, str]:
@@ -53,10 +52,10 @@ def places_to_look(state: ScanState) -> dict[str, str]:
         "quoted": quote_plus(f"{exact} {near}".strip()),
         "near": urlencode({"name": name} | ({"citystatezip": place} if place else {})),
     }
-    seen = {b.domain for b in state.findings_of(BrokerExposure)}
-    sites: Any = load_data("bazzell_brokers.json")
+    brokers = state.findings_of(BrokerExposure)
+    seen = {p.site for b in brokers if (p := playbook_of(b.domain))}
     return out | {
-        s["name"]: s["search"].format(**parts)
-        for s in sites
-        if s.get("search") and s["domain"] not in seen
+        p.name: p.search.format(**parts)
+        for p in playbooks().values()
+        if p.search and p.site not in seen
     }

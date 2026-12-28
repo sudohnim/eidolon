@@ -22,9 +22,9 @@ from eidolon.core.findings import (
     Severity,
 )
 from eidolon.core.phones import e164
+from eidolon.core.playbooks import Playbook, playbook_of
 from eidolon.core.request import decision_key
 from eidolon.core.state import Found, ScanState, SourceResult
-from eidolon.utils import load_data
 
 SOURCE = "browser"
 
@@ -52,11 +52,9 @@ class SeenPage(BaseModel):
         return value.strip()
 
     @property
-    def site(self) -> dict[str, Any] | None:
-        """The people-search site of this page, if it is in the reviewed list."""
-        host = "." + (urlsplit(self.url).hostname or "").lower()
-        sites: Any = load_data("bazzell_brokers.json")
-        return next((s for s in sites if host.endswith("." + s["domain"])), None)
+    def site(self) -> Playbook | None:
+        """The people-search site of this page, if it has a playbook."""
+        return playbook_of(urlsplit(self.url).hostname or "")
 
     @property
     def key(self) -> str:
@@ -105,12 +103,16 @@ class SeenPage(BaseModel):
             phones=phones,
             url=self.url,
         )
+        host = "." + (urlsplit(self.url).hostname or "").lower()
+        clones = (x for x in self.site.covers if host.endswith("." + x))
+        domain = next(clones, self.site.site)
+        name = self.site.name if domain == self.site.site else domain
         return BrokerExposure(
             **common,
-            title=self.site["name"],
-            broker=self.site["name"],
-            domain=self.site["domain"],
-            opt_out_url=self.site["optout_url"],
+            title=name,
+            broker=name,
+            domain=domain,
+            opt_out_url=self.site.optout,
             severity=Severity.MEDIUM,
             confidence=Confidence.POSSIBLE,
             data_points=[k for k, v in shows.items() if v],
