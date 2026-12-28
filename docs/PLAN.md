@@ -178,11 +178,28 @@ They answer the questions that can stop the product.
 
 | ID | Status | Where | Task | Done when |
 |---|---|---|---|---|
-| RECON-01 | open | the sites of batch 1 | Open the search and the form of each site without personal data. Note the fields, the CAPTCHA, the confirmation, and if the site refuses the browser | Each of the 6 sites has a level, and SITE-01 to SITE-06 can start |
+| RECON-01 | done | the sites of batch 1 | Open the search and the form of each site without personal data. Note the fields, the CAPTCHA, the confirmation, and if the site refuses the browser | Each of the 6 sites has a level, and SITE-01 to SITE-06 can start |
 | RECON-02 | open | the browser tools of section 9 | Open the same 6 sites with the browser of the AI client, with Playwright MCP and with agent-browser. Ask the user before each install | A table shows which tool each site accepts |
 | RECON-03 | open | a form on localhost | Let the agent type a value by its name from a local file. Then search all replies and pictures of the tool for the value | We know if the model can see the personal data |
 | RECON-04 | user | one real site | Do one opt-out with the agent and the draft of a playbook, before any code. The user watches and approves | We know the minutes of the user, and if the site confirms |
 | RECON-05 | open | `docs/PLAN.md` | Decide with the results. If 3 or more of the 6 sites refuse each tool, change the product to guided steps before LOOP starts | The decision is in section 6 |
+
+### Results of RECON-01
+
+Visited on 2026-12-28 with the built-in browser of the AI client, without personal data.
+No form was sent, so the steps after the first page are not proven.
+
+| Site | Form | Fields of the first step | Obstacle | Confirmation | Level |
+|---|---|---|---|---|---|
+| `peopleconnect.us` | `suppression.peopleconnect.us/login` | Email address, checkbox for the terms | None on the first step | Link in an email | `confirm` |
+| `infotracer.com` | `/do-not-sell-share-my-personal-information/` | First name, last name, state (required), city | Turnstile | The site says within 15 days | `assist` |
+| `everyjoe.com` | It is now `thisnation.com`, a people-search site: `/do-not-sell/` | Link of the record, email address | Cloudflare check | Link in an email | `assist` |
+| `spokeo.com` | `/optout` | Not seen | Empty answer 403, no check to pass | Not seen | `assist` |
+| `whitepages.com` | `/suppression-requests`, 5 steps | Link of the profile | DataDome script, but the page opens. Our data says that a phone check follows | Not seen | `assist` |
+| `beenverified.com` | `/svc/optout/search/optouts` | Not seen | Cloudflare check that a person must click | Not seen | `assist` |
+
+One site refuses this browser, and two show a check before the form.
+`peopleconnect.us` only hides the report from a search by name. It does not delete the data.
 
 ## 11. NET - tests before the refactoring
 
@@ -438,9 +455,9 @@ A row is done when the playbook has a level, each field of the form and the date
 
 | ID | Status | Site | In our data | Note |
 |---|---|---|---|---|
-| SITE-01 | open | `peopleconnect.us` | yes | One request for 5 sites in our data: instantcheckmate.com, intelius.com, peoplefinder.com, truthfinder.com, ussearch.com. EasyOptOuts does not support it, so the level is probably `assist`. |
+| SITE-01 | open | `peopleconnect.us` | yes | One request for 5 sites in our data: instantcheckmate.com, intelius.com, peoplefinder.com, truthfinder.com, ussearch.com. EasyOptOuts does not support it, but its first step has no CAPTCHA. It hides the report and does not delete the data. |
 | SITE-02 | open | `infotracer.com` | no | Covers all its clones: see section 22. Our data has one of them: `recordsfinder.com`. |
-| SITE-03 | open | `everyjoe.com` | no | The name does not look like a people-search site: check that first. |
+| SITE-03 | open | `everyjoe.com` | no | The site is now `thisnation.com`, a real people-search site. |
 | SITE-04 | open | `spokeo.com` | yes | - |
 | SITE-05 | open | `whitepages.com` | yes | - |
 | SITE-06 | open | `beenverified.com` | yes | Covers `bumper.com`. |
