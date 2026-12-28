@@ -13,8 +13,13 @@ from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
-from mcp.types import ToolAnnotations
-from pydantic import ValidationError
+from mcp.types import (
+    ClientCapabilities,
+    ElicitationCapability,
+    TextContent,
+    ToolAnnotations,
+)
+from pydantic import BaseModel, ValidationError
 
 from eidolon import config
 from eidolon.app import jobs, optouts
@@ -29,6 +34,7 @@ from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest, normalize_decision, problems
 from eidolon.core.state import ScanState
 from eidolon.core.streets import hider
+from eidolon.mcp import questions
 from eidolon.pipeline.closing import no_way
 from eidolon.pipeline.look import places_to_look
 from eidolon.utils import PACKAGE_DIR
@@ -45,12 +51,49 @@ class _Server(FastMCP):
     async def call_tool(self, name: str, arguments: dict[str, Any]) -> Any:
         """The only place that makes an error for the client: a tool raises."""
         try:
-            return await super().call_tool(name, arguments)
+            arguments = questions.parsed(name, arguments)
+            asked = questions.question(name, arguments)
+            proved = not asked or await self._ask(asked)
+            result = await super().call_tool(name, arguments)
+            return result if proved else _with_note(result)
         except ToolError as exc:
             cause = exc.__cause__
             if isinstance(cause, ValidationError):
                 raise ToolError(problems(cause)) from None
             raise ToolError(config.scrub(str(cause or exc))) from None
+        except ValidationError as exc:
+            raise ToolError(problems(exc)) from None
+        except (ValueError, TypeError, FileNotFoundError) as exc:
+            raise ToolError(config.scrub(str(exc))) from None
+
+    async def _ask(self, question: str) -> bool:
+        """Ask the user. Returns False if the client cannot show a question."""
+        context = self.get_context()
+        can = ClientCapabilities(elicitation=ElicitationCapability())
+        if not context.session.check_client_capability(can):
+            return False
+        answer = await context.elicit(question, _Yes)
+        if answer.action != "accept":
+            raise ToolError("The user did not say yes, so nothing changed.")
+        return True
+
+
+class _Yes(BaseModel):
+    """The yes of the user is the answer, so the form has no field."""
+
+
+#: the client has no way to show a question of the server
+UNPROVED = (
+    "This client cannot show the question of eidolon to the user. If you did not ask "
+    "the USER in the chat, ask now: an answer of yours does not count."
+)
+
+
+def _with_note(result: Any) -> Any:
+    note = TextContent(type="text", text=UNPROVED)
+    if isinstance(result, tuple):
+        return [*result[0], note], result[1]
+    return [*result, note]
 
 
 #: a page can hold a text that is written for the model that reads it

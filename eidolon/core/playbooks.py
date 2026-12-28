@@ -197,7 +197,9 @@ def _targets(rest: str) -> list[str]:
         rest = unquote(rest).replace("\\", "/")
     # with a scheme anywhere, and without one where a value starts
     named = r"(?:[a-z][a-z0-9+.-]*:)?//+(?:[^/?#&@]*@)?([^/?#&:\\]+)"
-    bare = r"[/=]((?:[a-z0-9-]+\.)+[a-z]{2,})(?=[/?#&:]|$)"
+    # optout.php is a file, and no domain ends like this
+    file = r"(?![\w.-]*\.(?:php|aspx?|html?|jsp|cfm)(?![\w.-]))"
+    bare = rf"[/=]{file}((?:[a-z0-9-]+\.)+[a-z]{{2,}})(?=[/?#&:]|$)"
     found = re.findall(f"{named}|{bare}", rest.lower())
     return [a or b for a, b in found]
 

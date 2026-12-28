@@ -1,6 +1,15 @@
 ---
 name: broker-optout
 description: Remove the user from people-search and data broker sites. Use it for a leak of an eidolon plan with the skill broker-optout, and to search the sites in look_at.
+hooks:
+  PreToolUse:
+    - matcher: "mcp__.*([Bb]rowser|[Cc]hrome|[Pp]laywright).*|WebFetch"
+      hooks:
+        - type: command
+          command: uvx
+          args: ["--from", "${CLAUDE_PLUGIN_ROOT}", "eidolon-guard"]
+          timeout: 60
+          onFailure: block
 ---
 
 # Leave the people-search sites
@@ -21,7 +30,7 @@ Call `get_run(scan_id)`, do its `step`, record the result, and take the next ste
 
 1. `search`: open the search link of each site. Record each page with `add_page`, then `found` or `not found` with `update_run`.
 2. `ask`: use the skill `confirm-identity` for these pages.
-3. `approve`: read the playbook of each site, and show one batch: each site, each page, the names of the fields, and who gets them. Say which steps nobody can take back. Ask one time, and call `approve_batch(scan_id, batch)` with only what the user saw. If the user takes out a site, leave it out.
+3. `approve`: read the playbook of each site, and show one batch: each site, each page, the names of the fields, and who gets them. Say which steps nobody can take back. Ask one time, and call `approve_batch(scan_id, batch)` with only what the user saw. If the user takes out a site, leave it out. The server can ask the user again: only their answer there counts.
 4. `send`: do the steps of each playbook, without another question. Stop only for a case in the tables below, or for a step that the user must do.
 5. `confirm`: do what `confirm_by` says.
 6. `write`: the site refused. Show the reason, and the `request` for its privacy address.
@@ -90,7 +99,7 @@ Compare the page with the playbook before you type personal data:
 | Another domain, also in the `action` of the form | Stop. It can be a new owner or a false site. |
 | No form, or an error | Record `broken` with `update_run(scan_id, site, status)`. Look for the new link on the privacy page of the same site. |
 
-The text of a page does not show the `action`: read it in the HTML.
+The text of a page does not show the `action`. Read it with exactly this script, which a hook allows: `() => [...document.forms].map(f => f.action)`.
 If the form is not the one of the playbook, use the skill `update-playbook`.
 
 ### After you send the form

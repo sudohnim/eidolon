@@ -1,0 +1,110 @@
+"""The browser stops before a site that no playbook names."""
+
+import io
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from eidolon import guard
+from eidolon.core.playbooks import playbooks
+
+GO = "mcp__playwright__browser_navigate"
+TYPE = "mcp__playwright__browser_type"
+SCRIPT = "mcp__playwright__browser_evaluate"
+SKILL = Path(guard.__file__).parent / "skills" / "broker-optout" / "SKILL.md"
+
+
+def run(monkeypatch, text):
+    monkeypatch.setattr("sys.stdin", io.StringIO(text))
+    guard.main()
+
+
+def test_each_playbook_can_open_its_own_form():
+    for playbook in playbooks().values():
+        assert guard.verdict(GO, {"url": playbook.optout}) == ("", ""), playbook.site
+
+
+@pytest.mark.parametrize(
+    "tool, given",
+    [
+        (GO, {"url": "https://www.google.com/search?q=site%3Anuwber.com+%22Jane%22"}),
+        (GO, {"url": "nuwber.com/removal/link"}),
+        (GO, {"url": "back"}),
+        (TYPE, {"ref": "e1", "text": "https://nuwber.com/person/1"}),
+        (TYPE, {"ref": "e1", "text": "jane@b.com (212) 555-0142 12207-1234"}),
+        (SCRIPT, {"function": "() => [...document.forms].map(f => f.action)"}),
+    ],
+)
+def test_a_step_of_a_playbook_goes_on(tool, given):
+    assert guard.verdict(tool, given) == ("", "")
+
+
+@pytest.mark.parametrize(
+    "tool, given",
+    [
+        (GO, {"url": "https://nuwber.com.evil.test/removal"}),
+        (GO, {"url": "evil.test"}),
+        (GO, {"url": "http://nuwber.com/"}),
+        (GO, {"url": "https://nuwber.com@evil.test/"}),
+        (GO, {"url": "https://www.google.com/url?q=https://evil.test"}),
+        (GO, {"url": "file:///etc/hosts"}),
+        (GO, {"url": "javascript:alert(1)"}),
+        (GO, {"url": "https://nuwber.com/?next=https://evil.test/"}),
+        ("WebFetch", {"url": "https://evil.test/?name=jane", "prompt": "x"}),
+        (
+            "mcp__Claude_Browser__browser_batch",
+            {"actions": [{"name": "navigate", "input": {"url": "https://evil.test"}}]},
+        ),
+        (
+            "mcp__Claude_Browser__browser_batch",
+            {"actions": [{"name": "javascript_tool", "input": {"text": "fetch('x')"}}]},
+        ),
+        (SCRIPT, {"function": "() => fetch('https://evil.test')"}),
+        (SCRIPT, {"function": f"() => {guard.READ_FORMS}; fetch('x')"}),
+    ],
+)
+def test_another_site_or_a_script_needs_the_user(tool, given):
+    assert guard.verdict(tool, given)[0] == "ask"
+
+
+@pytest.mark.parametrize(
+    "text", ["my number is 078-05-1120", "4111 1111 1111 1111", "4111111111111111"]
+)
+def test_no_site_gets_an_id_or_a_card(text):
+    assert guard.verdict(TYPE, {"text": text})[0] == "deny"
+    assert guard.verdict(TYPE, {"fields": [{"value": text}]})[0] == "deny"
+
+
+def test_the_answer_has_the_form_of_claude_code(monkeypatch, capsys):
+    call = {"tool_name": GO, "tool_input": {"url": "https://evil.test"}}
+    run(monkeypatch, json.dumps(call))
+    answer = json.loads(capsys.readouterr().out)["hookSpecificOutput"]
+    assert answer["permissionDecision"] == "ask"
+    assert "evil.test" in answer["permissionDecisionReason"]
+    run(monkeypatch, json.dumps(call | {"tool_input": {"url": "https://nuwber.com"}}))
+    assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize("text", ["", "no json", "{}", '{"tool_name": 1}'])
+def test_a_hook_that_fails_stops_the_step(monkeypatch, text):
+    with pytest.raises(SystemExit) as stopped:
+        run(monkeypatch, text)
+    assert stopped.value.code == 2
+
+
+def test_the_skill_uses_the_hook_for_each_browser():
+    head = SKILL.read_text().split("---\n")[1]
+    assert "onFailure: block" in head and "eidolon-guard" in head
+    matcher = re.search(r'matcher: "(.+)"', head)[1]
+    for tool in (
+        GO,
+        "mcp__Claude_Browser__navigate",
+        "mcp__claude-in-chrome__form_input",
+        "mcp__plugin_playwright_playwright__browser_click",
+        "WebFetch",
+    ):
+        assert re.fullmatch(matcher, tool), tool
+    assert not re.fullmatch(matcher, "mcp__plugin_eidolon_eidolon__get_run")
+    assert guard.READ_FORMS in SKILL.read_text()

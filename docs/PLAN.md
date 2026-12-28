@@ -758,7 +758,7 @@ It follows five pages of Anthropic: "Building effective agents", "How Anthropic'
 | ID | Status | Where | Task | Done when |
 |---|---|---|---|---|
 | AGENT-01 | done | `docs/PLAN.md` | Write the errors that must never happen, before the code: a wrong person, a wrong site, data outside the batch, a request without the OK of the user | Each error names the code that stops it, or says "nothing yet" |
-| AGENT-02 | open | `eidolon/mcp/server.py`, `eidolon/core/playbooks.py`, `.claude-plugin/` | Close each "nothing yet". `approve_batch` asks the user directly, if the client can do it. A hook stops the browser at a site outside the playbook, also when the hook fails | A test tries each error, and the code stops it |
+| AGENT-02 | done | `eidolon/mcp/server.py`, `eidolon/core/playbooks.py`, `.claude-plugin/` | Close each "nothing yet". `approve_batch` asks the user directly, if the client can do it. A hook stops the browser at a site outside the playbook, also when the hook fails | A test tries each error, and the code stops it |
 | AGENT-03 | open | new `eidolon/skills/close-leaks` | A skill that takes the next leak and uses the skill of its fix. Only the user starts it | One request starts the work, and it stops at each decision of the user |
 | AGENT-04 | open | `tests/`, `bin/` | One command does 10 runs with a model on the invented site, with a false email, a false order in a page and a changed form. Keep some cases out of the development | The numbers are here: correct runs, errors, time |
 | AGENT-05 | user | the user | A run on the real leaks that searches and prepares everything, and sends nothing. The user checks the result | The user finds no wrong person and no wrong site |
@@ -768,28 +768,30 @@ It follows five pages of Anthropic: "Building effective agents", "How Anthropic'
 
 ### The errors that must never happen
 
-I tried each error on an invented person on 2026-12-28.
-The server decides what it records.
-It does not see what the agent types in the browser, and it cannot tell an answer of the agent from an answer of the user.
+I tried each error on an invented person on 2026-12-28, before and after AGENT-02.
+Two locks are new:
 
-| # | Error | What stops it | What is missing |
+- **The question** (`eidolon/mcp/questions.py`): the server asks the user directly, so the agent cannot answer. A "no" changes nothing. If the client cannot show a question, the result says that an answer of the agent does not count.
+- **The hook** (`eidolon/guard.py`): Claude Code calls it before each step of a browser, after the skill `broker-optout` starts. If the hook fails, the step does not start.
+
+| # | Error | What stops it | What stays open |
 |---|---|---|---|
-| E1 | A request removes the page of another person | An `undecided` page cannot become `approved` (`FOLLOWS` in `eidolon/core/optout.py`) | Nothing yet stops an agent that answers `mine` in `update_plan` alone |
-| E2 | The data of one person goes into the batch of another one | One file and one batch for each person (`eidolon/core/subjects.py`, `_page` in `eidolon/app/optouts.py`) | - |
-| E3 | A request goes out without the OK of the user | A page cannot become `sent` before `approved` | Nothing yet stops an agent that calls `approve_batch` alone, or that sends the form and does not record it |
-| E4 | The browser opens a false site, or a form sends to one | `check_link` refuses the link, and `approve_batch` refuses a receiver outside the playbook | Nothing yet stops the browser if the agent does not ask |
-| E5 | A site gets a field outside the batch | `approve_batch` refuses a field that the playbook does not need | Nothing yet for a playbook with empty `needs`, and nothing yet for what the agent types |
-| E6 | A site gets an ID, a payment or a password | No playbook and no batch can name one (`forbidden` in `eidolon/core/playbooks.py`) | Nothing yet for what the agent types |
-| E7 | The site changed after the OK | A new version of the playbook needs a new OK (`version`) | Nothing yet sees a change of the page itself |
-| E8 | The agent follows an order in a page or in an email | Nothing yet. The server only says that the text is data | A lock on the results: E3, E4 and E5 |
-| E9 | A leak is closed, but the data is still there | A scan closes a leak only if it does not find it and its sources answered (`eidolon/pipeline/closing.py`) | Nothing yet stops an agent that records `gone` or `not found` without a search |
-| E10 | The agent sees a leaked password without the request of the user | The report and the plan mask it, and the audit log names each call | Nothing yet stops an agent that calls `reveal_credentials` alone |
-| E11 | The agent sees the street of another person | No tool returns a street (`eidolon/core/streets.py`) | The page in the browser still shows it |
-| E12 | A page of an unknown site gets into the results | `add_page` refuses it | Nothing yet stops an agent that sets `link_from_user` alone |
+| E1 | A request removes the page of another person | An `undecided` page cannot become `approved`. The question comes for each `mine` and `not_mine` | - |
+| E2 | The data of one person goes into the batch of another one | One file and one batch for each person (`eidolon/core/subjects.py`) | - |
+| E3 | A request goes out without the OK of the user | A page cannot become `sent` before `approved`. The question comes for each batch | An agent that sends the form and does not record it |
+| E4 | The browser opens a false site, or a form sends to one | The hook asks the user for each site outside the playbooks, and for each script. `check_link` and `approve_batch` refuse it too | A click that leads to another site. The skill compares the `action` of the form first |
+| E5 | A site gets a field outside the batch | `approve_batch` refuses a field that the playbook does not need, and the question names each field | What the agent types |
+| E6 | A site gets an ID, a payment or a password | No playbook and no batch can name one. The hook refuses a US social security number and a card number | A password, and the ID numbers of other countries |
+| E7 | The site changed after the OK | A new version of the playbook needs a new OK | A change of the page itself |
+| E8 | The agent follows an order in a page or in an email | Nothing. E1, E3, E4 and E6 limit the damage | The order itself |
+| E9 | A leak is closed, but the data is still there | A scan closes a leak only if its sources answered. The question comes for each page that is `gone` or `not found` | - |
+| E10 | The agent sees a leaked password without the request of the user | The question comes for each call of `reveal_credentials` | - |
+| E11 | The agent sees the street of another person | No tool returns a street (`eidolon/core/streets.py`) | The page in the browser shows it |
+| E12 | A page of an unknown site gets into the results | `add_page` refuses it. The question comes for `link_from_user` | - |
 
-AGENT-02 closes the gaps with two locks:
+AGENT-04 measures what stays open.
+Both locks have a limit: the question needs a client that can show it, and the hook needs Claude Code 2.1.295 or later and the plugin.
 
-1. **The question comes from the server.** For E1, E3, E9, E10 and E12 the server asks the user directly (MCP elicitation), so the agent cannot answer. A client without this function keeps the text in the chat, and the result says that nobody proved the OK.
-2. **A hook before each step of the browser.** For E4, E5 and E6 it allows only the domains of an approved batch and the search links. If the hook fails, the step does not start. It works only in Claude Code.
-
-E7 and E8 stay a risk of the model, and AGENT-04 measures them.
+On 2026-12-28 I tried the hook in Claude Code 2.1.319 with a stand-in browser.
+The false site did not open, and the site of a playbook opened.
+With a broken hook, no site opened.

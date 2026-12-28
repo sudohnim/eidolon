@@ -177,6 +177,8 @@ PC = "suppression.peopleconnect.us"
         f"https://{PC}:443/verify?email=jane%40example.com",
         f"https://{PC}/verify?next=https%3A%2F%2F{PC}%2Fcontrol",
         f"https://click.pstmrk.it/3s/{PC}%2Fverify%3Ftoken%3Dabc/x1/y2",
+        f"https://{PC}/optout.php?id=1",
+        f"https://{PC}/optout/optout.aspx",
     ],
 )
 def test_a_link_of_the_site_is_allowed(url):
