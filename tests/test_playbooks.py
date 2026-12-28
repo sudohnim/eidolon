@@ -45,6 +45,7 @@ def test_a_missing_field_is_an_error(field):
         ("checked = 2026-12-27", 'checked = "last week"'),
         ('"page link", "email"', '"page link", "ID number"'),
         ("records =", "record ="),
+        ("days = 7", "days = 7\neasyoptouts_covered = true"),
     ],
 )
 def test_a_wrong_field_is_an_error(old, new):
