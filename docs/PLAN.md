@@ -422,7 +422,7 @@ The tool that finds your address also finds the address of another person.
 |---|---|---|---|---|
 | SAFE-01 | done | docs | Write down who can misuse the tool, how, and what stops it. Start with a violent ex-partner | The list has a measure or an honest "nothing" for each case |
 | SAFE-02 | open | `eidolon/core/authorization.py` | Before a report shows a home address, ask for a proof of control of an email or a phone of the person. Without it, show only that a site has an address. Needs USER-17 | A scan of a name alone shows no street |
-| SAFE-03 | open | the same | Say in the document that a person can change open code, so this check only makes misuse harder | The limit is in the readme |
+| SAFE-03 | done | the same | Say in the document that a person can change open code, so this check only makes misuse harder | The limit is in the readme |
 | SAFE-04 | done | `eidolon/core/subjects.py` | A helper can work for several people. Each person has their own consent, folder and deletion | The data of two people never mix in a batch |
 | SAFE-05 | done | playbooks | A change of a domain, a link, a receiver or a field needs the review of two people | The rule is in the repository, and CI marks such a change |
 | SAFE-06 | done | `eidolon/core/playbooks.py` | A list of values that no playbook can ask for: full ID number, Social Security number, bank data, password | A playbook with one of them does not load |

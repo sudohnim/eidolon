@@ -151,6 +151,8 @@ uv run eidolon delete 1a2b3c4d --person
 Eidolon is for scanning **yourself**, or targets you are **explicitly authorized** to assess (a person who agreed). It surfaces real secrets, including plaintext passwords from breach dumps. **Do not use it to profile or surveil people without their consent.** You are responsible for complying with the terms of the data sources you configure and with applicable law.
 
 A tool that finds your data also finds the data of another person.
+The code is open, so anyone can remove a check from their own copy.
+A check makes a wrong use harder, but it cannot prevent it.
 This is what stops a wrong use today:
 
 | Who | What they can do | What stops them |
