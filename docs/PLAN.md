@@ -359,7 +359,7 @@ Eidolon cannot see what the browser does, so the approval in code protects only 
 | LOOP-10 | done | `eidolon/fix.py` | The same loop on the command line, with links in place of a browser tool | It works without a model |
 | LOOP-11 | done | `eidolon/skills/confirm-identity` | Before the batch, show the pages that can be another person | A page without an answer is never in a batch |
 | LOOP-12 | done | `docs/SETUP_CHECKLIST.md` | Explain the browser tool that RECON-02 chose, and the local file with the personal values | The model gets the names of the values, not the values |
-| LOOP-13 | open | `tests/` | A test site on localhost: a form, a confirmation, a changed field, a changed domain and an error page | The tests use no real broker |
+| LOOP-13 | done | `tests/` | A test site on localhost: a form, a confirmation, a changed field, a changed domain and an error page | The tests use no real broker |
 | LOOP-14 | done | `SKILL.md` of `broker-optout`, `eidolon/core/subjects.py` | One site can have more than one record of the person. Show all of them, let the user mark each one that is theirs, and repeat the steps for each one. Keep a state for each record. Search again after each one, because a site can show only one choice at a time | A site is done only when a new search shows no record that the user marked |
 
 ## 16. MAIL - the mailbox
