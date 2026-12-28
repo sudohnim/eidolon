@@ -78,7 +78,7 @@ class Playbook(BaseModel):
     def _visited(self) -> Playbook:
         if self.level in ("auto", "confirm", "assist"):
             missing = [x for x in ("checked", "needs") if not getattr(self, x)]
-            if self.confirm_by.startswith("email") and not self.mail_from:
+            if self.level == "confirm" and not self.mail_from:
                 missing.append("mail_from")
             if missing:
                 raise ValueError(f"{self.site} needs {', '.join(missing)}")

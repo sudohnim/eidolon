@@ -535,7 +535,7 @@ A row is done when the playbook has a level, each field of the form and the date
 
 | ID | Status | Site | In our data | Note |
 |---|---|---|---|---|
-| SITE-01 | open | `peopleconnect.us` | yes | One request for 5 sites in our data: instantcheckmate.com, intelius.com, peoplefinder.com, truthfinder.com, ussearch.com. EasyOptOuts does not support it, but its first step has no CAPTCHA. It hides the report and does not delete the data. |
+| SITE-01 | done | `peopleconnect.us` | yes | One request for 5 sites in our data: instantcheckmate.com, intelius.com, peoplefinder.com, truthfinder.com, ussearch.com. EasyOptOuts does not support it, but its first step has no CAPTCHA. It hides the report and does not delete the data. |
 | SITE-02 | open | `infotracer.com` | no | Covers all its clones: see section 22. Our data has one of them: `recordsfinder.com`. |
 | SITE-03 | open | `everyjoe.com` | no | The site is now `thisnation.com`, a real people-search site. |
 | SITE-04 | open | `spokeo.com` | yes | - |
