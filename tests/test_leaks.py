@@ -18,6 +18,8 @@ from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.pipeline.decisions import decision_node
 from eidolon.pipeline.leaks import NO_LEAK, leaks_of
+from eidolon.sources import websites
+from eidolon.sources.registry import REGISTRY
 
 
 def leak(name, days=None, effort=2, **fields):
@@ -82,6 +84,19 @@ def test_each_result_gives_a_leak_or_has_a_reason(full):
         ), f.dedup_key
     seen = {f.kind for f in full.findings}
     assert {t().kind for t in FINDING_TYPES} <= seen | NO_LEAK.keys()
+
+
+def test_each_source_finds_a_leak_that_a_person_can_close(monkeypatch):
+    own = {"url": "https://janedoe.com", "title": "Jane Doe", "emails": ["j@b.test"]}
+    out = websites.WebsitesOutput(checked=1, websites=[websites.Website(**own)])
+    monkeypatch.setattr(websites.Websites, "run", lambda *_: out)
+    target = ScanRequest(
+        **{"email": "test@example.com", "username": "testuser", "name": "Test User"},
+        **{"phone": "+14155552671", "city": "San Francisco", "state": "CA"},
+    )
+    leaks = runner.scan_person(target).leaks
+    reasons = {source for leak in leaks for source in leak.sources}
+    assert {spec.name for spec in REGISTRY} <= reasons
 
 
 def test_each_leak_has_a_proof_and_each_question_has_a_value(full):

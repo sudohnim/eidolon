@@ -33,7 +33,6 @@ from eidolon.sources.maigret import Maigret
 from eidolon.sources.name_search import NameSearch
 from eidolon.sources.paste import Paste
 from eidolon.sources.pgp import Pgp
-from eidolon.sources.phone import PhoneLookup
 from eidolon.sources.phone_registers import PhoneRegisters
 from eidolon.sources.public_records import PublicRecords
 from eidolon.sources.sec import Sec
@@ -203,7 +202,6 @@ REGISTRY: tuple[SourceSpec, ...] = (
     SourceSpec(Paste, "Paste sites", email_input),
     SourceSpec(Stealer, "Infostealer logs", email_input),
     SourceSpec(StealerUsername, "Infostealer logs by username", username_input),
-    SourceSpec(PhoneLookup, "Phone", phone_input),
     SourceSpec(PhoneRegisters, "Registers with phone numbers", phone_input),
     SourceSpec(Gravatar, "Gravatar", email_input),
     SourceSpec(Github, "GitHub commits", github_input),

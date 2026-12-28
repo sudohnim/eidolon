@@ -26,7 +26,6 @@ from eidolon.sources.inputs import (
 from eidolon.sources.maigret import Maigret
 from eidolon.sources.paste import Paste
 from eidolon.sources.pgp import Pgp
-from eidolon.sources.phone import PhoneLookup
 from eidolon.sources.public_records import PublicRecords
 from eidolon.sources.stealer import Stealer
 from eidolon.sources.whoxy import Whoxy
@@ -145,13 +144,6 @@ class TestPerSourceMapping:
         self._check_provenance(sr)
         assert len(sr.findings) == 2
         assert all(f.kind == "web_presence" for f in sr.findings)
-
-    def test_phone_lookup_intel(self):
-        sr = collect(PhoneLookup(), PhoneInput(phone="+14155551234"))
-        self._check_provenance(sr)
-        assert len(sr.findings) == 1
-        f = sr.findings[0]
-        assert (f.kind, f.line_type) == ("phone_intel", "mobile")
 
     def test_public_records(self):
         sr = collect(PublicRecords(), NameInput(name="John Doe", state="CA"))

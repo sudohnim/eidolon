@@ -9,7 +9,6 @@ from eidolon.report import build_report_model, render_markdown
 from eidolon.sources.base import collect
 from eidolon.sources.hibp import Hibp
 from eidolon.sources.inputs import EmailInput, NameInput, PhoneInput
-from eidolon.sources.phone import PhoneLookup
 from eidolon.sources.public_records import PublicRecords
 from eidolon.sources.whoxy import Whoxy
 from eidolon.sources.xposedornot import XposedOrNot
@@ -114,21 +113,6 @@ def test_composite_is_an_error_when_every_vendor_fails(vendor, monkeypatch):
     sr = collect(PublicRecords(), NameInput(name="Jane Doe"))
     assert sr.status == "error"
     assert "s3cret" not in sr.model_dump_json()
-
-
-def test_phone_runs_offline_and_names_the_numverify_key(vendor):
-    sr = collect(PhoneLookup(), PhoneInput(phone="+14155552671"))
-    assert (sr.status, sr.locked_keys) == ("ok", {"NUMVERIFY_API_KEY": "missing"})
-
-
-@pytest.mark.parametrize(
-    "code, says", [(104, "of this month are used"), (105, "does not permit HTTPS")]
-)
-def test_numverify_says_why_it_gave_no_answer(vendor, monkeypatch, code, says):
-    monkeypatch.setenv("NUMVERIFY_API_KEY", "x")
-    vendor["reply"] = httpx.Response(200, json={"error": {"code": code}})
-    sr = collect(PhoneLookup(), PhoneInput(phone="+14155552671"))
-    assert sr.status == "ok" and says in sr.detail
 
 
 def test_report_opens_with_the_skipped_sources(vendor):

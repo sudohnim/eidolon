@@ -44,12 +44,6 @@
           "isSecret": true
         },
         {
-          "name": "NUMVERIFY_API_KEY",
-          "description": "Numverify (live phone carrier). Free or paid plan: https://numverify.com",
-          "isRequired": false,
-          "isSecret": true
-        },
-        {
           "name": "OPENCORPORATES_API_KEY",
           "description": "OpenCorporates (company records). Free or paid plan: https://opencorporates.com/api_access",
           "isRequired": false,

@@ -9,8 +9,6 @@ from eidolon.pipeline.collect import _apply_selector_confidence
 from eidolon.pipeline.correlate import new_pivots
 from eidolon.pipeline.intake import intake
 from eidolon.pipeline.people import contacts
-from eidolon.sources.inputs import PhoneInput
-from eidolon.sources.libphonenumber import Libphonenumber
 
 OWN = "+14155550100"
 
@@ -83,18 +81,3 @@ def test_only_the_whole_number_is_proof(text, there):
 
 def test_the_number_of_another_country_has_a_zero_at_home():
     assert shows("Tel. 020 7946 0958", "+442079460958")
-
-
-@pytest.mark.parametrize(
-    "number, line, place",
-    [
-        ("+447400123456", "mobile", "United Kingdom"),
-        ("+442079460958", "landline", "London"),
-        (OWN, "mobile or landline", "San Francisco"),
-        ("+18003569377", "toll-free", ""),
-    ],
-)
-def test_the_library_knows_the_type_of_a_number(number, line, place, monkeypatch):
-    monkeypatch.setenv("TEST_MODE", "false")
-    out = Libphonenumber().run(PhoneInput(phone=number))
-    assert out.line_type == line and place in out.location

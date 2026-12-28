@@ -26,7 +26,6 @@ Start with the free ones.
 | [`FEC_API_KEY`](https://api.data.gov/signup/) | Free | US election donations |
 | [`COURTLISTENER_API_TOKEN`](https://www.courtlistener.com) | Free account | Court records |
 | [`OPENCORPORATES_API_KEY`](https://opencorporates.com/api_access) | Free or paid plan | Company records |
-| [`NUMVERIFY_API_KEY`](https://numverify.com) | Free or paid plan | The carrier of a phone number |
 | [`HIBP_API_KEY`](https://haveibeenpwned.com/API/Key) | Paid subscription | Breaches and pastes with your email |
 | [`DEHASHED_API_KEY`](https://dehashed.com) | Paid subscription | Your leaked passwords and records |
 | [`WHOXY_API_KEY`](https://www.whoxy.com) | Paid credits | Domains that your email registered |

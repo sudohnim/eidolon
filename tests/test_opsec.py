@@ -338,7 +338,6 @@ class TestHttpClientHonorsPolicy:
             "hibp.py",
             "dehashed.py",
             "whoxy.py",
-            "numverify.py",
             "courtlistener.py",
             "opencorporates.py",
             "gravatar.py",

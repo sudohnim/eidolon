@@ -63,11 +63,6 @@ VARIABLES: dict[str, Variable] = {
         plan="Free key",
         url="https://api.data.gov/signup/",
     ),
-    "NUMVERIFY_API_KEY": Variable(
-        opens="Numverify (live phone carrier)",
-        plan="Free or paid plan",
-        url="https://numverify.com",
-    ),
     "OPENCORPORATES_API_KEY": Variable(
         opens="OpenCorporates (company records)",
         plan="Free or paid plan",

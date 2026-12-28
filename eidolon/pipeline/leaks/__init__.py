@@ -19,7 +19,6 @@ from eidolon.pipeline.leaks.records import phone_and_keys, records
 #: the kinds of results that give no leak, and why
 NO_LEAK = {
     "footprint_element": "the page that shows it gives the leak, except a PGP key",
-    "phone_intel": "it says what type of number you gave, not who has it",
 }
 #: what makes the leaks. A new type of leak has its place here
 _MAKERS = (

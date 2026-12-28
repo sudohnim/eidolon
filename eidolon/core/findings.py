@@ -276,19 +276,6 @@ class PersonRecord(Finding):
         return self.address or "; ".join(self.jobs)
 
 
-class PhoneIntel(Finding):
-    """What the phone number itself reveals (libphonenumber / Numverify)."""
-
-    kind: Literal["phone_intel"] = "phone_intel"
-    phone: str = ""
-    #: mobile, landline, voip and so on
-    line_type: str = ""
-    carrier: str = ""
-    location: str = ""
-    timezones: list[str] = Field(default_factory=list)
-    country_code: str = ""
-
-
 class GoogleFootprint(Finding):
     """What a Google account shows to everybody (GHunt)."""
 
@@ -316,7 +303,6 @@ FINDING_TYPES: tuple[type[Finding], ...] = (
     CourtRecord,
     CorporateRecord,
     PersonRecord,
-    PhoneIntel,
     GoogleFootprint,
 )
 

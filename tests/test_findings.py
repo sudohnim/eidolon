@@ -17,7 +17,6 @@ from eidolon.core.findings import (
     GoogleFootprint,
     InfostealerLog,
     Paste,
-    PhoneIntel,
     Provenance,
     Severity,
 )
@@ -115,7 +114,6 @@ class TestDiscriminatedUnion:
             InfostealerLog(dedup_key="stealer:log1", malware_family="Lumma"),
             CourtRecord(dedup_key="court:1:23", case_name="Doe v. Roe"),
             CorporateRecord(dedup_key="corp:acme", company_name="Acme"),
-            PhoneIntel(dedup_key="phone:+15550100", phone="+15550100"),
             GoogleFootprint(dedup_key="google:acct", account_name="John"),
         ]
 
@@ -133,7 +131,6 @@ class TestDiscriminatedUnion:
             "infostealer_log",
             "court_record",
             "corporate_record",
-            "phone_intel",
             "google_footprint",
         }
 
@@ -142,7 +139,7 @@ class TestDiscriminatedUnion:
         restored = FindingAdapter.validate_python(FindingAdapter.dump_python(findings))
         assert restored[0].breach_date == "2013-10-04"
         assert restored[2].platform == "github"
-        assert restored[9].account_name == "John"
+        assert restored[8].account_name == "John"
         # provenance rides along
         assert restored[0].provenance.source == "test"
 
