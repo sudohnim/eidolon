@@ -100,19 +100,6 @@ uv run eidolon --name "Your Name" --city Queens --state NY --employer "Acme" --s
 # also look up a company or website that you confirm is yours
 uv run eidolon --name "Your Name" --state NY --org yoursite.com --authorized-by "you" --reason "self"
 
-# look up the open ports and possible CVEs of the hosts in a scope file
-cp scope.example.toml scope.toml        # list your hosts, and the active tools
-uv run eidolon --scope scope.toml --authorized-by "you" --reason "own hosts"
-
-# find what a company has online, then look for changes each day
-uv run eidolon --company "Example Inc" --domain example.com --every 24 --authorized-by "you" --reason "own company"
-
-# the same, and test the hosts in your scope file with Nmap and Nikto
-uv run eidolon --company "Example Inc" --domain example.com --scope scope.toml --authorized-by "you" --reason "own company"
-
-# "staff" in the scope file adds the leaked data of the people in an email domain,
-# and a personal scan of each one. Use it only with their consent or a contract.
-
 # how does a stranger get from your username to your address?
 uv run eidolon --name "Your Name" --state NY --username yourhandle --from yourhandle --hide address --authorized-by "you" --reason "self"
 uv run eidolon fix            # go through the leaks, one at a time

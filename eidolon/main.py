@@ -19,16 +19,6 @@ def _validate_concurrency(value: str) -> int:
     return n
 
 
-def _validate_hours(value: str) -> float:
-    try:
-        hours = float(value)
-    except ValueError:
-        raise argparse.ArgumentTypeError("--every must be a number of hours")
-    if not 1 <= hours <= 24 * 31:
-        raise argparse.ArgumentTypeError("--every must be 1 to 744 hours")
-    return hours
-
-
 # ── CLI ───────────────────────────────────────────────────────────────────────
 
 
@@ -44,9 +34,7 @@ Examples (add --authorized-by and --reason to each one):
   eidolon --name "John Smith" --state CA --username jsmith
   eidolon --name "John Smith" --state CA --mine https://github.com/jsmith
   eidolon --targets-file targets.txt --max-concurrency 3
-  eidolon --scope scope.toml
   eidolon --name "John Smith" --state CA --username jsmith --from jsmith --hide address
-  eidolon --company "Example Inc" --domain example.com --every 24
 
 targets.txt has one target on each line. The keys are the names of the flags, and
 a ';' separates them. A key can come two times when its flag is repeatable.
@@ -147,31 +135,6 @@ a ';' separates them. A key can come two times when its flag is repeatable.
         "--targets-file",
         metavar="FILE",
         help="Path to a targets file (one target per line, see epilog) for batch scans",
-    )
-    p.add_argument(
-        "--scope",
-        metavar="FILE",
-        help="Scope file (see scope.example.toml): look up its hosts and their CVEs. "
-        "With --company, its active tools test its hosts too, and the scan covers the "
-        "people in its staff domains",
-    )
-    company = p.add_argument_group("company scan")
-    company.add_argument(
-        "--company", metavar="NAME", help="Find what this company has online"
-    )
-    company.add_argument(
-        "--domain",
-        metavar="DOMAIN",
-        action="append",
-        help="A domain that the company owns (repeatable). To remove a wrong domain "
-        "from the report, use --not-mine",
-    )
-    company.add_argument(
-        "--every",
-        metavar="HOURS",
-        type=_validate_hours,
-        help="Scan again every HOURS hours, and tell you only what is new. The program "
-        "in EIDOLON_ALERT_COMMAND gets the alert as text on stdin",
     )
     p.add_argument(
         "--max-concurrency",

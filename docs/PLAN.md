@@ -297,7 +297,7 @@ The 18 modules are 2,945 of 19,751 lines, and 7 other modules use them (commit `
 | SPLIT-03 | open | `eidolon/core/state.py` | Remove the fields of company and host scans. An old scan of a company gives a clear message | An old scan of a person still loads |
 | SPLIT-04 | open | `eidolon/report/builders.py` | Remove the parts for hosts, CVEs and assets | The report of a person does not change |
 | SPLIT-05 | done | `eidolon/mcp/server.py` | Remove `scan_scope` and `scan_company` | The two tools are gone, and the readme agrees |
-| SPLIT-06 | open | `eidolon/commands.py`, `eidolon/main.py` | Remove `--scope`, `--company`, `--domain`, `--every` | `--help` shows only the scan of a person |
+| SPLIT-06 | done | `eidolon/commands.py`, `eidolon/main.py` | Remove `--scope`, `--company`, `--domain`, `--every` | `--help` shows only the scan of a person |
 | SPLIT-07 | open | `eidolon/core/runner.py`, `eidolon/core/jobs.py` | Remove the entry points of the two scans | No import of a module of section 23 is left |
 | SPLIT-08 | open | `eidolon/config.py`, `.env.example` | Remove the variables of the moved sources: `HUDSONROCK_API_KEY`, `NVD_API_KEY`, `SHODAN_API_KEY`, `GVM_*`, `EIDOLON_ALERT_COMMAND`. Keep one that the lookup of a personal domain still needs | The test of the example passes |
 | SPLIT-09 | open | `Dockerfile`, `bin/run.sh` | Remove Nmap, Nikto and OpenVAS. Then decide if the image is still necessary for Blackbird | The image is smaller, or it is gone |

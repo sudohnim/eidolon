@@ -3,20 +3,15 @@
 from __future__ import annotations
 
 import argparse
-import shlex
-import subprocess
 import sys
 import textwrap
-import time
 
 from pydantic import ValidationError
 
-from eidolon import config
 from eidolon.core import batch, repository, runner
 from eidolon.core.authorization import Authorization
 from eidolon.core.logging import configure_logging, get_logger
 from eidolon.core.request import ScanRequest, problems
-from eidolon.core.scope import Scope
 from eidolon.report import render
 from eidolon.report.text import INCOMPLETE
 
@@ -86,73 +81,8 @@ def _run_batch(args: argparse.Namespace) -> None:
         sys.exit(f"{len(targets) - len(states)} of {len(targets)} scans failed")
 
 
-def _alert(result: runner.ScanResult) -> None:
-    """The count goes to the screen; the details go to the user's own program."""
-    logger.info("%d new assets and risks: %s", len(result.alerts), result.scan_id)
-    command = config.get("EIDOLON_ALERT_COMMAND")
-    if command and result.alerts:
-        hint = f"For the report: eidolon report {result.scan_id}"
-        text = "\n".join([*result.alerts, hint])
-        done = subprocess.run(shlex.split(command), input=text, text=True)
-        if done.returncode:
-            logger.error("the alert command failed (exit %d)", done.returncode)
-
-
-def _run_company(args: argparse.Namespace) -> None:
-    def scan() -> runner.ScanResult:
-        return runner.run_company_scan(
-            args.company,
-            args.domain or [],
-            args.not_mine,
-            scope=Scope.load(args.scope) if args.scope else None,
-            authorization=Authorization(
-                operator=args.authorized_by, reason=args.reason
-            ),
-        )
-
-    try:
-        result = scan()
-    except ValueError as e:
-        sys.exit(f"Error: {e}")
-    _print_report(result.scan_id)
-    _print_failed(result.failed_sources)
-    _print_skipped(result.skipped_sources)
-    _alert(result)
-    while args.every:
-        logger.info("next scan in %g hours", args.every)
-        time.sleep(args.every * 3600)
-        try:
-            _alert(scan())
-        except Exception as e:  # one bad scan must not end the schedule
-            logger.error("the scan failed: %s", config.scrub(str(e)))
-
-
 def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
     given = {k: getattr(args, k) for k in ScanRequest.model_fields}
-    if args.company or args.domain or args.every:
-        others = [v for k, v in given.items() if v and k != "not_mine"]
-        if not (args.company and args.domain):
-            sys.exit("Error: a company scan needs --company and --domain.")
-        if args.targets_file or others:
-            sys.exit("Error: --company cannot be combined with other targets.")
-        _run_company(args)
-        return
-
-    if args.scope:
-        if args.targets_file or any(given.values()):
-            sys.exit("Error: --scope cannot be combined with other targets.")
-        try:
-            result = runner.run_scope_scan(
-                Scope.load(args.scope),
-                Authorization(operator=args.authorized_by, reason=args.reason),
-            )
-        except ValueError as e:
-            sys.exit(f"Error: {e}")
-        _print_report(result.scan_id)
-        _print_failed(result.failed_sources)
-        _print_skipped(result.skipped_sources)
-        return
-
     if args.targets_file:
         if any(given.values()):
             parser.error("--targets-file cannot be combined with one target")

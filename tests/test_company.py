@@ -1,13 +1,10 @@
 """--company: what a company has online, who owns it, and what is new."""
 
-import json
 import sys
 from datetime import datetime, timezone
 
 import pytest
 
-from eidolon import commands
-from eidolon import main as cli
 from eidolon.core import authorization, runner
 from eidolon.core.assets import Asset
 from eidolon.core.authorization import Authorization
@@ -399,40 +396,6 @@ def test_the_scope_file_adds_the_active_tools(world, tmp_path, monkeypatch):
     assert "port 3389, Nmap did not find it open now" in md
     assert "backup file found" in md and "Test Your Own Hosts" not in md
     assert assets["10.0.0.5"]["evidence"] == ["your scope file lists it"]
-
-
-def test_the_cli_runs_every_source_and_the_alert_command(tmp_path, monkeypatch):
-    monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path / "out"))
-    code = f"import sys; open({str(tmp_path / 'alert')!r}, 'w').write(sys.stdin.read())"
-    monkeypatch.setenv("EIDOLON_ALERT_COMMAND", f'{sys.executable} -c "{code}"')
-    auth = ["--authorized-by", "op", "--reason", "test"]
-    argv = ["eidolon", "--company", "Example LLC", "--domain", "www.example.com"]
-    monkeypatch.setattr(sys, "argv", [*argv, *auth])
-    cli.main()
-    assert not (tmp_path / "alert").exists()
-    (dump,) = (tmp_path / "out").glob("*.json")
-    names = {r["name"] for r in json.loads(dump.read_text())["results"].values()}
-    assert {"crtsh", "crtsh_org", "certspotter", "dns", "whoxy"} <= names
-
-    alerts = ["New name: a.example.com"]
-    commands._alert(runner.ScanResult(scan_id="x", identifier="x", alerts=alerts))
-    assert (tmp_path / "alert").read_text().startswith("New name: a.example.com\n")
-
-
-@pytest.mark.parametrize(
-    "argv, message",
-    [
-        (["--company", "Example"], "needs --company and --domain"),
-        (["--domain", "example.com"], "needs --company and --domain"),
-        (["--company", "Example", "--domain", "localhost"], "invalid domain"),
-        (["--company", "A B", "--domain", "a.com", "--name", "A B"], "combined"),
-    ],
-)
-def test_a_bad_company_request_is_refused(argv, message, monkeypatch):
-    auth = ["--authorized-by", "op", "--reason", "test"]
-    monkeypatch.setattr(sys, "argv", ["eidolon", *argv, *auth])
-    with pytest.raises(SystemExit, match=message):
-        cli.main()
 
 
 def test_the_proxy_stops_a_company_scan(world, monkeypatch):

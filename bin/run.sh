@@ -18,7 +18,6 @@ if [[ $# -eq 0 ]]; then
   echo "Usage (for all flags: ./bin/run.sh --help):"
   echo "  ./bin/run.sh --email you@example.com --authorized-by you --reason self"
   echo "  ./bin/run.sh --name 'John Smith' --city Reno --state NV --authorized-by you --reason self"
-  echo "  ./bin/run.sh --scope scope.toml --authorized-by you --reason 'own hosts'"
   exit 1
 fi
 
@@ -26,15 +25,11 @@ AGENT_ARGS=("$@")
 MOUNTS=()
 for ((i = 0; i < $# - 1; i++)); do
   FLAG=${AGENT_ARGS[i]}
-  if [[ "$FLAG" == "--scope" || "$FLAG" == "--targets-file" ]]; then
+  if [[ "$FLAG" == "--targets-file" ]]; then
     FILE=${AGENT_ARGS[i + 1]}
     [[ -f "$FILE" ]] || { echo "Error: no file at $FILE"; exit 1; }
-    MOUNTS+=(-v "$(cd "$(dirname "$FILE")" && pwd)/$(basename "$FILE"):/app/${FLAG#--}:ro")
-    AGENT_ARGS[i + 1]=/app/${FLAG#--}
-    GVM_VOL=greenbone-community-edition_gvmd_socket_vol
-    if [[ "$FLAG" == "--scope" ]] && docker volume inspect "$GVM_VOL" &>/dev/null; then
-      MOUNTS+=(-v "$GVM_VOL:/run/gvmd")
-    fi
+    MOUNTS+=(-v "$(cd "$(dirname "$FILE")" && pwd)/$(basename "$FILE"):/app/targets-file:ro")
+    AGENT_ARGS[i + 1]=/app/targets-file
   fi
 done
 
