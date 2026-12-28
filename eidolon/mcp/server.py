@@ -17,7 +17,7 @@ from mcp.types import ToolAnnotations
 from pydantic import ValidationError
 
 from eidolon import config
-from eidolon.app import jobs
+from eidolon.app import jobs, optouts
 from eidolon.app.runner import add_page as record_page
 from eidolon.app.runner import answer, decide, plan_of, result_of
 from eidolon.core import playbooks, progress, repository
@@ -133,6 +133,26 @@ def get_playbook(site: str) -> str:
     ``domains`` that a step can lead to, the goal, and the steps. ``site`` is a domain
     such as spokeo.com. Read only the playbook of the site that is next."""
     return playbooks.text_of(site)
+
+
+@mcp.tool(annotations=READS)
+def get_run(scan_id: str) -> dict:
+    """The next step of the opt-out loop on the people-search sites: search, ask,
+    approve, send or confirm. ``sites`` has only a few sites at a time, those that need
+    the USER last, and ``left`` counts the rest. A run that stopped continues here.
+
+    Read the playbook of a site with get_playbook before you use it. ``next_search`` is
+    the day of the next run, when nothing is left.
+    """
+    return _run_of(plan_of(scan_id))
+
+
+def _run_of(state: ScanState) -> dict:
+    return {
+        "scan_id": state.run_id,
+        "note": UNTRUSTED,
+        **_compact(optouts.next_step(state)),
+    }
 
 
 @mcp.tool(annotations=WRITES)

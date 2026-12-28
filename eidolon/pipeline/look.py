@@ -42,20 +42,27 @@ def places_to_look(state: ScanState) -> dict[str, str]:
         label: f"https://www.google.com/search?{urlencode({'q': q.strip()})}"
         for label, q in queries
     }
-    if region and not state_code(region):
-        return out  # the sites below have only people in the US
+    brokers = state.findings_of(BrokerExposure)
+    seen = {p.site for b in brokers if (p := playbook_of(b.domain))}
+    links = {s: link for s, link in site_links(state).items() if s not in seen}
+    return out | {playbooks()[s].name: link for s, link in links.items()}
+
+
+def site_links(state: ScanState) -> dict[str, str]:
+    """site -> the link of a search for this person."""
+    name = resolve_name(state) or ""
+    city, region = state.location_city or "", state.location_state or ""
+    # these sites have only people in the US
+    if not name or (region and not state_code(region)):
+        return {}
     place = ", ".join(x for x in (city, region) if x)
+    exact = f'"{name}" {city or region}'.strip()
     name = fold(name)
     parts = {
         "dashed": quote(name.replace(" ", "-")),
         "slug": "-".join(re.findall(r"[a-z0-9]+", name.lower())),
-        "quoted": quote_plus(f"{exact} {near}".strip()),
+        "quoted": quote_plus(exact),
         "near": urlencode({"name": name} | ({"citystatezip": place} if place else {})),
     }
-    brokers = state.findings_of(BrokerExposure)
-    seen = {p.site for b in brokers if (p := playbook_of(b.domain))}
-    return out | {
-        p.name: p.search.format(**parts)
-        for p in playbooks().values()
-        if p.search and p.site not in seen
-    }
+    every = {p.site: p for p in playbooks().values() if p.search}
+    return {site: p.search.format(**parts) for site, p in every.items()}

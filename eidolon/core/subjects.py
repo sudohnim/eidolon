@@ -200,10 +200,15 @@ def edit(state: ScanState) -> Iterator[Subject]:
             (_folder() / f"{other.id}.json").unlink()
 
 
+def person_of(state: ScanState) -> Subject:
+    """What is known about the person of this scan. A change to it is not saved."""
+    with _LOCK:
+        return _join(_same(Subject.of(state), _every()))
+
+
 def last_scan(state: ScanState) -> dict:
     """The last scan of the same person before this one, or {}."""
-    with _LOCK:
-        scans = _join(_same(Subject.of(state), _every())).scans
+    scans = person_of(state).scans
     for scan_id in sorted(scans, key=lambda x: scans[x], reverse=True):
         if scans[scan_id] < state.scanned_at and repository.scan_path(scan_id):
             return repository.load_scan_state(scan_id)

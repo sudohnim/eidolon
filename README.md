@@ -73,6 +73,7 @@ A client without the skills gets the same steps from the tool `get_steps`.
 | `get_plan` | Gives the leaks of a scan |
 | `get_steps` | Gives the steps of a fix |
 | `get_playbook` | Gives the opt-out steps of one people-search site |
+| `get_run` | Gives the next step of the opt-outs, a few sites at a time |
 | `update_plan` | Records your answers and the changes that you made |
 | `add_page` | Records a page that you found in a browser |
 | `verify_plan` | Scans again, and closes the leaks that are gone |

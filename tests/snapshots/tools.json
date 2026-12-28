@@ -309,6 +309,30 @@
     }
   },
   {
+    "name": "get_run",
+    "description": "The next step of the opt-out loop on the people-search sites: search, ask,\napprove, send or confirm. ``sites`` has only a few sites at a time, those that need\nthe USER last, and ``left`` counts the rest. A run that stopped continues here.\n\nRead the playbook of a site with get_playbook before you use it. ``next_search`` is\nthe day of the next run, when nothing is left.",
+    "inputSchema": {
+      "properties": {
+        "scan_id": {
+          "title": "Scan Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scan_id"
+      ],
+      "title": "get_runArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": true,
+      "destructiveHint": null,
+      "idempotentHint": null,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "update_plan",
     "description": "Record what the USER said about the leaks, and return the new list.\n\n``done`` lists the ids of the leaks with a finished change, ``not_wanted`` those\nthat the user does not want to change (the plan then finds another way), and\n``open_again`` takes an earlier answer back. ``mine`` and ``not_mine`` list\n``values`` of undecided leaks. The last answer counts, so each one can change.\nNever answer for the user. Sends nothing to any source.",
     "inputSchema": {

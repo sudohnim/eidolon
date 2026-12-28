@@ -37,6 +37,7 @@ def test_a_client_can_see_which_tool_changes_or_sends_something():
             "get_plan",
             "get_steps",
             "get_playbook",
+            "get_run",
             "get_report",
             "get_evidence",
         )

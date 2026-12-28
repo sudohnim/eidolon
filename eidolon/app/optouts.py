@@ -1,0 +1,195 @@
+"""The opt-out loop: the next step for the pages on people-search sites.
+
+The AI client, or the user, moves the browser. This module remembers and checks.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Any, Literal
+
+from eidolon.core import subjects
+from eidolon.core.findings import BrokerExposure, BrokerRecord, Confidence
+from eidolon.core.optout import OptOut
+from eidolon.core.pages import SOURCE
+from eidolon.core.playbooks import Playbook, playbook_of
+from eidolon.core.request import decision_key
+from eidolon.core.state import ScanState
+from eidolon.pipeline.look import site_links
+
+#: the sites that one step gives
+FEW = 5
+#: the time of the user for one site, to do a check and to open a link
+MINUTES = 3
+#: the steps in their order, and what to do for each site
+STEPS = {
+    "confirm": "Open the link in the email of the site, then record 'confirmed'",
+    "send": "Do the steps of the playbook, then record 'sent'",
+    "search": "Open the link. Record each page about the person with add_page, and "
+    "then what the search gave: 'found' or 'not found'",
+    "ask": "Ask the user which pages are theirs, then call update_plan",
+    "approve": "Show all sites, pages, fields and receivers as one batch, and ask for "
+    "the OK of the user",
+    "write": "The site refused. Show the reason, and offer a request by email",
+    "wait": "Nothing to do before check_on",
+}
+Step = Literal["confirm", "send", "search", "ask", "approve", "write", "wait"]
+
+
+def _seen(state: ScanState) -> list[tuple[OptOut, BrokerRecord, bool]]:
+    """The pages in the results of the scan, what each one shows, and if a person
+    looked at it in a browser."""
+    out = []
+    for f in state.findings_of(BrokerExposure):
+        if not (playbook := playbook_of(f.domain)):
+            continue
+        sure = f.confidence in (Confidence.PROBABLE, Confidence.CONFIRMED)
+        for record in f.records or [BrokerRecord()]:
+            page = OptOut(
+                site=playbook.site,
+                page=record.url or f.domain,
+                status="found" if sure else "undecided",
+                changed_at=f.provenance.retrieved_at or state.scanned_at,
+            )
+            out.append((page, record, f.sources == [SOURCE]))
+    return out
+
+
+def _now(was: OptOut | None, seen: OptOut, by_person: bool) -> OptOut:
+    """The state of a page that the results show."""
+    if was is None or was.status in ("undecided", "found"):
+        return seen
+    # a page of the browser has a day, and no time
+    day = seen.changed_at.date()
+    newer = day > _day(was) if by_person else seen.changed_at > was.changed_at
+    if was.status == "gone":
+        return was.to("back") if newer else was
+    late = was.check_on and was.check_on <= day
+    return was.to("back") if was.status in ("sent", "confirmed") and late else was
+
+
+def _day(page: OptOut) -> date:
+    return page.changed_at.astimezone().date()
+
+
+def pages_of(state: ScanState, past: list[OptOut]) -> list[OptOut]:
+    """The state of each page of the person, from the results and from the past."""
+    known = {decision_key(x.page): x for x in past if x.page and playbook_of(x.site)}
+    others = {decision_key(x) for x in state.not_mine}
+    closed = {p for x in state.leaks if x.status == "closed" for p in x.pages}
+    out = []
+    for seen, _, by_person in _seen(state):
+        out.append(_now(known.pop(decision_key(seen.page), None), seen, by_person))
+    for key, was in known.items():
+        if key in others or was.status in ("undecided", "found"):
+            continue
+        gone = {f"broker:{key}", f"broker:{was.site}"} & closed
+        out.append(was.to("gone") if gone and was.status != "gone" else was)
+    return out
+
+
+def _searches(
+    state: ScanState, pages: list[OptOut], past: list[OptOut]
+) -> list[OptOut]:
+    """The sites that need a search now."""
+    searches = {x.site: x for x in past if not x.page}
+    out = []
+    for site in site_links(state):
+        search = searches.get(site) or OptOut(site=site)
+        here = [p for p in pages if p.site == site]
+        gone = [p for p in here if p.status == "gone"]
+        if search.status == "not searched":
+            # a source of the scan can have found this site already
+            due = len(gone) == len(here)
+        elif search.status == "broken":
+            due = _day(search) < date.today()
+        else:
+            # a site can show only one page of a person at a time
+            due = _due(search) or any(p.changed_at > search.changed_at for p in gone)
+        if due or any(p.status in ("sent", "confirmed") and _due(p) for p in here):
+            out.append(search)
+    return out
+
+
+def _due(page: OptOut) -> bool:
+    return bool(page.check_on and page.check_on <= date.today())
+
+
+def _step(page: OptOut, playbook: Playbook) -> Step:
+    """What a page needs now."""
+    old = _day(page) < date.today()
+    if page.status == "sent" and playbook.confirm_by and not old:
+        return "confirm"
+    if page.status == "broken" and old:
+        return "approve"
+    steps: dict[str, Step] = {
+        "approved": "send",
+        "undecided": "ask",
+        "found": "approve",
+        "back": "approve",
+        "refused": "write",
+    }
+    return steps.get(page.status, "wait")
+
+
+def _group(step: str, pages: list[OptOut], books: dict[str, Playbook]) -> list[OptOut]:
+    """The pages of one step. The sites that need the user come last, and only as
+    many as the user can do before the first link does not work any more."""
+    if step == "approve":
+        return pages
+    alone = [p for p in pages if books[p.site].level in ("auto", "confirm")]
+    if step != "send" or alone:
+        return (alone or pages)[:FEW]
+    limits = [m for p in pages[:FEW] if (m := books[p.site].link_minutes)]
+    return pages[: max(1, min([FEW, *(m // MINUTES for m in limits)]))]
+
+
+def next_step(state: ScanState) -> dict[str, Any]:
+    """The step that comes next, its sites, and how much is left."""
+    past = subjects.person_of(state).optouts
+    pages = pages_of(state, past)
+    searches = _searches(state, pages, past)
+    shown = {decision_key(p.page): record for p, record, _ in _seen(state)}
+    links = site_links(state)
+    books = {p.site: b for p in [*pages, *searches] if (b := playbook_of(p.site))}
+    todo: dict[str, list[OptOut]] = {step: [] for step in STEPS}
+    todo["search"] = searches
+    for page in pages:
+        todo[_step(page, books[page.site])].append(page)
+    step = next((s for s in STEPS if todo[s]), "wait")
+    days = [p.check_on for p in [*pages, *(x for x in past if not x.page)]]
+    return {
+        "step": step,
+        "do": STEPS[step],
+        "sites": [
+            _row(p, books[p.site], links.get(p.site), shown.get(decision_key(p.page)))
+            for p in _group(step, todo[step], books)
+        ],
+        "left": {s: len(todo[s]) for s in STEPS if s != "wait" and todo[s]},
+        "next_search": f"{min((d for d in days if d), default='')}",
+    }
+
+
+def _row(
+    page: OptOut, playbook: Playbook, link: str | None, record: BrokerRecord | None
+) -> dict[str, Any]:
+    row: dict[str, Any] = {
+        "site": page.site,
+        "name": playbook.name,
+        "level": playbook.level,
+        "status": page.status,
+        "page": page.page,
+        "check_on": f"{page.check_on or ''}",
+        "reason": page.reason,
+    }
+    if not page.page:
+        return row | {"search": link}
+    if record:
+        row["shows"] = record.model_dump(exclude={"url"})
+    return row | {
+        "form": playbook.optout,
+        "needs": playbook.needs,
+        "domains": playbook.domains,
+        "confirm_by": playbook.confirm_by,
+        "link_minutes": playbook.link_minutes,
+    }

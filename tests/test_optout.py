@@ -4,11 +4,15 @@ from datetime import date, timedelta
 
 import pytest
 
-from eidolon.app import runner
+from eidolon.app import optouts, runner
 from eidolon.core import repository, subjects
 from eidolon.core.optout import FOLLOWS, SEARCHED, OptOut
-from eidolon.core.playbooks import version
+from eidolon.core.pages import SeenPage
+from eidolon.core.playbooks import playbook_of, version
 from eidolon.core.request import ScanRequest
+from eidolon.mcp import server
+from eidolon.pipeline.look import site_links
+from eidolon.sources.broker_scan import BrokerScan
 
 JANE = {"name": "Jane Quackenbush", "city": "Albany", "state": "NY"}
 NUWBER = "https://nuwber.com/person/1"
@@ -76,3 +80,146 @@ def test_the_status_stays_after_a_restart_and_goes_with_the_person():
     assert kept.check_on == date.today() + timedelta(days=1)
     subjects.forget(subjects.scans_of(second))
     assert subjects.everyone() == []
+
+
+@pytest.fixture
+def scan_id(monkeypatch):
+    """A scan in which no source found a people-search site."""
+    monkeypatch.setattr(BrokerScan, "to_findings", lambda self, out: [])
+    return runner.run_scan(ScanRequest(**JANE)).scan_id
+
+
+def remember(scan_id, *pages):
+    with subjects.edit(repository.load(scan_id)) as subject:
+        subject.add(subjects.Subject(optouts=list(pages)))
+
+
+def all_searched(scan_id):
+    """Each site had a search that found nothing."""
+    links = site_links(repository.load(scan_id))
+    remember(scan_id, *(OptOut(site=site).to("not found") for site in links))
+
+
+def add(scan_id, url, mine=True):
+    page = SeenPage(url=url, name="Jane Quackenbush", addresses=["12 Oak St, Albany"])
+    server.add_page(scan_id, page)
+    if mine:
+        server.update_plan(scan_id, mine=[url])
+
+
+def sites(run):
+    return [x["site"] for x in run["sites"]]
+
+
+def test_a_run_starts_with_a_few_searches_and_continues_after_them(scan_id):
+    first = server.get_run(scan_id)
+    assert first["step"] == "search" and len(first["sites"]) == 5
+    assert all(x["search"].startswith("https://") for x in first["sites"])
+    assert server.get_run(scan_id) == first
+    remember(scan_id, *(OptOut(site=s).to("not found") for s in sites(first)[:3]))
+    second = server.get_run(scan_id)
+    assert sites(second)[:2] == sites(first)[3:]
+    assert second["left"]["search"] == first["left"]["search"] - 3
+    all_searched(scan_id)
+    last = server.get_run(scan_id)
+    assert last["step"] == "wait" and "sites" not in last
+    assert last["next_search"] == f"{date.today() + timedelta(days=120)}"
+
+
+def test_each_page_gets_the_step_of_its_status(scan_id):
+    all_searched(scan_id)
+    add(scan_id, NUWBER, mine=False)
+    run = server.get_run(scan_id)
+    assert (run["step"], sites(run)) == ("ask", ["nuwber.com"])
+    assert run["sites"][0]["shows"]["name"] == "Jane Quackenbush"
+    server.update_plan(scan_id, mine=[NUWBER])
+    page = OptOut(site="nuwber.com", page=NUWBER, status="found")
+    run = server.get_run(scan_id)
+    assert run["step"] == "approve" and run["sites"][0]["form"].endswith("/link")
+    for status, step in (
+        ("approved", "send"),
+        ("sent", "confirm"),
+        ("confirmed", "wait"),
+        ("refused", "write"),
+    ):
+        page = page.to(status, days=7)
+        remember(scan_id, page)
+        assert server.get_run(scan_id)["step"] == step
+
+
+def test_a_page_of_another_person_leaves_the_run(scan_id):
+    all_searched(scan_id)
+    add(scan_id, NUWBER)
+    remember(scan_id, OptOut(site="nuwber.com", page=NUWBER, status="approved"))
+    server.update_plan(scan_id, not_mine=[NUWBER])
+    assert server.get_run(scan_id)["step"] == "wait"
+
+
+def test_the_sites_that_need_the_user_come_last_and_in_small_groups(
+    scan_id, monkeypatch
+):
+    all_searched(scan_id)
+    links = [
+        *(f"https://www.spokeo.com/p/{n}" for n in range(6)),
+        "https://nuwber.com/person/1",
+    ]
+    for link in links:
+        site = playbook_of(link.split("/")[2]).site
+        remember(scan_id, OptOut(site=site, page=link, status="approved"))
+    changed = {
+        "nuwber.com": playbook_of("nuwber.com").model_copy(update={"level": "auto"}),
+        "spokeo.com": playbook_of("spokeo.com").model_copy(update={"link_minutes": 10}),
+    }
+    monkeypatch.setattr(
+        optouts, "playbook_of", lambda x: changed.get(x) or playbook_of(x)
+    )
+    assert sites(server.get_run(scan_id)) == ["nuwber.com"]
+    remember(scan_id, OptOut(site="nuwber.com", page=links[-1], status="refused"))
+    assert sites(server.get_run(scan_id)) == ["spokeo.com"] * 3
+
+
+def test_a_request_gets_a_new_search_after_its_waiting_time(scan_id):
+    all_searched(scan_id)
+    add(scan_id, NUWBER)
+    page = OptOut(site="nuwber.com", page=NUWBER, status="sent").to("confirmed")
+    remember(scan_id, page.model_copy(update={"check_on": date.today()}))
+    # the user looked today and the page is still there
+    run = server.get_run(scan_id)
+    assert (run["step"], run["sites"][0]["status"]) == ("approve", "back")
+    tomorrow = date.today() + timedelta(days=1)
+    remember(scan_id, page.model_copy(update={"check_on": tomorrow}))
+    assert server.get_run(scan_id)["step"] == "wait"
+    # nobody looked since the request
+    page = page.model_copy(update={"page": NUWBER + "2", "check_on": date.today()})
+    remember(scan_id, page)
+    assert sites(server.get_run(scan_id)) == ["nuwber.com"]
+    assert server.get_run(scan_id)["step"] == "search"
+
+
+def test_a_page_that_comes_back_starts_again(scan_id):
+    all_searched(scan_id)
+    add(scan_id, NUWBER)
+    old = OptOut(site="nuwber.com", page=NUWBER, status="sent").to("gone")
+    early = old.changed_at - timedelta(days=30)
+    remember(scan_id, old.model_copy(update={"changed_at": early}))
+    run = server.get_run(scan_id)
+    assert (run["step"], run["sites"][0]["status"]) == ("approve", "back")
+
+
+def test_a_page_that_is_gone_asks_for_one_more_search(scan_id):
+    all_searched(scan_id)
+    remember(scan_id, OptOut(site="nuwber.com", page=NUWBER, status="sent").to("gone"))
+    run = server.get_run(scan_id)
+    assert (run["step"], sites(run)) == ("search", ["nuwber.com"])
+    all_searched(scan_id)
+    assert server.get_run(scan_id)["step"] == "wait"
+
+
+def test_a_site_that_did_not_work_comes_again_the_next_day(scan_id):
+    all_searched(scan_id)
+    broken = OptOut(site="nuwber.com").to("broken")
+    remember(scan_id, broken)
+    assert server.get_run(scan_id)["step"] == "wait"
+    early = broken.changed_at - timedelta(days=1)
+    remember(scan_id, broken.model_copy(update={"changed_at": early}))
+    assert sites(server.get_run(scan_id)) == ["nuwber.com"]
