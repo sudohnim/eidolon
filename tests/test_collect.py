@@ -20,7 +20,6 @@ from eidolon.sources.hibp import Hibp
 from eidolon.sources.holehe import Holehe
 from eidolon.sources.inputs import (
     EmailInput,
-    IpInput,
     NameInput,
     PhoneInput,
     UsernameInput,
@@ -30,7 +29,6 @@ from eidolon.sources.paste import Paste
 from eidolon.sources.pgp import Pgp
 from eidolon.sources.phone import PhoneLookup
 from eidolon.sources.public_records import PublicRecords
-from eidolon.sources.shodan import Shodan
 from eidolon.sources.stealer import Stealer
 from eidolon.sources.whoxy import Whoxy
 
@@ -142,14 +140,6 @@ class TestPerSourceMapping:
         assert f.kind == "google_footprint"
         assert f.account_name == "Test User"
         assert "Youtube" in f.services
-
-    def test_shodan_hosts(self):
-        sr = collect(Shodan(), IpInput(ip="93.184.216.34"))
-        self._check_provenance(sr)
-        assert len(sr.findings) == 2
-        assert all(f.kind == "exposed_host" for f in sr.findings)
-        vuln = [f for f in sr.findings if f.vulns]
-        assert vuln and vuln[0].severity == Severity.HIGH
 
     def test_commoncrawl_presence(self):
         sr = collect(CommonCrawl(), CommonCrawlInput(targets=["janedoe.com"]))

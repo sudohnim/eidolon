@@ -31,7 +31,7 @@ def test_a_failed_request_does_not_show_the_key_or_the_target(monkeypatch):
 
 
 def test_scrub_removes_a_key_outside_a_url(monkeypatch):
-    monkeypatch.setenv("SHODAN_API_KEY", "sekret-key")
+    monkeypatch.setenv("WHOXY_API_KEY", "sekret-key")
     assert config.scrub("bad key sekret-key") == "bad key ***"
 
 

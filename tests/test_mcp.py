@@ -253,7 +253,7 @@ def test_an_error_of_a_tool_shows_no_key(monkeypatch):
     def fail(_):
         raise RuntimeError("https://x.test/?key=s3cret-key")
 
-    monkeypatch.setenv("SHODAN_API_KEY", "s3cret-key")
+    monkeypatch.setenv("WHOXY_API_KEY", "s3cret-key")
     monkeypatch.setattr(repository, "load", fail)
     with pytest.raises(ToolError) as caught:
         call("get_plan", scan_id="a")
@@ -390,7 +390,7 @@ def test_the_error_of_a_scan_shows_no_key(monkeypatch):
     def fail(*_, **__):
         raise RuntimeError("bad answer from https://x.test/?key=s3cret-key")
 
-    monkeypatch.setenv("SHODAN_API_KEY", "s3cret-key")
+    monkeypatch.setenv("WHOXY_API_KEY", "s3cret-key")
     monkeypatch.setattr(jobs, "run_scan", fail)
     scan_id = call("scan_target", target={"username": "janed"}, **WHO)["scan_id"]
     while (status := server.scan_status(scan_id))["status"] == "running":

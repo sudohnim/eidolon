@@ -40,13 +40,5 @@ class NameInput(BaseModel):
         return code
 
 
-class DomainInput(BaseModel):
-    domain: str
-
-
 class CompanyInput(BaseModel):
     company: str
-
-
-class IpInput(BaseModel):
-    ip: str

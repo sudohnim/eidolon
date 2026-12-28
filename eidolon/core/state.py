@@ -4,7 +4,6 @@ from typing import Literal, TypeVar
 from pydantic import BaseModel, Field
 
 from eidolon.config import SOURCE_KEYS, is_test_mode
-from eidolon.core.assets import Asset
 from eidolon.core.authorization import Authorization
 from eidolon.core.findings import Confidence, Finding, FindingUnion, Provenance
 from eidolon.core.leaks import Leak
@@ -239,8 +238,6 @@ class ScanState(BaseModel):
     location_zip: str | None = None
     correlation_runs: list[CorrelationRun] = []
     org_leads: list[OrgLead] = []
-    #: the inventory of a company scan
-    assets: list[Asset] = []
     #: the personal scans that a company scan started
     staff: list[StaffScan] = []
     findings: list[FindingUnion] = []

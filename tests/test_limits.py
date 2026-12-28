@@ -6,16 +6,14 @@ import pytest
 from eidolon.sources.base import collect
 from eidolon.sources.commoncrawl import CommonCrawl, CommonCrawlInput
 from eidolon.sources.courtlistener import CourtListener
-from eidolon.sources.crtsh import Crtsh
 from eidolon.sources.dehashed import Dehashed
-from eidolon.sources.inputs import DomainInput, EmailInput, NameInput
+from eidolon.sources.inputs import EmailInput, NameInput
 from eidolon.sources.opencorporates import OpenCorporates
 from eidolon.sources.whoxy import Whoxy
 
 EMAIL = EmailInput(email="jane@b.com")
 NAME = NameInput(name="Jane Doe")
 DOMAINS = {"status": 1, "search_result": [{"domain_name": "a.com"}], "per_page": 100}
-CERTS = [{"name_value": f"h{n}.b.com"} for n in range(502)]
 
 
 @pytest.mark.parametrize(
@@ -30,7 +28,6 @@ CERTS = [{"name_value": f"h{n}.b.com"} for n in range(502)]
             {"results": {"officers": [{}], "total_count": 5}},
             "4 more company roles",
         ),
-        (Crtsh, DomainInput(domain="b.com"), CERTS, "2 more names"),
     ],
 )
 def test_a_cut_answer_has_a_note(vendor, monkeypatch, tool, inp, answer, note):

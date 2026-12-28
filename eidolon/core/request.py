@@ -20,7 +20,7 @@ from pydantic import (
     model_validator,
 )
 
-from eidolon.core.domains import domain_of, registrable
+from eidolon.core.domains import domain_of
 from eidolon.core.phones import e164
 from eidolon.core.places import similar_states, state_code
 from eidolon.core.state import HideKind, InputClassification, KnownFacts, ScanState
@@ -121,13 +121,6 @@ def normalize_fact(value: str) -> str:
     if not 2 <= len(v) <= 100:
         raise ValueError(f"not a valid name: {value!r}")
     return v
-
-
-def normalize_domain(value: str) -> str:
-    """The registered domain of a domain name or a URL."""
-    if not (domain := registrable(domain_of(value))):
-        raise ValueError(f"invalid domain: {value!r}")
-    return domain
 
 
 def _birth_year(value: int) -> int:

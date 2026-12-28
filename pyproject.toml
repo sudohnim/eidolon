@@ -17,8 +17,6 @@ dependencies = [
     "maigret==0.6.1",
     "phonenumbers>=8.13.0",
     "pillow>=10.4.0",
-    "dnspython>=2.6.0",
-    "tldextract>=5.1.0",
     "structlog>=24.1.0",
     "mcp>=1.30.0,<2",
 ]

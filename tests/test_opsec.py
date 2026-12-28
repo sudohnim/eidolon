@@ -72,14 +72,14 @@ class TestResolvePolicy:
 
     def test_global_pacing(self, monkeypatch):
         monkeypatch.setenv("EIDOLON_PACING", "0.5,0.1")
-        policy = resolve_policy("shodan")
+        policy = resolve_policy("github")
         assert policy.min_interval_s == 0.5
         assert policy.jitter_s == 0.1
 
     def test_per_tool_pacing_overrides_global(self, monkeypatch):
         monkeypatch.setenv("EIDOLON_PACING", "0.5,0.1")
-        monkeypatch.setenv("EIDOLON_PACING_SHODAN", "1.0,0.2")
-        policy = resolve_policy("shodan")
+        monkeypatch.setenv("EIDOLON_PACING_GITHUB", "1.0,0.2")
+        policy = resolve_policy("github")
         assert policy.min_interval_s == 1.0
         assert policy.jitter_s == 0.2
 
@@ -187,10 +187,10 @@ class TestPacingEnforcement:
 
     def test_pacing_is_per_tool(self, monkeypatch):
         monkeypatch.setenv("EIDOLON_PACING_HIBP", "0.15,0.0")
-        monkeypatch.delenv("EIDOLON_PACING_SHODAN", raising=False)
+        monkeypatch.delenv("EIDOLON_PACING_GITHUB", raising=False)
 
         policy_hibp = resolve_policy("hibp")
-        policy_shodan = resolve_policy("shodan")
+        policy_github = resolve_policy("github")
 
         # Test hibp with pacing
         token = bind_policy(policy_hibp)
@@ -203,18 +203,18 @@ class TestPacingEnforcement:
         finally:
             unbind_policy(token)
 
-        # Test shodan without pacing (reset pacing map)
+        # Test github without pacing (reset pacing map)
         from eidolon.core import egress
 
         egress._last_call_ts.clear()
 
-        token = bind_policy(policy_shodan)
+        token = bind_policy(policy_github)
         try:
             start = time.monotonic()
-            enforce_pacing_for_run("shodan")
-            enforce_pacing_for_run("shodan")
-            shodan_elapsed = time.monotonic() - start
-            assert shodan_elapsed < 0.1
+            enforce_pacing_for_run("github")
+            enforce_pacing_for_run("github")
+            github_elapsed = time.monotonic() - start
+            assert github_elapsed < 0.1
         finally:
             unbind_policy(token)
 
@@ -262,10 +262,10 @@ class TestPolicyEquality:
         self, monkeypatch
     ):
         monkeypatch.setenv("EIDOLON_PROXY_HIBP", "http://hibp:8080")
-        monkeypatch.setenv("EIDOLON_PROXY_SHODAN", "http://shodan:8080")
+        monkeypatch.setenv("EIDOLON_PROXY_GITHUB", "http://github:8080")
 
         p1 = resolve_policy("hibp")
-        p2 = resolve_policy("shodan")
+        p2 = resolve_policy("github")
         assert p1.proxy != p2.proxy
 
 
@@ -338,7 +338,6 @@ class TestHttpClientHonorsPolicy:
             "hibp.py",
             "dehashed.py",
             "whoxy.py",
-            "shodan.py",
             "numverify.py",
             "courtlistener.py",
             "opencorporates.py",

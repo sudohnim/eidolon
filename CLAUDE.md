@@ -79,9 +79,6 @@ The stranger goes from page to page with only the facts that they saw. The plan 
 
 **Skills**: `eidolon/skills/` has one folder for each value of `Skill`. The tool `get_steps` gives the same text to a client without skills.
 
-**Staff of a company**: `staff` in a scope file permits `eidolon/pipeline/staff.py` to look up the leaked data of an email domain, and to scan each person in it (at most 20).
-The scan ignores a domain that it cannot prove to be of the company.
-
 **Stop**: `eidolon/core/cancel.py` has the flag. Call `check()` in each long loop, and use its `Pool` and `run_program()`.
 
 ---

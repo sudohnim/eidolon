@@ -111,10 +111,6 @@ def signs(state: ScanState) -> set[str]:
         elif given.type == "name":
             name = " ".join(name_words(given.value))
             out |= {f"home:{name}, {place}" for place in places}
-        elif given.type == "company":
-            owned = [a for a in state.assets if a.owner == "company"]
-            domains = [a.value for a in owned if a.kind == "domain"]
-            out |= {f"domain:{d.lower()}" for d in (*state.mine, *domains)}
     return out
 
 

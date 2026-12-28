@@ -5,17 +5,12 @@ import sys
 import threading
 import time
 
-import httpx
 import pytest
 
 from eidolon.core import cancel, jobs, repository
 from eidolon.core.authorization import Authorization
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
-from eidolon.sources import dns_records
-from eidolon.sources.base import collect
-from eidolon.sources.cve_org import CveOrg, CveOrgInput
-from eidolon.sources.dns_records import DnsInput
 from eidolon.sources.hibp import Hibp
 
 AUTH = Authorization(operator="op", reason="test")
@@ -82,34 +77,6 @@ def test_a_cancelled_scan_stops_its_program():
     finally:
         cancel.FLAG.reset(token)
     assert time.monotonic() - begin < 10
-
-
-def test_a_cancelled_scan_stops_a_long_list(vendor, monkeypatch):
-    flag, asked = threading.Event(), []
-
-    def answer(*args):
-        asked.append(args)
-        flag.set()
-        return httpx.Response(404)
-
-    def resolve(_, name, rtype, *rest):
-        return answer(name) and [] if rtype == "CNAME" else []
-
-    vendor["reply"] = answer
-    monkeypatch.setattr(dns_records, "_resolve", resolve)
-    hosts = [f"h{n}.example.com" for n in range(200)]
-    for tool, inp in (
-        (CveOrg(), CveOrgInput(cve_ids=[f"CVE-2024-{n}" for n in range(1000, 1200)])),
-        (dns_records.DnsRecords(), DnsInput(domain="example.com", hosts=hosts)),
-    ):
-        flag.clear()
-        asked.clear()
-        token = cancel.FLAG.set(flag)
-        try:
-            assert "cancelled" in collect(tool, inp).detail
-        finally:
-            cancel.FLAG.reset(token)
-        assert 0 < len(asked) <= 20, tool.name
 
 
 def test_old_jobs_leave_the_memory(monkeypatch):
