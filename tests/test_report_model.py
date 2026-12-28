@@ -106,7 +106,14 @@ class TestFixtureContentPinning:
         fixes = [x.fix.title for x in leaks]
         assert len(fixes) > 10
         for x in leaks:
-            assert md.count(f"- {x.leak}. Fix: {x.fix.title}") == 1
+            assert (
+                md.count(
+                    ". ".join(
+                        filter(None, [f"- {x.leak}", x.harm, f"Fix: {x.fix.title}"])
+                    )
+                )
+                == 1
+            )
         assert f"The first thing to do: {fixes[0]}." in md
 
         # the follow-up check surfaces with its pivot value + count

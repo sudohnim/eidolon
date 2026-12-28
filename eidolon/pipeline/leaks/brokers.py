@@ -100,6 +100,7 @@ def brokers(state: ScanState) -> Iterator[Leak]:
             _sells(found),
             _broker_fix(state, found),
             found,
+            harm="Anybody can buy this page, and use it to find you",
             is_it_you=found[0].confidence,
             severity=Severity.HIGH,
             proof=[p for b in found for p in _people_on(b)][:5],

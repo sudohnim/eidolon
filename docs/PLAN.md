@@ -320,7 +320,7 @@ If RECON-05 changes the product, read this list again first.
 | REF-04 | done | `eidolon/pipeline/leaks.py` | 823 lines. Make one module for each type of leak, with one common start. The test of section 8 says: after LOOP, because LOOP-08 needed no change here | A new type of leak changes one file |
 | REF-05 | open | `eidolon/report/builders.py` | 956 lines after SPLIT, and the module that changed most. Do REF-06 and REF-07 first, because they remove more. Then apply the test of section 8 | No function is above the limit |
 | REF-06 | open | `eidolon/report/markdown.py` | Split `render_markdown`, remove `render_technical`, and add the section "Who got your data" (USER-19) | The limit has no exception |
-| REF-07 | open | `eidolon/analysis/threat.py`, `facts.py` | Remove MITRE and the score. Keep the plain explanations, one for each type of leak, and count the closed leaks (USER-20) | No field is left that no one reads |
+| REF-07 | done | `eidolon/analysis/threat.py`, `facts.py` | Remove MITRE and the score. Keep the plain explanations, one for each type of leak, and count the closed leaks (USER-20) | No field is left that no one reads |
 | REF-08 | done | `eidolon/core/state.py` | After SPLIT, remove each field that only a company scan sets. SPLIT-03 did it, and a search for unused fields finds no other | NET-03 still passes |
 | REF-09 | done | `eidolon/pipeline/closing.py` | Remove `path_line`. Only a test uses it | The function is gone |
 | REF-10 | open | tests of the modules above | About 200 places in the tests use a private name, and about 120 replace a part of the program. When a row above touches one, test the public result | The number is lower after each row |

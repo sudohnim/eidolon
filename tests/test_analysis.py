@@ -1,6 +1,5 @@
-"""The advice, the risks and the score of a scan."""
+"""The advice and the risks of a scan."""
 
-from eidolon.analysis.facts import _state_risk_floor
 from eidolon.analysis.normalize import _clean_addresses, _clean_handles
 from eidolon.analysis.summary import analyze
 from eidolon.core.findings import (
@@ -112,24 +111,17 @@ def _breach_heavy_state() -> ScanState:
     return state
 
 
-def test_state_risk_floor_high_for_breach_heavy_target():
-    assert _state_risk_floor(_breach_heavy_state()) >= 67
-    assert _state_risk_floor(ScanState()) == 0
-
-
-def test_a_scan_with_many_breaches_has_a_high_score_and_each_section():
+def test_a_scan_with_many_breaches_has_each_section():
     out = analyze(_breach_heavy_state())
-    assert out.overall_risk_level == "high"
     assert out.what_is_known.breach_history
     assert out.what_is_known.credentials_exposed
     assert "29 known breaches" in out.identity_summary
 
 
-def test_accounts_alone_do_not_make_a_high_score():
+def test_accounts_alone_are_no_breach():
     state = ScanState()
     state.findings = [
         Account(dedup_key=f"a{n}", platform=f"Site{n}", active=True) for n in range(50)
     ]
     out = analyze(state)
-    assert out.overall_risk_level == "low"
     assert "breach" not in str(out.top_risks)

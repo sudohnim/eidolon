@@ -55,11 +55,10 @@ Each key is optional.
 4. `page_node` adds the pages that the user recorded.
 5. `judge_node` removes what the user rejected, and says how likely each result is about the person.
 6. `org_node` lists the companies and websites of the person, and looks up the companies.
-7. `mitre_node` maps the findings to MITRE ATT&CK.
-8. `analysis_node` makes the summary, the known facts and the score.
-9. `monitoring_node` compares with the last scan.
-10. `closing_node` makes the list of leaks.
-11. `save_node` writes the scan and the answers.
+7. `analysis_node` makes the summary and the known facts.
+8. `monitoring_node` compares with the last scan.
+9. `closing_node` makes the list of leaks.
+10. `save_node` writes the scan and the answers.
 
 **Scheduler** (`eidolon/pipeline/schedule.py`): a `SourceSpec` names the sources that it waits for in `after`, and `early_kind` is the input that makes the wait unnecessary.
 Each source has its own time limit (`Tool.timeout_s`), and a source with many vendors keeps each answer that arrives.
@@ -70,7 +69,7 @@ At the end, all results are applied again in a fixed order, so the order of arri
 Results that share enough are one person. A group that holds a proven result lifts the others.
 `tests/test_precision.py` measures it with invented people. A change must not lower its limits.
 
-**Leaks** (`eidolon/pipeline/leaks/`, `eidolon/core/leaks.py`): a leak has a status, its proof and one fix. The fix names a skill and its inputs.
+**Leaks** (`eidolon/pipeline/leaks/`, `eidolon/core/leaks.py`): a leak has a status, its proof, what a stranger can do with it (`harm`) and one fix. The fix names a skill and its inputs.
 Critical leaks come first, then the easiest fix.
 A result that is only possible is `undecided`, and the user answers first.
 A leak closes only when a new scan does not find it and its sources answered.
@@ -163,7 +162,7 @@ The hook `.githooks/pre-commit` runs the same checks on the staged files. `bin/s
 | `eidolon/app/` | What starts a scan: one person, a batch, a job in the background |
 | `eidolon/sources/` | One file for each source |
 | `eidolon/pipeline/` | The steps of a scan |
-| `eidolon/analysis/` | Facts, summary and threat model |
+| `eidolon/analysis/` | Facts and summary |
 | `eidolon/report/` | The reports |
 | `eidolon/skills/` | The steps of each fix |
 | `eidolon/data/` | Brokers, removal links, registers, surnames |

@@ -734,7 +734,7 @@
   },
   {
     "name": "scan_batch",
-    "description": "Start a batch of privacy-OSINT scans. Returns immediately with a batch_id.\n\n``authorized_by`` (operator) and ``reason`` are REQUIRED and cover the whole\nbatch; each target's scan is audit-logged individually.\n\nAt most 3 scans or batches run at a time. scan_status(batch_id) shows each\ntarget with its score or its error; read a target that is done with\nget_report(scan_id), also while the others still run.",
+    "description": "Start a batch of privacy-OSINT scans. Returns immediately with a batch_id.\n\n``authorized_by`` (operator) and ``reason`` are REQUIRED and cover the whole\nbatch; each target's scan is audit-logged individually.\n\nAt most 3 scans or batches run at a time. scan_status(batch_id) shows each\ntarget with its result or its error; read a target that is done with\nget_report(scan_id), also while the others still run.",
     "inputSchema": {
       "$defs": {
         "ScanRequest": {
@@ -970,7 +970,7 @@
   },
   {
     "name": "scan_status",
-    "description": "Check a scan or batch started by a scan_* tool: status is\nrunning | done | error | cancelled. While a scan runs, ``progress`` tells its\nstage and the sources that still run.\n\nFor a single target scan: when done, includes the headline result (risk,\nsummary, top risks). ``skipped_sources`` in it has what did not run and which\nsubscription or key turns it on. ALWAYS show that list to the user, because a\nskipped source is unknown, not clean. Do the same with ``failed_sources``.\nFor a batch id, ``scans`` has the status, scan_id and score of each target.\nThen call get_report(scan_id).",
+    "description": "Check a scan or batch started by a scan_* tool: status is\nrunning | done | error | cancelled. While a scan runs, ``progress`` tells its\nstage and the sources that still run.\n\nFor a single target scan: when done, includes the headline result (the summary,\nthe top risks and how many leaks are closed). ``skipped_sources`` in it has what\ndid not run and which subscription or key turns it on. ALWAYS show that list to\nthe user, because a skipped source is unknown, not clean. Do the same with\n``failed_sources``.\nFor a batch id, ``scans`` has the status, scan_id and result of each target.\nThen call get_report(scan_id).",
     "inputSchema": {
       "properties": {
         "scan_id": {

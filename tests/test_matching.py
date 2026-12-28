@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 
-from eidolon.analysis.facts import broker_pages, score_parts
+from eidolon.analysis.facts import broker_pages
 from eidolon.core.findings import (
     Account,
     BrokerExposure,
@@ -52,9 +52,9 @@ def groups(state: ScanState) -> dict[str, list[str]]:
     return {g.title: g.items for g in build_report_model(state).known_groups}
 
 
-def test_the_same_name_alone_gives_no_points():
+def test_the_same_name_alone_proves_nothing():
     state = match(account("Telegram"))
-    assert level(state) == "unverified" and score_parts(state) == []
+    assert level(state) == "unverified"
     _, line = groups(state)["Same Name, but Nothing Else Matches"]
     assert line == "Telegram: https://telegram.com/janedoe"
 

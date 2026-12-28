@@ -46,5 +46,3 @@ LOCKED_INTRO = (
     f"{INCOMPLETE} Each one needs its own account or paid plan. To include it, get a "
     "key there, add the key to the .env file and scan again."
 )
-
-THREAT_INTRO = "What a stranger could try with the data that is already public."

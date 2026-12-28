@@ -18,7 +18,7 @@ from eidolon import optout
 from eidolon.app import runner
 from eidolon.core import repository, subjects
 from eidolon.core.authorization import Authorization
-from eidolon.core.leaks import Leak
+from eidolon.core.leaks import Leak, progress
 from eidolon.core.playbooks import mail_filters, playbook_of
 from eidolon.core.state import ScanState
 from eidolon.pipeline.closing import due, safe_link
@@ -96,6 +96,8 @@ def _github_login() -> str:
 
 def _show(leak: Leak) -> None:
     print(f"\n{sanitize_inline(leak.leak)}.")
+    if leak.harm:
+        print(f"  {sanitize_inline(leak.harm)}.")
     for proof in leak.proof:
         print(f"  - {sanitize_inline(proof.text)}{f': {proof.url}' * bool(proof.url)}")
 
@@ -215,6 +217,7 @@ def _print(state: ScanState) -> None:
             for leak in found:
                 back = " (it is back)" * leak.back
                 print(f"  {sanitize_inline(leak.leak)}{back}")
+    print(f"\n{progress(state.leaks)}.")
     if waits := [x.check_on for x in state.leaks if x.status == "done" and x.check_on]:
         print(f"\nTo prove the changes, run 'eidolon verify' on {min(waits)} or later.")
 

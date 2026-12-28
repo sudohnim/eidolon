@@ -9,6 +9,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from eidolon.core.findings import Confidence, Severity
+from eidolon.utils import counted
 
 Skill = Literal[
     "confirm-identity",
@@ -88,6 +89,8 @@ class LeakFix(BaseModel):
 class Leak(BaseModel):
     id: str
     leak: str
+    #: what a stranger can do with it
+    harm: str = ""
     proof: list[Proof] = []
     is_it_you: Confidence = Confidence.CONFIRMED
     status: Status = "open"
@@ -120,6 +123,12 @@ class Leak(BaseModel):
                 "closed_on": "",
             }
         )
+
+
+def progress(leaks: Iterable[Leak]) -> str:
+    """5 of 12 leaks closed. It counts only the leaks that the user wants to close."""
+    states = [x.status for x in leaks if x.status not in ("undecided", "accepted")]
+    return f"{states.count('closed')} of {counted(len(states), 'leak')} closed"
 
 
 def in_order(leaks: Iterable[Leak]) -> list[Leak]:

@@ -12,17 +12,14 @@ class ReportHeader(BaseModel):
     generated: str = ""
     run_id: str = ""
     target: str = ""
-    #: confidence-qualified basis for the score, e.g.
     #: "24 confirmed, 1 possible; 55 unverified excluded"
     confidence_summary: str = ""
-    #: the reasons for the score and their points
-    score_basis: str = ""
-    #: the searches that failed, so that the score can be too low
-    score_warning: str = ""
+    #: 5 of 12 leaks closed
+    progress: str = ""
+    #: the searches that failed
+    no_answer: str = ""
     authorized_by: str = ""
     authorization_reason: str = ""
-    risk_score: int | None = None
-    risk_level: str = ""
 
 
 class KnownGroup(BaseModel):
@@ -80,21 +77,6 @@ class DossierGroup(BaseModel):
 class Dossier(BaseModel):
     intro: str = ""
     groups: list[DossierGroup] = []
-
-
-class ThreatTechnique(BaseModel):
-    headline: str = ""
-    severity: str = ""
-    what_it_is: str = ""
-    why_this_finding: str = ""
-    evidence: list[str] = Field(default_factory=list)
-    reference: str = ""
-    url: str = ""
-
-
-class ThreatSection(BaseModel):
-    intro: str = ""
-    techniques: list[ThreatTechnique] = Field(default_factory=list)
 
 
 class WebProperty(BaseModel):
@@ -193,7 +175,6 @@ class ReportModel(BaseModel):
     closing: list[KnownGroup] = Field(default_factory=list)
     dossier: Dossier | None = None
     top_risks: list[str] = Field(default_factory=list)
-    threat: ThreatSection | None = None
     training_pile: TrainingPile | None = None
     changes: Changes | None = None
     coverage: Coverage | None = None

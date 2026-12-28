@@ -1,8 +1,10 @@
 """A text from a source cannot change the structure of a report."""
 
+import pytest
+
 from eidolon.core.state import CorrelationRun, ScanState
 from eidolon.report import render
-from eidolon.report.markdown import render_markdown, render_technical
+from eidolon.report.markdown import render_markdown
 from eidolon.report.sanitize import (
     sanitize_inline,
     sanitize_text,
@@ -14,8 +16,8 @@ from eidolon.report.sections import (
     KnownGroup,
     ReportHeader,
     ReportModel,
-    ThreatSection,
-    ThreatTechnique,
+    TrainingPile,
+    WebProperty,
 )
 
 HOSTILE_ITEM = "normal text\n## FAKE SECTION\nlong content"
@@ -83,8 +85,7 @@ class TestHostileMarkdownRender:
                 generated="2026-01-01",
                 run_id="RUNID",
                 target="victim@example.com\x00\x1brun",
-                risk_score=42,
-                risk_level="MEDIUM\n## INJECT",
+                progress="1 of 2\n## INJECT",
             ),
             summary=HOSTILE_ITEM + "\n" + HOSTILE_INDENT,
             known_groups=[
@@ -94,19 +95,6 @@ class TestHostileMarkdownRender:
                 )
             ],
             top_risks=[HOSTILE_ITEM],
-            threat=ThreatSection(
-                intro="threat intro",
-                techniques=[
-                    ThreatTechnique(
-                        headline="Phishing\n## PWN",
-                        severity="HIGH",
-                        what_it_is="no raw control \x1b here",
-                        evidence=["src a", "src b & <c>"],
-                        reference="T1566",
-                        url="https://attack.mitre.org/techniques/T1566/",
-                    ),
-                ],
-            ),
             coverage=Coverage(
                 rows=[
                     CoverageRow(label="### hibp", summary="ok <extra>", subitems=["x"])
@@ -121,9 +109,8 @@ class TestHostileMarkdownRender:
         # forged-section strings must never appear as heading lines
         assert "## FAKE SECTION" not in lines
         assert "## INJECT" not in lines
-        assert "## PWN" not in lines
-        # renderer heads with hostile content survive as content, not markers
-        assert any("Phishing PWN" in l for l in lines), "threat headline lost"
+        # hostile content survives as content, not as a marker
+        assert "**Progress:** 1 of 2 INJECT" in lines
         assert not [l for l in lines if l.startswith("## #")], "forged nested marker"
         # structure survived to legit headings only
         assert "## Top Risks" in lines
@@ -138,16 +125,15 @@ class TestHostileMarkdownRender:
         for i, ln in enumerate(md.splitlines()):
             assert not ln.startswith("    "), (i, repr(ln))
 
-    def test_only_clean_urls_reach_link_targets(self):
-        md = render_technical(self._model())
-        # good url survives intact as a link target
-        assert "attack.mitre.org/techniques/T1566" in md
-        # the hostile variant (space + ) + nul) is gone - no whitespace/control
-        # ever lands inside a link target
-        assert "/techniques/T1566/ path" not in md
-        # bad-scheme urls are dropped entirely - no ftp:// in the output
-        assert "ftp://" not in md
-        assert "javascript:" not in md
+    @pytest.mark.parametrize(
+        "url, shown",
+        [("https://a.test/x", True), ("https://a.test/x ) y", False)]
+        + [("ftp://a.test/x", False), ("javascript:alert(1)", False)],
+    )
+    def test_only_clean_urls_are_shown(self, url, shown):
+        pile = TrainingPile(properties=[WebProperty(target="t", sample_url=url)])
+        md = render_markdown(ReportModel(training_pile=pile))
+        assert ("e.g." in md) == shown == (url in md)
 
     def test_a_follow_up_check_has_no_open_marker(self):
         run = CorrelationRun(

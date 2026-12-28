@@ -2,7 +2,6 @@
 
 import pytest
 
-from eidolon.analysis.facts import score_parts
 from eidolon.core.findings import (
     Account,
     BrokerExposure,
@@ -65,11 +64,10 @@ def test_a_rare_name_needs_fewer_facts(name, level):
     assert levels(state) == [level]
 
 
-def test_strangers_with_a_common_name_give_no_points():
+def test_strangers_with_a_common_name_are_counted():
     homes = (HOME, "9 Elm St, Buffalo, NY 14201", "77 Pine St, Queens, NY 11101")
     found = [record(h, "John Smith", h) for h in homes]
     state = resolve(*found, name="John Smith", state="NY")
-    assert score_parts(state) == []
     text = str(build_report_model(state).known_groups)
     assert "About 1,100 others can fit as well." in text
 

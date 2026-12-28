@@ -1,8 +1,8 @@
 """Confidence model + pivot lineage.
 
 Confidence answers the identity question ("is this fact tied to THIS target?"),
-kept separate from severity ("how bad if true"). It is what lets the report and
-the risk score treat a password-reset-confirmed account differently from a bare
+kept separate from severity ("how bad if true"). It is what lets the report
+treat a password-reset-confirmed account differently from a bare
 username claim, without per-source hacks.
 """
 
@@ -11,7 +11,6 @@ from itertools import permutations
 
 import pytest
 
-from eidolon.analysis.facts import _state_risk_floor
 from eidolon.core.findings import (
     Account,
     Breach,
@@ -22,7 +21,7 @@ from eidolon.core.findings import (
 )
 from eidolon.core.merge import merge_findings
 from eidolon.core.request import ScanRequest
-from eidolon.core.state import AnalysisResult, ScanState, Selector
+from eidolon.core.state import ScanState, Selector
 from eidolon.pipeline.collect import _apply_selector_confidence
 from eidolon.pipeline.intake import intake
 from eidolon.sources.inputs import EmailInput
@@ -58,39 +57,6 @@ class TestConfidenceRank:
 
     def test_unknown_value_is_lowest(self):
         assert confidence_rank("nonsense") == 0
-
-
-class TestScoringGate:
-    def test_unverified_findings_never_move_the_score(self):
-        """A bare username claim (maigret) must not inflate the number."""
-        unverified = ScanState(
-            findings=[
-                _account(f"plat{i}", Confidence.UNVERIFIED, "maigret")
-                for i in range(30)
-            ],
-        )
-        assert _state_risk_floor(unverified) == 0
-
-    def test_confirmed_accounts_do_score(self):
-        confirmed = ScanState(
-            findings=[
-                _account(f"plat{i}", Confidence.CONFIRMED, "holehe", active=True)
-                for i in range(5)
-            ],
-        )
-        assert _state_risk_floor(confirmed) == 10  # 5 x +2
-
-    def test_unverified_cannot_dilute_confirmed(self):
-        mixed = ScanState(
-            findings=[
-                _account("a", Confidence.CONFIRMED, "holehe", active=True),
-                *[
-                    _account(f"n{i}", Confidence.UNVERIFIED, "maigret")
-                    for i in range(40)
-                ],
-            ],
-        )
-        assert _state_risk_floor(mixed) == 2  # only the confirmed one counts
 
 
 class TestCorroboration:
@@ -236,38 +202,6 @@ def test_a_profile_that_shows_the_target_beats_the_username_cap(profile, expecte
     [found] = Maigret().to_findings(MaigretOutput(profiles_found=[hit]))
     found.selector = "jane"
     assert _apply_selector_confidence(state, [found])[0][0].confidence == expected
-
-
-class TestScoreReasons:
-    def _state(self, **finding):
-        from eidolon.core.findings import PersonRecord
-
-        record = PersonRecord(dedup_key="r", address="1 Oak St, Reno, NV", **finding)
-        maybe = _account("x", Confidence.POSSIBLE, "maigret")
-        return ScanState(findings=[record, maybe])
-
-    def test_a_confirmed_home_address_scores_more_than_a_possible_one(self):
-        possible = self._state(confidence=Confidence.POSSIBLE)
-        confirmed = self._state(confidence=Confidence.CONFIRMED)
-        assert _state_risk_floor(possible) == 11
-        assert _state_risk_floor(confirmed) == 21
-
-    def test_the_report_gives_the_reasons_for_the_score(self):
-        from eidolon.report.builders import build_report_model
-
-        state = self._state(confidence=Confidence.CONFIRMED)
-        for score, basis in (
-            (
-                21,
-                "your confirmed home address is public (+20), "
-                "1 account that may be yours (+1)",
-            ),
-            (75, ""),  # another formula made this score
-        ):
-            scored = state.model_copy(
-                update={"analysis_result": AnalysisResult(overall_risk_score=score)}
-            )
-            assert build_report_model(scored).header.score_basis == basis
 
 
 class TestOtherPerson:

@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from eidolon.core import repository, subjects
 from eidolon.core.authorization import Authorization
+from eidolon.core.leaks import progress
 from eidolon.core.pages import SeenPage, with_pages
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
@@ -23,8 +24,8 @@ logger = logging.getLogger(__name__)
 class ScanResult(BaseModel):
     scan_id: str
     identifier: str
-    risk_score: int | None = None
-    risk_level: str | None = None
+    #: 5 of 12 leaks closed
+    progress: str = ""
     #: the data is not real
     warning: str = ""
     summary: str = ""
@@ -149,8 +150,7 @@ def result_of(scan_state: ScanState) -> ScanResult:
     return ScanResult(
         scan_id=scan_state.run_id,
         identifier=_identifier(scan_state),
-        risk_score=analysis.overall_risk_score,
-        risk_level=analysis.overall_risk_level or None,
+        progress=progress(scan_state.leaks),
         warning=scan_state.warning,
         summary=analysis.identity_summary,
         top_risks=analysis.top_risks,

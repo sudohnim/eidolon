@@ -23,6 +23,7 @@ from eidolon.app.runner import answer, decide, plan_of, result_of
 from eidolon.core import playbooks, progress, repository
 from eidolon.core.authorization import Authorization, record_reveal
 from eidolon.core.leaks import Leak, Skill
+from eidolon.core.leaks import progress as leak_progress
 from eidolon.core.optout import Approval
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest, normalize_decision, problems
@@ -268,6 +269,7 @@ def _plan_of(state: ScanState) -> dict:
         "note": UNTRUSTED,
         **({"warning": state.warning} if state.warning else {}),
         **({"no_way": text} if (text := no_way(state)) else {}),
+        "progress": leak_progress(state.leaks),
         "leaks": [_leak(x) for x in state.leaks],
         "look_at": places_to_look(state),
     }
@@ -286,7 +288,7 @@ def scan_batch(
     batch; each target's scan is audit-logged individually.
 
     At most 3 scans or batches run at a time. scan_status(batch_id) shows each
-    target with its score or its error; read a target that is done with
+    target with its result or its error; read a target that is done with
     get_report(scan_id), also while the others still run.
     """
     auth = Authorization(operator=authorized_by, reason=reason)
@@ -299,11 +301,12 @@ def scan_status(scan_id: str) -> dict:
     running | done | error | cancelled. While a scan runs, ``progress`` tells its
     stage and the sources that still run.
 
-    For a single target scan: when done, includes the headline result (risk,
-    summary, top risks). ``skipped_sources`` in it has what did not run and which
-    subscription or key turns it on. ALWAYS show that list to the user, because a
-    skipped source is unknown, not clean. Do the same with ``failed_sources``.
-    For a batch id, ``scans`` has the status, scan_id and score of each target.
+    For a single target scan: when done, includes the headline result (the summary,
+    the top risks and how many leaks are closed). ``skipped_sources`` in it has what
+    did not run and which subscription or key turns it on. ALWAYS show that list to
+    the user, because a skipped source is unknown, not clean. Do the same with
+    ``failed_sources``.
+    For a batch id, ``scans`` has the status, scan_id and result of each target.
     Then call get_report(scan_id).
     """
     batch = jobs.get_batch(scan_id)
@@ -348,8 +351,7 @@ def _batch_status(batch: jobs.BatchJob) -> dict:
             row["stage"] = progress.get(scan["scan_id"])["stage"]
         if result := scan["result"]:
             row |= {
-                "risk_score": result.risk_score,
-                "risk_level": result.risk_level,
+                "progress": result.progress,
                 "failed_sources": result.failed_sources,
             }
         if scan["error"]:

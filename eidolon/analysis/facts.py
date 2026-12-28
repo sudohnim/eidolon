@@ -1,4 +1,4 @@
-"""What the findings say about the target: facts, risks, score and summary."""
+"""What the findings say about the target: facts, risks and summary."""
 
 from __future__ import annotations
 
@@ -14,11 +14,9 @@ from eidolon.core.findings import (
     BrokerExposure,
     Confidence,
     Credential,
-    Finding,
     GoogleFootprint,
     InfostealerLog,
     PersonRecord,
-    PhoneIntel,
     confidence_rank,
 )
 from eidolon.core.state import ScanState, WhatIsKnown
@@ -28,7 +26,7 @@ from eidolon.utils import counted
 _ID_NUMBERS = r"^(?!partial).*(social security|government|passport|driver|tax id)"
 
 
-#: how a site stored its passwords -> (points in the score, words for the report)
+#: how a site stored its passwords -> (how bad it is, words for the report)
 _STORAGE = {
     "plaintext": (5, "in plain text"),
     "easytocrack": (3, "easy to crack"),
@@ -273,21 +271,6 @@ def area_records(state: ScanState) -> list[PersonRecord]:
     )
 
 
-def too_common(finding: Finding) -> bool:
-    """More than 100 other people have the same name and fit as well."""
-    return (
-        finding.confidence == Confidence.POSSIBLE
-        and finding.payload.get("strangers", 0) > 100
-    )
-
-
-def _has_address(state: ScanState) -> bool:
-    return bool(
-        _addresses(state)
-        or any(r.address and not too_common(r) for r in area_records(state))
-    )
-
-
 def _state_what_is_known(state: ScanState) -> WhatIsKnown:
     def described(b: Breach) -> str:
         year = b.breach_date[:4]
@@ -326,76 +309,6 @@ def _state_what_is_known(state: ScanState) -> WhatIsKnown:
         google_footprint=google,
         breach_history=[described(b) for b in worst_breaches(state)],
     )
-
-
-def score_parts(state: ScanState) -> list[tuple[str, int]]:
-    """What the risk score is made of: (reason, points).
-
-    A finding rated UNVERIFIED is not tied to this target, so it never moves
-    the number. A profile that is only possible counts half.
-    """
-    every: list[Any] = state.findings
-    findings = [f for f in every if f.confidence != Confidence.UNVERIFIED]
-
-    def of(kind: type[Finding]) -> list[Any]:
-        return [f for f in findings if isinstance(f, kind)]
-
-    breaches = sum(map(is_real, of(Breach)))
-    creds = of(Credential)
-    plain = sum(c.password is not None for c in creds)
-    hashed = sum(bool(c.password_hash) and c.password is None for c in creds)
-    accounts = of(Account)
-    possible = [a for a in accounts if a.confidence == Confidence.POSSIBLE]
-    maybe = sum(not too_common(a) for a in possible)
-    sure = len(accounts) - len(possible)
-    # a footprint alone can never reach HIGH
-    sure_points = min(sure * 2, 20)
-    home = any(
-        r.address and r.confidence == Confidence.CONFIRMED for r in area_records(state)
-    )
-
-    # the number that the user typed says nothing about what is public
-    typed = {c.value for c in state.selectors if c.origin == "input"}
-    phone = bool(state.generic_findings("phone_record")) or any(
-        p.selector and p.selector not in typed for p in of(PhoneIntel)
-    )
-    lost = len(breaches_that_lost(state, "password"))
-    lost_points = min(sum(password_storage(b)[0] for b in unseen_passwords(state)), 20)
-    ids = len(breaches_that_lost(state, _ID_NUMBERS))
-
-    parts = [
-        (
-            counted(breaches, "data breach", "data breaches"),
-            min(breaches * 2, 30),
-        ),
-        (f"passwords lost in {counted(lost, 'breach', 'breaches')}", lost_points),
-        (f"ID numbers lost in {counted(ids, 'breach', 'breaches')}", 15 * bool(ids)),
-        (counted(plain, "readable leaked password"), min(plain * 5, 30)),
-        (counted(hashed, "scrambled leaked password"), min(hashed, 10)),
-        ("malware on your computer sent your data", 40 * bool(of(InfostealerLog))),
-        (
-            counted(len(of(BrokerExposure)), "people-search page"),
-            min(len(of(BrokerExposure)) * 3, 15),
-        ),
-        ("your confirmed home address is public", 20 * home),
-        (
-            "an address with your name is public",
-            10 * (_has_address(state) and not home),
-        ),
-        ("your phone number is public", 5 * phone),
-        (counted(sure, "account of yours", "accounts of yours"), sure_points),
-        (
-            f"{counted(maybe, 'account')} that may be yours",
-            min(maybe, 20 - sure_points),
-        ),
-        ("details of your Google account", 2 * bool(of(GoogleFootprint))),
-    ]
-    return [(reason, points) for reason, points in parts if points]
-
-
-def _state_risk_floor(state: ScanState) -> int:
-    """The risk score, from the scan findings only."""
-    return min(sum(points for _, points in score_parts(state)), 100)
 
 
 def _state_identity_summary(state: ScanState) -> str:

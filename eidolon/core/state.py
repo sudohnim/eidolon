@@ -38,20 +38,6 @@ class SourceResult(BaseModel):
     output: BaseModel | None = Field(default=None, exclude=True, repr=False)
 
 
-class MitreTechnique(BaseModel):
-    """One MITRE ATT&CK technique that a finding makes possible."""
-
-    technique_id: str = ""  # "T1555"
-    name: str = ""  # "Credentials from Password Stores"
-    headline: str = ""  # plain-English title for non-technical readers
-    tactic: str = ""  # "Credential Access"
-    severity: Literal["critical", "high", "medium", "low"] = "medium"
-    what_it_is: str = ""  # plain-English: what the technique is
-    why_this_finding: str = ""  # plain-English: why our finding enables it
-    url: str = ""  # official attack.mitre.org page
-    evidence: list[str] = []  # findings that map to this technique
-
-
 class CorrelationRun(BaseModel):
     """One executed correlation pivot, as a consumer-readable record.
 
@@ -185,8 +171,6 @@ class WhatIsKnown(BaseModel):
 class AnalysisResult(BaseModel):
     """What the findings mean."""
 
-    overall_risk_score: int | None = None
-    overall_risk_level: Literal["high", "medium", "low", ""] = ""
     identity_summary: str = ""
     what_is_known: WhatIsKnown = WhatIsKnown()
     top_risks: list[str] = []
@@ -203,8 +187,7 @@ class ScanState(BaseModel):
     """The scan's state: classifications in, the Finding domain out.
 
     ``findings`` is the single source of truth for every consumer;
-    ``results`` carries the per-source run envelopes (coverage + summaries);
-    ``mitre_techniques`` is the deterministic threat-model analysis.
+    ``results`` carries the per-source run envelopes (coverage + summaries).
     """
 
     run_id: str = ""
@@ -239,7 +222,6 @@ class ScanState(BaseModel):
     results: dict[str, SourceResult] = {}
     #: failed source -> date of the earlier results that this scan uses
     carried: dict[str, str] = {}
-    mitre_techniques: list[MitreTechnique] = []
     analysis_result: AnalysisResult = AnalysisResult()
 
     # ── Finding-domain read API ──────────────────────────────────────────────

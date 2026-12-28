@@ -7,9 +7,7 @@ from eidolon.analysis.facts import (
     _state_top_risks,
     _state_what_is_known,
     lost_data,
-    score_parts,
 )
-from eidolon.analysis.threat import mitre_node
 from eidolon.core.findings import Account, Breach, Credential
 from eidolon.core.merge import merge_findings
 from eidolon.core.state import ScanState
@@ -65,13 +63,6 @@ def test_one_site_is_not_many_sites():
     state = ScanState(findings=[_breach("Old", 2012, "Passwords", storage="plaintext")])
     [risk] = _state_top_risks(state)
     assert risk.endswith("This site lost the passwords of its users, in plain text.")
-
-
-def test_the_score_counts_what_was_lost():
-    parts = dict(score_parts(STATE))
-    # the hash of Dumped has its own points
-    assert parts["passwords lost in 5 breaches"] == 5 + 3 + 3 + 1
-    assert parts["ID numbers lost in 1 breach"] == 15
 
 
 def test_the_leak_says_how_the_site_stored_the_password():
@@ -151,7 +142,7 @@ def test_false_data_is_no_risk():
         [breach] = findings
         assert breach.severity == "low"
         state = ScanState(findings=findings)
-        assert score_parts(state) == [] == _state_top_risks(state)
+        assert _state_top_risks(state) == []
         assert leaks_of(state) == []
         assert "is false" in _state_what_is_known(state).breach_history[0]
 
@@ -176,11 +167,3 @@ def test_the_breach_list_says_what_each_site_lost():
         "OldForum (2012): passwords in plain text",
     ]
     assert known[-1] == "Newsletter (2020)"
-
-
-def test_the_attacks_cover_id_numbers_and_fake_messages(monkeypatch):
-    monkeypatch.setenv("TEST_MODE", "false")
-    attacks = {t.technique_id: t for t in mitre_node(STATE).mitre_techniques}
-    assert attacks["T1589"].evidence == ["BigBank"]
-    assert attacks["T1566"].evidence == ["BigBank", "Newsletter"]
-    assert attacks["T1110.004"].evidence[0] == "OldForum"

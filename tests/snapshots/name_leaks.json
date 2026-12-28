@@ -2,6 +2,7 @@
   {
     "id": "511c4e",
     "leak": "US election donations shows DOE, JOHN P: 12-34 31st Ave Apt 2, Astoria, NY 11101",
+    "harm": "Anybody can see where you live",
     "proof": [
       {
         "text": "US election donations shows DOE, JOHN P: 12-34 31st Ave Apt 2, Astoria, NY 11101",
@@ -46,6 +47,7 @@
   {
     "id": "75bf41",
     "leak": "BeenVerified sells a page that can be about you with your name and address",
+    "harm": "",
     "proof": [
       {
         "text": "People-search sites: BeenVerified",
@@ -86,6 +88,7 @@
   {
     "id": "60ffcc",
     "leak": "Spokeo sells a page that can be about you with your name, age, address, phone, relatives and email",
+    "harm": "",
     "proof": [
       {
         "text": "People-search sites: Spokeo",
@@ -126,6 +129,7 @@
   {
     "id": "d0e436",
     "leak": "TruthFinder sells a page that can be about you with your name",
+    "harm": "",
     "proof": [
       {
         "text": "People-search sites: TruthFinder",
@@ -166,6 +170,7 @@
   {
     "id": "90f6d0",
     "leak": "Whitepages sells a page that can be about you with your name, address and phone",
+    "harm": "",
     "proof": [
       {
         "text": "People-search sites: Whitepages",
@@ -206,6 +211,7 @@
   {
     "id": "55dc6b",
     "leak": "Stack Overflow shows your real name (Test User) and your place (Reno, NV). It can be yours",
+    "harm": "",
     "proof": [
       {
         "text": "Stack Overflow matches you: name",
@@ -246,6 +252,7 @@
   {
     "id": "92ddc9",
     "leak": "A company register shows your name as legal contact at DOE HOLDINGS LLC. It can be about you",
+    "harm": "",
     "proof": [
       {
         "text": "A company register shows your name as legal contact at DOE HOLDINGS LLC",
@@ -286,6 +293,7 @@
   {
     "id": "f8765f",
     "leak": "A company register shows your name as officer, director or promoter at Example Robotics, Inc. It can be about you",
+    "harm": "",
     "proof": [
       {
         "text": "A company register shows your name as officer, director or promoter at Example Robotics, Inc.",
@@ -326,6 +334,7 @@
   {
     "id": "63f715",
     "leak": "5 pages have your username or your name. Each one can belong to another person",
+    "harm": "",
     "proof": [
       {
         "text": "Chess matches you: name",
@@ -391,6 +400,7 @@
   {
     "id": "9ac750",
     "leak": "4 public records have your name, but nothing else matches",
+    "harm": "",
     "proof": [
       {
         "text": "US election donations shows DOE, JOHN: 9 Elm St, Buffalo, NY 14201",

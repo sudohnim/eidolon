@@ -12,7 +12,7 @@ from eidolon.core.findings import (
     CorporateRecord,
     Severity,
 )
-from eidolon.core.leaks import Leak, LeakFix, in_order
+from eidolon.core.leaks import Leak, LeakFix, in_order, progress
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.pipeline.decisions import decision_node
@@ -56,6 +56,16 @@ def full():
         email="test@example.com", name="John Smith", state="CA", phone="+14155550100"
     )
     return runner.scan_person(target)
+
+
+def test_each_open_leak_says_what_a_stranger_can_do(full):
+    leaks = [x for x in leaks_of(full) if x.status == "open"]
+    assert len(leaks) > 10 and [x.leak for x in leaks if not x.harm] == []
+
+
+def test_the_progress_counts_only_what_the_user_wants_to_close():
+    states = ("closed", "closed", "open", "done", "unchecked", "undecided", "accepted")
+    assert progress(leak(s, status=s) for s in states) == "2 of 5 leaks closed"
 
 
 def test_each_result_gives_a_leak_or_has_a_reason(full):

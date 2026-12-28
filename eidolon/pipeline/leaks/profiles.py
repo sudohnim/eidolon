@@ -42,6 +42,8 @@ FACETS = {
     "username": "your username",
 }
 
+_JOINS = "A stranger can join these facts with other pages, and learn more about you"
+
 
 def shown_facts(person: Person) -> dict[str, str]:
     """facet -> what a profile shows"""
@@ -95,6 +97,7 @@ def accounts(state: ScanState, opens: Mapping[str, int]) -> Iterator[Leak]:
                 f"The website {a.url} shows {facts_text(facts) or 'your name'}",
                 website_fix(a),
                 [a],
+                harm=_JOINS,
                 is_it_you=a.confidence,
                 proof=[seen(a, "Your website, or a page about you", a.url)],
             )
@@ -115,6 +118,7 @@ def accounts(state: ScanState, opens: Mapping[str, int]) -> Iterator[Leak]:
                     days=1,
                 ),
                 [a],
+                harm=_JOINS,
                 is_it_you=a.confidence,
                 severity=Severity.HIGH if "contact" in facts else Severity.MEDIUM,
                 proof=[seen(a, text, a.url)],
@@ -129,7 +133,7 @@ def accounts(state: ScanState, opens: Mapping[str, int]) -> Iterator[Leak]:
         yield make(
             leak_id("accounts"),
             f"{some(sorted(sites))} {'has' if len(sites) == 1 else 'have'} an account "
-            "of yours. Each account can leak later",
+            "of yours",
             LeakFix(
                 skill="account-delete",
                 title="Delete the accounts that you do not use",
@@ -146,6 +150,7 @@ def accounts(state: ScanState, opens: Mapping[str, int]) -> Iterator[Leak]:
                 days=30,
             ),
             plain,
+            harm="Each account can leak your data later",
             severity=Severity.LOW,
             proof=[seen(a, f"{a.platform}: an account", a.url) for a in plain[:5]],
         )
@@ -193,6 +198,7 @@ def _ai_training(accounts: list[Account]) -> Iterator[Leak]:
                 effort=1,
             ),
             [a for a in accounts if a.platform in settings],
+            harm="A model that learned from your posts cannot forget them",
             severity=Severity.LOW,
             proof=[
                 seen(a, f"{a.platform}: an account", a.url)
@@ -218,6 +224,8 @@ def _recovery(accounts: list[Account]) -> Iterator[Leak]:
                     days=1,
                 ),
                 [a],
+                harm="A stranger learns that you have this account, and a part of "
+                "your other email or phone number",
                 proof=[seen(a, f"{a.platform}: the form for a lost password")],
             )
 
@@ -261,5 +269,6 @@ def google(state: ScanState) -> Iterator[Leak]:
                     days=1,
                 ),
                 [g],
+                harm="A stranger who has only your email can learn who you are",
                 proof=[seen(g, "Your public Google profile", g.maps_url)],
             )

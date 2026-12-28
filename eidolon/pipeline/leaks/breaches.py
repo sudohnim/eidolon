@@ -53,6 +53,8 @@ def stolen_logins(state: ScanState) -> Iterator[Leak]:
                 effort=0,
             ),
             [log],
+            harm="A stranger can sign in to your accounts as you, also with two-step "
+            "login, because this malware copies the open sessions too",
             severity=Severity.CRITICAL,
             proof=[seen(log, f"Hudson Rock: a log of {log.date_compromised[:10]}")],
         )
@@ -69,6 +71,7 @@ def stolen_logins(state: ScanState) -> Iterator[Leak]:
                 effort=1,
             ),
             logs,
+            harm="If one is yours, a stranger can sign in to your accounts as you",
             is_it_you=Confidence.UNVERIFIED,
             proof=[seen(f) for f in logs[:5]],
         )
@@ -125,6 +128,7 @@ def passwords(state: ScanState) -> Iterator[Leak]:
                 effort=1,
             ),
             found,
+            harm="A stranger can try this password on your other accounts",
             severity=severity,
             proof=[seen(f) for f in {type(f): f for f in found}.values()],
         )
@@ -137,8 +141,7 @@ def other_breaches(state: ScanState) -> Iterator[Leak]:
         abroad = state.location_state and not in_us
         yield make(
             leak_id("id-numbers"),
-            f"{some(b.title for b in ids)} lost ID numbers of their users, so "
-            "somebody can open credit in your name",
+            f"{some(b.title for b in ids)} lost ID numbers of their users",
             LeakFix(
                 skill="breach-response",
                 title="Freeze your credit",
@@ -154,6 +157,8 @@ def other_breaches(state: ScanState) -> Iterator[Leak]:
                 effort=3,
             ),
             ids,
+            harm="A stranger can open credit in your name. An ID number stays the same "
+            "for many years",
             severity=Severity.HIGH,
             proof=[seen(b) for b in ids[:5]],
         )
@@ -175,6 +180,8 @@ def other_breaches(state: ScanState) -> Iterator[Leak]:
                 effort=1,
             ),
             rest,
+            harm="A stranger who knows which sites you use can send you a false "
+            "message that looks real",
             severity=Severity.LOW,
             proof=[seen(f, url=getattr(f, "url", "")) for f in rest[:5]],
         )

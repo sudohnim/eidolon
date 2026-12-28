@@ -234,6 +234,7 @@ def _on_paths(
         out[leak.id] = leak.model_copy(
             update={
                 "leak": f"A {_finds(ways)} through {page.person.label}",
+                "harm": "",
                 "is_it_you": page.finding.confidence,
                 "severity": Severity.HIGH,
                 "proof": _proof(ways[0]),
@@ -258,6 +259,7 @@ def _on_paths(
             out[leak.id] = leak.model_copy(
                 update={
                     "leak": f"A {_finds([path])}, and no change closes this path",
+                    "harm": "",
                     "proof": _proof(path),
                     "severity": Severity.HIGH,
                     "paths": [*leak.paths, path.id],

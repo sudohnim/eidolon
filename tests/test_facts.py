@@ -6,12 +6,10 @@ import shlex
 import pytest
 
 from eidolon.analysis.facts import (
-    _has_address,
     _state_identity_summary,
     _state_top_risks,
     _state_what_is_known,
     place_key,
-    score_parts,
 )
 from eidolon.core.findings import (
     Account,
@@ -19,13 +17,9 @@ from eidolon.core.findings import (
     BrokerExposure,
     Confidence,
     Credential,
-    Finding,
     PersonRecord,
-    PhoneIntel,
 )
-from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
-from eidolon.pipeline.intake import intake
 from eidolon.pipeline.leaks import leaks_of
 from eidolon.report.builders import build_report_model
 from eidolon.sources.paste import Paste, PasteEntry, PasteOutput
@@ -53,7 +47,6 @@ def test_what_is_known_fills_the_report_sections():
     assert known.breach_history == ["Adobe (2013)"]
     assert known.platforms_with_accounts == ["Spotify"]
     assert known.credentials_exposed == ["Canva: 1 leaked password"]
-    assert _has_address(STATE)
 
 
 def test_an_unproven_account_is_never_stated_as_yours():
@@ -193,22 +186,6 @@ def test_the_report_says_which_input_is_missing(kind, missing):
     groups = {g.title: g.items for g in build_report_model(state).next_scan}
     added = " ".join(groups["Add What Is Missing"])
     assert re.findall("--email|--name", added) == [missing]
-
-
-def _phone_points(*findings):
-    state = intake(ScanRequest(phone="+14155550100"))
-    parts = dict(score_parts(state.model_copy(update={"findings": list(findings)})))
-    return parts.get("your phone number is public", 0)
-
-
-def test_the_number_that_the_user_typed_is_no_risk():
-    def intel(number):
-        return PhoneIntel(dedup_key=number, phone=number, selector=number)
-
-    record = Finding(kind="phone_record", dedup_key="r", title="Jane Doe")
-    assert _phone_points(intel("+14155550100")) == 0
-    assert _phone_points(intel("+14155550123")) == 5
-    assert _phone_points(intel("+14155550100"), record) == 5
 
 
 def test_the_report_names_what_a_site_shows_before_the_login():

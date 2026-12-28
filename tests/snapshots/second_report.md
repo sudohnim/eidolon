@@ -5,9 +5,7 @@
 **About:** testuser@example.com  
 **Date:** <today>
 
-**Risk score:** 100 out of 100 (high)
-
-Why this score: 3 data breaches (+6), passwords lost in 3 breaches (+3), 1 readable leaked password (+5), 2 scrambled leaked passwords (+2), malware on your computer sent your data (+40), 4 people-search pages (+12), an address with your name is public (+10), your phone number is public (+5), 16 accounts of yours (+20), details of your Google account (+2).
+**Progress:** 0 of 25 leaks closed
 
 ## In Short
 
@@ -29,30 +27,30 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 
 ### Open Leaks, the Easiest Fix First
 
-- Malware on the computer DESKTOP-A1B2C3 copied your saved passwords and logins. Fix: Clean the computer DESKTOP-A1B2C3, then change each saved password. Do not type a new password on it. Use a clean device, start with your email and your bank, and sign out of all devices. Ask your phone company for a SIM PIN
-- Malware on the computer LAPTOP-D4E5F6 copied your saved passwords and logins. Fix: Clean the computer LAPTOP-D4E5F6, then change each saved password. Do not type a new password on it. Use a clean device, start with your email and your bank, and sign out of all devices. Ask your phone company for a SIM PIN
-- Your password from EatStreet is public in plain text. Fix: Change your password for EatStreet, and on each site with the same one
+- Malware on the computer DESKTOP-A1B2C3 copied your saved passwords and logins. A stranger can sign in to your accounts as you, also with two-step login, because this malware copies the open sessions too. Fix: Clean the computer DESKTOP-A1B2C3, then change each saved password. Do not type a new password on it. Use a clean device, start with your email and your bank, and sign out of all devices. Ask your phone company for a SIM PIN
+- Malware on the computer LAPTOP-D4E5F6 copied your saved passwords and logins. A stranger can sign in to your accounts as you, also with two-step login, because this malware copies the open sessions too. Fix: Clean the computer LAPTOP-D4E5F6, then change each saved password. Do not type a new password on it. Use a clean device, start with your email and your bank, and sign out of all devices. Ask your phone company for a SIM PIN
+- Your password from EatStreet is public in plain text. A stranger can try this password on your other accounts. Fix: Change your password for EatStreet, and on each site with the same one
 - A stranger who knows your email can find your home address through the domain testuserconsulting.com. Fix: Turn on WHOIS privacy for testuserconsulting.com. Do it at your registrar. Old copies of the entry stay for sale
 - A stranger who knows your email can find your phone number, and no change closes this path. Fix: No change removes your data from a leaked record of your email
 - A stranger who knows your email can find your home address, and no change closes this path. Fix: No change removes your data from the domain oldblog-testuser.net
-- Your password from Adobe is public in a scrambled form that criminals can often undo. Fix: Change your password for Adobe, and on each site with the same one
-- Your password from LinkedIn is public in a scrambled form that criminals can often undo. Fix: Change your password for LinkedIn, and on each site with the same one
-- Dropbox lost your password in 2012. Fix: Change your password for Dropbox, and on each site with the same one
-- Malware copied the saved logins of 2 computers, and one login on each has your username. Another person can have the same username. Fix: Check if one of these computers is yours. If yes, clean it before you change a password
-- People complain about calls that show +14155552671. Fix: If you did not make the calls, tell your phone company. Somebody shows your number in place of their own. The FCC takes a complaint too: https://consumercomplaints.fcc.gov
-- Apollo and Paste on Pastebin leaked your email address and other data. Fix: Turn on the alerts for new breaches, and expect false emails. No change removes this data: https://haveibeenpwned.com/NotifyMe
-- GitHub shows your real name (Test User), your email address (test@old.example) and your place (Reno, NV). Fix: Remove your real name, your email address and your place from GitHub: https://github.com/testuser
-- Google shows the name Test User, your picture and 12 reviews and photos on Maps to each person who has testuser@example.com. Fix: Hide or change what your Google account shows: https://myaccount.google.com/profile
-- Gravatar shows your real name (Test User) and your place (Reno, NV). Fix: Remove your real name and your place from Gravatar: https://gravatar.com/testuser
-- Stack Overflow shows your real name (Test User) and your place (Reno, NV). Fix: Remove your real name and your place from Stack Overflow: https://stackoverflow.com/users/1/test-user
-- Chess shows your real name (Test User). Fix: Remove your real name from Chess: https://www.chess.com/member/testuser
-- Twitter shows te**@example.com to each person who types testuser@example.com in its form for a lost password. Fix: Turn off the hint of Twitter, or delete the account. Look in the security settings for the protection of the password reset: https://help.twitter.com/en/managing-your-account/how-to-deactivate-twitter-account
-- Twitter shows te**@example.com to each person who types test@old.example in its form for a lost password. Fix: Turn off the hint of Twitter, or delete the account. Look in the security settings for the protection of the password reset: https://help.twitter.com/en/managing-your-account/how-to-deactivate-twitter-account
-- US election donations shows DOE, JOHN P: 12-34 31st Ave Apt 2, Astoria, NY 11101. Fix: Prevent the next entry in US election donations. Ask the campaign or the holder to correct an error in the address.: https://www.fec.gov/
-- Your old domain oldblog-testuser.net ended. Another person can register it and get the email that people still send to it. Fix: Remove the email addresses of oldblog-testuser.net from each account. Or register the domain again
-- Your old domain tuser-dev.io ended. Another person can register it and get the email that people still send to it. Fix: Remove the email addresses of tuser-dev.io from each account. Or register the domain again
-- A server for PGP keys shows Test User and test.user@example.org next to your email. Fix: Make the next PGP key without your name. This server keeps each key. The server keys.openpgp.org shows an address only after your OK: https://keyserver.ubuntu.com
-- Common Crawl has copies of https://github.com/janedoe and janedoe.com. Companies train AI models with it. Fix: Stop new copies of your pages. On your own website, block CCBot in robots.txt. The copies that exist stay: https://commoncrawl.org/faq
+- Your password from Adobe is public in a scrambled form that criminals can often undo. A stranger can try this password on your other accounts. Fix: Change your password for Adobe, and on each site with the same one
+- Your password from LinkedIn is public in a scrambled form that criminals can often undo. A stranger can try this password on your other accounts. Fix: Change your password for LinkedIn, and on each site with the same one
+- Dropbox lost your password in 2012. A stranger can try this password on your other accounts. Fix: Change your password for Dropbox, and on each site with the same one
+- Malware copied the saved logins of 2 computers, and one login on each has your username. Another person can have the same username. If one is yours, a stranger can sign in to your accounts as you. Fix: Check if one of these computers is yours. If yes, clean it before you change a password
+- People complain about calls that show +14155552671. People can block your number, or think that you make these calls. Fix: If you did not make the calls, tell your phone company. Somebody shows your number in place of their own. The FCC takes a complaint too: https://consumercomplaints.fcc.gov
+- Apollo and Paste on Pastebin leaked your email address and other data. A stranger who knows which sites you use can send you a false message that looks real. Fix: Turn on the alerts for new breaches, and expect false emails. No change removes this data: https://haveibeenpwned.com/NotifyMe
+- GitHub shows your real name (Test User), your email address (test@old.example) and your place (Reno, NV). A stranger can join these facts with other pages, and learn more about you. Fix: Remove your real name, your email address and your place from GitHub: https://github.com/testuser
+- Google shows the name Test User, your picture and 12 reviews and photos on Maps to each person who has testuser@example.com. A stranger who has only your email can learn who you are. Fix: Hide or change what your Google account shows: https://myaccount.google.com/profile
+- Gravatar shows your real name (Test User) and your place (Reno, NV). A stranger can join these facts with other pages, and learn more about you. Fix: Remove your real name and your place from Gravatar: https://gravatar.com/testuser
+- Stack Overflow shows your real name (Test User) and your place (Reno, NV). A stranger can join these facts with other pages, and learn more about you. Fix: Remove your real name and your place from Stack Overflow: https://stackoverflow.com/users/1/test-user
+- Chess shows your real name (Test User). A stranger can join these facts with other pages, and learn more about you. Fix: Remove your real name from Chess: https://www.chess.com/member/testuser
+- Twitter shows te**@example.com to each person who types testuser@example.com in its form for a lost password. A stranger learns that you have this account, and a part of your other email or phone number. Fix: Turn off the hint of Twitter, or delete the account. Look in the security settings for the protection of the password reset: https://help.twitter.com/en/managing-your-account/how-to-deactivate-twitter-account
+- Twitter shows te**@example.com to each person who types test@old.example in its form for a lost password. A stranger learns that you have this account, and a part of your other email or phone number. Fix: Turn off the hint of Twitter, or delete the account. Look in the security settings for the protection of the password reset: https://help.twitter.com/en/managing-your-account/how-to-deactivate-twitter-account
+- US election donations shows DOE, JOHN P: 12-34 31st Ave Apt 2, Astoria, NY 11101. Anybody can see where you live. Fix: Prevent the next entry in US election donations. Ask the campaign or the holder to correct an error in the address.: https://www.fec.gov/
+- Your old domain oldblog-testuser.net ended. Another person can register it, and get the email that people still send to it. Fix: Remove the email addresses of oldblog-testuser.net from each account. Or register the domain again
+- Your old domain tuser-dev.io ended. Another person can register it, and get the email that people still send to it. Fix: Remove the email addresses of tuser-dev.io from each account. Or register the domain again
+- A server for PGP keys shows Test User and test.user@example.org next to your email. A stranger who has your email can learn your name and your other addresses. Fix: Make the next PGP key without your name. This server keeps each key. The server keys.openpgp.org shows an address only after your OK: https://keyserver.ubuntu.com
+- Common Crawl has copies of https://github.com/janedoe and janedoe.com. Companies train AI models with these copies, also after you delete the page. Fix: Stop new copies of your pages. On your own website, block CCBot in robots.txt. The copies that exist stay: https://commoncrawl.org/faq
 
 ### Is This You?
 
@@ -65,7 +63,7 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 
 ### Changes That Wait for Proof
 
-- Adobe, Duolingo, Instagram, Reddit, Spotify and 1 more have an account of yours. Each account can leak later. Look again on <today + 30>
+- Adobe, Duolingo, Instagram, Reddit, Spotify and 1 more have an account of yours. Look again on <today + 30>
 
 ---
 
@@ -175,48 +173,6 @@ Criminals share 4 records with your email, from 4 leaks. We hide the passwords h
 ### LinkedIn
 
 - username: testuser  ·  hash: ******** (MD5)
-
----
-
-## What Someone Could Do With This
-
-What a stranger could try with the data that is already public.
-
-### Someone collects your leaked logins to break into your accounts (critical)
-
-**What this means:** Someone gathers the usernames and passwords that have leaked from past data breaches, then keeps them handy to try logging in as you later.  
-**Why it applies to you:** Sites that had your email lost the passwords of their users, so yours can be in the copy that strangers trade.  
-**Based on:** LinkedIn; Adobe; Dropbox; EatStreet  
-
-### Someone reuses your leaked password on your other accounts (critical)
-
-**What this means:** Someone takes one leaked email-and-password pair and tries it on lots of other websites, hoping you used the same password in more than one place.  
-**Why it applies to you:** A stranger can try the password that you had on these sites on the other sites and apps you use. Each place where you used the same password could be opened.  
-**Based on:** LinkedIn; Adobe; Dropbox; EatStreet  
-
-### Malware grabbed every password saved in your browser (critical)
-
-**What this means:** Taking all the passwords you've saved in your web browser, your password app, or your computer's built-in keychain in one go.  
-**Why it applies to you:** A piece of malware ran on a computer linked to you and copied every password the browser had remembered at once - not just one site, but the whole saved collection.  
-**Based on:** RedLine; Vidar  
-
-### Someone slips into your logged-in sessions, even with 2FA on (critical)
-
-**What this means:** Copying the little 'you're still signed in' tokens your browser keeps after you log in, so someone can step into your open session without ever needing your password or a verification code.  
-**Why it applies to you:** The same malware also copied your active sign-in tokens. That can let a stranger pick up where you left off in an account that's already logged in, even if you have two-step verification turned on.  
-**Based on:** RedLine; Vidar  
-
-### Someone logs into your real accounts as if they were you (critical)
-
-**What this means:** Simply signing in with your real, stolen login instead of forcing a way in. Because it looks like a normal login, it's easy to miss.  
-**Why it applies to you:** With your stolen passwords and sign-in tokens, a stranger can log straight into your real accounts as if they were you. Nothing looks obviously broken, so it can go unnoticed.  
-**Based on:** RedLine; Vidar  
-
-### Someone sends you a convincing fake message (medium)
-
-**What this means:** A message that looks like it comes from a company you know, and asks you to open a link, pay or sign in.  
-**Why it applies to you:** These sites lost data about their users. A stranger who knows that you are a customer can write a message that looks real.  
-**Based on:** Apollo  
 
 ---
 

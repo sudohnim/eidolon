@@ -5,9 +5,7 @@
 **About:** Test User  
 **Date:** <today>
 
-**Risk score:** 23 out of 100 (low)
-
-Why this score: 4 people-search pages (+12), an address with your name is public (+10), 1 account that may be yours (+1).
+**Progress:** 0 of 1 leak closed
 
 ## In Short
 
@@ -26,7 +24,7 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 
 ### Open Leaks, the Easiest Fix First
 
-- US election donations shows DOE, JOHN P: 12-34 31st Ave Apt 2, Astoria, NY 11101. Fix: Prevent the next entry in US election donations. Ask the campaign or the holder to correct an error in the address.: https://www.fec.gov/
+- US election donations shows DOE, JOHN P: 12-34 31st Ave Apt 2, Astoria, NY 11101. Anybody can see where you live. Fix: Prevent the next entry in US election donations. Ask the campaign or the holder to correct an error in the address.: https://www.fec.gov/
 
 ### Is This You?
 

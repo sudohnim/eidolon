@@ -30,8 +30,7 @@ def domains(state: ScanState) -> Iterator[Leak]:
         if f.payload.get("active") is False:
             yield make(
                 leak_id("expired", f.dedup_key),
-                f"Your old domain {f.title} ended. Another person can register it and "
-                "get the email that people still send to it",
+                f"Your old domain {f.title} ended",
                 LeakFix(
                     skill="public-record",
                     title=f"Remove the email addresses of {f.title} from each account",
@@ -40,6 +39,8 @@ def domains(state: ScanState) -> Iterator[Leak]:
                     effort=4,
                 ),
                 [f],
+                harm="Another person can register it, and get the email that people "
+                "still send to it",
                 proof=proof,
             )
         else:
@@ -49,6 +50,11 @@ def domains(state: ScanState) -> Iterator[Leak]:
                 f"The register of domains shows {shows}, for {f.title}",
                 whois_fix(f),
                 [f],
+                harm=(
+                    "Anybody can see where you live"
+                    if address
+                    else "Anybody can see that the domain is yours"
+                ),
                 severity=Severity.HIGH if address else Severity.LOW,
                 proof=proof,
             )
@@ -58,8 +64,7 @@ def archives(state: ScanState) -> Iterator[Leak]:
     if pages := state.generic_findings("web_presence"):
         yield make(
             leak_id("archives"),
-            f"Common Crawl has copies of {some(f.title for f in pages)}. Companies "
-            "train AI models with it",
+            f"Common Crawl has copies of {some(f.title for f in pages)}",
             LeakFix(
                 skill="search-removal",
                 title="Stop new copies of your pages",
@@ -72,6 +77,8 @@ def archives(state: ScanState) -> Iterator[Leak]:
                 effort=4,
             ),
             pages,
+            harm="Companies train AI models with these copies, also after you delete "
+            "the page",
             severity=Severity.LOW,
             proof=[
                 seen(f, f"{f.payload.get('capture_count', 0)} copies of {f.title}")

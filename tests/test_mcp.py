@@ -144,7 +144,7 @@ def test_scan_batch_aggregates_two_targets():
     assert status["done"] == 2
     scans = status["scans"]
     assert [r["target"] for r in scans] == ["test@example.com", "+14155550100"]
-    assert all(r["risk_score"] is not None for r in scans)
+    assert all(r["progress"].endswith("closed") for r in scans)
     # each child is individually readable through the normal path
     for r in scans:
         assert "# Your Privacy Report" in server.get_report(r["scan_id"], "md")
@@ -400,7 +400,7 @@ def test_one_dead_scan_does_not_hide_the_others(monkeypatch):
     go_on.set()
     phone, email = wait(lambda s: s["status"] == "done")["scans"]
     assert (phone["status"], phone["error"]) == ("error", "scan died")
-    assert email["risk_score"] is not None
+    assert email["progress"].endswith("closed")
 
 
 def test_the_error_of_a_scan_shows_no_key(monkeypatch):

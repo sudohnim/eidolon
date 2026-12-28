@@ -107,6 +107,11 @@ def _record(f: Any) -> Leak:
             days=days,
         ),
         [f],
+        harm=(
+            "Anybody can see where you live"
+            if getattr(f, "address", "")
+            else "Anybody can read it, and the people-search sites copy it"
+        ),
         is_it_you=f.confidence,
         severity=Severity.HIGH if getattr(f, "address", "") else Severity.LOW,
         proof=[seen(f, _record_text(f), _url(f))],
@@ -127,6 +132,7 @@ def phone_and_keys(state: ScanState) -> Iterator[Leak]:
                 effort=1,
             ),
             [f],
+            harm="People can block your number, or think that you make these calls",
             proof=[seen(f, f.title, "https://consumercomplaints.fcc.gov")],
         )
     keys = [
@@ -148,6 +154,8 @@ def phone_and_keys(state: ScanState) -> Iterator[Leak]:
                 effort=4,
             ),
             keys,
+            harm="A stranger who has your email can learn your name and your other "
+            "addresses",
             is_it_you=Confidence.POSSIBLE,
             severity=Severity.LOW,
             proof=[seen(f) for f in keys[:5]],

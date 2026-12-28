@@ -2,6 +2,7 @@
   {
     "id": "47e7d7",
     "leak": "Malware on the computer DESKTOP-A1B2C3 copied your saved passwords and logins",
+    "harm": "A stranger can sign in to your accounts as you, also with two-step login, because this malware copies the open sessions too",
     "proof": [
       {
         "text": "Hudson Rock: a log of 2024-11-02",
@@ -41,6 +42,7 @@
   {
     "id": "4b15ee",
     "leak": "Malware on the computer LAPTOP-D4E5F6 copied your saved passwords and logins",
+    "harm": "A stranger can sign in to your accounts as you, also with two-step login, because this malware copies the open sessions too",
     "proof": [
       {
         "text": "Hudson Rock: a log of 2023-08-14",
@@ -80,6 +82,7 @@
   {
     "id": "7752cc",
     "leak": "Your password from EatStreet is public in plain text",
+    "harm": "A stranger can try this password on your other accounts",
     "proof": [
       {
         "text": "DeHashed: Leaked record in EatStreet",
@@ -118,6 +121,7 @@
   {
     "id": "f8fbe3",
     "leak": "A stranger who knows your email can find your home address through the domain testuserconsulting.com",
+    "harm": "",
     "proof": [
       {
         "text": "the domain testuserconsulting.com (a search for your email) shows your home address: 123 Main St, San Francisco, CA, 94102, US",
@@ -159,6 +163,7 @@
   {
     "id": "cb96ef",
     "leak": "A stranger who knows your email can find your phone number, and no change closes this path",
+    "harm": "",
     "proof": [
       {
         "text": "a leaked record of your email (a search for your email) shows your phone number: +14155551234",
@@ -198,6 +203,7 @@
   {
     "id": "ef5724",
     "leak": "A stranger who knows your email can find your home address, and no change closes this path",
+    "harm": "",
     "proof": [
       {
         "text": "the domain oldblog-testuser.net (a search for your email) shows your home address: 456 Oak Ave, Oakland, CA, 94601, US",
@@ -236,6 +242,7 @@
   {
     "id": "454f61",
     "leak": "Your password from Adobe is public in a scrambled form that criminals can often undo",
+    "harm": "A stranger can try this password on your other accounts",
     "proof": [
       {
         "text": "DeHashed: Leaked record in Adobe",
@@ -280,6 +287,7 @@
   {
     "id": "c06e4a",
     "leak": "Your password from LinkedIn is public in a scrambled form that criminals can often undo",
+    "harm": "A stranger can try this password on your other accounts",
     "proof": [
       {
         "text": "DeHashed: Leaked record in LinkedIn",
@@ -325,6 +333,7 @@
   {
     "id": "eb24fb",
     "leak": "Dropbox lost your password in 2012",
+    "harm": "A stranger can try this password on your other accounts",
     "proof": [
       {
         "text": "HIBP: Dropbox",
@@ -364,6 +373,7 @@
   {
     "id": "8f1e13",
     "leak": "Malware copied the saved logins of 2 computers, and one login on each has your username. Another person can have the same username",
+    "harm": "If one is yours, a stranger can sign in to your accounts as you",
     "proof": [
       {
         "text": "Infostealer logs by username: Windows 10 Pro, 2024-11-02",
@@ -410,6 +420,7 @@
   {
     "id": "268725",
     "leak": "People complain about calls that show +14155552671",
+    "harm": "People can block your number, or think that you make these calls",
     "proof": [
       {
         "text": "3 complaints about calls from +14155551234",
@@ -448,6 +459,7 @@
   {
     "id": "f69afe",
     "leak": "Apollo and Paste on Pastebin leaked your email address and other data",
+    "harm": "A stranger who knows which sites you use can send you a false message that looks real",
     "proof": [
       {
         "text": "DeHashed: Leaked record in Apollo",
@@ -502,6 +514,7 @@
   {
     "id": "a4a875",
     "leak": "GitHub shows your real name (Test User), your email address (test@old.example) and your place (Reno, NV)",
+    "harm": "A stranger can join these facts with other pages, and learn more about you",
     "proof": [
       {
         "text": "GitHub shows your real name (Test User), your email address (test@old.example) and your place (Reno, NV)",
@@ -549,6 +562,7 @@
   {
     "id": "b0c195",
     "leak": "Google shows the name Test User, your picture and 12 reviews and photos on Maps to each person who has testuser@example.com",
+    "harm": "A stranger who has only your email can learn who you are",
     "proof": [
       {
         "text": "Your public Google profile",
@@ -594,6 +608,7 @@
   {
     "id": "2f76f5",
     "leak": "Gravatar shows your real name (Test User) and your place (Reno, NV)",
+    "harm": "A stranger can join these facts with other pages, and learn more about you",
     "proof": [
       {
         "text": "Gravatar shows your real name (Test User) and your place (Reno, NV)",
@@ -637,6 +652,7 @@
   {
     "id": "019ff6",
     "leak": "Stack Overflow shows your real name (Test User) and your place (Reno, NV)",
+    "harm": "A stranger can join these facts with other pages, and learn more about you",
     "proof": [
       {
         "text": "Stack Overflow shows your real name (Test User) and your place (Reno, NV)",
@@ -680,6 +696,7 @@
   {
     "id": "efe43e",
     "leak": "Chess shows your real name (Test User)",
+    "harm": "A stranger can join these facts with other pages, and learn more about you",
     "proof": [
       {
         "text": "Chess shows your real name (Test User)",
@@ -722,6 +739,7 @@
   {
     "id": "ce9764",
     "leak": "Twitter shows te**@example.com to each person who types testuser@example.com in its form for a lost password",
+    "harm": "A stranger learns that you have this account, and a part of your other email or phone number",
     "proof": [
       {
         "text": "Twitter: the form for a lost password",
@@ -762,6 +780,7 @@
   {
     "id": "3a4b43",
     "leak": "Twitter shows te**@example.com to each person who types test@old.example in its form for a lost password",
+    "harm": "A stranger learns that you have this account, and a part of your other email or phone number",
     "proof": [
       {
         "text": "Twitter: the form for a lost password",
@@ -802,6 +821,7 @@
   {
     "id": "511c4e",
     "leak": "US election donations shows DOE, JOHN P: 12-34 31st Ave Apt 2, Astoria, NY 11101",
+    "harm": "Anybody can see where you live",
     "proof": [
       {
         "text": "US election donations shows DOE, JOHN P: 12-34 31st Ave Apt 2, Astoria, NY 11101",
@@ -845,7 +865,8 @@
   },
   {
     "id": "c331db",
-    "leak": "Your old domain oldblog-testuser.net ended. Another person can register it and get the email that people still send to it",
+    "leak": "Your old domain oldblog-testuser.net ended",
+    "harm": "Another person can register it, and get the email that people still send to it",
     "proof": [
       {
         "text": "Whoxy: oldblog-testuser.net, until 2021-11-20",
@@ -883,7 +904,8 @@
   },
   {
     "id": "cf019b",
-    "leak": "Your old domain tuser-dev.io ended. Another person can register it and get the email that people still send to it",
+    "leak": "Your old domain tuser-dev.io ended",
+    "harm": "Another person can register it, and get the email that people still send to it",
     "proof": [
       {
         "text": "Whoxy: tuser-dev.io, until 2024-07-01",
@@ -922,6 +944,7 @@
   {
     "id": "72f5c6",
     "leak": "A server for PGP keys shows Test User and test.user@example.org next to your email",
+    "harm": "A stranger who has your email can learn your name and your other addresses",
     "proof": [
       {
         "text": "PGP keys: Test User",
@@ -964,7 +987,8 @@
   },
   {
     "id": "de848a",
-    "leak": "Common Crawl has copies of https://github.com/janedoe and janedoe.com. Companies train AI models with it",
+    "leak": "Common Crawl has copies of https://github.com/janedoe and janedoe.com",
+    "harm": "Companies train AI models with these copies, also after you delete the page",
     "proof": [
       {
         "text": "4 copies of https://github.com/janedoe",
@@ -1011,7 +1035,8 @@
   },
   {
     "id": "bc62a3",
-    "leak": "Adobe, Duolingo, Instagram, Reddit, Spotify and 1 more have an account of yours. Each account can leak later",
+    "leak": "Adobe, Duolingo, Instagram, Reddit, Spotify and 1 more have an account of yours",
+    "harm": "Each account can leak your data later",
     "proof": [
       {
         "text": "Adobe: an account",
@@ -1088,6 +1113,7 @@
   {
     "id": "75bf41",
     "leak": "BeenVerified sells a page that can be about you with your name and address",
+    "harm": "",
     "proof": [
       {
         "text": "People-search sites: BeenVerified",
@@ -1128,6 +1154,7 @@
   {
     "id": "60ffcc",
     "leak": "Spokeo sells a page that can be about you with your name, age, address, phone, relatives and email",
+    "harm": "",
     "proof": [
       {
         "text": "People-search sites: Spokeo",
@@ -1168,6 +1195,7 @@
   {
     "id": "d0e436",
     "leak": "TruthFinder sells a page that can be about you with your name",
+    "harm": "",
     "proof": [
       {
         "text": "People-search sites: TruthFinder",
@@ -1208,6 +1236,7 @@
   {
     "id": "90f6d0",
     "leak": "Whitepages sells a page that can be about you with your name, address and phone",
+    "harm": "",
     "proof": [
       {
         "text": "People-search sites: Whitepages",
@@ -1248,6 +1277,7 @@
   {
     "id": "74a090",
     "leak": "New York attorneys shows your phone number with Test User, 1 Example St, New York, NY 10001. It can be about you",
+    "harm": "",
     "proof": [
       {
         "text": "New York attorneys shows your phone number with Test User, 1 Example St, New York, NY 10001",
@@ -1288,6 +1318,7 @@
   {
     "id": "f8765f",
     "leak": "A company register shows your name as officer, director or promoter at Example Robotics, Inc. It can be about you",
+    "harm": "",
     "proof": [
       {
         "text": "A company register shows your name as officer, director or promoter at Example Robotics, Inc.",
@@ -1328,6 +1359,7 @@
   {
     "id": "9ac750",
     "leak": "4 public records have your name, but nothing else matches",
+    "harm": "",
     "proof": [
       {
         "text": "US election donations shows DOE, JOHN: 9 Elm St, Buffalo, NY 14201",

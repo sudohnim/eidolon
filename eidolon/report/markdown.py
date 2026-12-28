@@ -28,13 +28,10 @@ def render_markdown(model: ReportModel) -> str:  # noqa: C901
         f"**Date:** {_i(h.generated)}",
         "",
     ]
-    if h.risk_score is not None:
-        level = _i(h.risk_level.lower())
-        lines += [f"**Risk score:** {h.risk_score} out of 100 ({level})", ""]
-    if h.score_basis:
-        lines += [f"Why this score: {_i(h.score_basis)}.", ""]
-    if h.score_warning:
-        lines += [f"**{_i(h.score_warning)}**", ""]
+    if h.progress:
+        lines += [f"**Progress:** {_i(h.progress)}", ""]
+    if h.no_answer:
+        lines += [f"**{_i(h.no_answer)}**", ""]
 
     # ── In short ──────────────────────────────────────────────────────────
     if model.summary:
@@ -81,27 +78,6 @@ def render_markdown(model: ReportModel) -> str:  # noqa: C901
                 + [f"- {_i(rec.display())}" for rec in dgroup.records]
                 + [""]
             )
-
-    # ── Threat model (MITRE ATT&CK) ───────────────────────────────────────
-    if model.threat and model.threat.techniques:
-        t = model.threat
-        lines += ["---", "", "## What Someone Could Do With This", "", _t(t.intro), ""]
-        for tech in t.techniques:
-            title = _i(tech.headline) + (
-                f" ({_i(tech.severity.lower())})" if tech.severity else ""
-            )
-            lines += [f"### {_i(title)}", ""]
-            if tech.what_it_is:
-                lines.append(f"**What this means:** {_i(tech.what_it_is)}  ")
-            if tech.why_this_finding:
-                lines.append(
-                    f"**Why it applies to you:** {_i(tech.why_this_finding)}  "
-                )
-            if tech.evidence:
-                lines.append(
-                    f"**Based on:** {'; '.join(_i(e) for e in tech.evidence)}  "
-                )
-            lines.append("")
 
     # ── AI training pile ──────────────────────────────────────────────────
     if model.training_pile and model.training_pile.properties:
@@ -250,11 +226,5 @@ def render_technical(model: ReportModel) -> str:  # noqa: C901
                 f"error: {health.error} · wall time: {wall}",
                 "",
             ]
-
-    if model.threat and model.threat.techniques:
-        lines += ["## MITRE ATT&CK References", ""]
-        for tech in model.threat.techniques:
-            lines.append(f"- {_i(tech.headline)}: {_i(tech.reference)}, {_u(tech.url)}")
-        lines.append("")
 
     return "\n".join(lines)

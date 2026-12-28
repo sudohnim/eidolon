@@ -7,7 +7,7 @@ import shlex
 from datetime import datetime
 from typing import Iterable
 
-from eidolon.analysis.facts import area_records, place_key, plain_case, score_parts
+from eidolon.analysis.facts import area_records, place_key, plain_case
 from eidolon.core.findings import (
     Account,
     BrokerExposure,
@@ -21,7 +21,7 @@ from eidolon.core.findings import (
     PersonRecord,
     confidence_rank,
 )
-from eidolon.core.leaks import Leak
+from eidolon.core.leaks import Leak, progress
 from eidolon.core.state import ScanState, SourceResult, WhatIsKnown
 from eidolon.pipeline.closing import no_way
 from eidolon.pipeline.look import places_to_look
@@ -40,14 +40,11 @@ from eidolon.report.sections import (
     ReportModel,
     RunHealth,
     SelectorRow,
-    ThreatSection,
-    ThreatTechnique,
     TrainingPile,
     WebProperty,
 )
 from eidolon.report.text import (
     LOCKED_INTRO,
-    THREAT_INTRO,
     TRAINING_PILE_INTRO,
     _clean_cred_address,
     _clean_cred_hash,
@@ -109,26 +106,6 @@ def _first(items: Iterable[object], count: int, rest: str) -> list[str]:
     return shown if more < 2 else [*shown[:count], rest.format(more)]
 
 
-def _build_threat(state: ScanState) -> ThreatSection | None:
-    techniques = state.mitre_techniques
-    if not techniques:
-        return None
-    out = ThreatSection(intro=THREAT_INTRO)
-    for t in techniques:
-        out.techniques.append(
-            ThreatTechnique(
-                headline=t.headline or t.name,
-                severity=(t.severity or "").upper(),
-                what_it_is=t.what_it_is,
-                why_this_finding=t.why_this_finding,
-                evidence=_first(t.evidence, 10, "and {} more"),
-                reference=f"{t.technique_id} {t.name} ({t.tactic})",
-                url=t.url,
-            )
-        )
-    return out
-
-
 def _build_training_pile(state: ScanState) -> TrainingPile | None:
     props = state.generic_findings("web_presence")
     if not props:
@@ -151,15 +128,8 @@ def _build_training_pile(state: ScanState) -> TrainingPile | None:
     )
 
 
-def _score_basis(state: ScanState, score: object) -> str:
-    parts = score_parts(state)
-    if not parts or min(sum(points for _, points in parts), 100) != score:
-        return ""
-    return ", ".join(f"{reason} (+{points})" for reason, points in parts)
-
-
-def _score_warning(state: ScanState) -> str:
-    """A search that failed adds no points, which is not good news."""
+def _no_answer(state: ScanState) -> str:
+    """A search that failed shows no leak, which is not good news."""
     failed = [
         LABELS.get(name, name)
         for name, r in state.results.items()
@@ -167,7 +137,7 @@ def _score_warning(state: ScanState) -> str:
     ]
     if not failed:
         return ""
-    return f"The real risk can be higher. These gave no answer: {', '.join(failed)}."
+    return f"There can be more leaks. These gave no answer: {', '.join(failed)}."
 
 
 def _unanswered(state: ScanState) -> list[str]:
@@ -197,8 +167,7 @@ def _unanswered(state: ScanState) -> list[str]:
 
 
 def _confidence_summary(findings: list[Finding]) -> str:
-    """Confidence-qualified basis for the score - what an analyst needs to judge
-    how much the number is worth."""
+    """How sure the results are, in one line."""
     counts: dict[str, int] = {}
     for f in findings:
         key = getattr(f.confidence, "value", str(f.confidence))
@@ -488,7 +457,7 @@ def _closing_groups(state: ScanState) -> list[KnownGroup]:
         fix, link = leak.fix, leak.fix.inputs.get("form") or leak.fix.inputs.get("page")
         parts = [leak.leak + " (it is back)" * leak.back]
         if leak.status == "open":
-            parts += [f"Fix: {fix.title}", fix.how]
+            parts += [leak.harm, f"Fix: {fix.title}", fix.how]
         elif leak.status == "done":
             parts.append(f"Look again on {leak.check_on}" * bool(leak.check_on))
         elif leak.status == "undecided":
@@ -816,10 +785,7 @@ def _confidence_note(name: str, findings: list[Finding]) -> list[str]:
     source, so a new source inherits the honesty automatically."""
     mine = [f for f in findings if f.provenance.source == name]
     if mine and all(f.confidence == Confidence.UNVERIFIED for f in mine):
-        return [
-            "_unverified - same name/handle is not the same person; "
-            "excluded from the risk score_"
-        ]
+        return ["_unverified - same name/handle is not the same person_"]
     return []
 
 
@@ -912,14 +878,12 @@ def build_report_model(state: ScanState) -> ReportModel:
             run_id=state.run_id,
             target=primary.value if primary else "unknown",
             confidence_summary=_confidence_summary(findings),
-            score_basis=_score_basis(state, analysis.overall_risk_score),
-            score_warning=_score_warning(state),
+            progress=progress(state.leaks) if state.leaks else "",
+            no_answer=_no_answer(state),
             authorized_by=state.authorization.operator if state.authorization else "",
             authorization_reason=(
                 state.authorization.reason if state.authorization else ""
             ),
-            risk_score=analysis.overall_risk_score,
-            risk_level=analysis.overall_risk_level.upper(),
         ),
         locked=_build_locked(state),
         summary=analysis.identity_summary,
@@ -945,7 +909,6 @@ def build_report_model(state: ScanState) -> ReportModel:
         next_scan=(_decide_group(state) + _missing_group(state) + _search_group(state)),
         dossier=_build_dossier(findings),
         top_risks=analysis.top_risks,
-        threat=_build_threat(state),
         training_pile=_build_training_pile(state),
         changes=_build_changes(state),
         coverage=_build_coverage(state, findings),

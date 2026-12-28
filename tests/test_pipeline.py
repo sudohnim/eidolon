@@ -40,17 +40,6 @@ class TestFullPipeline:
         kinds = {f.kind for f in findings}
         assert "breach" in kinds and "credential" in kinds
 
-    def test_mitre_techniques_present(self):
-        result = scan_person(ScanRequest(email="test@example.com"))
-        techniques = result.mitre_techniques
-        assert techniques  # the fixture scan has infostealer + password signals
-        assert all(t.technique_id.startswith("T") for t in techniques)
-
-    def test_the_scan_has_a_score(self):
-        analysis = scan_person(ScanRequest(email="test@example.com")).analysis_result
-        assert 0 <= analysis.overall_risk_score <= 100
-        assert analysis.overall_risk_level in ("high", "medium", "low")
-
     def test_the_scan_is_saved(self):
         result = scan_person(ScanRequest(email="test@example.com"))
         assert repository.scan_path(result.run_id)
