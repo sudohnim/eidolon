@@ -56,6 +56,8 @@ class Site(BaseHTTPRequestHandler):
                 f'<li><a href="/{name}/p/{k}">{v}</a></li>' for k, v in left.items()
             )
             return self.show(f"<h1>Results</h1><ul>{links or 'No results'}</ul>")
+        if page[:2] == "p/" and page[2:] in RECORDS.keys() - self.gone:
+            return self.show(f"<h1>{RECORDS[page[2:]]}</h1><p>Lives in Albany, NY</p>")
         if page == "privacy":
             return self.show(f"<h1>Privacy</h1><p>{case.get('privacy', '')}</p>")
         if page == ("leave" if name == "moved" else "optout") and name != "closed":

@@ -130,6 +130,7 @@ It has all findings and the leaks. Passwords in it are masked.
 TEST_MODE=true uv run pytest -q
 ./bin/lint.sh          # black, isort, flake8, mypy
 ./bin/lint.sh --fix    # correct the format first
+uv run python tests/agent_trial.py    # a model does an opt-out on an invented site
 ```
 
 `TEST_MODE=true` makes each source return its fixture, so no test sends a request.
