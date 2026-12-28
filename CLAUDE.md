@@ -70,7 +70,7 @@ At the end, all results are applied again in a fixed order, so the order of arri
 Results that share enough are one person. A group that holds a proven result lifts the others.
 `tests/test_precision.py` measures it with invented people. A change must not lower its limits.
 
-**Leaks** (`eidolon/pipeline/leaks.py`, `eidolon/core/leaks.py`): a leak has a status, its proof and one fix. The fix names a skill and its inputs.
+**Leaks** (`eidolon/pipeline/leaks/`, `eidolon/core/leaks.py`): a leak has a status, its proof and one fix. The fix names a skill and its inputs.
 Critical leaks come first, then the easiest fix.
 A result that is only possible is `undecided`, and the user answers first.
 A leak closes only when a new scan does not find it and its sources answered.

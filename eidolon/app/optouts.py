@@ -17,7 +17,7 @@ from eidolon.core.pages import SOURCE, SeenPage
 from eidolon.core.playbooks import Playbook, playbook_of, version
 from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
-from eidolon.pipeline.leaks import deletion_request, deletion_right
+from eidolon.pipeline.leaks.brokers import deletion_request, deletion_right
 from eidolon.pipeline.look import site_links
 
 #: the sites that one step gives

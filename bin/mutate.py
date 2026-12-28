@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Put small errors into copies of the code, and list those that no test finds.
 
-uv run bin/mutate.py pipeline/leaks.py pipeline/closing.py --count 20
+uv run bin/mutate.py pipeline/leaks/brokers.py pipeline/closing.py --count 20
 """
 
 import argparse
@@ -93,7 +93,7 @@ def copies(folder: Path) -> Iterator[Path]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("modules", nargs="+", help="such as pipeline/leaks.py")
+    parser.add_argument("modules", nargs="+", help="such as pipeline/leaks/brokers.py")
     parser.add_argument("--count", type=int, default=10, help="errors in each module")
     parser.add_argument("--seed", type=int, default=1, help="chooses the errors")
     args = parser.parse_args()

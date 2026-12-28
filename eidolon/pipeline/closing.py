@@ -35,15 +35,9 @@ from eidolon.core.state import (
 )
 from eidolon.pipeline import paths as search
 from eidolon.pipeline.decisions import decision_node, decision_value
-from eidolon.pipeline.leaks import (
-    FACETS,
-    leak_id,
-    leaks_of,
-    listed,
-    make,
-    page_id,
-    shown_facts,
-)
+from eidolon.pipeline.leaks import leaks_of
+from eidolon.pipeline.leaks.common import leak_id, listed, make, page_id
+from eidolon.pipeline.leaks.profiles import FACETS, shown_facts
 from eidolon.pipeline.paths import Fix, Page, Tie
 from eidolon.pipeline.people import of_account
 from eidolon.sources.registry import resolve_name

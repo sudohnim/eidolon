@@ -13,7 +13,7 @@ from eidolon.core.pages import SeenPage
 from eidolon.core.playbooks import playbook_of, version
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
-from eidolon.pipeline.leaks import deletion_request
+from eidolon.pipeline.leaks.brokers import deletion_request
 from eidolon.pipeline.look import site_links
 from eidolon.sources.broker_scan import BrokerScan
 
