@@ -15,7 +15,7 @@ _i = sanitize_inline  # single-line slots (titles, bullets, items)
 _u = sanitize_url  # link targets
 
 
-def render_markdown(model: ReportModel) -> str:
+def render_markdown(model: ReportModel) -> str:  # noqa: C901
     lines: list[str] = []
     h = model.header
 
@@ -164,7 +164,7 @@ def _groups(groups: list[KnownGroup]) -> list[str]:
     return lines
 
 
-def render_technical(model: ReportModel) -> str:
+def render_technical(model: ReportModel) -> str:  # noqa: C901
     """The details for an expert: sources, evidence and network use."""
     h = model.header
     lines = [

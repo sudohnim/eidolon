@@ -199,7 +199,7 @@ The tests must first show that the present result stays the same.
 | NET-06 | done | new `tests/test_layers.py` | A test for the layers: `core` imports nothing above it, a source imports only `core`, and there is no import cycle | The test has a list of the present exceptions, and REF empties the list |
 | NET-07 | done | `tests/` | Write a test for each error that the tests did not find: the list is in section 7 | Each of the 14 errors makes a test fail, or the code is not necessary and goes |
 | NET-08 | done | new `bin/mutate.py` | Keep the script that puts small errors into a copy of the code. Run it by hand before and after a refactoring | `leaks`, `closing` and `paths` find 9 of 10 errors |
-| NET-09 | open | `setup.cfg` | Turn on the limit for complex functions in flake8, with the value 15 | Only `render_markdown` and `render_technical` are above it, until REF corrects them |
+| NET-09 | done | `setup.cfg` | Turn on the limit for complex functions in flake8, with the value 15 | Only `render_markdown` and `render_technical` are above it, until REF corrects them |
 | NET-10 | open | 23 test files | They set `TEST_MODE` to `true` again, and 12 files set invented keys. Do both in `conftest.py` only | One place has the settings |
 | NET-11 | open | `paste`, `xposedornot`, `username_apis` | Test the real answer of the vendor with a local reply. The tests run only 66% to 77% of these modules | Each one is above 90% |
 
