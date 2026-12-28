@@ -11,7 +11,7 @@ from typing import Any, Literal
 from eidolon.app.runner import add_page, answer
 from eidolon.core import subjects
 from eidolon.core.findings import BrokerExposure, BrokerRecord, Confidence
-from eidolon.core.optout import OptOut, SiteStatus
+from eidolon.core.optout import Approval, OptOut, SiteStatus
 from eidolon.core.pages import SOURCE, SeenPage
 from eidolon.core.playbooks import Playbook, playbook_of, version
 from eidolon.core.request import decision_key
@@ -224,6 +224,31 @@ def record(
     if status != "not found":
         return _save(state, [new], [])
     return _save(state, [*before, *gone, new], gone)
+
+
+def approve(state: ScanState, batch: list[Approval]) -> ScanState:
+    """Keep what the user approved: all of the batch, or nothing."""
+    pages = pages_of(state, subjects.person_of(state).optouts)
+    return _save(state, [_approved(_page(pages, x.page), x) for x in batch], [])
+
+
+def _approved(page: OptOut, said: Approval) -> OptOut:
+    playbook = playbook_of(page.site)
+    if not playbook or playbook.level == "broken":
+        raise ValueError(f"the playbook of {page.site} does not work now")
+    # a playbook that nobody tried yet does not know the fields
+    if more := set(said.fields) - set(playbook.needs or said.fields):
+        raise ValueError(f"{page.site} does not need: {', '.join(sorted(more))}")
+    if wrong := set(said.receivers) - set(playbook.domains):
+        raise ValueError(
+            f"the playbook of {page.site} does not name {', '.join(sorted(wrong))}"
+        )
+    return page.to(
+        "approved",
+        playbook=version(page.site),
+        fields=said.fields,
+        receivers=said.receivers,
+    )
 
 
 def _page(pages: list[OptOut], page: str) -> OptOut:

@@ -6,7 +6,7 @@ import pytest
 
 from eidolon.app import optouts, runner
 from eidolon.core import repository, subjects
-from eidolon.core.optout import FOLLOWS, SEARCHED, OptOut
+from eidolon.core.optout import FOLLOWS, SEARCHED, Approval, OptOut
 from eidolon.core.pages import SeenPage
 from eidolon.core.playbooks import playbook_of, version
 from eidolon.core.request import ScanRequest
@@ -100,8 +100,8 @@ def all_searched(scan_id):
     remember(scan_id, *(OptOut(site=site).to("not found") for site in links))
 
 
-def add(scan_id, url, mine=True):
-    page = SeenPage(url=url, name="Jane Quackenbush", addresses=["12 Oak St, Albany"])
+def add(scan_id, url, mine=True, address="12 Oak St, Albany"):
+    page = SeenPage(url=url, name="Jane Quackenbush", addresses=[address])
     server.add_page(scan_id, page)
     if mine:
         server.update_plan(scan_id, mine=[url])
@@ -308,3 +308,49 @@ def test_a_page_that_the_user_saw_gone_needs_only_one_more_search(scan_id):
     assert status_of(scan_id) == "gone"
     assert server.get_run(scan_id)["step"] == "search"
     assert server.update_run(scan_id, "nuwber.com", "not found")["step"] == "wait"
+
+
+def said(page=NUWBER, **more):
+    batch = {"page": page, "fields": ["page link"], "receivers": ["nuwber.com"]}
+    return Approval(**batch | more)
+
+
+def test_only_what_the_user_approved_can_be_sent(scan_id):
+    all_searched(scan_id)
+    second = NUWBER + "2"
+    add(scan_id, NUWBER)
+    add(scan_id, second)
+    run = server.approve_batch(scan_id, [said()])
+    assert run["step"] == "send" and run["left"] == {"send": 1, "approve": 1}
+    server.update_run(scan_id, "nuwber.com", "sent", NUWBER)
+    with pytest.raises(ValueError, match="cannot become 'sent'"):
+        server.update_run(scan_id, "nuwber.com", "sent", second)
+    kept = next(x for x in subjects.everyone()[0].optouts if x.page == NUWBER)
+    assert (kept.fields, kept.receivers) == (["page link"], ["nuwber.com"])
+
+
+@pytest.mark.parametrize(
+    "item, error",
+    [
+        (said(page=NUWBER + "9"), "not in this run"),
+        (said(receivers=["evil.test"]), "does not name evil.test"),
+        (said(page="https://www.spokeo.com/p/1", fields=["phone"]), "not need: phone"),
+        (said(page="https://xlek.com/p/1"), "cannot become 'approved'"),
+    ],
+)
+def test_a_wrong_batch_approves_nothing(scan_id, item, error):
+    add(scan_id, NUWBER)
+    add(scan_id, "https://www.spokeo.com/p/1")
+    # nobody said yet that this page is about the user
+    add(scan_id, "https://xlek.com/p/1", mine=False, address="1 Elm St, Troy")
+    if "xlek" in item.page:
+        item.receivers = ["xlek.com"]
+    with pytest.raises(ValueError, match=error):
+        server.approve_batch(scan_id, [said(), item])
+    assert subjects.everyone()[0].optouts == []
+
+
+def test_a_batch_names_only_known_fields():
+    for wrong in ({"fields": ["ID number"]}, {"fields": []}, {"receivers": []}):
+        with pytest.raises(ValueError):
+            said(**wrong)

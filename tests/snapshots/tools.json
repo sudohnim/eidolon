@@ -333,6 +333,89 @@
     }
   },
   {
+    "name": "approve_batch",
+    "description": "Record the OK of the USER for a batch of requests, and return the next step.\n\nFirst show the USER each site, each page, the names of the fields and the\nreceivers. Call this only after their OK, and only with what they saw: a request\noutside the batch cannot become ``sent``. If a playbook changes, ask again.",
+    "inputSchema": {
+      "$defs": {
+        "Approval": {
+          "description": "One request of a batch, as the user saw it.",
+          "properties": {
+            "page": {
+              "description": "The link of the page, as get_run gives it",
+              "title": "Page",
+              "type": "string"
+            },
+            "fields": {
+              "description": "The names of the fields that the site gets",
+              "items": {
+                "enum": [
+                  "page link",
+                  "name",
+                  "other names",
+                  "email",
+                  "phone",
+                  "address",
+                  "city",
+                  "state",
+                  "zip",
+                  "birth date",
+                  "account"
+                ],
+                "type": "string"
+              },
+              "minItems": 1,
+              "title": "Fields",
+              "type": "array"
+            },
+            "receivers": {
+              "description": "The domains that get the data",
+              "items": {
+                "pattern": "^([a-z0-9-]+\\.)+[a-z]{2,}$",
+                "type": "string"
+              },
+              "minItems": 1,
+              "title": "Receivers",
+              "type": "array"
+            }
+          },
+          "required": [
+            "page",
+            "fields",
+            "receivers"
+          ],
+          "title": "Approval",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "scan_id": {
+          "title": "Scan Id",
+          "type": "string"
+        },
+        "batch": {
+          "items": {
+            "$ref": "#/$defs/Approval"
+          },
+          "title": "Batch",
+          "type": "array"
+        }
+      },
+      "required": [
+        "scan_id",
+        "batch"
+      ],
+      "title": "approve_batchArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "update_run",
     "description": "Record what happened on one people-search site, and return the next step.\n\nWithout a ``page``, ``status`` says what the search on the site gave: ``found``\nafter you recorded each page with add_page, ``not found`` or ``broken``. With the\nlink of a page it says what happened with the request. ``sent`` needs the approval\nof the USER, and the confirmation that the playbook names: a click is no proof.\n``reason`` is what the site said when it refused.",
     "inputSchema": {

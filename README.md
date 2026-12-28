@@ -74,6 +74,7 @@ A client without the skills gets the same steps from the tool `get_steps`.
 | `get_steps` | Gives the steps of a fix |
 | `get_playbook` | Gives the opt-out steps of one people-search site |
 | `get_run` | Gives the next step of the opt-outs, a few sites at a time |
+| `approve_batch` | Records your OK for a batch of requests |
 | `update_run` | Records what a site did with a request |
 | `update_plan` | Records your answers and the changes that you made |
 | `add_page` | Records a page that you found in a browser |

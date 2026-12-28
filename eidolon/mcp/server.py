@@ -23,6 +23,7 @@ from eidolon.app.runner import answer, decide, plan_of, result_of
 from eidolon.core import playbooks, progress, repository
 from eidolon.core.authorization import Authorization, record_reveal
 from eidolon.core.leaks import Leak, Skill
+from eidolon.core.optout import Approval
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest, normalize_decision, problems
 from eidolon.core.state import ScanState
@@ -145,6 +146,17 @@ def get_run(scan_id: str) -> dict:
     the day of the next run, when nothing is left.
     """
     return _run_of(plan_of(scan_id))
+
+
+@mcp.tool(annotations=WRITES)
+def approve_batch(scan_id: str, batch: list[Approval]) -> dict:
+    """Record the OK of the USER for a batch of requests, and return the next step.
+
+    First show the USER each site, each page, the names of the fields and the
+    receivers. Call this only after their OK, and only with what they saw: a request
+    outside the batch cannot become ``sent``. If a playbook changes, ask again.
+    """
+    return _run_of(optouts.approve(plan_of(scan_id), batch))
 
 
 @mcp.tool(annotations=WRITES)

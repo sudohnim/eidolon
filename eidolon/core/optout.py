@@ -7,6 +7,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from eidolon.core.playbooks import Domain, Need
+
 SiteStatus = Literal[
     "not searched",
     "not found",
@@ -36,6 +38,18 @@ FOLLOWS: dict[SiteStatus, tuple[SiteStatus, ...]] = {
 SEARCHED: tuple[SiteStatus, ...] = ("found", "not found", "broken")
 #: the sites buy new data, so each one gets a new search after this time
 SEARCH_AGAIN = 120
+
+
+class Approval(BaseModel):
+    """One request of a batch, as the user saw it."""
+
+    page: str = Field(description="The link of the page, as get_run gives it")
+    fields: list[Need] = Field(
+        min_length=1, description="The names of the fields that the site gets"
+    )
+    receivers: list[Domain] = Field(
+        min_length=1, description="The domains that get the data"
+    )
 
 
 class OptOut(BaseModel):
