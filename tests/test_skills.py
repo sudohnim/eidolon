@@ -72,6 +72,14 @@ def test_the_check_before_a_form_has_each_case_of_the_plan():
         assert case.partition(",")[0] in repair
 
 
+def test_only_the_confirmation_of_the_playbook_records_sent():
+    skill = (PACKAGE_DIR / "skills/broker-optout/SKILL.md").read_text()
+    after = _table(skill.split("### After you send the form")[1])
+    assert [shows for shows, do in after.items() if "`sent`" in do] == [
+        "The `confirmation`"
+    ]
+
+
 def test_the_goal_of_a_playbook_never_changes():
     """A new playbook adds its goal: UPDATE_SNAPSHOTS=1 uv run pytest."""
     goals = {p.site: p.goal for p in playbooks().values()}

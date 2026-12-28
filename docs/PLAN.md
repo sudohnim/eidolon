@@ -353,7 +353,7 @@ Eidolon cannot see what the browser does, so the approval in code protects only 
 | LOOP-04 | done | the same | New tool `approve_batch(...)`: keeps the sites, the pages, the names of the fields and the receivers that the user approved | A site outside the batch cannot get the status `sent` |
 | LOOP-05 | open | `SKILL.md` of `broker-optout` | Write the loop: search, prepare, show one batch, send, confirm, check again. Needs USER-16 | The user gives one OK for the batch, not one for each site |
 | LOOP-06 | done | the same | The check before a form, with the table of section 21 | Each case of the table is in the skill |
-| LOOP-07 | open | the same | The check after a form: a click is not a proof. Look for the confirmation of the playbook | The skill records `sent` only with it |
+| LOOP-07 | done | the same | The check after a form: a click is not a proof. Look for the confirmation of the playbook | The skill records `sent` only with it |
 | LOOP-08 | done | `eidolon/pipeline/leaks.py` | A leak on a broker site closes only after a new search does not find the page | A test with a page that stays keeps the leak open |
 | LOOP-09 | open | `SKILL.md` of `broker-optout` | Do the sites that need the user last, in groups of about five. Send the requests of a group only when the user says that they are there, and start the next group when this one is done | No link expires while it waits for the user, and the user can stop after each group |
 | LOOP-10 | open | `eidolon/fix.py` | The same loop on the command line, with links in place of a browser tool | It works without a model |

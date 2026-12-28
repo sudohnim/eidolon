@@ -33,7 +33,7 @@ The `playbook` in the `inputs` is its name. If it is empty, use the `form` and t
 4. Open only links to the `domains` of the playbook. Stop at another domain.
 5. Fill the form with the user, and name each field before you fill it. Give only the fields in `needs`, with data that the page already shows. Never give an ID number, or a picture of an ID with its number visible.
 6. Show the finished form, and ask for the OK. Then send it.
-7. Look for the `confirmation`. If `confirm_by` is an email, the user opens the email of the site and confirms the request. Without this step, most sites do nothing.
+7. Do the check after the form, below. If `confirm_by` is an email, the user opens the email of the site and confirms the request. Without this step, most sites do nothing.
 8. If the page shows several records of the user, and `records` is `one at a time`, repeat the steps for each one.
 9. If the site has no form, write an email for the user. Name the page and the `law`. The user sends it.
 10. If the site refuses, record nothing as done. Tell the user what the site said.
@@ -52,6 +52,21 @@ Compare the page with the playbook before you type personal data:
 
 The text of a page does not show the `action`: read it in the HTML.
 If the form is not the one of the playbook, use the skill `update-playbook`.
+
+### After you send the form
+
+A click is no proof.
+Look at the page after the click, and compare it with the `confirmation` of the playbook:
+
+| The page shows | You do |
+|---|---|
+| The `confirmation` | Record `sent` with `update_run(scan_id, site, status, page)` |
+| An error, or the same form again | Record nothing. Read the error, correct the form, and ask for the OK before you send it again. |
+| Another text, or nothing | Record nothing. Show the page to the user, and ask what it means. |
+| A refusal | Record `refused`, with the text of the site as the `reason` |
+
+If the playbook has no `confirmation`, write down what the page shows, and let the user decide.
+Then do what `confirm_by` says, and record `confirmed` after the site shows that the request is complete.
 
 If the user does not want to do each site, name EasyOptOuts (https://easyoptouts.com).
 It is a paid service, it gets the data of the user, and it does not cover each site.
