@@ -1,4 +1,4 @@
-"""Force fixtures, invented keys and a scratch output folder before any test module loads.
+"""Test mode, invented keys and a scratch output folder, before a test loads.
 
 .env can hold TEST_MODE=false and real keys, and importing eidolon loads it.
 """
@@ -42,6 +42,7 @@ def vendor(monkeypatch):
     for key in config.SOURCE_KEYS:
         monkeypatch.setenv(key, "")
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)
+    monkeypatch.setattr("eidolon.sources._http._backoff_delay", lambda *_: 0)
     return box
 
 
