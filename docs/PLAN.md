@@ -716,7 +716,7 @@ USER-01 to USER-11 come from the plan before this one.
 | USER-12 | done | Name of the security app | Which name and which repository does the new app get? | `scantron`, in a new private repository |
 | USER-13 | done | License of the playbooks | Which license do the playbooks get? | CC0 for the playbooks, so each project can use them. The code keeps AGPL-3.0. |
 | USER-14 | done | Mailbox | Do you make a separate Gmail account that gets only the forwarded mail of the sites? | Not now. In the test phase the user opens each link. Ask again before the first large batch: then a separate account is better than the main inbox. |
-| USER-15 | user | Volunteers | Who are the 2 or 3 people for the trial? | People who agree in writing and never used an opt-out service |
+| USER-15 | user | Volunteers | Who are the 2 or 3 people for the trial? | Nobody yet (2026-12-28). First one person whom the user trusts, then 1 or 2 more. They agree in writing and never used an opt-out service. |
 | USER-16 | done | Approval | Is one OK for a whole batch sufficient? | One OK for each batch, if the batch shows each site, page, field and receiver |
 | USER-17 | done | Home address | Is a proof necessary before the report shows an address (SAFE-02)? | No proof, because a person can give their own email with the name of another person. Eidolon never shows a street. |
 | USER-18 | user | Money | Who pays for the maintenance? | Decide after the trial. The playbooks and the local tool stay free. |
