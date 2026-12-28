@@ -323,14 +323,14 @@ Eidolon cannot see what the browser does, so the approval in code protects only 
 | ID | Status | Where | Task | Done when |
 |---|---|---|---|---|
 | LOOP-01 | open | `eidolon/core/subjects.py` | Keep the state of each site for each person: status, dates, the page, and the version of the playbook. The states are in section 20 | The state is there after a restart, and `eidolon delete --person` deletes it |
-| LOOP-02 | open | `eidolon/mcp/server.py` | New tool `get_run(scan_id)`: the next sites, with what to do for each one. It gives a few sites at a time | A run that stops continues at the same site |
+| LOOP-02 | open | `eidolon/mcp/server.py` | New tool `get_run(scan_id)`: the next sites, with what to do for each one. It gives a few sites at a time, and never more `assist` sites than fit in the shortest `link_minutes` | A run that stops continues at the same site |
 | LOOP-03 | open | the same | New tool `update_run(...)`: records found, not found, sent, confirmed, gone, broken | A wrong order of states gives an error |
 | LOOP-04 | open | the same | New tool `approve_batch(...)`: keeps the sites, the pages, the names of the fields and the receivers that the user approved | A site outside the batch cannot get the status `sent` |
 | LOOP-05 | open | `SKILL.md` of `broker-optout` | Write the loop: search, prepare, show one batch, send, confirm, check again. Needs USER-16 | The user gives one OK for the batch, not one for each site |
 | LOOP-06 | open | the same | The check before a form, with the table of section 21 | Each case of the table is in the skill |
 | LOOP-07 | open | the same | The check after a form: a click is not a proof. Look for the confirmation of the playbook | The skill records `sent` only with it |
 | LOOP-08 | open | `eidolon/pipeline/leaks.py` | A leak on a broker site closes only after a new search does not find the page | A test with a page that stays keeps the leak open |
-| LOOP-09 | open | `SKILL.md` of `broker-optout` | Do the sites that need the user last, one after the other | The user does all CAPTCHAs in one block |
+| LOOP-09 | open | `SKILL.md` of `broker-optout` | Do the sites that need the user last, in groups of about five. Send the requests of a group only when the user says that they are there, and start the next group when this one is done | No link expires while it waits for the user, and the user can stop after each group |
 | LOOP-10 | open | `eidolon/fix.py` | The same loop on the command line, with links in place of a browser tool | It works without a model |
 | LOOP-11 | open | `eidolon/skills/confirm-identity` | Before the batch, show the pages that can be another person | A page without an answer is never in a batch |
 | LOOP-12 | open | `docs/SETUP_CHECKLIST.md` | Explain the browser tool that RECON-02 chose, and the local file with the personal values | The model gets the names of the values, not the values |
@@ -409,6 +409,7 @@ needs = ["page link", "email"]
 goal = "The page of the person is gone, and a new search does not find it"
 confirmation = "The page says: check your email"
 confirm_by = "email link"
+link_minutes = 15
 days = 7
 checked = 2026-12-27
 worked = ""
