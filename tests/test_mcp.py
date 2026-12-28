@@ -39,9 +39,7 @@ def test_a_client_can_see_which_tool_changes_or_sends_something():
             "get_evidence",
         )
     }
-    assert sends == {
-        *("scan_target", "scan_batch", "scan_scope", "scan_company", "verify_plan")
-    }
+    assert sends == {"scan_target", "scan_batch", "verify_plan"}
     for name in ("get_plan", "update_plan", "scan_status", "verify_plan"):
         assert name in server.mcp.instructions
 
@@ -234,27 +232,6 @@ def test_get_evidence_returns_provenance_and_filters_by_source():
     assert {row["source"] for row in hibp["sources"]} == {"hibp"}
 
 
-def _scope_file(tmp_path, hosts: str) -> str:
-    path = tmp_path / "scope.toml"
-    path.write_text(f'name = "Example LLC"\nexpires = 2999-01-01\nhosts = {hosts}')
-    return str(path)
-
-
-def test_scan_scope_refuses_a_bad_request_before_it_starts(tmp_path, monkeypatch):
-    monkeypatch.setattr(
-        server.jobs, "start_scope_scan", lambda *a: pytest.fail("a scan started")
-    )
-    good = _scope_file(tmp_path, '["8.8.8.8"]')
-    large = _scope_file(tmp_path, '["10.0.0.0/8"]')
-    for who, path, error in [
-        ("", good, "say who authorizes the scan"),
-        ("op", str(tmp_path / "none.toml"), "No such file"),
-        ("op", large, "the limit is 256"),
-    ]:
-        with pytest.raises(ToolError, match=error):
-            call("scan_scope", authorized_by=who, reason="test", scope_file=path)
-
-
 OF_ONE_SCAN = ["scan_status", "get_plan", "update_plan", "get_report", "get_evidence"]
 OF_ONE_SCAN += ["reveal_credentials"]
 
@@ -283,7 +260,7 @@ def test_an_error_of_a_tool_shows_no_key(monkeypatch):
     assert "s3cret-key" not in str(caught.value)
 
 
-def test_scan_scope_over_stdio_keeps_the_protocol_clean(tmp_path):
+def test_a_scan_over_stdio_keeps_the_protocol_clean():
     """The real server process: stdout must carry MCP messages and nothing else."""
     import asyncio
     import json
@@ -308,15 +285,11 @@ def test_scan_scope_over_stdio_keeps_the_protocol_clean(tmp_path):
         ):
             await session.initialize()
 
-            async def call(tool: str, **args: str) -> str:
+            async def call(tool: str, **args) -> str:
                 return (await session.call_tool(tool, args)).content[0].text
 
-            scope = _scope_file(tmp_path, '["93.184.216.34", "10.0.0.5"]')
-            started = json.loads(
-                await call(
-                    "scan_scope", authorized_by="op", reason="test", scope_file=scope
-                )
-            )
+            target = {"email": "test@example.com"}
+            started = json.loads(await call("scan_target", target=target, **WHO))
             scan_id = started["scan_id"]
             for _ in range(200):
                 status = json.loads(await call("scan_status", scan_id=scan_id))
@@ -327,8 +300,7 @@ def test_scan_scope_over_stdio_keeps_the_protocol_clean(tmp_path):
 
     status, report = asyncio.run(drive())
     assert status["status"] == "done", status
-    assert any("10.0.0.5" in line for line in status["result"]["skipped_sources"])
-    assert report.startswith("# Host Exposure Report")
+    assert report.startswith("# Your Privacy Report")
     assert not broken
 
 

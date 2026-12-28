@@ -24,7 +24,6 @@ from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest, normalize_decision, problems
 from eidolon.core.runner import add_page as record_page
 from eidolon.core.runner import answer, decide, plan_of, result_of
-from eidolon.core.scope import Scope
 from eidolon.core.state import ScanState
 from eidolon.pipeline.closing import no_way
 from eidolon.pipeline.look import places_to_look
@@ -220,58 +219,6 @@ def scan_batch(
     """
     auth = Authorization(operator=authorized_by, reason=reason)
     return jobs.start_batch(targets, max_concurrency, auth)
-
-
-@mcp.tool(annotations=SCANS)
-def scan_scope(authorized_by: str, reason: str, scope_file: str) -> dict:
-    """Look up the hosts in a scope file: open ports, product versions and
-    possible CVEs. Returns immediately with a scan_id.
-
-    ``scope_file`` is the absolute path of a TOML file that the USER wrote (see
-    scope.example.toml). It states which hosts they have permission to test.
-    NEVER create or change this file yourself. If there is none, ask the user.
-
-    The lookup sends no traffic to the hosts, unless the user lists tools in
-    ``active`` in the file. Every CVE is possible, not confirmed, because it
-    comes from the version number only.
-    ``authorized_by`` (operator) and ``reason`` are REQUIRED and audit-logged.
-    At most 3 scans run at a time. Poll scan_status(scan_id) until it reports
-    "done", then call get_report(scan_id).
-    """
-    auth = Authorization(operator=authorized_by, reason=reason)
-    return jobs.start_scope_scan(Scope.load(scope_file), auth)
-
-
-@mcp.tool(annotations=SCANS)
-def scan_company(
-    authorized_by: str,
-    reason: str,
-    company: str,
-    domains: list[str],
-    not_mine: list[str] | None = None,
-    scope_file: str | None = None,
-) -> dict:
-    """Find what a company has online: domains, host names, addresses, open
-    services, possible CVEs, and names that a stranger can take over. Returns
-    immediately with a scan_id.
-
-    ``domains`` lists the domains that the USER said the company owns, at least
-    one. ``not_mine`` lists domains from a report that the USER said are not the
-    company's. Never add a domain yourself: the report shows the unclear ones, so
-    ask the user. The scan sends no traffic to the hosts, unless ``scope_file``
-    is the path of a scope file that the USER wrote (see scan_scope): then its
-    active tools test the hosts in that file. NEVER create or change that file.
-    When it has ``staff`` email domains, the scan also looks up the leaked data of
-    those people, and does a personal scan of each one (at most 20).
-
-    A second scan of the same company continues its inventory, and ``alerts`` in
-    the result lists what is new. ``authorized_by`` (operator) and ``reason`` are
-    REQUIRED and audit-logged. At most 3 scans run at a time. Poll
-    scan_status(scan_id) until it reports "done", then call get_report(scan_id).
-    """
-    auth = Authorization(operator=authorized_by, reason=reason)
-    scope = Scope.load(scope_file) if scope_file else None
-    return jobs.start_company_scan(company, domains, not_mine, auth, scope)
 
 
 @mcp.tool(annotations=READS)

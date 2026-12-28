@@ -69,8 +69,6 @@ A client without the skills gets the same steps from the tool `get_steps`.
 |---|---|
 | `scan_target` | Starts a scan of one person |
 | `scan_batch` | Starts a scan of several people |
-| `scan_company` | Finds what a company has online |
-| `scan_scope` | Looks up the hosts in a scope file |
 | `scan_status`, `cancel_scan`, `list_scans` | Show or stop the scans |
 | `get_plan` | Gives the leaks of a scan |
 | `get_steps` | Gives the steps of a fix |
