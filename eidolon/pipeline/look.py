@@ -10,8 +10,8 @@ from eidolon.analysis.facts import area_records, place_key, plain_case
 from eidolon.core.findings import BrokerExposure
 from eidolon.core.names import fold
 from eidolon.core.places import state_code
-from eidolon.core.registry import resolve_name
 from eidolon.core.state import ScanState
+from eidolon.sources.registry import resolve_name
 from eidolon.utils import load_data
 
 

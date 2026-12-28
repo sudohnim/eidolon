@@ -5,7 +5,6 @@ import pytest
 
 from eidolon.core.names import other_middle
 from eidolon.core.places import in_area
-from eidolon.core.registry import name_input
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.pipeline.decisions import key_of
@@ -14,6 +13,7 @@ from eidolon.report.builders import _record_groups
 from eidolon.sources import state_registers as sr
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import NameInput
+from eidolon.sources.registry import name_input
 from eidolon.utils import load_data
 
 ROWS = {

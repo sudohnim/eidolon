@@ -1,6 +1,6 @@
+from eidolon.app.runner import scan_person
 from eidolon.core import repository
 from eidolon.core.request import ScanRequest
-from eidolon.core.runner import scan_person
 
 
 class TestFullPipeline:

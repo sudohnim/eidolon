@@ -43,12 +43,12 @@ from eidolon.core.findings import (
 )
 from eidolon.core.leaks import AGENT, Leak, LeakFix, Proof
 from eidolon.core.places import state_code
-from eidolon.core.registry import LABELS, resolve_name
 from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
 from eidolon.pipeline import paths as search
 from eidolon.pipeline.decisions import decision_value
 from eidolon.pipeline.people import Person, of_account
+from eidolon.sources.registry import LABELS, resolve_name
 
 #: the kinds of results that give no leak, and why
 NO_LEAK = {

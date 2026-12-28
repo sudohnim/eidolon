@@ -11,9 +11,9 @@ from eidolon.core.findings import (
     Finding,
     Severity,
 )
-from eidolon.core.registry import REGISTRY, SourceSpec
 from eidolon.core.state import ScanState
 from eidolon.sources.base import Tool
+from eidolon.sources.registry import REGISTRY, SourceSpec
 
 
 class FakeCorpInput(BaseModel):
@@ -76,8 +76,8 @@ class TestDecouplingProof:
             REGISTRY + (SourceSpec(FakeCorpTool, "fakecorp", fakecorp_input),),
         )
 
+        from eidolon.app.runner import scan_person
         from eidolon.core.request import ScanRequest
-        from eidolon.core.runner import scan_person
 
         return scan_person(
             ScanRequest(email="test@example.com", name="John Doe", state="CA")

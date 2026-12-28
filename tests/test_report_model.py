@@ -5,8 +5,8 @@ import shutil
 
 import pytest
 
+from eidolon.app.runner import scan_person
 from eidolon.core.request import ScanRequest
-from eidolon.core.runner import scan_person
 from eidolon.core.state import ScanState, SourceResult
 from eidolon.report import (
     build_report_model,

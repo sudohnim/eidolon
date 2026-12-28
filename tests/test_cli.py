@@ -139,4 +139,4 @@ def test_the_options_load_without_the_sources():
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     loaded = done.stdout.split()
     assert "eidolon.main" in loaded
-    assert not {"httpx", "pydantic", "eidolon.core.registry"} & set(loaded)
+    assert not {"httpx", "pydantic", "eidolon.sources.registry"} & set(loaded)

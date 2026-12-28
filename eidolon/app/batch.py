@@ -14,10 +14,10 @@ from typing import Any
 from pydantic import ValidationError
 
 from eidolon import config
+from eidolon.app.runner import scan_person
 from eidolon.core.authorization import Authorization
 from eidolon.core.cancel import Cancelled, Pool, check
 from eidolon.core.request import ScanRequest, problems
-from eidolon.core.runner import scan_person
 from eidolon.core.state import ScanState
 
 logger = logging.getLogger(__name__)

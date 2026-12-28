@@ -6,7 +6,6 @@ import httpx
 import pytest
 
 from eidolon.core.findings import Account, Confidence, Finding
-from eidolon.core.registry import resolve_name
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState, SourceResult
 from eidolon.pipeline import collect as mod
@@ -17,6 +16,7 @@ from eidolon.sources.base import collect
 from eidolon.sources.gravatar import Gravatar
 from eidolon.sources.inputs import EmailInput
 from eidolon.sources.pgp import Pgp, PgpOutput
+from eidolon.sources.registry import resolve_name
 
 
 def _serve(monkeypatch, status, body):
@@ -156,7 +156,7 @@ def test_the_technical_text_names_each_profile_link():
 
 
 def test_common_crawl_checks_no_guessed_profiles():
-    from eidolon.core.registry import commoncrawl_input
+    from eidolon.sources.registry import commoncrawl_input
 
     def account(url, confidence):
         return Account(dedup_key=url, url=url, confidence=confidence)

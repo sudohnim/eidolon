@@ -22,7 +22,6 @@ from eidolon.core.findings import (
     confidence_rank,
 )
 from eidolon.core.leaks import Leak
-from eidolon.core.registry import LABELS
 from eidolon.core.state import ScanState, SourceResult, WhatIsKnown
 from eidolon.pipeline.closing import no_way
 from eidolon.pipeline.look import places_to_look
@@ -54,6 +53,7 @@ from eidolon.report.text import (
     _clean_cred_hash,
     _clean_cred_username,
 )
+from eidolon.sources.registry import LABELS
 from eidolon.utils import counted
 
 # ── Section builders (each returns None when the section has no content) ─────

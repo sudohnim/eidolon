@@ -46,9 +46,9 @@ Each key is optional.
 
 ## How a scan works
 
-`eidolon/core/runner.py` starts a scan, and `eidolon/pipeline/steps.py` has its steps in order (`STEPS`):
+`eidolon/app/runner.py` starts a scan, and `eidolon/pipeline/steps.py` has its steps in order (`STEPS`):
 
-1. `scan_node` starts each source of `eidolon/core/registry.py` when its input is ready.
+1. `scan_node` starts each source of `eidolon/sources/registry.py` when its input is ready.
 2. `carry_node` uses the earlier results of a source that failed.
 3. `picture_node` hashes the profile pictures.
 4. `page_node` adds the pages that the user recorded.
@@ -158,7 +158,8 @@ The hook `.githooks/pre-commit` runs the same checks on the staged files. `bin/s
 |---|---|
 | `eidolon/main.py`, `eidolon/commands.py`, `eidolon/fix.py` | The options, a scan, and the commands after a scan |
 | `eidolon/mcp/server.py` | The tools of the MCP server |
-| `eidolon/core/` | The models and the rules: findings, leaks, scans on disk, jobs |
+| `eidolon/core/` | The models and the rules: findings, leaks, scans on disk |
+| `eidolon/app/` | What starts a scan: one person, a batch, a job in the background |
 | `eidolon/sources/` | One file for each source |
 | `eidolon/pipeline/` | The steps of a scan |
 | `eidolon/analysis/` | Facts, summary and threat model |

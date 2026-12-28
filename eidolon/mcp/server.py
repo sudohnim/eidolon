@@ -17,13 +17,14 @@ from mcp.types import ToolAnnotations
 from pydantic import ValidationError
 
 from eidolon import config
-from eidolon.core import jobs, progress, repository
+from eidolon.app import jobs
+from eidolon.app.runner import add_page as record_page
+from eidolon.app.runner import answer, decide, plan_of, result_of
+from eidolon.core import progress, repository
 from eidolon.core.authorization import Authorization, record_reveal
 from eidolon.core.leaks import Leak, Skill
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest, normalize_decision, problems
-from eidolon.core.runner import add_page as record_page
-from eidolon.core.runner import answer, decide, plan_of, result_of
 from eidolon.core.state import ScanState
 from eidolon.pipeline.closing import no_way
 from eidolon.pipeline.look import places_to_look

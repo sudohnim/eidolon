@@ -3,7 +3,6 @@ import pytest
 import structlog
 
 from eidolon.core.findings import Account, Finding
-from eidolon.core.registry import commoncrawl_input
 from eidolon.core.state import ScanState
 from eidolon.sources import commoncrawl
 from eidolon.sources.base import collect
@@ -14,6 +13,7 @@ from eidolon.sources.commoncrawl import (
     MatchedProperty,
     _query_target,
 )
+from eidolon.sources.registry import commoncrawl_input
 
 
 class TestCommonCrawlTool:

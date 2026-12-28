@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from eidolon.core import runner
+from eidolon.app import runner
 from eidolon.core.findings import (
     FINDING_TYPES,
     Account,

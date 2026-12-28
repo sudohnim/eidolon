@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 
 from eidolon import fix
-from eidolon.core import repository, runner
+from eidolon.app import runner
+from eidolon.core import repository
 from eidolon.core.authorization import Authorization
 from eidolon.mcp import server
 from eidolon.report import render

@@ -14,7 +14,8 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Literal
 
-from eidolon.core import repository, runner, subjects
+from eidolon.app import runner
+from eidolon.core import repository, subjects
 from eidolon.core.authorization import Authorization
 from eidolon.core.leaks import Leak
 from eidolon.core.state import ScanState

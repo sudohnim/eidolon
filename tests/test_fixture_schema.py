@@ -14,7 +14,7 @@ separately. This canary is the cheap half that catches the common regression.
 
 import pytest
 
-from eidolon.core.registry import REGISTRY
+from eidolon.sources.registry import REGISTRY
 from eidolon.utils import FIXTURES_DIR
 
 

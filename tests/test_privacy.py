@@ -7,7 +7,8 @@ import httpx
 import pytest
 
 from eidolon import config
-from eidolon.core import batch, repository, runner
+from eidolon.app import batch, runner
+from eidolon.core import repository
 from eidolon.core.authorization import Authorization
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server

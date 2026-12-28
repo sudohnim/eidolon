@@ -3,6 +3,7 @@
 import pytest
 
 from eidolon.analysis.summary import analyze
+from eidolon.app.runner import decide
 from eidolon.core import repository
 from eidolon.core.findings import (
     Account,
@@ -12,7 +13,6 @@ from eidolon.core.findings import (
     PersonRecord,
 )
 from eidolon.core.request import ScanRequest, decision_key
-from eidolon.core.runner import decide
 from eidolon.core.state import Selector
 from eidolon.pipeline.correlate import new_pivots
 from eidolon.pipeline.decisions import decision_node

@@ -4,7 +4,6 @@ import httpx
 import pytest
 
 from eidolon.core.merge import merge_findings
-from eidolon.core.registry import resolve_name
 from eidolon.core.state import ScanState
 from eidolon.report.builders import build_report_model
 from eidolon.sources import phone_registers
@@ -16,6 +15,7 @@ from eidolon.sources.phone_registers import (
     PhoneRegistersOutput,
     _human,
 )
+from eidolon.sources.registry import resolve_name
 
 
 @pytest.fixture

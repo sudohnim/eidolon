@@ -279,8 +279,8 @@ class TestPipelinePopulation:
         shutil.rmtree(out, ignore_errors=True)
 
     def _run(self):
+        from eidolon.app.runner import scan_person
         from eidolon.core.request import ScanRequest
-        from eidolon.core.runner import scan_person
 
         return scan_person(
             ScanRequest(email="test@example.com", name="John Doe", state="CA")

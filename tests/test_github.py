@@ -3,7 +3,6 @@
 import httpx
 import pytest
 
-from eidolon.core.registry import github_input
 from eidolon.core.request import ScanRequest
 from eidolon.pipeline.collect import _apply_selector_confidence
 from eidolon.pipeline.correlate import new_pivots
@@ -12,6 +11,7 @@ from eidolon.pipeline.leaks import leaks_of
 from eidolon.report.builders import build_report_model
 from eidolon.sources import github
 from eidolon.sources.base import collect
+from eidolon.sources.registry import github_input
 
 
 def commit(email, login="janecodes"):

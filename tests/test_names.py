@@ -3,9 +3,9 @@
 import pytest
 
 from eidolon.core.names import guess_username
-from eidolon.core.registry import likely_username_input
 from eidolon.core.request import ScanRequest
 from eidolon.pipeline.intake import intake
+from eidolon.sources.registry import likely_username_input
 
 
 @pytest.mark.parametrize(

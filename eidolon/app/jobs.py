@@ -14,17 +14,17 @@ from functools import partial
 from typing import Callable, Literal, TypedDict, cast
 
 from eidolon import config
-from eidolon.core import progress
-from eidolon.core.authorization import Authorization
-from eidolon.core.batch import run_batch
-from eidolon.core.cancel import FLAG, Cancelled, check
-from eidolon.core.request import ScanRequest
-from eidolon.core.runner import (
+from eidolon.app.batch import run_batch
+from eidolon.app.runner import (
     ScanResult,
     result_of,
     run_scan,
     verify_scan,
 )
+from eidolon.core import progress
+from eidolon.core.authorization import Authorization
+from eidolon.core.cancel import FLAG, Cancelled, check
+from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 
 JobStatus = Literal["running", "done", "error", "cancelled"]

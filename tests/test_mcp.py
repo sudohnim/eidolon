@@ -9,10 +9,11 @@ import time
 import pytest
 from mcp.server.fastmcp.exceptions import ToolError
 
-from eidolon.core import jobs, progress, repository
+from eidolon.app import jobs
+from eidolon.app.runner import run_scan
+from eidolon.core import progress, repository
 from eidolon.core.findings import Account
 from eidolon.core.request import ScanRequest
-from eidolon.core.runner import run_scan
 from eidolon.core.state import ScanState
 from eidolon.mcp import server
 from eidolon.report.builders import build_report_model

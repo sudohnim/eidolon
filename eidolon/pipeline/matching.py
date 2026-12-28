@@ -19,7 +19,6 @@ from eidolon.core.findings import (
 )
 from eidolon.core.names import name_words, other_middle, same_person
 from eidolon.core.places import STATES, place_names, places_in, state_code
-from eidolon.core.registry import resolve_name
 from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
 from eidolon.pipeline.people import (
@@ -35,6 +34,7 @@ from eidolon.pipeline.people import (
     links,
     strength,
 )
+from eidolon.sources.registry import resolve_name
 
 #: the parts of a profile that can hold a place, the clearest first
 _PLACE_FIELDS = ("location", "city", "bio", "description", "tagline", "page")

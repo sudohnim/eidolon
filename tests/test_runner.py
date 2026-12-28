@@ -6,7 +6,8 @@ from unittest.mock import ANY
 import pytest
 from pydantic import ValidationError
 
-from eidolon.core import repository, runner
+from eidolon.app import runner
+from eidolon.core import repository
 from eidolon.core.request import ScanRequest, problems
 from eidolon.pipeline.intake import intake
 from eidolon.report import render

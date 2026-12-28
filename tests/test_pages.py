@@ -4,7 +4,8 @@ from datetime import date, timedelta
 
 import pytest
 
-from eidolon.core import repository, runner, subjects
+from eidolon.app import runner
+from eidolon.core import repository, subjects
 from eidolon.core.findings import BrokerExposure, BrokerRecord
 from eidolon.core.pages import SeenPage, with_pages
 from eidolon.core.request import ScanRequest

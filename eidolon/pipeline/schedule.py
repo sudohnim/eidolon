@@ -17,7 +17,6 @@ from eidolon.core import progress
 from eidolon.core.cancel import check
 from eidolon.core.logging import keep_private
 from eidolon.core.merge import merge_findings
-from eidolon.core.registry import REGISTRY, SourceSpec
 from eidolon.core.state import (
     CorrelationRun,
     InputClassification,
@@ -29,6 +28,7 @@ from eidolon.pipeline.collect import _apply_selector_confidence
 from eidolon.pipeline.correlate import new_pivots, pivot_selector
 from eidolon.pipeline.decisions import decision_node
 from eidolon.sources.base import collect
+from eidolon.sources.registry import REGISTRY, SourceSpec
 from eidolon.utils import daemon_future
 
 logger = logging.getLogger(__name__)

@@ -5,7 +5,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from eidolon.core import repository, runner
+from eidolon.app import runner
+from eidolon.core import repository
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.pipeline.intake import intake

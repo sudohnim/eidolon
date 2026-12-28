@@ -10,12 +10,8 @@ MAY_IMPORT = {
     "sources": {"core"},
     "analysis": {"core"},
     "pipeline": {"core", "sources", "analysis"},
+    "app": {"core", "sources", "analysis", "pipeline"},
     "report": {"core", "sources", "analysis", "pipeline"},
-}
-#: REF-01 empties this list
-WRONG_LAYER = {
-    "core.registry",
-    "core.runner",
 }
 #: REF-02 empties this list
 IN_A_CYCLE = {
@@ -55,7 +51,7 @@ def test_each_part_imports_only_the_parts_below_it():
         if other.split(".")[0] in MAY_IMPORT.keys() - MAY_IMPORT[part] - {part}
         or other.split(".")[0] in ("mcp", "main", "commands", "fix")
     }
-    assert wrong == WRONG_LAYER
+    assert wrong == set()
 
 
 def test_no_module_imports_itself_through_another():

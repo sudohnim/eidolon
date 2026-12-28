@@ -8,7 +8,8 @@ import textwrap
 
 from pydantic import ValidationError
 
-from eidolon.core import batch, repository, runner
+from eidolon.app import batch, runner
+from eidolon.core import repository
 from eidolon.core.authorization import Authorization
 from eidolon.core.logging import configure_logging, get_logger
 from eidolon.core.request import ScanRequest, problems

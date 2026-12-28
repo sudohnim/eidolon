@@ -11,7 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from eidolon.core import repository, runner
+from eidolon.app import runner
+from eidolon.core import repository
 from eidolon.core.request import ScanRequest
 from eidolon.report import render
 

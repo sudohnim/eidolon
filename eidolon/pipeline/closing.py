@@ -16,7 +16,6 @@ from eidolon.core import subjects
 from eidolon.core.findings import Account, Severity
 from eidolon.core.leaks import AGENT, Leak, LeakFix, Proof, in_order
 from eidolon.core.pages import SOURCE
-from eidolon.core.registry import resolve_name
 from eidolon.core.request import decision_key
 from eidolon.core.state import InputClassification, LeakPath, PathStep, ScanState
 from eidolon.pipeline import paths as search
@@ -32,6 +31,7 @@ from eidolon.pipeline.leaks import (
 )
 from eidolon.pipeline.paths import Fix, Page, Tie
 from eidolon.pipeline.people import of_account
+from eidolon.sources.registry import resolve_name
 
 logger = logging.getLogger(__name__)
 

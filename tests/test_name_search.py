@@ -4,7 +4,6 @@ import httpx
 import pytest
 
 from eidolon.core.names import same_person
-from eidolon.core.registry import name_input
 from eidolon.core.request import ScanRequest
 from eidolon.pipeline.collect import _apply_selector_confidence
 from eidolon.pipeline.intake import intake
@@ -13,6 +12,7 @@ from eidolon.sources import github
 from eidolon.sources import name_search as ns
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import NameInput
+from eidolon.sources.registry import name_input
 
 GITHUB_USERS = {
     "janecodes": {"name": "Jane B. Doe", "location": "Brooklyn, NYC"},

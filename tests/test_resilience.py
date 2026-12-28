@@ -5,11 +5,11 @@ import time
 
 from pydantic import BaseModel
 
-from eidolon.core.registry import SourceSpec
 from eidolon.core.state import InputClassification, ScanState
 from eidolon.pipeline import schedule as schedule
 from eidolon.sources.base import Tool
 from eidolon.sources.inputs import EmailInput
+from eidolon.sources.registry import SourceSpec
 
 
 class _FakeInput(BaseModel):

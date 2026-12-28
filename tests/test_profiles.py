@@ -7,7 +7,6 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from eidolon.core.registry import likely_username_input
 from eidolon.core.request import ScanRequest
 from eidolon.pipeline.collect import _apply_selector_confidence
 from eidolon.pipeline.intake import intake
@@ -16,6 +15,7 @@ from eidolon.sources import maigret
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import NameInput, UsernameInput
 from eidolon.sources.maigret import Maigret, MaigretOutput, MaigretProfile
+from eidolon.sources.registry import likely_username_input
 
 SITES = {
     "Real": "https://real.com/{}",

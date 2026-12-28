@@ -7,7 +7,8 @@ import time
 
 import pytest
 
-from eidolon.core import cancel, jobs, repository
+from eidolon.app import jobs
+from eidolon.core import cancel, repository
 from eidolon.core.authorization import Authorization
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server

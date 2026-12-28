@@ -6,11 +6,12 @@ import time
 import pytest
 from pydantic import BaseModel
 
-from eidolon.core import batch, egress
-from eidolon.core.registry import SourceSpec
+from eidolon.app import batch
+from eidolon.core import egress
 from eidolon.core.request import ScanRequest
 from eidolon.pipeline import schedule
 from eidolon.sources.base import Tool
+from eidolon.sources.registry import SourceSpec
 
 
 class _FakeInput(BaseModel):
