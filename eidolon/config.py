@@ -48,11 +48,6 @@ VARIABLES: dict[str, Variable] = {
         plan="Paid subscription",
         url="https://haveibeenpwned.com/API/Key",
     ),
-    "HUDSONROCK_API_KEY": Variable(
-        opens="Hudson Rock (stolen logins of the staff of a company)",
-        plan="Paid subscription",
-        url="https://www.hudsonrock.com",
-    ),
     "DEHASHED_API_KEY": Variable(
         opens="DeHashed (leaked passwords)",
         plan="Paid subscription",
@@ -78,25 +73,10 @@ VARIABLES: dict[str, Variable] = {
         plan="Free or paid plan",
         url="https://apify.com",
     ),
-    "SHODAN_API_KEY": Variable(
-        opens="Shodan API (owner of each host)",
-        plan="Free or paid plan",
-        url="https://shodan.io",
-    ),
-    "NVD_API_KEY": Variable(
-        opens="NVD (CVE lookup)",
-        plan="Free key",
-        url="https://nvd.nist.gov/developers/request-an-api-key",
-    ),
     "FEC_API_KEY": Variable(
         opens="FEC (US election donations)",
         plan="Free key",
         url="https://api.data.gov/signup/",
-    ),
-    "GVM_PASSWORD": Variable(
-        opens="OpenVAS (scan of the hosts in a scope file)",
-        plan="Free software",
-        url="https://greenbone.github.io/docs/latest/22.4/container/",
     ),
     "NUMVERIFY_API_KEY": Variable(
         opens="Numverify (live phone carrier)",
@@ -120,10 +100,6 @@ VARIABLES: dict[str, Variable] = {
     ),
     # true: the author of the actor gets your Scrapfly key
     "APIFY_SEND_SCRAPFLY_KEY": Variable("false"),
-    "GVM_SOCKET": Variable("/run/gvmd/gvmd.sock"),
-    "GVM_USERNAME": Variable("admin"),
-    # a command that gets the alerts of a company scan on stdin
-    "EIDOLON_ALERT_COMMAND": Variable(),
     # each of these can end with the name of a source, e.g. EIDOLON_PROXY_HIBP
     "EIDOLON_PROXY": Variable(),
     "EIDOLON_REQUIRE_PROXY": Variable("false"),

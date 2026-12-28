@@ -26,12 +26,6 @@
           "isSecret": true
         },
         {
-          "name": "HUDSONROCK_API_KEY",
-          "description": "Hudson Rock (stolen logins of the staff of a company). Paid subscription: https://www.hudsonrock.com",
-          "isRequired": false,
-          "isSecret": true
-        },
-        {
           "name": "DEHASHED_API_KEY",
           "description": "DeHashed (leaked passwords). Paid subscription: https://dehashed.com",
           "isRequired": false,
@@ -62,26 +56,8 @@
           "isSecret": false
         },
         {
-          "name": "SHODAN_API_KEY",
-          "description": "Shodan API (owner of each host). Free or paid plan: https://shodan.io",
-          "isRequired": false,
-          "isSecret": true
-        },
-        {
-          "name": "NVD_API_KEY",
-          "description": "NVD (CVE lookup). Free key: https://nvd.nist.gov/developers/request-an-api-key",
-          "isRequired": false,
-          "isSecret": true
-        },
-        {
           "name": "FEC_API_KEY",
           "description": "FEC (US election donations). Free key: https://api.data.gov/signup/",
-          "isRequired": false,
-          "isSecret": true
-        },
-        {
-          "name": "GVM_PASSWORD",
-          "description": "OpenVAS (scan of the hosts in a scope file). Free software: https://greenbone.github.io/docs/latest/22.4/container/",
           "isRequired": false,
           "isSecret": true
         },

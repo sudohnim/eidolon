@@ -24,20 +24,15 @@ Start with the free ones.
 |---|---|---|
 | [`GITHUB_TOKEN`](https://github.com/settings/personal-access-tokens/new) | Free, and no permission is necessary | 5,000 GitHub requests in an hour, not 60 |
 | [`FEC_API_KEY`](https://api.data.gov/signup/) | Free | US election donations |
-| [`NVD_API_KEY`](https://nvd.nist.gov/developers/request-an-api-key) | Free | A faster search for known vulnerabilities |
 | [`COURTLISTENER_API_TOKEN`](https://www.courtlistener.com) | Free account | Court records |
 | [`OPENCORPORATES_API_KEY`](https://opencorporates.com/api_access) | Free or paid plan | Company records |
 | [`NUMVERIFY_API_KEY`](https://numverify.com) | Free or paid plan | The carrier of a phone number |
-| [`SHODAN_API_KEY`](https://shodan.io) | Free or paid plan | The owner of each host |
 | [`APIFY_API_TOKEN` and `APIFY_ACTOR_ID`](https://apify.com) | Free or paid plan | Data brokers |
 | [`SCRAPFLY_API_KEY`](https://scrapfly.io) | Free or paid plan | People-search sites |
 | [`HIBP_API_KEY`](https://haveibeenpwned.com/API/Key) | Paid subscription | Breaches and pastes with your email |
 | [`DEHASHED_API_KEY`](https://dehashed.com) | Paid subscription | Your leaked passwords and records |
 | [`WHOXY_API_KEY`](https://www.whoxy.com) | Paid credits | Domains that your email registered |
-| [`HUDSONROCK_API_KEY`](https://www.hudsonrock.com) | Paid subscription | Stolen logins of the staff of a company |
 
-[OpenVAS](https://greenbone.github.io/docs/latest/22.4/container/) is free software for a scan of your own hosts.
-It uses `GVM_PASSWORD`.
 The other variables are in [`.env.example`](../.env.example), each with a comment.
 
 Without a key, the scan still searches XposedOrNot, Hudson Rock (your own email or username), Holehe, Maigret, GitHub, Gravatar, PGP keys, the public registers and Common Crawl.
