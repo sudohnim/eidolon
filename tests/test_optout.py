@@ -277,7 +277,7 @@ def test_a_wrong_order_is_an_error(scan_id):
         ("nuwber.com", "confirmed", NUWBER, "cannot become 'confirmed'"),
         ("nuwber.com", "sent", "", "cannot become 'sent'"),
         ("nuwber.com", "gone", NUWBER + "9", "add_page first"),
-        ("xlek.com", "found", "", "call add_page"),
+        ("radaris.com", "found", "", "call add_page"),
         ("evil.test", "found", "", "no playbook"),
         ("nuwber.com", "approved", NUWBER, "comes from the user"),
     ):
@@ -338,16 +338,16 @@ def test_only_what_the_user_approved_can_be_sent(scan_id):
         (said(page=NUWBER + "9"), "not in this run"),
         (said(receivers=["evil.test"]), "does not name evil.test"),
         (said(page="https://www.spokeo.com/p/1", fields=["phone"]), "not need: phone"),
-        (said(page="https://xlek.com/p/1"), "cannot become 'approved'"),
+        (said(page="https://radaris.com/p/1"), "cannot become 'approved'"),
     ],
 )
 def test_a_wrong_batch_approves_nothing(scan_id, item, error):
     add(scan_id, NUWBER)
     add(scan_id, "https://www.spokeo.com/p/1")
     # nobody said yet that this page is about the user
-    add(scan_id, "https://xlek.com/p/1", mine=False, address="1 Elm St, Troy")
-    if "xlek" in item.page:
-        item.receivers = ["xlek.com"]
+    add(scan_id, "https://radaris.com/p/1", mine=False, address="1 Elm St, Troy")
+    if "radaris" in item.page:
+        item.receivers = ["radaris.com"]
     with pytest.raises(ValueError, match=error):
         server.approve_batch(scan_id, [said(), item])
     assert subjects.everyone()[0].optouts == []
@@ -396,7 +396,7 @@ def test_the_same_loop_works_on_the_command_line(scan_id, monkeypatch, capsys):
     assert "Give the full link" in out and "has no playbook" in out
     assert "needs: page link" in out and "goes to: nuwber.com" in out
     assert f"Nuwber  {NUWBER}, Jane Quackenbush, {label(HOME)}" in out
-    assert "1. Open the form, and paste the link of the page." in out
+    assert "Never go around the block." in out
     assert [x.split("/")[2] for x in opened] == ["www.google.com", "nuwber.com"]
     assert (status_of(scan_id), leak_of(scan_id)) == ("confirmed", "done")
     assert f"again on {date.today() + timedelta(days=7)}" in out
@@ -460,9 +460,9 @@ def test_a_page_without_a_link_can_be_decided():
     "place, right", [("CA", "CCPA"), ("TX", "my state"), ("NY", ""), ("Bavaria", "")]
 )
 def test_the_request_has_only_names_of_fields(place, right):
-    text = deletion_request(place, "privacy@thryv.com")
+    text = deletion_request(place, "dpo@thryv.com")
     assert set(re.findall(r"{([^}]+)}", text)) == {"page link", "name"}
-    assert text.count("@") == 1 and text.startswith("To: privacy@thryv.com\n")
+    assert text.count("@") == 1 and text.startswith("To: dpo@thryv.com\n")
     assert right in text and ("gives me" in text) == bool(right)
     assert "{privacy address of the site}" in deletion_request(place, "")
 
@@ -477,7 +477,7 @@ def test_a_site_without_a_form_gets_an_email(scan_id, monkeypatch, capsys):
     monkeypatch.setattr("builtins.input", lambda _: next(given))
     fix.main(["optout", scan_id])
     out = capsys.readouterr().out
-    assert "  | To: privacy@thryv.com" in out and "gives me" not in out
+    assert "  | To: dpo@thryv.com" in out and "gives me" not in out
     assert "  | My page: {page link}" in out
 
 

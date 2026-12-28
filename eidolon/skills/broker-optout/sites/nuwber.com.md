@@ -10,7 +10,11 @@ domains = ["nuwber.com"]
 goal = "The page of the person is gone, and a new search does not find it"
 confirm_by = "email link"
 days = 7
+references = ["https://github.com/leakydata/broker-remove"]
 +++
 
-1. Open the form, and paste the link of the page.
+On 2026-12-28 the site refused two browsers with "you have been blocked". Never go around the block.
+
+1. The user tries the form with another browser, and pastes the link of the page.
 2. Open the link in the email.
+3. If the site refuses each browser, the user can write to support@nuwber.com and name the link of the page.

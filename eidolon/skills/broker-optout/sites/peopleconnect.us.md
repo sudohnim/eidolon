@@ -2,16 +2,18 @@
 site = "peopleconnect.us"
 name = "PeopleConnect"
 covers = [
+    "addresses.com",
     "instantcheckmate.com",
     "intelius.com",
     "peoplefinder.com",
     "truthfinder.com",
     "ussearch.com",
+    "zabasearch.com",
 ]
 level = "assist"
 harm = "address"
 way = "form"
-search = "https://www.google.com/search?q=site%3Ainstantcheckmate.com+OR+site%3Aintelius.com+OR+site%3Apeoplefinder.com+OR+site%3Atruthfinder.com+OR+site%3Aussearch.com+{quoted}"
+search = "https://www.google.com/search?q=site%3Aaddresses.com+OR+site%3Ainstantcheckmate.com+OR+site%3Aintelius.com+OR+site%3Apeoplefinder.com+OR+site%3Atruthfinder.com+OR+site%3Aussearch.com+OR+site%3Azabasearch.com+{quoted}"
 optout = "https://suppression.peopleconnect.us/login"
 domains = ["peopleconnect.us", "pstmrk.it"]
 mail_from = ["verifications.peopleconnect.us"]

@@ -389,6 +389,7 @@
                   "state",
                   "zip",
                   "birth date",
+                  "age",
                   "account"
                 ],
                 "type": "string"

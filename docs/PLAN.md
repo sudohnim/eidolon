@@ -35,15 +35,15 @@ A person can follow a playbook alone, and an AI client can run it.
 | Rule | Text |
 |---|---|
 | Decision | Do not give weight to development cost. Prefer quality, then simplicity, robustness, scalability and maintainability. |
-| Order | Do the phases in the order of section 5. Start no `later` row before TRY-04. |
+| Order | Do the phases in the order of section 5. A `later` row that needs no real person can start. A claim that a playbook works, and version 0.2.0, wait for a real removal. |
 | Check | `./bin/lint.sh && TEST_MODE=true uv run pytest -x -q` passes after each row. |
 | Bugs | Reproduce the bug first. Then write a test that fails, and fix the code. |
 | People | Do live runs only on a person who agreed. Never answer "Is this you?" for a person. |
 | New playbook | Read the references first. Then visit the site without personal data. Read the form, and send nothing. |
-| References | Use only facts from them, such as a link or a known problem, and check each one on the site. Copy no text, and load no skill of another project. Name the reference in the playbook. |
+| References | Take their facts, such as a link, a field or a known problem, and check each one on the site. Write the steps in our own words, because our license is CC0. Load no skill of another project. Name the reference in the playbook. |
 | Personal data | No playbook, test or document holds data of a real person. Results stay in `output/`. |
 
-Status: `open` = not started, `done` = in a commit, `user` = the user must do it or decide, `later` = waits for TRY-04, `dropped` = not needed, with the reason.
+Status: `open` = not started, `done` = in a commit, `user` = the user must do it or decide, `later` = waits for a real person, `dropped` = not needed, with the reason.
 
 ## 4. The gate
 
@@ -407,7 +407,7 @@ Both can still delete mail and make filters, so the user forbids these tools (MA
 ## 17. TRY - the trial
 
 This is the gate.
-Do not start a row with the status `later` before TRY-04.
+The rows that need no real person do not wait for it.
 
 | ID | Status | Where | Task | Done when |
 |---|---|---|---|---|
@@ -544,7 +544,7 @@ SITE-02 checks this with three examples.
 ## 24. SITE - the playbooks
 
 The list joins the sites of EasyOptOuts from September 2026 with our own data.
-It has 90 playbooks.
+The 90 rows are now 58 playbooks, because one request can count for several sites.
 A row is done when the playbook has a level, each field of the form and the date of the visit.
 
 ### Batch 1: the trial
@@ -562,110 +562,110 @@ A row is done when the playbook has a level, each field of the form and the date
 
 | ID | Status | Site | In our data | Note |
 |---|---|---|---|---|
-| SITE-07 | later | `411.com` | yes | - |
-| SITE-08 | later | `advancedbackgroundchecks.com` | no | - |
-| SITE-09 | later | `cyberbackgroundchecks.com` | yes | - |
-| SITE-10 | later | `familytreenow.com` | no | - |
-| SITE-11 | later | `fastpeoplesearch.com` | yes | - |
-| SITE-12 | later | `mylife.com` | yes | - |
-| SITE-13 | later | `nationalpublicdata.com` | no | - |
-| SITE-14 | later | `neighborwho.com` | no | - |
-| SITE-15 | later | `nuwber.com` | yes | - |
-| SITE-16 | later | `ownerly.com` | no | - |
-| SITE-17 | later | `peoplefinders.com` | no | - |
-| SITE-18 | later | `peoplelooker.com` | yes | - |
-| SITE-19 | later | `searchpeoplefree.com` | no | - |
-| SITE-20 | later | `smartbackgroundchecks.com` | no | - |
-| SITE-21 | later | `spydialer.com` | no | - |
-| SITE-22 | later | `thatsthem.com` | no | - |
-| SITE-23 | later | `truepeoplesearch.com` | yes | - |
-| SITE-24 | later | `usphonebook.com` | no | - |
-| SITE-25 | later | `radaris.com` | yes | - |
+| SITE-07 | done | `411.com` | yes | In the playbook of `whitepages.com`: it has the same privacy policy. |
+| SITE-08 | done | `advancedbackgroundchecks.com` | no | The form refuses a state without a privacy law. Its second page needs a real person. |
+| SITE-09 | done | `cyberbackgroundchecks.com` | yes | The form refuses a state without a privacy law. Its second page needs a real person. |
+| SITE-10 | done | `familytreenow.com` | no | The form refuses a state without a privacy law. Its second page needs a real person. |
+| SITE-11 | done | `fastpeoplesearch.com` | yes | The form refuses a state without a privacy law. Its second page needs a real person. |
+| SITE-12 | user | `mylife.com` | yes | The old form is gone. The new one sends to `mylife.jotform.com`: the user decides if this domain goes into the playbook. |
+| SITE-13 | done | `nationalpublicdata.com` | no | The form needs the link of the page. |
+| SITE-14 | done | `neighborwho.com` | no | In the playbook of `beenverified.com`. |
+| SITE-15 | user | `nuwber.com` | yes | The site blocks both browsers. The user tries it alone. |
+| SITE-16 | done | `ownerly.com` | no | In the playbook of `beenverified.com`. |
+| SITE-17 | done | `peoplefinders.com` | no | The form refuses a state without a privacy law. Its second page needs a real person. |
+| SITE-18 | done | `peoplelooker.com` | yes | In the playbook of `beenverified.com`. |
+| SITE-19 | done | `searchpeoplefree.com` | no | The form refuses a state without a privacy law. Its second page needs a real person. |
+| SITE-20 | done | `smartbackgroundchecks.com` | no | The form refuses a state without a privacy law. Its second page needs a real person. |
+| SITE-21 | done | `spydialer.com` | no | The form refuses a state without a privacy law. Its second page needs a real person. |
+| SITE-22 | done | `thatsthem.com` | no | The form needs all 7 fields. |
+| SITE-23 | done | `truepeoplesearch.com` | yes | The form gives a link by email. The form behind it needs a real person. |
+| SITE-24 | user | `usphonebook.com` | no | The same group as `fastpeoplesearch.com`. The browser opens it only after the user confirms the right to use it. |
+| SITE-25 | done | `radaris.com` | yes | The old link is gone, and the new one has the form. |
 
 ### Batch 3: the other sites with a search
 
 | ID | Status | Site | In our data | Note |
 |---|---|---|---|---|
-| SITE-26 | later | `americaphonebook.com` | no | - |
-| SITE-27 | later | `backgroundcheckers.net` | no | - |
-| SITE-28 | later | `checksecrets.com` | no | - |
-| SITE-29 | later | `clustal.org` | no | The name does not look like a people-search site: check that first. |
-| SITE-30 | later | `fastbackgroundcheck.com` | no | - |
-| SITE-31 | later | `floridaresidentsdirectory.com` | no | - |
-| SITE-32 | later | `freepeopledirectory.com` | no | - |
-| SITE-33 | later | `inmatessearcher.com` | no | - |
-| SITE-34 | later | `kidslivesafe.com` | no | - |
-| SITE-35 | later | `menstoppingviolence.org` | no | The name does not look like a people-search site: check that first. |
-| SITE-36 | later | `moneybot5000.com` | no | The name does not look like a people-search site: check that first. |
-| SITE-37 | later | `mugshotlook.com` | no | - |
-| SITE-38 | later | `numberguru.com` | no | - |
-| SITE-39 | later | `peoplebyname.com` | no | - |
-| SITE-40 | later | `peoplesearch123.com` | no | - |
-| SITE-41 | later | `peoplesearcher.com` | no | - |
-| SITE-42 | later | `peoplesearchnow.com` | no | - |
-| SITE-43 | later | `peoplesearchusa.org` | no | - |
-| SITE-44 | later | `peoplesmart.com` | yes | - |
-| SITE-45 | later | `peoplewin.com` | no | - |
-| SITE-46 | later | `personsearchers.com` | no | - |
-| SITE-47 | later | `privaterecords.net` | no | - |
-| SITE-48 | later | `privatereports.com` | no | - |
-| SITE-49 | later | `profile.systems` | no | - |
-| SITE-50 | later | `publicdatacheck.com` | no | - |
-| SITE-51 | later | `publicinfoservices.com` | no | - |
-| SITE-52 | later | `publicrecordreports.com` | no | - |
-| SITE-53 | later | `publicsearcher.com` | no | - |
-| SITE-54 | later | `quickpeopletrace.com` | no | - |
-| SITE-55 | later | `quickpublicrecords.com` | no | - |
-| SITE-56 | later | `reunion.com` | no | - |
-| SITE-57 | later | `reversephone.com` | no | - |
-| SITE-58 | later | `sealedrecords.net` | no | - |
-| SITE-59 | later | `searchpublicrecords.com` | no | - |
-| SITE-60 | later | `secretinfo.org` | no | - |
-| SITE-61 | later | `spyfly.com` | no | - |
-| SITE-62 | later | `truthrecord.org` | no | - |
-| SITE-63 | later | `unitedstatesphonebook.com` | no | - |
-| SITE-64 | later | `usa-people-search.com` | no | - |
-| SITE-65 | later | `usatrace.com` | no | - |
-| SITE-66 | later | `weinform.org` | no | - |
-| SITE-67 | later | `yellowbook.com` | no | - |
+| SITE-26 | done | `americaphonebook.com` | no | A button next to each entry removes it. |
+| SITE-27 | done | `backgroundcheckers.net` | no | In the playbook of `privatereports.com`: one request counts for all 15 sites. |
+| SITE-28 | done | `checksecrets.com` | no | In the playbook of `privatereports.com`: one request counts for all 15 sites. |
+| SITE-29 | done | `clustal.org` | no | It is now `nictusa.com`, a real people-search site. |
+| SITE-30 | done | `fastbackgroundcheck.com` | no | The form refuses a state without a privacy law. Its second page needs a real person. |
+| SITE-31 | done | `floridaresidentsdirectory.com` | no | The form needs the link of the page. It has only voters of Florida. |
+| SITE-32 | done | `freepeopledirectory.com` | no | The form needs only the link of the page. Spokeo owns it. |
+| SITE-33 | done | `inmatessearcher.com` | no | In the playbook of `privatereports.com`: one request counts for all 15 sites. |
+| SITE-34 | done | `kidslivesafe.com` | no | The same form as 6 other sites, but each one needs its own request. |
+| SITE-35 | done | `menstoppingviolence.org` | no | A people-search site with the old name of a charity. |
+| SITE-36 | done | `moneybot5000.com` | no | In the playbook of `beenverified.com`. |
+| SITE-37 | done | `mugshotlook.com` | no | In the playbook of `privatereports.com`: one request counts for all 15 sites. |
+| SITE-38 | user | `numberguru.com` | no | In the playbook of `beenverified.com`. The browser opens it only after the user confirms the right to use it. |
+| SITE-39 | user | `peoplebyname.com` | no | The page has a check that did not pass alone. The user must do it. |
+| SITE-40 | done | `peoplesearch123.com` | no | In the playbook of `privatereports.com`: one request counts for all 15 sites. |
+| SITE-41 | done | `peoplesearcher.com` | no | In the playbook of `privatereports.com`: one request counts for all 15 sites. |
+| SITE-42 | done | `peoplesearchnow.com` | no | The form refuses a state without a privacy law. Its second page needs a real person. |
+| SITE-43 | done | `peoplesearchusa.org` | no | In the playbook of `privatereports.com`: one request counts for all 15 sites. |
+| SITE-44 | done | `peoplesmart.com` | yes | In the playbook of `beenverified.com`. |
+| SITE-45 | done | `peoplewin.com` | no | The form needs the link of the page. Spokeo owns it. |
+| SITE-46 | done | `personsearchers.com` | no | In the playbook of `privatereports.com`: one request counts for all 15 sites. |
+| SITE-47 | done | `privaterecords.net` | no | In the playbook of `privatereports.com`: one request counts for all 15 sites. |
+| SITE-48 | done | `privatereports.com` | no | Covers 14 other sites. I opened the form of each one, and it is the same. |
+| SITE-49 | done | `profile.systems` | no | The site has no way to remove a page, so the level is `broken`. |
+| SITE-50 | done | `publicdatacheck.com` | no | The same form as 6 other sites, but each one needs its own request. |
+| SITE-51 | done | `publicinfoservices.com` | no | The same form as 6 other sites, but each one needs its own request. |
+| SITE-52 | done | `publicrecordreports.com` | no | The same form as 6 other sites, but each one needs its own request. |
+| SITE-53 | done | `publicsearcher.com` | no | In the playbook of `privatereports.com`: one request counts for all 15 sites. |
+| SITE-54 | dropped | `quickpeopletrace.com` | no | The site is closed for good. |
+| SITE-55 | done | `quickpublicrecords.com` | no | The same form as 6 other sites, but each one needs its own request. |
+| SITE-56 | done | `reunion.com` | no | In the playbook of `mylife.com`: it is the old name. |
+| SITE-57 | done | `reversephone.com` | no | In the playbook of `beenverified.com`. |
+| SITE-58 | done | `sealedrecords.net` | no | In the playbook of `privatereports.com`: one request counts for all 15 sites. |
+| SITE-59 | done | `searchpublicrecords.com` | no | The same form as 6 other sites, but each one needs its own request. |
+| SITE-60 | done | `secretinfo.org` | no | In the playbook of `privatereports.com`: one request counts for all 15 sites. |
+| SITE-61 | done | `spyfly.com` | no | The same form as 6 other sites, but each one needs its own request. |
+| SITE-62 | done | `truthrecord.org` | no | In the playbook of `privatereports.com`: one request counts for all 15 sites. |
+| SITE-63 | done | `unitedstatesphonebook.com` | no | A button next to each entry removes it. |
+| SITE-64 | done | `usa-people-search.com` | no | The form refuses a state without a privacy law. Its second page needs a real person. |
+| SITE-65 | dropped | `usatrace.com` | no | The site is closed for good. |
+| SITE-66 | done | `weinform.org` | no | In the playbook of `privatereports.com`: one request counts for all 15 sites. |
+| SITE-67 | dropped | `yellowbook.com` | no | It is now a site about small businesses, without a search for people. |
 
 ### Batch 4: sites that nobody can search
 
 | ID | Status | Site | In our data | Note |
 |---|---|---|---|---|
-| SITE-68 | later | `acxiom.com` | yes | Nobody can search it. Send the opt-out in each run. |
-| SITE-69 | later | `archives.com` | no | Nobody can search it. Send the opt-out in each run. |
-| SITE-70 | later | `lexisnexis.com` | yes | Nobody can search it. Send the opt-out in each run. |
-| SITE-71 | later | `pipl.com` | yes | Nobody can search it. Send the opt-out in each run. |
-| SITE-72 | later | `thomsonreuters.com` | no | Nobody can search it. Send the opt-out in each run. |
+| SITE-68 | done | `acxiom.com` | yes | The old link leads to the home page. The new one has the form. |
+| SITE-69 | done | `archives.com` | no | One form, up to 30 days. |
+| SITE-70 | done | `lexisnexis.com` | yes | The old wizard is gone. One page has the whole form. |
+| SITE-71 | done | `pipl.com` | yes | The form sends to `webto.salesforce.com`, so the user decides first. |
+| SITE-72 | done | `thomsonreuters.com` | no | A request by email. The form of the site is at another company. |
 
 ### Batch 5: sites that were broken
 
 | ID | Status | Site | In our data | Note |
 |---|---|---|---|---|
-| SITE-73 | later | `checkpeople.com` | yes | The search or the opt-out was broken in September 2026. |
-| SITE-74 | later | `freepeoplesearch.com` | no | The search or the opt-out was broken in September 2026. |
-| SITE-75 | later | `information.com` | no | The search or the opt-out was broken in September 2026. |
-| SITE-76 | later | `northcarolinaresidentdatabase.com` | no | The search or the opt-out was broken in September 2026. |
-| SITE-77 | later | `ohioresidentdatabase.com` | no | The search or the opt-out was broken in September 2026. |
-| SITE-78 | later | `publicrecord.com` | no | The search or the opt-out was broken in September 2026. |
-| SITE-79 | later | `unmask.com` | no | The search or the opt-out was broken in September 2026. |
-| SITE-80 | later | `veripages.com` | no | The search or the opt-out was broken in September 2026. |
+| SITE-73 | done | `checkpeople.com` | yes | It works again. The form gives a link by email. The page behind it needs a real person. |
+| SITE-74 | done | `freepeoplesearch.com` | no | It works again. The form gives a link by email. The page behind it needs a real person. |
+| SITE-75 | done | `information.com` | no | It works again. The form gives a link by email. The page behind it needs a real person. |
+| SITE-76 | user | `northcarolinaresidentdatabase.com` | no | The page has a check that did not pass alone. The user must do it. |
+| SITE-77 | done | `ohioresidentdatabase.com` | no | The form needs the link of the page. It has only voters of Ohio. |
+| SITE-78 | done | `publicrecord.com` | no | The site has no form. Its privacy page names an address. |
+| SITE-79 | done | `unmask.com` | no | It works again. The form gives a link by email. The page behind it needs a real person. |
+| SITE-80 | done | `veripages.com` | no | The old link gives an error, and the new one works. |
 
 ### Batch 6: sites that only our data has
 
 | ID | Status | Site | In our data | Note |
 |---|---|---|---|---|
-| SITE-81 | later | `zabasearch.com` | yes | Not on the list of EasyOptOuts. Check that the site still exists. |
-| SITE-82 | later | `addresses.com` | yes | Not on the list of EasyOptOuts. Check that the site still exists. |
-| SITE-83 | later | `anywho.com` | yes | Not on the list of EasyOptOuts. Check that the site still exists. |
-| SITE-84 | later | `yellowpages.com` | yes | Not on the list of EasyOptOuts. Check that the site still exists. |
-| SITE-85 | later | `superpages.com` | yes | Not on the list of EasyOptOuts. Check that the site still exists. |
-| SITE-86 | later | `equifax.com` | yes | Credit bureau: a freeze, not an opt-out. Move it to its own skill. |
-| SITE-87 | later | `experian.com` | yes | Credit bureau: a freeze, not an opt-out. Move it to its own skill. |
-| SITE-88 | later | `transunion.com` | yes | Credit bureau: a freeze, not an opt-out. Move it to its own skill. |
-| SITE-89 | later | `xlek.com` | yes | Not on the list of EasyOptOuts. Check that the site still exists. |
-| SITE-90 | later | `privateeye.com` | yes | Not on the list of EasyOptOuts. Check that the site still exists. |
+| SITE-81 | done | `zabasearch.com` | yes | In the playbook of `peopleconnect.us`: it has the same owner, and the old form is gone. |
+| SITE-82 | done | `addresses.com` | yes | In the playbook of `peopleconnect.us`: it has the same owner. |
+| SITE-83 | user | `anywho.com` | yes | The browser opens it only after the user confirms the right to use it. |
+| SITE-84 | done | `yellowpages.com` | yes | The site exists. The privacy page of its owner names a new address. |
+| SITE-85 | done | `superpages.com` | yes | The site exists. The privacy page of its owner names a new address. |
+| SITE-86 | done | `equifax.com` | yes | Removed from the playbooks. The freeze is in the skill `breach-response`. |
+| SITE-87 | done | `experian.com` | yes | Removed from the playbooks. The freeze is in the skill `breach-response`. |
+| SITE-88 | done | `transunion.com` | yes | Removed from the playbooks. The freeze is in the skill `breach-response`. |
+| SITE-89 | done | `xlek.com` | yes | The site gives no answer, so the level is `broken`. |
+| SITE-90 | done | `privateeye.com` | yes | In the playbook of `peoplefinders.com`: it has no records of its own. |
 
 ## 25. RUN - the schedule
 

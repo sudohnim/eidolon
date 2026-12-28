@@ -1,6 +1,7 @@
 +++
 site = "whitepages.com"
 name = "Whitepages"
+covers = ["411.com"]
 level = "assist"
 harm = "address"
 way = "form"
@@ -20,4 +21,4 @@ The form has 5 steps. Only the first one was visited, because the next one needs
 1. Open the form, and paste the link of the page.
 2. Read each next step before you fill it. Stop at a field that is not in `needs`.
 3. The site can call the phone number of the user with a code. The user answers, and types the code.
-4. Look at 411.com too. It has the same owner.
+4. `411.com` has the same owner and the same policy. Search there too.
