@@ -19,7 +19,7 @@ from eidolon.app import runner
 from eidolon.core import repository, subjects
 from eidolon.core.authorization import Authorization
 from eidolon.core.leaks import Leak
-from eidolon.core.playbooks import playbook_of
+from eidolon.core.playbooks import mail_filters, playbook_of
 from eidolon.core.state import ScanState
 from eidolon.pipeline.closing import due, safe_link
 from eidolon.report.sanitize import sanitize_inline
@@ -296,6 +296,9 @@ def build_parser() -> argparse.ArgumentParser:
     commands.choices["fix"].add_argument(
         "--all", action="store_true", help="Also change the answers that you gave"
     )
+    text = "Print the Gmail filters that forward only the mail of the sites"
+    filters = commands.add_parser("mail-filter", help=text, description=text)
+    filters.add_argument("--to", required=True, help="The mailbox for the opt-outs")
     delete = commands.add_parser("delete", help="Delete the data of scans")
     which = delete.add_mutually_exclusive_group(required=True)
     which.add_argument("scan_id", nargs="?", help="The scan to delete")
@@ -322,6 +325,11 @@ def main(argv: list[str]) -> None:
     args = build_parser().parse_args(argv)
     if args.command == "delete":
         return _delete(args)
+    if args.command == "mail-filter":
+        try:
+            return print(mail_filters(args.to), end="")
+        except ValueError as e:
+            sys.exit(f"Error: {e}")
     if args.command == "undo":
         return _undo()
     if args.command == "report":

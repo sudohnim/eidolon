@@ -13,6 +13,7 @@ from datetime import date
 from functools import lru_cache
 from typing import Annotated, Literal
 from urllib.parse import unquote, urlsplit
+from xml.sax.saxutils import quoteattr
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -181,3 +182,28 @@ def _targets(rest: str) -> list[str]:
     bare = r"[/=]((?:[a-z0-9-]+\.)+[a-z]{2,})(?=[/?#&:]|$)"
     found = re.findall(f"{named}|{bare}", rest.lower())
     return [a or b for a, b in found]
+
+
+def mail_filters(to: str) -> str:
+    """A file for Gmail that forwards only the mail of the sites. It keeps each
+    message in the inbox."""
+    if not re.fullmatch(r"[^@\s]+@([\w-]+\.)+[a-z]{2,}", to, re.I):
+        raise ValueError("give one email address")
+    senders = sorted({x for p in playbooks().values() for x in p.mail_from})
+    groups = [""]
+    for sender in senders:
+        longer = f"{groups[-1]} OR {sender}" if groups[-1] else sender
+        groups = [*groups[:-1], longer] if len(longer) <= 1000 else [*groups, sender]
+    entries = "".join(
+        "  <entry>\n    <category term='filter'/>\n    <title>Mail Filter</title>\n"
+        f"    <apps:property name='from' value={quoteattr(group)}/>\n"
+        f"    <apps:property name='forwardTo' value={quoteattr(to)}/>\n  </entry>\n"
+        for group in groups
+        if group
+    )
+    return (
+        "<?xml version='1.0' encoding='UTF-8'?>\n"
+        "<feed xmlns='http://www.w3.org/2005/Atom' "
+        "xmlns:apps='http://schemas.google.com/apps/2006'>\n"
+        f"  <title>Mail Filters</title>\n{entries}</feed>\n"
+    )

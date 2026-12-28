@@ -3,9 +3,11 @@
 import re
 from typing import get_args
 from urllib.parse import urlsplit
+from xml.etree import ElementTree
 
 import pytest
 
+from eidolon import fix
 from eidolon.core import playbooks
 from eidolon.core.playbooks import Level, Playbook, link_problem, playbook_of, read
 from eidolon.utils import PROJECT_ROOT
@@ -227,3 +229,32 @@ def test_a_request_by_email_has_one_receiver_of_the_site():
             read(text)
     good = 'way = "email"\nwrite_to = "privacy@example.com"'
     assert read(EXAMPLE.replace(form, good)).write_to == "privacy@example.com"
+
+
+def values(text, name):
+    entries = ElementTree.fromstring(text).iter()
+    return [x.get("value") for x in entries if x.get("name") == name]
+
+
+def test_the_filters_forward_only_the_mail_of_the_sites(sites, capsys):
+    for n in range(80):
+        text = EXAMPLE.replace("clone-of-example", f"clone{n}")
+        text = text.replace("mail.example.com", f"mail{n}.example.com")
+        text = text.replace('site = "example.com"', f'site = "example{n}.com"')
+        (sites / f"example{n}.com.md").write_text(text)
+    fix.main(["mail-filter", "--to", "me+optouts@example.org"])
+    text = capsys.readouterr().out
+    groups = values(text, "from")
+    assert len(groups) > 1 and max(map(len, groups)) <= 1000
+    senders = " OR ".join(groups).split(" OR ")
+    assert sorted(senders) == sorted(f"mail{n}.example.com" for n in range(80))
+    assert set(values(text, "forwardTo")) == {"me+optouts@example.org"}
+    # nothing else happens with the message
+    names = {x.get("name") for x in ElementTree.fromstring(text).iter()} - {None}
+    assert names == {"from", "forwardTo"}
+
+
+@pytest.mark.parametrize("to", ["", "me", "a@b.com, c@d.com", "a@b.com'/><x"])
+def test_the_filters_need_one_address(to):
+    with pytest.raises(SystemExit, match="one email address"):
+        fix.main(["mail-filter", "--to", to])

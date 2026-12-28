@@ -6,7 +6,7 @@ import sys
 
 from eidolon import config
 
-AFTER_A_SCAN = {"fix", "optout", "undo", "verify", "report", "delete"}
+AFTER_A_SCAN = {"fix", "optout", "mail-filter", "undo", "verify", "report", "delete"}
 
 
 def _validate_concurrency(value: str) -> int:

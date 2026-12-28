@@ -131,9 +131,15 @@ Make a second mailbox that gets only the mail of the sites.
 
 1. Make a new Gmail account. Put nothing else in it.
 2. In your main mailbox, open **Settings**, then **Forwarding and POP/IMAP**. Add the new address, and confirm it with the code that Gmail sends there. Do not turn on the forwarding of all mail.
-3. Connect only the new account to your AI client. The [guide of Google](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server) has the steps.
-4. Use the address `https://gmailmcp.googleapis.com/mcp/v1self`. It can write a draft, but it cannot send, reply or forward.
-5. In the settings of the connector, forbid the tools that delete or change: `trash_message`, `trash_thread`, `create_filter`, `mark_message_spam` and `mark_thread_spam`. If your client gives you no other address than `/mcp/v1`, also forbid `forward`, `reply` and `send_message`.
+3. Make the filters, and import them in **Settings**, **Filters and Blocked Addresses**, **Import filters**. They forward only the mail of the sites, and leave each message in your inbox. Do it again when a playbook gets a new sender.
+
+   ```bash
+   uv run eidolon mail-filter --to optouts@example.com > ~/Downloads/filters.xml
+   ```
+
+4. Connect only the new account to your AI client. The [guide of Google](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server) has the steps.
+5. Use the address `https://gmailmcp.googleapis.com/mcp/v1self`. It can write a draft, but it cannot send, reply or forward.
+6. In the settings of the connector, forbid the tools that delete or change: `trash_message`, `trash_thread`, `create_filter`, `mark_message_spam` and `mark_thread_spam`. If your client gives you no other address than `/mcp/v1`, also forbid `forward`, `reply` and `send_message`.
 
 Still type your real address in the forms, because a site can use it to find your record.
 Without this mailbox, you open the links yourself.

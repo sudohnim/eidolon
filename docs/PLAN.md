@@ -386,7 +386,7 @@ A sender can be false, so MAIL-04 checks each link too.
 | MAIL-04 | done | `eidolon/mcp/server.py` | New tool `check_link(site, url)`: says if the domain of a confirmation link is in the playbook | A link to another domain gives `no`, also with a redirect in its query. The link of a mail service, such as `pstmrk.it`, gives `yes` only if its target is in the playbook |
 | MAIL-05 | done | playbooks with the way `email` | The text of the request, and one receiver. The law comes from the place of the user | The text has only names of fields, no personal data |
 | MAIL-06 | done | `docs/SETUP_CHECKLIST.md` | Explain a separate mailbox for opt-outs, and which tools of the connector to forbid: delete, filter, forward. The user confirms the forwarding address in Gmail one time | A new user can do it in ten minutes |
-| MAIL-07 | open | `eidolon/commands.py` | Write the file of Gmail filters from the `mail_from` of each playbook. Make more than one filter if the list is too long. Archive nothing in the main mailbox | Gmail imports the file, and mail of another sender stays out of the sandbox |
+| MAIL-07 | done | `eidolon/commands.py` | Write the file of Gmail filters from the `mail_from` of each playbook. Make more than one filter if the list is too long. Archive nothing in the main mailbox | Gmail imports the file, and mail of another sender stays out of the sandbox |
 
 ### Results of MAIL-01
 

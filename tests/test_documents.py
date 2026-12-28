@@ -21,7 +21,7 @@ FILES = [*GUIDES, *SCRIPTS]
 
 def _commands() -> list[str]:
     text = "\n".join(path.read_text() for path in FILES)
-    return re.findall(r"(?:uv run eidolon|\./bin/run\.sh) ([^#`\n]+)", text)
+    return re.findall(r"(?:uv run eidolon|\./bin/run\.sh) ([^#`>\n]+)", text)
 
 
 def test_the_printed_commands_work():
