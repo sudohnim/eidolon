@@ -263,7 +263,8 @@
             "account-delete",
             "search-removal",
             "breach-response",
-            "public-record"
+            "public-record",
+            "update-playbook"
           ],
           "title": "Skill",
           "type": "string"

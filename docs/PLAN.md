@@ -337,7 +337,7 @@ The skill has the procedure, which is the same for all sites.
 | FMT-06 | done | `eidolon/mcp/server.py` | New tool `get_playbook(site)` for clients without the skill files | The text is equal to the file |
 | FMT-07 | done | `SKILL.md` of `broker-optout` | Say that the steps of one site are in its playbook. Load only the playbook of the next site | The skill names no site |
 | FMT-08 | done | `eidolon/skills/broker-optout/sites/README.md` | Explain to a person without AI how to use a playbook, and how to repair one | A person can do one opt-out with only the file |
-| FMT-09 | open | new `eidolon/skills/update-playbook` | One skill that writes, checks and repairs a playbook, with the table of section 21. Use it for batch 1 | It finds each change in local test pages, which LOOP-13 uses later, and never changes the goal of a playbook |
+| FMT-09 | done | new `eidolon/skills/update-playbook` | One skill that writes, checks and repairs a playbook, with the table of section 21. Use it for batch 1 | It finds each change in local test pages, which LOOP-13 uses later, and never changes the goal of a playbook |
 
 ## 15. LOOP - the opt-out loop
 
@@ -485,7 +485,7 @@ The agent compares the page with the playbook before it types personal data.
 | Same fields, new layout | Continue, and note the new layout |
 | A new harmless field, such as a state | Stop, and show it in the batch |
 | A new sensitive field, such as an ID, a birth date or a payment | Stop. Never fill it without an answer of the user. |
-| Another domain | Stop. It can be a new owner or a false site. |
+| Another domain, also in the `action` of the form | Stop. It can be a new owner or a false site. |
 | No form, or an error | Set the state `broken`. Look for the new link on the privacy page of the same site. |
 
 ### The update of a playbook

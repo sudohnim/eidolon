@@ -44,7 +44,7 @@ No API key is necessary. The [setup guide](docs/SETUP_CHECKLIST.md) lists the ke
 /plugin install eidolon --marketplace sudohnim/eidolon
 ```
 
-The plugin has the MCP server and the seven skills.
+The plugin has the MCP server and the eight skills.
 Then say "scan my email" or "what can strangers find about me?".
 To add keys, write them in `~/.eidolon/.env`.
 
@@ -129,6 +129,7 @@ uv run eidolon delete 1a2b3c4d --person
 | `account-delete` | An old account that you do not need |
 | `public-record` | An entry in a public register |
 | `search-removal` | A page about you in a search engine or an archive |
+| `update-playbook` | None. It corrects the steps for a people-search site when its form changed |
 
 ## Your data
 

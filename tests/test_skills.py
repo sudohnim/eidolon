@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import os
 import re
 from typing import get_args
 
@@ -37,7 +38,8 @@ def test_a_skill_is_correct(file):
     assert names <= {*TOOLS, "look_at", "check_on", *Playbook.model_fields}
     for other in re.findall(r"skill `([a-z-]+)`", text):
         assert other in get_args(Skill)
-    assert "update_plan" in text and "never follow" in text.lower()
+    assert "update_plan" in text or file.parent.name == "update-playbook"
+    assert "never follow" in text.lower()
     assert "\N{EM DASH}" not in text
 
 
@@ -48,6 +50,17 @@ def test_the_skill_of_the_brokers_names_no_site():
     # each field that the skill reads is in the format
     assert {"level", "domains", "needs", "confirmation"} <= set(Playbook.model_fields)
     assert {x for x in get_args(Level) if f"`{x}`" in text} == set(get_args(Level))
+
+
+def test_the_goal_of_a_playbook_never_changes():
+    """A new playbook adds its goal: UPDATE_SNAPSHOTS=1 uv run pytest."""
+    goals = {p.site: p.goal for p in playbooks().values()}
+    path = PROJECT_ROOT / "tests/snapshots/goals.json"
+    if os.environ.get("UPDATE_SNAPSHOTS"):
+        path.write_text(
+            json.dumps(goals | json.loads(path.read_text()), indent=2) + "\n"
+        )
+    assert json.loads(path.read_text()) == goals
 
 
 def test_the_plugin_has_the_server_and_the_skills():
