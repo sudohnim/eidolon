@@ -312,7 +312,7 @@ If RECON-05 changes the product, read this list again first.
 | ID | Status | Where | Task | Done when |
 |---|---|---|---|---|
 | REF-01 | done | new `eidolon/app/` | Move `runner`, `jobs` and `batch` out of `core`. They start the scans, so they are above the pipeline. The `registry` goes to `eidolon/sources/`, because the pipeline reads it | `core` imports nothing above it |
-| REF-02 | open | `eidolon/sources/broker_scan.py` | Move the shared models of the brokers to their own module. Today 4 modules import each other in a circle | The list of cycles in NET-06 is empty. SPLIT removes the second one. |
+| REF-02 | done | `eidolon/sources/broker_scan.py` | Move the shared models of the brokers to their own module. Today 4 modules import each other in a circle | The list of cycles in NET-06 is empty. SPLIT removes the second one. |
 | REF-03 | open | `eidolon/pipeline/closing.py` | Write the change of the state of a leak as one table. Today `_compare`, `_merge` and `_gone` share it. LOOP-01 adds the states of section 20 to this table | One test reads the table and tries each pair of states |
 | REF-04 | open | `eidolon/pipeline/leaks.py` | 827 lines. Make one module for each type of leak, with one common start | A new type of leak changes one file |
 | REF-05 | open | `eidolon/report/builders.py` | 1,237 lines, and the module that changed most. First SPLIT removes the hosts, the assets and the staff. Then apply the test of section 8 | No function is above the limit |

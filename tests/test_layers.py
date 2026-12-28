@@ -13,13 +13,6 @@ MAY_IMPORT = {
     "app": {"core", "sources", "analysis", "pipeline"},
     "report": {"core", "sources", "analysis", "pipeline"},
 }
-#: REF-02 empties this list
-IN_A_CYCLE = {
-    "sources.apify",
-    "sources.broker_scan",
-    "sources.fastpeoplesearch",
-    "sources.truepeoplesearch",
-}
 
 
 def _imports():
@@ -65,4 +58,4 @@ def test_no_module_imports_itself_through_another():
                 todo += used[one]
         return seen
 
-    assert {name for name in used if name in below(name)} == IN_A_CYCLE
+    assert {name for name in used if name in below(name)} == set()

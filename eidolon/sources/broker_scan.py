@@ -1,11 +1,8 @@
 """Data brokers: the people-search sites that show a person.
 
 ``BrokerScan`` asks three vendors (Apify, and FastPeopleSearch and
-TruePeopleSearch through Scrapfly) and keeps one result per site. The schemas are
-here, so that a vendor module can import them; the vendors are imported late.
+TruePeopleSearch through Scrapfly) and keeps one result per site.
 """
-
-from typing import Literal
 
 import structlog
 from pydantic import BaseModel
@@ -19,25 +16,12 @@ from eidolon.core.findings import (
 )
 from eidolon.core.logging import get_logger
 from eidolon.core.names import fold, same_person
+from eidolon.sources.apify import Apify
 from eidolon.sources.base import Tool
+from eidolon.sources.broker_profiles import BrokerProfile
+from eidolon.sources.fastpeoplesearch import FastPeopleSearch
 from eidolon.sources.inputs import NameInput
-
-
-class BrokerProfile(BaseModel):
-    broker_name: str
-    broker_domain: str
-    source: Literal["apify", "scrapfly"]
-    profile_url: str | None
-    data_found: list[str]
-    optout_url: str
-    #: the person on the card; None when the vendor gives no details
-    record: BrokerRecord | None = None
-
-
-class BrokerProfilesOutput(BaseModel):
-    """A single vendor's profiles."""
-
-    profiles: list[BrokerProfile] = []
+from eidolon.sources.truepeoplesearch import TruePeopleSearch
 
 
 class BrokerScanOutput(BaseModel):
@@ -66,11 +50,6 @@ class BrokerScan(Tool[NameInput, BrokerScanOutput]):
     def _run(
         self, inp: NameInput, log: structlog.stdlib.BoundLogger
     ) -> BrokerScanOutput:
-        # Lazy import keeps the vendor ↔ shared-models dependency acyclic.
-        from eidolon.sources.apify import Apify
-        from eidolon.sources.fastpeoplesearch import FastPeopleSearch
-        from eidolon.sources.truepeoplesearch import TruePeopleSearch
-
         inp = inp.model_copy(update={"name": fold(inp.name)})
         all_profiles: list[BrokerProfile] = []
         for out in self._run_vendors(

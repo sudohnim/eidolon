@@ -13,7 +13,7 @@ from apify_client.errors import ApifyApiError
 from eidolon import config
 from eidolon.core.egress import get_active_policy
 from eidolon.sources.base import NotSearched, Tool
-from eidolon.sources.broker_scan import BrokerProfile, BrokerProfilesOutput
+from eidolon.sources.broker_profiles import BrokerProfile, BrokerProfilesOutput
 from eidolon.sources.inputs import NameInput
 
 MAX_RUN = timedelta(seconds=90)

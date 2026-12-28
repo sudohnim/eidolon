@@ -14,7 +14,7 @@ from eidolon import config
 from eidolon.core.findings import BrokerRecord
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-from eidolon.sources.broker_scan import BrokerProfile, BrokerProfilesOutput
+from eidolon.sources.broker_profiles import BrokerProfile, BrokerProfilesOutput
 from eidolon.sources.inputs import NameInput
 from eidolon.utils import dedupe
 
