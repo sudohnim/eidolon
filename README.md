@@ -110,6 +110,8 @@ uv run eidolon --name "Your Name" --state NY --username yourhandle --from yourha
 uv run eidolon fix            # go through the leaks, one at a time
 uv run eidolon fix --all      # also change the answers that you gave
 uv run eidolon optout         # leave the people-search sites, one step at a time
+uv run eidolon optout --due   # for a daily job: only say which sites are due
+uv run eidolon optout --results > ~/Downloads/results.csv   # sites, results and dates, without personal data
 uv run eidolon mail-filter --to optouts@example.com > ~/Downloads/filters.xml   # forward only the mail of the sites
 uv run eidolon verify         # scan again, and show which leaks are closed
 uv run eidolon verify --due   # for a daily job: scan only when a change is due

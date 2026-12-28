@@ -673,10 +673,10 @@ Most runs find nothing, and that is the normal result.
 
 | ID | Status | Where | Task | Done when |
 |---|---|---|---|---|
-| RUN-01 | later | `eidolon/fix.py` | A command that says which sites are due: 4 months after the last search, or after the waiting time of a request | It ends without a scan when nothing is due |
+| RUN-01 | done | `eidolon/fix.py` | A command that says which sites are due: 4 months after the last search, or after the waiting time of a request | It ends without a scan when nothing is due |
 | RUN-02 | later | docs | How to start a run each 4 months: a scheduled task of the AI client, or a reminder | The guide names what must be on: the computer, the browser and the login |
 | RUN-03 | later | `SKILL.md` of `broker-optout` | A run without the user only searches and prepares. It sends nothing | The batch waits for the user |
-| RUN-04 | later | `eidolon/core/monitoring.py` | Say what came back, and on which site | A page that returns has the state `back` |
+| RUN-04 | done | `eidolon/core/monitoring.py` | Say what came back, and on which site | A page that returns has the state `back` |
 | RUN-05 | later | `eidolon/skills/update-playbook` | Each month, run the skill on each playbook without personal data, and send nothing | The result is a list of sites that changed |
 | RUN-06 | later | playbooks | Apply the repairs of the skill. The date, the layout notes and the level need no question. A change of a link, a domain, a receiver or a field needs the OK of the user | Git shows each change |
 
@@ -693,7 +693,7 @@ The test for each row: can a person with no money, no technical skill and a real
 | OPEN-05 | later | a local model | Do the same with a model on the computer, for people who cannot send data to a company | The guide says which model works, or that none does |
 | OPEN-06 | later | the free path | A test that the whole loop works without one paid key | It passes with an empty `.env` |
 | OPEN-07 | later | docs | Translate the guide and the most important playbooks into Spanish. A native speaker checks them | Both languages have the same version |
-| OPEN-08 | later | `eidolon/fix.py` | Make a file with the results of each site and no personal data, which the user can send to a journalist or a regulator. The program never sends it | The file has only sites, dates and results |
+| OPEN-08 | done | `eidolon/fix.py` | Make a file with the results of each site and no personal data, which the user can send to a journalist or a regulator. The program never sends it | The file has only sites, dates and results |
 | OPEN-09 | later | `eidolon/sources/registry.py` | Check each source against the rule: it finds a leak that a person can close, or it proves that one is closed | Each source has a reason, or it is gone |
 
 ## 27. USER - decisions of the user

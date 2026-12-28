@@ -174,11 +174,17 @@ def _names(pages: list[OptOut]) -> list[str]:
     return list(dict.fromkeys(b.name for b in books))
 
 
-def next_search(state: ScanState) -> str:
-    """The day of the next search, or "" if there is none."""
+def results(state: ScanState) -> list[OptOut]:
+    """What happened on each site: its searches and its pages."""
     past = subjects.person_of(state).optouts
     every = [*pages_of(state, past), *(x for x in past if not x.page)]
-    return f"{min((x.check_on for x in every if x.check_on), default='')}"
+    return sorted(every, key=lambda x: (x.site, x.changed_at))
+
+
+def next_search(state: ScanState) -> str:
+    """The day of the next search, or "" if there is none."""
+    days = [x.check_on for x in results(state) if x.check_on]
+    return f"{min(days, default='')}"
 
 
 def next_step(state: ScanState, later: Collection[str] = ()) -> dict[str, Any]:

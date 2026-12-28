@@ -132,7 +132,6 @@ def test_a_run_starts_with_a_few_searches_and_continues_after_them(scan_id):
 def test_the_worst_sites_that_one_request_closes_come_first(scan_id):
     links = list(site_links(repository.load(scan_id)))
     assert links == sorted(links, key=lambda x: rank(playbook_of(x)))
-    # one request for each: 44, 15, 10, 9 and 2 or more sites
     assert "infotracer.com" in links[:5] and "privatereports.com" in links[:5]
     assert playbook_of(links[-1]).level == "broken"
     spokeo = playbook_of("spokeo.com")
@@ -504,3 +503,49 @@ def test_a_batch_has_the_pages_of_one_person():
     server.approve_batch(jane.scan_id, [said()])
     assert status_of(jane.scan_id) == "approved"
     assert all(not x.optouts for x in subjects.everyone() if "mark" in str(x.signs))
+
+
+def test_a_daily_job_says_what_is_due_and_starts_nothing(scan_id, monkeypatch, capsys):
+    monkeypatch.setattr("builtins.input", lambda _: pytest.fail("it asks"))
+    monkeypatch.setattr(runner, "run_scan", lambda *_, **__: pytest.fail("it scans"))
+
+    def due():
+        fix.main(["optout", scan_id, "--due"])
+        return capsys.readouterr().out
+
+    first = due()
+    assert first.startswith("SEARCH: ") and "InfoTracer, " in first
+    all_searched(scan_id)
+    day = date.today() + timedelta(days=120)
+    assert due() == f"No site is due. The next search is on {day}.\n"
+    late = OptOut(site="spokeo.com").to("not found")
+    remember(scan_id, late.model_copy(update={"check_on": date.today()}))
+    assert "SEARCH: Spokeo\n" in due()
+
+
+def test_a_page_that_came_back_is_named_with_its_site(scan_id, monkeypatch, capsys):
+    all_searched(scan_id)
+    add(scan_id, NUWBER)
+    old = OptOut(site="nuwber.com", page=NUWBER, status="sent").to("gone")
+    early = old.changed_at - timedelta(days=30)
+    remember(scan_id, old.model_copy(update={"changed_at": early}))
+    assert server.get_run(scan_id)["came_back"] == ["Nuwber"]
+    monkeypatch.setattr("builtins.input", lambda _: "q")
+    for option in ([], ["--due"]):
+        fix.main(["optout", scan_id, *option])
+        assert "CAME BACK: Nuwber\n" in capsys.readouterr().out
+
+
+def test_the_file_with_the_results_has_no_personal_data(scan_id, capsys):
+    all_searched(scan_id)
+    add(scan_id, NUWBER)
+    remember(scan_id, approved().to("refused", reason="Jane, 12 Oak St is not in NY"))
+    fix.main(["optout", scan_id, "--results"])
+    text = capsys.readouterr().out
+    head, *rows = text.splitlines()
+    assert head == "site,result,since,next search,playbook"
+    used = version("nuwber.com")
+    assert f"nuwber.com,refused,{date.today()},,{used}" in rows
+    assert all(x.split(",")[0] in site_links(repository.load(scan_id)) for x in rows)
+    for fact in ("Jane", "Quackenbush", "Oak", "Albany", "NY", "person/1", scan_id):
+        assert fact not in text

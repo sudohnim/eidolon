@@ -26,7 +26,7 @@ No model library, no graph library and no print library. Do not add them back.
 uv run eidolon-mcp      # the MCP server
 uv run eidolon --email you@example.com --authorized-by you --reason self
 uv run eidolon fix      # go through the leaks
-uv run eidolon optout   # leave the people-search sites
+uv run eidolon optout   # leave the people-search sites; --due says what is due
 uv run eidolon verify   # scan again, and close the leaks that are gone
 uv run eidolon report
 uv run eidolon undo     # the old values of the GitHub profile

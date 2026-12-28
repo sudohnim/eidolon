@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import textwrap
 import webbrowser
 from collections.abc import Callable
@@ -40,9 +42,39 @@ ANSWERS: dict[str, dict[str, tuple[str, SiteStatus]]] = {
 }
 
 
+def show_due(state: ScanState) -> None:
+    """What is due now, for a daily job. Asks nothing, and starts no scan."""
+    _came_back(optouts.next_step(state)["came_back"])
+    due = optouts.due(state)
+    for step, names in due.items():
+        print(f"{step.upper()}: {', '.join(names)}")
+    if due:
+        print("\nRun 'eidolon optout' to continue.")
+    else:
+        day = optouts.next_search(state)
+        print("No site is due." + f" The next search is on {day}." * bool(day))
+
+
+def _came_back(names: list[str]) -> None:
+    if names:
+        print(f"\nCAME BACK: {', '.join(names)}")
+
+
+def results(state: ScanState) -> str:
+    """The sites, the results and the dates as CSV, without a fact of the person."""
+    out = io.StringIO()
+    rows = csv.writer(out, lineterminator="\n")
+    rows.writerow(["site", "result", "since", "next search", "playbook"])
+    for x in optouts.results(state):
+        day = f"{x.changed_at.astimezone():%Y-%m-%d}"
+        rows.writerow([x.site, x.status, day, x.check_on or "", x.playbook])
+    return out.getvalue()
+
+
 def run(state: ScanState, ask: Ask) -> None:
     """Do the next step until nothing is left, or the user stops."""
     later: set[str] = set()
+    _came_back(optouts.next_step(state)["came_back"])
     while True:
         now = optouts.next_step(state, later)
         step, hide = now["step"], hider(state)

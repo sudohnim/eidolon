@@ -323,6 +323,15 @@ def build_parser() -> argparse.ArgumentParser:
     commands.choices["fix"].add_argument(
         "--all", action="store_true", help="Also change the answers that you gave"
     )
+    only = commands.choices["optout"].add_mutually_exclusive_group()
+    only.add_argument(
+        "--due", action="store_true", help="Only say what is due. Use it in a daily job"
+    )
+    only.add_argument(
+        "--results",
+        action="store_true",
+        help="Print the sites, results and dates as CSV, without personal data",
+    )
     text = "Print the Gmail filters that forward only the mail of the sites"
     filters = commands.add_parser("mail-filter", help=text, description=text)
     filters.add_argument("--to", required=True, help="The mailbox for the opt-outs")
@@ -366,8 +375,10 @@ def main(argv: list[str]) -> None:
         state = runner.plan_of(scan_id)
         if args.command == "fix":
             return _fix(state, args.all)
+        if args.command == "optout" and args.results:
+            return print(optout.results(state), end="")
         if args.command == "optout":
-            return optout.run(state, _ask)
+            return optout.show_due(state) if args.due else optout.run(state, _ask)
         if args.due and not due(state):
             print("No change is due for a check.")
             return
