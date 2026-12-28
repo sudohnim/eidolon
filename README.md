@@ -12,7 +12,7 @@ It works in Claude as a plugin, in each other MCP client, and on the command lin
 
 ## What it does
 
-1. **Scan.** It searches breaches, data brokers, accounts, public registers and exposed hosts for your email, phone, name or username.
+1. **Scan.** It searches breaches, data brokers, accounts and public registers for your email, phone, name or username.
 2. **List the leaks.** You get one list. The critical leaks come first, then the leaks with the easiest fix. Each leak has its proof and one fix.
 3. **Fix.** Each type of fix has a skill: the steps that Claude does with you. You approve each change, and you do each login and CAPTCHA.
 4. **Verify.** Only a new scan closes a leak.
@@ -97,8 +97,8 @@ uv run eidolon --name "Your Name" --city Queens --state NY --mine https://github
 # facts tell you apart from people with your name; no source gets them
 uv run eidolon --name "Your Name" --city Queens --state NY --employer "Acme" --school "Queens College" --past-place "Reno, NV" --middle-name Q --birth-year 1990 --authorized-by "you" --reason "self"
 
-# also look up a company or website that you confirm is yours
-uv run eidolon --name "Your Name" --state NY --org yoursite.com --authorized-by "you" --reason "self"
+# also look up a company that you confirm is yours
+uv run eidolon --name "Your Name" --state NY --org "Your Company LLC" --authorized-by "you" --reason "self"
 
 # how does a stranger get from your username to your address?
 uv run eidolon --name "Your Name" --state NY --username yourhandle --from yourhandle --hide address --authorized-by "you" --reason "self"
@@ -140,7 +140,7 @@ uv run eidolon delete 1a2b3c4d --person
 
 ## Intended use
 
-Eidolon is for scanning **yourself**, or targets you are **explicitly authorized** to assess (authorized security testing, your own footprint). It surfaces real secrets, including plaintext passwords from breach dumps. **Do not use it to profile or surveil people without their consent.** You are responsible for complying with the terms of the data sources you configure and with applicable law.
+Eidolon is for scanning **yourself**, or targets you are **explicitly authorized** to assess (a person who agreed). It surfaces real secrets, including plaintext passwords from breach dumps. **Do not use it to profile or surveil people without their consent.** You are responsible for complying with the terms of the data sources you configure and with applicable law.
 
 ## License
 

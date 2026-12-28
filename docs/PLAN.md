@@ -301,7 +301,7 @@ The 18 modules are 2,945 of 19,751 lines, and 7 other modules use them (commit `
 | SPLIT-07 | done | `eidolon/core/runner.py`, `eidolon/core/jobs.py` | Remove the entry points of the two scans | No import of a module of section 23 is left |
 | SPLIT-08 | done | `eidolon/config.py`, `.env.example` | Remove the variables of the moved sources: `HUDSONROCK_API_KEY`, `NVD_API_KEY`, `SHODAN_API_KEY`, `GVM_*`, `EIDOLON_ALERT_COMMAND`. Keep one that the lookup of a personal domain still needs | The test of the example passes |
 | SPLIT-09 | done | `Dockerfile`, `bin/run.sh` | Remove Nmap, Nikto and OpenVAS. Then decide if the image is still necessary for Blackbird | The image is smaller, or it is gone |
-| SPLIT-10 | open | `README.md`, `CLAUDE.md`, `docs/SETUP_CHECKLIST.md`, `server.json`, `scope.example.toml` | Remove the text about the security scans | No document names them |
+| SPLIT-10 | done | `README.md`, `CLAUDE.md`, `docs/SETUP_CHECKLIST.md`, `server.json`, `scope.example.toml` | Remove the text about the security scans | No document names them |
 | SPLIT-11 | done | the 18 modules | Delete them here, after the new repository passes its tests | NET-01, NET-04 and the full test suite pass |
 
 ## 13. REF - the refactoring

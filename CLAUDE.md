@@ -3,7 +3,7 @@
 ## Purpose
 
 A local privacy audit tool.
-It scans a person (email, phone, name, username), a company or a list of hosts, gives one list of leaks, and helps to close them one at a time.
+It scans a person (email, phone, name, username), gives one list of leaks, and helps to close them one at a time.
 The main interface is the MCP server with its skills. The command line does the same without a model.
 
 The model of the MCP client reads what the tools return.
@@ -53,7 +53,7 @@ Each key is optional.
 3. `picture_node` hashes the profile pictures.
 4. `page_node` adds the pages that the user recorded.
 5. `judge_node` removes what the user rejected, and says how likely each result is about the person.
-6. `org_node` looks up the companies and domains of the person.
+6. `org_node` lists the companies and websites of the person, and looks up the companies.
 7. `mitre_node` maps the findings to MITRE ATT&CK.
 8. `analysis_node` makes the summary, the known facts and the score.
 9. `monitoring_node` compares with the last scan.
@@ -158,7 +158,7 @@ The hook `.githooks/pre-commit` runs the same checks on the staged files. `bin/s
 |---|---|
 | `eidolon/main.py`, `eidolon/commands.py`, `eidolon/fix.py` | The options, a scan, and the commands after a scan |
 | `eidolon/mcp/server.py` | The tools of the MCP server |
-| `eidolon/core/` | The models and the rules: findings, leaks, scans on disk, jobs, scope |
+| `eidolon/core/` | The models and the rules: findings, leaks, scans on disk, jobs |
 | `eidolon/sources/` | One file for each source |
 | `eidolon/pipeline/` | The steps of a scan |
 | `eidolon/analysis/` | Facts, summary and threat model |
