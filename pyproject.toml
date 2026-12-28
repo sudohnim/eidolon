@@ -73,7 +73,6 @@ skip = [".venv", ".git", "__pycache__", "output"]
 
 [tool.mypy]
 python_version = "3.12"
-strict_optional = false
 disallow_any_decorated = false
 disallow_any_generics = false
 disallow_any_unimported = false
@@ -81,9 +80,13 @@ disallow_incomplete_defs = true
 disallow_subclassing_any = false
 disallow_untyped_calls = false
 disallow_untyped_defs = false
-ignore_missing_imports = true
 warn_unreachable = false
 warn_unused_ignores = false
 warn_redundant_casts = true
 warn_return_any = false
 exclude = ["output/", "\\.venv/", "tests/"]
+
+# these two have no types
+[[tool.mypy.overrides]]
+module = ["holehe.*", "maigret.*"]
+ignore_missing_imports = true

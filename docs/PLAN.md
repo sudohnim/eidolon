@@ -195,7 +195,7 @@ The tests must first show that the present result stays the same.
 | NET-02 | done | the same | Keep the names, the inputs and the descriptions of all MCP tools | A change of a tool is always deliberate |
 | NET-03 | done | `tests/fixtures/scans/` | Keep one saved scan of each old format, with invented people | Each one loads, or gives a clear message |
 | NET-04 | done | `tests/test_packaging.py` | Import each module of the package | A deleted module makes a test fail. Today mypy passes with 18 deleted modules. |
-| NET-05 | open | `pyproject.toml`, `mypy` | Allow missing types only for the libraries that have none. Turn on `strict_optional` | mypy finds a deleted module. The trial shows 7 untyped imports and no other error. |
+| NET-05 | done | `pyproject.toml`, `mypy` | Allow missing types only for the libraries that have none. Turn on `strict_optional` | mypy finds a deleted module. The trial shows 7 untyped imports and no other error. |
 | NET-06 | open | new `tests/test_layers.py` | A test for the layers: `core` imports nothing above it, a source imports only `core`, and there is no import cycle | The test has a list of the present exceptions, and REF empties the list |
 | NET-07 | open | `tests/` | Write a test for each error that the tests did not find: the list is in section 7 | Each of the 14 errors makes a test fail, or the code is not necessary and goes |
 | NET-08 | open | new `bin/mutate.py` | Keep the script that puts small errors into a copy of the code. Run it by hand before and after a refactoring | `leaks`, `closing` and `paths` find 9 of 10 errors |
