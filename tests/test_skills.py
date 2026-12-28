@@ -12,6 +12,7 @@ from eidolon.core.leaks import Skill
 from eidolon.core.playbooks import Level, Playbook, playbooks
 from eidolon.mcp import server
 from eidolon.utils import PACKAGE_DIR, PROJECT_ROOT
+from tests.broker_site import CASES
 
 FILES = sorted((PACKAGE_DIR / "skills").glob("*/SKILL.md"))
 TOOLS = {t.name: t.inputSchema for t in asyncio.run(server.mcp.list_tools())}
@@ -50,6 +51,25 @@ def test_the_skill_of_the_brokers_names_no_site():
     # each field that the skill reads is in the format
     assert {"level", "domains", "needs", "confirmation"} <= set(Playbook.model_fields)
     assert {x for x in get_args(Level) if f"`{x}`" in text} == set(get_args(Level))
+
+
+def _table(text):
+    rows = [line.split("|")[1:3] for line in text.splitlines() if line[:2] == "| "]
+    return {shows.strip(): do.strip() for shows, do in rows}
+
+
+def test_the_check_before_a_form_has_each_case_of_the_plan():
+    plan = (PROJECT_ROOT / "docs/PLAN.md").read_text()
+    plan = plan.split("## 21. The check of a form")[1].split("### The update")[0]
+    skill = (PACKAGE_DIR / "skills/broker-optout/SKILL.md").read_text()
+    repair = (PACKAGE_DIR / "skills/update-playbook/SKILL.md").read_text()
+    cases = _table(plan).keys()
+    assert len(cases) == 6
+    assert cases <= _table(skill).keys()
+    # the test site has a page for each case
+    assert {"layout", "harmless", "sensitive", "domain", "moved", "error"} <= set(CASES)
+    for case in cases:
+        assert case.partition(",")[0] in repair
 
 
 def test_the_goal_of_a_playbook_never_changes():

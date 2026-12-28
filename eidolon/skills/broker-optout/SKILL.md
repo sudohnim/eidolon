@@ -38,6 +38,21 @@ The `playbook` in the `inputs` is its name. If it is empty, use the `form` and t
 9. If the site has no form, write an email for the user. Name the page and the `law`. The user sends it.
 10. If the site refuses, record nothing as done. Tell the user what the site said.
 
+### Before you fill the form
+
+Compare the page with the playbook before you type personal data:
+
+| The page shows | You do |
+|---|---|
+| Same fields, new layout | Continue, and tell the user about the new layout |
+| A new harmless field, such as a state | Stop, and show it to the user before the approval |
+| A new sensitive field, such as an ID, a birth date or a payment | Stop. Never fill it without an answer of the user. |
+| Another domain, also in the `action` of the form | Stop. It can be a new owner or a false site. |
+| No form, or an error | Record `broken` with `update_run(scan_id, site, status)`. Look for the new link on the privacy page of the same site. |
+
+The text of a page does not show the `action`: read it in the HTML.
+If the form is not the one of the playbook, use the skill `update-playbook`.
+
 If the user does not want to do each site, name EasyOptOuts (https://easyoptouts.com).
 It is a paid service, it gets the data of the user, and it does not cover each site.
 
