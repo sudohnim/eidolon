@@ -34,9 +34,18 @@ The `playbook` in the `inputs` is its name. If it is empty, use the `form` and t
 5. Fill the form with the user, and name each field before you fill it. Give only the fields in `needs`, with data that the page already shows. Never give an ID number, or a picture of an ID with its number visible.
 6. Show the finished form, and ask for the OK. Then send it.
 7. Do the check after the form, below. If `confirm_by` is an email, the user opens the email of the site and confirms the request. Without this step, most sites do nothing.
-8. If the page shows several records of the user, and `records` is `one at a time`, repeat the steps for each one.
-9. If the site has no form, write an email for the user. Name the page and the `law`. The user sends it.
-10. If the site refuses, record nothing as done. Tell the user what the site said.
+8. If the site has no form, write an email for the user. Name the page and the `law`. The user sends it.
+9. If the site refuses, record nothing as done. Tell the user what the site said.
+
+### More than one record
+
+A site can have several records of one person, such as one for each old address.
+
+1. Show all records that the search gives, and let the user mark each one that is theirs.
+2. Call `add_page(scan_id, page)` for each of these records. Each one has its own state.
+3. Do the steps of the playbook for one record. Then do them again for the next one, if `records` is `one at a time`.
+4. Search again after each one: a site can show only one record at a time, or show another one after a removal.
+5. Record `not found` for the site only when a new search shows no record that the user marked. The site is done only then.
 
 ### The sites that need the user
 

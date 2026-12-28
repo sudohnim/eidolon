@@ -354,3 +354,22 @@ def test_a_batch_names_only_known_fields():
     for wrong in ({"fields": ["ID number"]}, {"fields": []}, {"receivers": []}):
         with pytest.raises(ValueError):
             said(**wrong)
+
+
+def test_a_site_is_done_when_a_new_search_shows_no_record(scan_id):
+    all_searched(scan_id)
+    second = NUWBER + "2"
+    for page in (NUWBER, second):
+        add(scan_id, page)
+    server.approve_batch(scan_id, [said(), said(second)])
+    server.update_run(scan_id, "nuwber.com", "sent", NUWBER)
+    run = server.update_run(scan_id, "nuwber.com", "gone", NUWBER)
+    # each record has its own state, and the next one continues
+    assert (status_of(scan_id), status_of(scan_id, second)) == ("gone", "approved")
+    assert run["left"] == {"send": 1, "search": 1}
+    server.update_run(scan_id, "nuwber.com", "found")
+    assert leak_of(scan_id) == "open"
+    server.update_run(scan_id, "nuwber.com", "sent", second)
+    run = server.update_run(scan_id, "nuwber.com", "not found")
+    assert (run["step"], status_of(scan_id, second)) == ("wait", "gone")
+    assert leak_of(scan_id) == "closed"
