@@ -421,7 +421,7 @@ The tool that finds your address also finds the address of another person.
 | ID | Status | Where | Task | Done when |
 |---|---|---|---|---|
 | SAFE-01 | done | docs | Write down who can misuse the tool, how, and what stops it. Start with a violent ex-partner | The list has a measure or an honest "nothing" for each case |
-| SAFE-02 | open | `eidolon/core/authorization.py` | Before a report shows a home address, ask for a proof of control of an email or a phone of the person. Without it, show only that a site has an address. Needs USER-17 | A scan of a name alone shows no street |
+| SAFE-02 | open | `eidolon/report/`, `eidolon/mcp/server.py` | Never show a street: a report and a tool give only the site, the city and the state. If the user types their own street, say only if it matches (USER-17) | No report and no tool returns a street that the user did not type |
 | SAFE-03 | done | the same | Say in the document that a person can change open code, so this check only makes misuse harder | The limit is in the readme |
 | SAFE-04 | done | `eidolon/core/subjects.py` | A helper can work for several people. Each person has their own consent, folder and deletion | The data of two people never mix in a batch |
 | SAFE-05 | done | playbooks | A change of a domain, a link, a receiver or a field needs the review of two people | The rule is in the repository, and CI marks such a change |
@@ -715,7 +715,7 @@ USER-01 to USER-11 come from the plan before this one.
 | USER-14 | user | Mailbox | Do you make a separate Gmail account that gets only the forwarded mail of the sites? | Yes. The forms still get your real address. The main inbox has password resets and mail of the bank. |
 | USER-15 | user | Volunteers | Who are the 2 or 3 people for the trial? | People who agree in writing and never used an opt-out service |
 | USER-16 | done | Approval | Is one OK for a whole batch sufficient? | One OK for each batch, if the batch shows each site, page, field and receiver |
-| USER-17 | user | Proof of control | Is a proof necessary before the report shows an address (SAFE-02)? | Yes, before the tool is public |
+| USER-17 | done | Home address | Is a proof necessary before the report shows an address (SAFE-02)? | No proof, because a person can give their own email with the name of another person. Eidolon never shows a street. |
 | USER-18 | user | Money | Who pays for the maintenance? | Decide after the trial. The playbooks and the local tool stay free. |
 | USER-19 | user | Technical report | Is it still necessary? The JSON file has the same data | No. Keep Markdown and JSON. |
 | USER-20 | user | MITRE and the risk score | Do they help a person to close a leak? | Move both to the security app. The list of leaks already has an order. |
