@@ -75,7 +75,55 @@ The [readme](../README.md#install) has the plugin and the configuration for each
 uv run eidolon-mcp
 ```
 
-## 6. Tests
+## 6. A browser for the opt-outs (optional)
+
+The skill `broker-optout` fills forms with a browser that your AI client can move.
+The browser of the client works, but the model then sees each value that it types.
+[Playwright MCP](https://github.com/microsoft/playwright-mcp) can take the values from a file on your computer.
+The model types them by their names.
+
+Write the file `~/.eidolon/me.env`, with only the values that the forms need:
+
+```
+MY_FIRST_NAME=Jane
+MY_LAST_NAME=Doe
+MY_EMAIL=jane@example.com
+MY_CITY=Albany
+MY_STATE=New York
+```
+
+Let only your user read it:
+
+```bash
+chmod 600 ~/.eidolon/me.env
+```
+
+Add the browser to the configuration of your client, with the full path of the file:
+
+```json
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["@playwright/mcp@0.0.88", "--secrets", "/Users/you/.eidolon/me.env"]
+    }
+  }
+}
+```
+
+Then tell the agent the names in the file, not the values.
+Keep the window visible, because some sites refuse a browser without one.
+
+The names hide the values in most replies, but this is no protection against the model:
+
+- A picture of the page shows each value.
+- A page can show a value in another form, such as capitals. The model then sees it.
+- The list of requests and the files of the tool can have the values.
+- A list, such as the state, needs the value itself.
+
+So let the agent take no picture of a full form, and read no list of requests.
+
+## 7. Tests
 
 The tests use fixtures and send nothing.
 
