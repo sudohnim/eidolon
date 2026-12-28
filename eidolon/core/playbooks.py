@@ -7,9 +7,14 @@ from __future__ import annotations
 
 import tomllib
 from datetime import date
+from functools import lru_cache
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from eidolon.utils import PACKAGE_DIR
+
+SITES = PACKAGE_DIR / "skills" / "broker-optout" / "sites"
 
 Domain = Annotated[str, Field(pattern=r"^([a-z0-9-]+\.)+[a-z]{2,}$")]
 Link = Annotated[str, Field(pattern=r"^https://\S+$")]
@@ -86,3 +91,26 @@ def read(text: str) -> Playbook:
     if start:
         raise ValueError("a playbook starts with +++")
     return Playbook(**tomllib.loads(head), steps=steps.strip())
+
+
+@lru_cache
+def playbooks() -> dict[str, Playbook]:
+    """Each site and each site that a request covers, with its playbook."""
+    out: dict[str, Playbook] = {}
+    for file in sorted(SITES.glob("*.md")):
+        if file.name == "README.md":
+            continue
+        playbook = read(file.read_text())
+        if playbook.site != file.stem:
+            raise ValueError(f"{file.name} has the site {playbook.site}")
+        for domain in (playbook.site, *playbook.covers):
+            if out.setdefault(domain, playbook) is not playbook:
+                raise ValueError(f"two playbooks have {domain}")
+    return out
+
+
+def playbook_of(host: str) -> Playbook | None:
+    """The playbook of a site, of one of its clones, or of a part such as www."""
+    parts = host.lower().split(".")
+    names = (".".join(parts[i:]) for i in range(len(parts) - 1))
+    return next((p for x in names if (p := playbooks().get(x))), None)

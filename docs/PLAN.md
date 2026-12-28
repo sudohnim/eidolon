@@ -330,7 +330,7 @@ The skill has the procedure, which is the same for all sites.
 | ID | Status | Where | Task | Done when |
 |---|---|---|---|---|
 | FMT-01 | done | `eidolon/skills/broker-optout/sites/` | Define the playbook format of section 19, with a model that checks it | A wrong or missing field makes a test fail |
-| FMT-02 | open | new `eidolon/core/playbooks.py` | Load the playbooks. Read the head with `tomllib`, so that no new package is necessary | One function gives the playbook of a domain, also for a clone |
+| FMT-02 | done | new `eidolon/core/playbooks.py` | Load the playbooks. Read the head with `tomllib`, so that no new package is necessary | One function gives the playbook of a domain, also for a clone |
 | FMT-03 | open | `eidolon/data/bazzell_brokers.json` | Write each entry as a playbook with the level `unknown`, then delete the file. Five of the 32 entries belong to SITE-01, and `recordsfinder.com` belongs to SITE-02 | The four users of the file read the playbooks: `core/pages.py`, `pipeline/look.py`, `pipeline/paths.py`, `analysis/sites.py` |
 | FMT-04 | open | the same | Drop the field `easyoptouts_covered`. No code reads it, and it is wrong for PeopleConnect, Nuwber and others | The field is gone |
 | FMT-05 | open | `tests/test_skills.py` | Check each playbook: the links use `https` and the domain of the site or a named partner, and no field asks for a forbidden value | A changed domain makes the test fail |
