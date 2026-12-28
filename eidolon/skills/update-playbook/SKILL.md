@@ -68,3 +68,20 @@ We saw each of these on a real site:
 6. Set `worked` only when a real request is done and a new search does not find the page. A visit proves only that the form is there.
 7. Show the user what changed, with the old and the new value.
 8. In a clone, run `uv run pytest tests/test_playbooks.py`.
+
+## Each month: check all playbooks
+
+Work in a clone of the project.
+A run on a schedule can do this without the user: start it with `EIDOLON_UNATTENDED=true`, and it can only open and read pages.
+
+1. Take the playbooks with the oldest `checked` first. Do all of them, some in each run if there are too many.
+2. Visit each site as above, with no personal data. Send nothing.
+3. If a site blocks the browser, change nothing in its playbook, also not `checked`. Put it on the list for the user.
+4. Correct the files in the working tree only. Do not commit.
+5. Run `uv run python bin/playbook-changes.py HEAD`. It names each change of a link, a domain, a receiver or a field.
+6. End with the list of the sites that changed, each with the old and the new value, and the list of the sites that you could not visit.
+
+| The change | Who decides |
+|---|---|
+| `checked`, a note about the layout, the waiting time, or another `level` | You. The user sees it in Git. |
+| Each change that `bin/playbook-changes.py` names | The user. Without the user, take this change back, and put it on the list with its proof. |

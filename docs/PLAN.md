@@ -677,8 +677,8 @@ Most runs find nothing, and that is the normal result.
 | RUN-02 | done | docs | How to start a run each 4 months: a scheduled task of the AI client, or a reminder | The guide names what must be on: the computer, the browser and the login |
 | RUN-03 | done | `SKILL.md` of `broker-optout` | A run without the user only searches and prepares. It sends nothing | The batch waits for the user |
 | RUN-04 | done | `eidolon/core/monitoring.py` | Say what came back, and on which site | A page that returns has the state `back` |
-| RUN-05 | later | `eidolon/skills/update-playbook` | Each month, run the skill on each playbook without personal data, and send nothing | The result is a list of sites that changed |
-| RUN-06 | later | playbooks | Apply the repairs of the skill. The date, the layout notes and the level need no question. A change of a link, a domain, a receiver or a field needs the OK of the user | Git shows each change |
+| RUN-05 | done | `eidolon/skills/update-playbook` | Each month, run the skill on each playbook without personal data, and send nothing | The result is a list of sites that changed |
+| RUN-06 | done | playbooks | Apply the repairs of the skill. The date, the layout notes and the level need no question. A change of a link, a domain, a receiver or a field needs the OK of the user | Git shows each change |
 
 ## 26. OPEN - access for everyone
 

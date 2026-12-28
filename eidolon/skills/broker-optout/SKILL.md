@@ -162,4 +162,4 @@ To find a confirmation:
 1. Call `update_plan(scan_id, done=[id])` after the change. If the user does not want it, use `not_wanted=[id]`.
 2. Tell the user the `check_on` date. On that day, call `verify_plan`: only a new scan closes the leak. If the page is gone before, call `add_page` with `gone`.
 
-These sites buy new data, so a page can come back. Scan again every 3 months.
+These sites buy new data, so a page can come back. Scan again after 4 months: `get_run` gives the day in `next_search`.
