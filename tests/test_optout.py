@@ -477,3 +477,18 @@ def test_a_site_without_a_form_gets_an_email(scan_id, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "  | To: privacy@thryv.com" in out and "gives me" not in out
     assert "  | My page: {page link}" in out
+
+
+def test_a_batch_has_the_pages_of_one_person(monkeypatch):
+    monkeypatch.setattr(BrokerScan, "to_findings", lambda self, out: [])
+    jane, mark = (
+        runner.run_scan(ScanRequest(**{**JANE, "name": name}, phone="+15185550123"))
+        for name in ("Jane Quackenbush", "Mark Quackenbush")
+    )
+    add(jane.scan_id, NUWBER)
+    assert status_of(jane.scan_id) == "found"
+    with pytest.raises(ValueError, match="not in this run"):
+        server.approve_batch(mark.scan_id, [said()])
+    server.approve_batch(jane.scan_id, [said()])
+    assert status_of(jane.scan_id) == "approved"
+    assert all(not x.optouts for x in subjects.everyone() if "mark" in str(x.signs))

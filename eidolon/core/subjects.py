@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 from eidolon.config import is_test_mode
 from eidolon.core import repository
 from eidolon.core.leaks import Leak
-from eidolon.core.names import name_words
+from eidolon.core.names import given_names, name_words
 from eidolon.core.optout import OptOut
 from eidolon.core.pages import SeenPage
 from eidolon.core.places import WHOLE_CITY, state_code
@@ -124,13 +124,31 @@ def _apart(a: KnownFacts, b: KnownFacts) -> bool:
     return len(years) > 1 or not long.startswith(short)
 
 
+def _first_names(subject: Subject) -> set[str]:
+    signs = (s.removeprefix("home:") for s in subject.signs if s.startswith("home:"))
+    return {sign.split(",")[0].split(" ")[0] for sign in signs}
+
+
+def _two_people(a: Subject, b: Subject) -> bool:
+    """Whether the first names differ. A family can share a phone or an email."""
+    ours, theirs = _first_names(a), _first_names(b)
+    return bool(ours and theirs) and not any(
+        y in given_names(x) or x[:1] == y[:1] and 1 in (len(x), len(y))
+        for x in ours
+        for y in theirs
+    )
+
+
 def _same(one: Subject, every: list[Subject]) -> list[Subject]:
     """The files about the same person, the oldest first."""
-    exact, near = [], []
+    exact: list[Subject] = []
+    near: list[Subject] = []
     for subject in sorted(every, key=lambda s: s.changed_at, reverse=True):
         shared = set(one.signs) & set(subject.signs)
         if any(not s.startswith("home:") for s in shared):
-            exact.append(subject)
+            # a scan of only the shared phone belongs to the newest of them
+            if not any(_two_people(subject, s) for s in (one, *exact)):
+                exact.append(subject)
         elif shared:
             near.append(subject)
     for subject in near:

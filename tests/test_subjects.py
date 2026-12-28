@@ -86,6 +86,27 @@ def test_a_scan_with_the_identifiers_of_two_files_joins_them(folder):
     assert files(folder) == 1
 
 
+def test_a_shared_phone_does_not_mix_two_people(folder):
+    phone = {"phone": "+15185550123"}
+    scan(**JANE, **phone, mine=[PAGE])
+    mark = scan(**{**JANE, "name": "Mark Doe"}, **phone, not_mine=["1 Oak St"])
+    assert (mark.mine, files(folder)) == ([], 2)
+    assert scan(**JANE, **phone).not_mine == []
+    # the scan of the phone alone belongs to the newest one
+    alone = scan(**phone)
+    assert (alone.mine, alone.not_mine, files(folder)) == ([PAGE], [], 2)
+    # a deletion leaves the other person
+    subjects.forget(subjects.scans_of(mark.run_id))
+    assert files(folder) == 1 and scan(**JANE).mine == [PAGE]
+
+
+@pytest.mark.parametrize("name", ["M. Doe", "Mike Doe", "Michael Smith"])
+def test_another_form_of_the_name_is_the_same_person(name, folder):
+    scan(**{**JANE, "name": "Michael Doe"}, email="jane@b.com", mine=[PAGE])
+    state = scan(**{**JANE, "name": name}, email="jane@b.com")
+    assert (state.mine, files(folder)) == ([PAGE], 1)
+
+
 def test_the_scans_of_an_older_version_make_the_files(folder):
     for number, place in enumerate(("NY", "NY", "CA")):
         data = {
