@@ -316,7 +316,7 @@ If RECON-05 changes the product, read this list again first.
 | REF-03 | done | `eidolon/pipeline/closing.py` | Write the change of the state of a leak as one table. Today `_compare`, `_merge` and `_gone` share it. LOOP-01 adds the states of section 20 to this table | One test reads the table and tries each pair of states |
 | REF-04 | done | `eidolon/pipeline/leaks.py` | 823 lines. Make one module for each type of leak, with one common start. The test of section 8 says: after LOOP, because LOOP-08 needed no change here | A new type of leak changes one file |
 | REF-05 | open | `eidolon/report/builders.py` | 956 lines after SPLIT, and the module that changed most. Do REF-06 and REF-07 first, because they remove more. Then apply the test of section 8 | No function is above the limit |
-| REF-06 | open | `eidolon/report/markdown.py` | Split `render_markdown`, and remove `render_technical` if USER-19 says so | The limit has no exception |
+| REF-06 | open | `eidolon/report/markdown.py` | Split `render_markdown`, remove `render_technical`, and add the section "Who got your data" (USER-19) | The limit has no exception |
 | REF-07 | open | `eidolon/analysis/threat.py`, `facts.py` | Remove MITRE and the score, if USER-20 says so | No field is left that no one reads |
 | REF-08 | done | `eidolon/core/state.py` | After SPLIT, remove each field that only a company scan sets. SPLIT-03 did it, and a search for unused fields finds no other | NET-03 still passes |
 | REF-09 | done | `eidolon/pipeline/closing.py` | Remove `path_line`. Only a test uses it | The function is gone |
@@ -717,7 +717,7 @@ USER-01 to USER-11 come from the plan before this one.
 | USER-16 | done | Approval | Is one OK for a whole batch sufficient? | One OK for each batch, if the batch shows each site, page, field and receiver |
 | USER-17 | done | Home address | Is a proof necessary before the report shows an address (SAFE-02)? | No proof, because a person can give their own email with the name of another person. Eidolon never shows a street. |
 | USER-18 | user | Money | Who pays for the maintenance? | Decide after the trial. The playbooks and the local tool stay free. |
-| USER-19 | user | Technical report | Is it still necessary? The JSON file has the same data | No. Keep Markdown and JSON. |
+| USER-19 | done | Technical report | Is it still necessary? The JSON file has the same data | No. Remove it, and show in the Markdown report which hosts got the data of the person. |
 | USER-20 | user | MITRE and the risk score | Do they help a person to close a leak? | Move both to the security app. The list of leaks already has an order. |
 
 ## 28. Risks
