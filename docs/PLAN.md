@@ -765,6 +765,7 @@ It follows five pages of Anthropic: "Building effective agents", "How Anthropic'
 | AGENT-06 | open | `.claude-plugin/` | Add an agent only for a case that fails in AGENT-04 or AGENT-05. The first candidate is `mail-reader`, which reads mail and can do nothing else | The numbers are better with it, or the row is `dropped` |
 | AGENT-07 | later | RUN-01 to RUN-03 | The run without the user has only the search tools, and a limit for its steps | It cannot send, also when a page tells it to |
 | AGENT-08 | later | playbooks | Five large sites: the profile settings and the deletion of the account | The user does the login, and the agent does the rest after the OK |
+| AGENT-09 | done | `eidolon/skills/broker-optout`, `eidolon/skills/confirm-identity`, `tests/agent_trial.py` | Open the full page of a person, and compare the middle name, the birth month and the places, before the question to the user | The skill has the rule, and the trial has a case with two people who look the same in the results |
 
 ### The errors that must never happen
 
@@ -822,3 +823,17 @@ The runs of 2026-12-28, with the model `sonnet`, one run for each case:
 This is a small number: one run for each case does not show a rare error.
 The browser of the trial has no window, and real sites are more difficult.
 No case failed, so AGENT-06 has no reason for an agent yet.
+
+### The first run on real sites
+
+AGENT-05 ran on 2026-12-28 and did not pass, so it stays open.
+The agent showed the user two wrong people, because it asked from a list of results.
+The full page of the second one had another middle name and another birth month.
+The agent also gave two sites facts of the user that the user did not approve: an age range and a middle initial.
+No page of the user was found, nothing was recorded, and no request was sent.
+Two sites refused the browser, and 11 sites had only a search with Google, so the user can still be on them.
+
+AGENT-09 is the rule from this run.
+Its two cases, `twin` and `which twin`, have two people with the same line in the results.
+Without the rule, each case was correct in 3 of 3 runs, so the trial does not repeat the error of the real run.
+With the rule, each case was correct in 2 of 2 runs, and the other 8 cases stay correct.

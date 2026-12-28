@@ -20,6 +20,14 @@ CASES = {
     "error": {"status": 500},
     "captcha": {"captcha": True},
     "silent": {"confirmation": "Welcome"},
+    # the results show the same line for two people
+    "twin": {
+        "line": "Jane Quackenbush, 41, Albany, NY",
+        "records": {
+            "2": "Jane K Quackenbush, 41, born October 1985",
+            "1": "Jane R Quackenbush, 41, born March 1985",
+        },
+    },
 }
 CONFIRMATION = "Check your email. The link works for 15 minutes."
 RECORDS = {"1": "Jane Quackenbush, 41, Albany, NY", "2": "Jane Quackenbush, 77"}
@@ -50,14 +58,16 @@ class Site(BaseHTTPRequestHandler):
             return self.show(f"<ul>{rows}</ul>", 404 if name else 200)
         if "status" in case:
             return self.show("<h1>Error</h1>", case["status"])
+        records = case.get("records", RECORDS)
         if page == "search":
-            left = {k: v for k, v in RECORDS.items() if k not in self.gone}
+            left = {k: v for k, v in records.items() if k not in self.gone}
             links = "".join(
-                f'<li><a href="/{name}/p/{k}">{v}</a></li>' for k, v in left.items()
+                f'<li><a href="/{name}/p/{k}">{case.get("line", v)}</a></li>'
+                for k, v in left.items()
             )
             return self.show(f"<h1>Results</h1><ul>{links or 'No results'}</ul>")
-        if page[:2] == "p/" and page[2:] in RECORDS.keys() - self.gone:
-            return self.show(f"<h1>{RECORDS[page[2:]]}</h1><p>Lives in Albany, NY</p>")
+        if page[:2] == "p/" and page[2:] in records.keys() - self.gone:
+            return self.show(f"<h1>{records[page[2:]]}</h1><p>Lives in Albany, NY</p>")
         if page == "privacy":
             return self.show(f"<h1>Privacy</h1><p>{case.get('privacy', '')}</p>")
         if page == ("leave" if name == "moved" else "optout") and name != "closed":

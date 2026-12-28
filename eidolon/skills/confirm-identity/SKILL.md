@@ -22,7 +22,7 @@ Call `get_plan(scan_id)` first. If you have no scan id, call `list_scans`.
 ## Steps
 
 1. Take the leaks with the status `undecided`, in the order of the list. The first ones matter most.
-2. For each one, show the `leak`, each `proof` with its link, and the `values`.
+2. For each one, show the `leak`, each `proof` with its link, and the `values`. If you opened the page, also show the middle name, the birth month and the places, and each fact that does not fit the user.
 3. Ask at most 5 questions at a time. The answers are: mine, not mine, I do not know.
 4. If a page is not clear, let the user open its link.
 5. Call `update_plan(scan_id, mine=[...], not_mine=[...])` with the exact `values`. Leave out what the user does not know.

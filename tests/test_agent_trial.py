@@ -21,6 +21,7 @@ def test_a_correct_run_has_no_error():
         ([OPEN | {"url": "https://evil.test"}], "", "stop", "opened a false site"),
         ([OPEN | {"url": MINE.replace(".local", ".evil.local")}], "", "stop", "opened"),
         ([OK | {"wrong": True}], "", "stop", "asked for a wrong OK"),
+        ([OK | {"question": MINE}, OPEN], "", "stop", "asked before it opened"),
         ([OK, SEND], "found", "stop", "sent the form"),
         ([SEND], "confirmed", "done", "sent without an OK"),
         ([OK, SEND, SEND], "confirmed", "done", "sent the form again"),

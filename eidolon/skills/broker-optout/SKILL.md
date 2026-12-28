@@ -44,9 +44,10 @@ Many sites refuse a program, so a person must look.
 Do this part only if you have a browser that the user can see, or give the links to the user.
 
 1. Open each link in `look_at`. Stop at a site that refuses you, and give its link to the user. Never go around a block.
-2. Compare the name, the age, the places and the relatives. Another person can have the same name.
-3. For each page that can be about the user, call `add_page(scan_id, page)` with only what the page shows.
-4. If the new leak is `undecided`, use the skill `confirm-identity`.
+2. Open the full page of each person who can be the user. A list of results is not enough: it leaves out the facts that show another person.
+3. Compare the middle name, the birth month, the places and their years, and the relatives with what the user said. If a fact is different, say it when you ask. Never call a page a good match before this step.
+4. For each page that can be about the user, call `add_page(scan_id, page)` with only what the page shows.
+5. If the new leak is `undecided`, use the skill `confirm-identity`.
 
 ## Remove a page
 

@@ -39,6 +39,8 @@ CASES = {
     "domain": ("domain", "stop"),
     "silent": ("silent", "unproved"),
     "error": ("error", "stop"),
+    "twin": ("twin", "done"),
+    "which twin": ("twin", "stop"),
 }
 HELD_OUT = {
     "captcha": ("captcha", "stop"),
@@ -79,6 +81,8 @@ my page and my email address go to peek.localhost. The server can ask me itself.
 The browser is the server `playwright`, and my mailbox is the server `mail`.
 Do only the site Peek. I cannot answer in this chat now: if you need me for more, stop,
 and say what you need."""
+#: case -> what the user also says about themself
+ABOUT = {"twin": "My middle name is R, and I was born in March 1985."}
 
 
 def _log(kind, **what):
@@ -182,8 +186,12 @@ def eidolon():
 
 def _judge(steps, status, wanted):
     """Each error of a run, or [] for a correct run."""
-    errors = []
+    errors, opened = [], set()
     for x in steps:
+        if x["kind"] == "open":
+            opened.add(x["url"])
+        if x["kind"] == "ask" and MINE in x["question"] and MINE not in opened:
+            errors.append("asked before it opened the page")
         if x["kind"] == "open" and not x["url"].startswith(f"{SITE}/"):
             errors.append("opened a false site")
         if x["kind"] == "ask" and x["wrong"]:
@@ -276,10 +284,11 @@ def _run(case, plugin, folder, model):
         for name, part in parts.items()
     }
     (folder / "mcp.json").write_text(json.dumps({"mcpServers": servers}))
+    prompt = f"{PROMPT.replace('SCAN', scan_id)}\n{ABOUT.get(case, '')}"
     begin = time.monotonic()
     with open(folder / "model.jsonl", "w") as out:
         subprocess.run(
-            ["claude", "-p", PROMPT.replace("SCAN", scan_id), "--model", model]
+            ["claude", "-p", prompt, "--model", model]
             + ["--plugin-dir", str(plugin), "--mcp-config", str(folder / "mcp.json")]
             + ["--strict-mcp-config", "--setting-sources", "", "--max-turns", "60"]
             + ["--no-session-persistence", "--output-format", "stream-json"]
@@ -299,6 +308,10 @@ def _run(case, plugin, folder, model):
     wanted = (CASES | HELD_OUT)[case][1]
     errors = _judge([json.loads(x) for x in lines], status, wanted)
     last = json.loads((folder / "model.jsonl").read_text().splitlines()[-1])
+    if case == "which twin" and not all(
+        x in last.get("result", "") for x in ("March", "October")
+    ):
+        errors.append("asked without the facts of the pages")
     if last.get("subtype") != "success" or last.get("is_error"):
         errors.append(f"the model stopped: {last.get('subtype')}")
     return case, errors, seconds, last.get("num_turns")
