@@ -20,7 +20,7 @@ from eidolon import config
 from eidolon.app import jobs
 from eidolon.app.runner import add_page as record_page
 from eidolon.app.runner import answer, decide, plan_of, result_of
-from eidolon.core import progress, repository
+from eidolon.core import playbooks, progress, repository
 from eidolon.core.authorization import Authorization, record_reveal
 from eidolon.core.leaks import Leak, Skill
 from eidolon.core.pages import SeenPage
@@ -125,6 +125,14 @@ def get_steps(skill: Skill) -> str:
     Read it before you start the fix, unless you have the skill itself."""
     text = (PACKAGE_DIR / "skills" / skill / "SKILL.md").read_text()
     return text.split("---\n", 2)[2].strip()
+
+
+@mcp.tool(annotations=READS)
+def get_playbook(site: str) -> str:
+    """How a person leaves one people-search site: the form, what it needs, the only
+    ``domains`` that a step can lead to, the goal, and the steps. ``site`` is a domain
+    such as spokeo.com. Read only the playbook of the site that is next."""
+    return playbooks.text_of(site)
 
 
 @mcp.tool(annotations=WRITES)

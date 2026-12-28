@@ -114,3 +114,10 @@ def playbook_of(host: str) -> Playbook | None:
     parts = host.lower().split(".")
     names = (".".join(parts[i:]) for i in range(len(parts) - 1))
     return next((p for x in names if (p := playbooks().get(x))), None)
+
+
+def text_of(site: str) -> str:
+    """The file of the playbook of a site or of its clone."""
+    if not (playbook := playbook_of(site)):
+        raise ValueError(f"there is no playbook for {site!r}")
+    return (SITES / f"{playbook.site}.md").read_text()

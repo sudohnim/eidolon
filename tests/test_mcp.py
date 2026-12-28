@@ -36,6 +36,7 @@ def test_a_client_can_see_which_tool_changes_or_sends_something():
             "list_scans",
             "get_plan",
             "get_steps",
+            "get_playbook",
             "get_report",
             "get_evidence",
         )
@@ -53,6 +54,19 @@ def test_a_client_without_plugins_gets_the_steps_of_a_fix():
     assert file.read_text().endswith(text + "\n")
     with pytest.raises(ToolError):
         asyncio.run(server.mcp.call_tool("get_steps", {"skill": "../../.env"}))
+
+
+@pytest.mark.parametrize("site", ["spokeo.com", "www.spokeo.com"])
+def test_a_client_without_plugins_gets_the_playbook_of_a_site(site):
+    out = asyncio.run(server.mcp.call_tool("get_playbook", {"site": site}))
+    file = PACKAGE_DIR / "skills/broker-optout/sites/spokeo.com.md"
+    assert out[0][0].text == file.read_text()
+
+
+@pytest.mark.parametrize("site", ["evil.test", "../SKILL", "README", ""])
+def test_a_site_without_a_playbook_gives_an_error(site):
+    with pytest.raises(ToolError, match="there is no playbook"):
+        asyncio.run(server.mcp.call_tool("get_playbook", {"site": site}))
 
 
 WHO = {"authorized_by": "op", "reason": "test"}

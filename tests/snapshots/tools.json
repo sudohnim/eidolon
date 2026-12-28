@@ -284,6 +284,30 @@
     }
   },
   {
+    "name": "get_playbook",
+    "description": "How a person leaves one people-search site: the form, what it needs, the only\n``domains`` that a step can lead to, the goal, and the steps. ``site`` is a domain\nsuch as spokeo.com. Read only the playbook of the site that is next.",
+    "inputSchema": {
+      "properties": {
+        "site": {
+          "title": "Site",
+          "type": "string"
+        }
+      },
+      "required": [
+        "site"
+      ],
+      "title": "get_playbookArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": true,
+      "destructiveHint": null,
+      "idempotentHint": null,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "update_plan",
     "description": "Record what the USER said about the leaks, and return the new list.\n\n``done`` lists the ids of the leaks with a finished change, ``not_wanted`` those\nthat the user does not want to change (the plan then finds another way), and\n``open_again`` takes an earlier answer back. ``mine`` and ``not_mine`` list\n``values`` of undecided leaks. The last answer counts, so each one can change.\nNever answer for the user. Sends nothing to any source.",
     "inputSchema": {
