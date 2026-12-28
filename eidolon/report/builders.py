@@ -757,7 +757,11 @@ def _org_groups(state: ScanState) -> list[KnownGroup]:
         KnownGroup(
             title=f"{'Website' if x.kind == 'domain' else 'Company'}: {x.value}",
             items=[f"Why it is here: {x.link}", *x.facts]
-            + ([] if x.looked_up else ["NOT CHECKED, the limit for one scan"]),
+            + (
+                []
+                if x.looked_up or x.kind == "domain"
+                else ["NOT CHECKED, the limit for one scan"]
+            ),
         )
         for x in state.org_leads
         if x.strong
@@ -769,7 +773,7 @@ def _org_groups(state: ScanState) -> list[KnownGroup]:
             items.append(f"The JSON file lists the other {len(weak) - MAX_ISSUES}.")
         items.append(
             "These can belong to someone else, so the scan did not look them up. "
-            'To look one up, scan again with --org "NAME".'
+            'To look up a company, scan again with --org "NAME".'
         )
         title = "Possible Companies and Websites, Not Confirmed"
         groups.append(KnownGroup(title=title, items=items))

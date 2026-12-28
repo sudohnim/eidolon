@@ -84,7 +84,7 @@ a ';' separates them. A key can come two times when its flag is repeatable.
         dest="orgs",
         metavar="COMPANY_OR_WEBSITE",
         action="append",
-        help="A company or website of the target, to look up too (repeatable)",
+        help="A company to look up too, or a website of the target (repeatable)",
     )
     p.add_argument(
         "--mine",

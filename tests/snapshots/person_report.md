@@ -139,7 +139,7 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 ### Website: testuserconsulting.com
 
 - Why it is here: its registration shows your email
-- Names in certificates: example.com, staging.example.com
+- Its registration shows Test User Consulting LLC, 123 Main St, San Francisco, CA, 94102, US
 
 ### Company: Test User Consulting LLC
 
@@ -151,7 +151,7 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 - example.com: the email address uses it, maybe an employer
 - Acme Technologies Inc: director (US/DE), name match only, https://opencorporates.com/officers/12345
 - Example Robotics, Inc.: officer, director or promoter (SEC filings 2021-2023), name match only in the same area, New York, NY, https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001999999
-- These can belong to someone else, so the scan did not look them up. To look one up, scan again with --org "NAME".
+- These can belong to someone else, so the scan did not look them up. To look up a company, scan again with --org "NAME".
 
 ---
 

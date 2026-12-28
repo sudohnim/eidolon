@@ -67,7 +67,7 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 - Acme Technologies Inc: director (US/DE), name match only, https://opencorporates.com/officers/12345
 - DOE HOLDINGS LLC: legal contact (US/NY), name match only in the same area, 1 MAIN ST, FLUSHING, NY, 11354, https://data.ny.gov/resource/n9v6-gdp6.json?dos_id=5839343
 - Example Robotics, Inc.: officer, director or promoter (SEC filings 2021-2023), name match only in the same area, New York, NY, https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001999999
-- These can belong to someone else, so the scan did not look them up. To look one up, scan again with --org "NAME".
+- These can belong to someone else, so the scan did not look them up. To look up a company, scan again with --org "NAME".
 
 ---
 

@@ -1,20 +1,16 @@
 """From a person to their companies and websites: which leads, and what runs."""
 
-import socket
-
 import pytest
 
 from eidolon.core.findings import (
     Account,
     Confidence,
     CorporateRecord,
-    ExposedHost,
     Finding,
-    Vulnerability,
 )
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import InputClassification, ScanState, SourceResult
-from eidolon.pipeline import cves, orgs
+from eidolon.pipeline import orgs
 from eidolon.pipeline.intake import intake
 from eidolon.report.builders import build_report_model
 
@@ -27,8 +23,9 @@ def person(*findings, email="jane@gmail.com", org=()):
     return ScanState(classifications=targets, findings=list(findings))
 
 
-def domain(name, company="", active=True):
+def domain(name, company="", active=True, address="1 Main St"):
     payload = {"domain": name, "active": active, "company": company}
+    payload["address"] = address
     key = f"domain:{name}"
     return Finding(kind="registered_domain", dedup_key=key, title=name, payload=payload)
 
@@ -80,59 +77,29 @@ def world(monkeypatch):
     def collect(tool, inp):
         value = tool._input_value(inp)
         asked.append((tool.name, value))
-        findings = {
-            "crtsh": [
-                Finding(dedup_key=n, title=n) for n in ("*.jane.com", "shop.jane.com")
-            ],
-            "shodan": [
-                ExposedHost(
-                    dedup_key=f"host:{value}",
-                    title=f"Exposed host {value}",
-                    ip=value,
-                    ports=[443],
-                    cpes=["cpe:/a:f5:nginx:1.25.3"],
-                )
-            ],
-            "nvd": [
-                Vulnerability(
-                    dedup_key="v", cve_id="CVE-1", product="f5 nginx 1.25.3", cvss=9.8
-                )
-            ],
-            "whoxy": [domain("other.com")],
-        }
+        findings = {"whoxy": [domain("other.com")]}
         return SourceResult(name=tool.name, findings=findings.get(tool.name, []))
 
-    dns = {"jane.com": IP, "shop.jane.com": IP, "www.jane.com": "10.0.0.5"}
-
-    def lookup(name):
-        if name not in dns:
-            raise socket.gaierror
-        return dns[name]
-
-    monkeypatch.setenv("TEST_MODE", "false")
-    monkeypatch.setattr(orgs.socket, "gethostbyname", lookup)
     monkeypatch.setattr(orgs, "collect", collect)
-    monkeypatch.setattr(cves, "collect", collect)
     return asked
 
 
-def test_a_strong_website_is_looked_up_and_reported(world):
-    out = orgs.org_node(person(domain("jane.com"), email="jane@bigbank.com"))
-    assert world == [
-        ("crtsh", "jane.com"),
-        ("shodan", IP),
-        ("nvd", "f5 nginx 1.25.3"),
-    ]
-    (host,) = out.findings_of(ExposedHost)
-    assert host.title == f"Exposed host {IP} (jane.com, shop.jane.com)"
-    site, weak = build_report_model(out).known_groups
+def test_a_website_shows_what_its_registration_says(world):
+    out = orgs.org_node(
+        person(domain("jane.com", "Jane LLC"), email="jane@bigbank.com")
+    )
+    assert world == [("ny_corporations", "Jane LLC"), ("whoxy", "Jane LLC")]
+    site, company, weak = build_report_model(out).known_groups
     assert site.title == "Website: jane.com"
-    assert site.items[1:] == [
-        "Names in certificates: shop.jane.com",
-        f"Host {IP}: open ports 443; 1 possible CVEs, worst CVE-1 (9.8)",
-    ]
+    assert site.items[1:] == ["Its registration shows Jane LLC, 1 Main St"]
+    assert company.title == "Company: Jane LLC"
     assert weak.items[0].startswith("bigbank.com: ")
     assert "--org" in weak.items[-1]
+
+
+def test_a_hidden_registration_shows_nothing(world):
+    out = orgs.org_node(person(domain("jane.com", "Domains By Proxy", address="")))
+    assert world == [] and not out.org_leads[0].facts
 
 
 def test_the_search_stops_after_one_step(world):
@@ -143,13 +110,6 @@ def test_the_search_stops_after_one_step(world):
 
 def leads_of(state):
     return {x.value: x.looked_up for x in state.org_leads}
-
-
-def test_a_proxied_scan_does_not_resolve_names(world, monkeypatch):
-    monkeypatch.setenv("EIDOLON_PROXY", "http://127.0.0.1:9")
-    out = orgs.org_node(person(domain("jane.com")))
-    assert world == [("crtsh", "jane.com")]
-    assert out.results["DNS"].status == "skipped"
 
 
 def test_the_org_input_becomes_a_domain_or_a_company():
