@@ -13,7 +13,6 @@ from pathlib import Path
 
 import pytest
 
-from eidolon import config
 from eidolon.core import repository, runner
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
@@ -33,10 +32,8 @@ NAME = ScanRequest(name="Test User", city="New York", state="NY")
 
 
 @pytest.fixture(autouse=True)
-def same_marks_and_keys(output_folder, monkeypatch):
+def same_marks(output_folder):
     (output_folder / "local.key").write_bytes(b"0" * 32)
-    for key in config.SOURCE_KEYS:
-        monkeypatch.setenv(key, "test")
 
 
 def _same_each_day(text, ids):

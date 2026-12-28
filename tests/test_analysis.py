@@ -1,17 +1,8 @@
 """The advice, the risks and the score of a scan."""
 
-import os
-
-os.environ.setdefault("TEST_MODE", "true")
-os.environ.setdefault("HIBP_API_KEY", "test")
-os.environ.setdefault("APIFY_API_TOKEN", "test")
-os.environ.setdefault("APIFY_ACTOR_ID", "test")
-os.environ.setdefault("SCRAPFLY_API_KEY", "test")
-
-
-from eidolon.analysis.facts import _state_risk_floor  # noqa: E402
-from eidolon.analysis.normalize import _clean_addresses, _clean_handles  # noqa: E402
-from eidolon.analysis.summary import analyze  # noqa: E402
+from eidolon.analysis.facts import _state_risk_floor
+from eidolon.analysis.normalize import _clean_addresses, _clean_handles
+from eidolon.analysis.summary import analyze
 from eidolon.core.findings import (
     Account,
     Breach,
@@ -19,7 +10,7 @@ from eidolon.core.findings import (
     Finding,
     InfostealerLog,
 )
-from eidolon.core.state import ScanState  # noqa: E402
+from eidolon.core.state import ScanState
 
 
 def test_clean_handles_drops_junk():

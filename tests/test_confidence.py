@@ -6,16 +6,13 @@ the risk score treat a password-reset-confirmed account differently from a bare
 username claim, without per-source hacks.
 """
 
-import os
 from datetime import datetime, timezone
 from itertools import permutations
 
 import pytest
 
-os.environ.setdefault("TEST_MODE", "true")
-
-from eidolon.analysis.facts import _state_risk_floor  # noqa: E402
-from eidolon.core.findings import (  # noqa: E402
+from eidolon.analysis.facts import _state_risk_floor
+from eidolon.core.findings import (
     Account,
     Breach,
     Confidence,
@@ -23,12 +20,12 @@ from eidolon.core.findings import (  # noqa: E402
     Severity,
     confidence_rank,
 )
-from eidolon.core.merge import merge_findings  # noqa: E402
+from eidolon.core.merge import merge_findings
 from eidolon.core.request import ScanRequest
-from eidolon.core.state import AnalysisResult, ScanState, Selector  # noqa: E402
+from eidolon.core.state import AnalysisResult, ScanState, Selector
 from eidolon.pipeline.collect import _apply_selector_confidence
 from eidolon.pipeline.intake import intake
-from eidolon.sources.inputs import EmailInput  # noqa: E402
+from eidolon.sources.inputs import EmailInput
 
 
 def _prov(source: str) -> Provenance:

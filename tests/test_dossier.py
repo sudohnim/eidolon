@@ -1,24 +1,16 @@
 """Tests for the exact-mailbox filter and the Leaked Credentials dossier."""
 
-import os
+from pydantic import SecretStr
 
-os.environ.setdefault("TEST_MODE", "true")
-os.environ.setdefault("HIBP_API_KEY", "test")
-os.environ.setdefault("APIFY_API_TOKEN", "test")
-os.environ.setdefault("APIFY_ACTOR_ID", "test")
-os.environ.setdefault("SCRAPFLY_API_KEY", "test")
-
-from pydantic import SecretStr  # noqa: E402
-
-from eidolon.core.findings import Credential  # noqa: E402
-from eidolon.core.state import ScanState  # noqa: E402
-from eidolon.report import dossier_lines  # noqa: E402
-from eidolon.report.text import (  # noqa: E402
+from eidolon.core.findings import Credential
+from eidolon.core.state import ScanState
+from eidolon.report import dossier_lines
+from eidolon.report.text import (
     _clean_cred_address,
     _clean_cred_hash,
     _clean_cred_username,
 )
-from eidolon.sources.dehashed import same_mailbox  # noqa: E402
+from eidolon.sources.dehashed import same_mailbox
 
 # ── same_mailbox: the exact-email gate ────────────────────────────────────────
 

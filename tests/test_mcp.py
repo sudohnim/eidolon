@@ -3,37 +3,21 @@
 import asyncio
 import json
 import os
-import shutil
 import threading
 import time
-from pathlib import Path
 
 import pytest
 from mcp.server.fastmcp.exceptions import ToolError
 
-os.environ["TEST_MODE"] = "true"
-os.environ.setdefault("HIBP_API_KEY", "test")
-os.environ.setdefault("APIFY_API_TOKEN", "test")
-os.environ.setdefault("APIFY_ACTOR_ID", "test")
-os.environ["RESULTS_OUTPUT_PATH"] = "/tmp/eidolon_mcp_test/"
-
-from eidolon.core import jobs, progress, repository  # noqa: E402
-from eidolon.core.findings import Account  # noqa: E402
-from eidolon.core.request import ScanRequest  # noqa: E402
-from eidolon.core.runner import run_scan  # noqa: E402
-from eidolon.core.state import ScanState  # noqa: E402
-from eidolon.mcp import server  # noqa: E402
-from eidolon.report.builders import build_report_model  # noqa: E402
-from eidolon.report.markdown import render_markdown  # noqa: E402
-from eidolon.utils import PACKAGE_DIR  # noqa: E402
-
-
-@pytest.fixture(autouse=True)
-def cleanup_output():
-    yield
-    out = Path("/tmp/eidolon_mcp_test")
-    if out.exists():
-        shutil.rmtree(out)
+from eidolon.core import jobs, progress, repository
+from eidolon.core.findings import Account
+from eidolon.core.request import ScanRequest
+from eidolon.core.runner import run_scan
+from eidolon.core.state import ScanState
+from eidolon.mcp import server
+from eidolon.report.builders import build_report_model
+from eidolon.report.markdown import render_markdown
+from eidolon.utils import PACKAGE_DIR
 
 
 def _tools() -> dict:

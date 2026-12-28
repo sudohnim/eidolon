@@ -1,17 +1,14 @@
 """The list of scans comes from the content of the files."""
 
 import json
-import os
 from datetime import datetime, timezone
 
-os.environ.setdefault("TEST_MODE", "true")
+import pytest
 
-import pytest  # noqa: E402
-
-from eidolon.core import repository, runner  # noqa: E402
-from eidolon.core.request import ScanRequest  # noqa: E402
-from eidolon.core.state import ScanState  # noqa: E402
-from eidolon.pipeline.intake import intake  # noqa: E402
+from eidolon.core import repository, runner
+from eidolon.core.request import ScanRequest
+from eidolon.core.state import ScanState
+from eidolon.pipeline.intake import intake
 
 
 def _write_scan(out, name, *, run_id, classifications):

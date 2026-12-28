@@ -12,14 +12,10 @@ returns) - that needs recorded real-response cassettes and network, tracked
 separately. This canary is the cheap half that catches the common regression.
 """
 
-import os
-
 import pytest
 
-os.environ.setdefault("TEST_MODE", "true")
-
-from eidolon.core.registry import REGISTRY  # noqa: E402
-from eidolon.utils import FIXTURES_DIR  # noqa: E402
+from eidolon.core.registry import REGISTRY
+from eidolon.utils import FIXTURES_DIR
 
 
 def _sources_with_fixtures():

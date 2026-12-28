@@ -1,4 +1,4 @@
-"""Force fixtures and a scratch output folder before any test module loads.
+"""Force fixtures, invented keys and a scratch output folder before any test module loads.
 
 .env can hold TEST_MODE=false and real keys, and importing eidolon loads it.
 """
@@ -11,6 +11,10 @@ import pytest
 
 os.environ["TEST_MODE"] = "true"
 os.environ["RESULTS_OUTPUT_PATH"] = tempfile.mkdtemp(prefix="eidolon-tests-")
+
+from eidolon import config  # noqa: E402
+
+os.environ |= dict.fromkeys(config.SOURCE_KEYS, "test")
 
 
 @pytest.fixture(autouse=True)
@@ -27,8 +31,6 @@ def vendor(monkeypatch):
 
     The reply is a response, or a function that makes one from the request.
     """
-    from eidolon import config
-
     box = {"reply": httpx.Response(401, json={})}
 
     def handle(self, request):

@@ -1,44 +1,38 @@
 """collect(): each source makes findings with their origin."""
 
-import os
 import shutil
 
 import pytest
 
-os.environ.setdefault("TEST_MODE", "true")
-os.environ.setdefault("HIBP_API_KEY", "test")
-os.environ.setdefault("APIFY_API_TOKEN", "test")
-os.environ.setdefault("APIFY_ACTOR_ID", "test")
-
-from eidolon.core.findings import (  # noqa: E402
+from eidolon.core.findings import (
     Severity,
 )
-from eidolon.core.merge import merge_findings  # noqa: E402
-from eidolon.core.state import ScanState, SourceResult  # noqa: E402
-from eidolon.sources.base import collect  # noqa: E402
-from eidolon.sources.blackbird import Blackbird  # noqa: E402
-from eidolon.sources.broker_scan import BrokerScan  # noqa: E402
-from eidolon.sources.commoncrawl import CommonCrawl, CommonCrawlInput  # noqa: E402
-from eidolon.sources.dehashed import Dehashed  # noqa: E402
-from eidolon.sources.ghunt import Ghunt  # noqa: E402
-from eidolon.sources.gravatar import Gravatar  # noqa: E402
-from eidolon.sources.hibp import Hibp  # noqa: E402
-from eidolon.sources.holehe import Holehe  # noqa: E402
-from eidolon.sources.inputs import (  # noqa: E402
+from eidolon.core.merge import merge_findings
+from eidolon.core.state import ScanState, SourceResult
+from eidolon.sources.base import collect
+from eidolon.sources.blackbird import Blackbird
+from eidolon.sources.broker_scan import BrokerScan
+from eidolon.sources.commoncrawl import CommonCrawl, CommonCrawlInput
+from eidolon.sources.dehashed import Dehashed
+from eidolon.sources.ghunt import Ghunt
+from eidolon.sources.gravatar import Gravatar
+from eidolon.sources.hibp import Hibp
+from eidolon.sources.holehe import Holehe
+from eidolon.sources.inputs import (
     EmailInput,
     IpInput,
     NameInput,
     PhoneInput,
     UsernameInput,
 )
-from eidolon.sources.maigret import Maigret  # noqa: E402
-from eidolon.sources.paste import Paste  # noqa: E402
-from eidolon.sources.pgp import Pgp  # noqa: E402
-from eidolon.sources.phone import PhoneLookup  # noqa: E402
-from eidolon.sources.public_records import PublicRecords  # noqa: E402
-from eidolon.sources.shodan import Shodan  # noqa: E402
-from eidolon.sources.stealer import Stealer  # noqa: E402
-from eidolon.sources.whoxy import Whoxy  # noqa: E402
+from eidolon.sources.maigret import Maigret
+from eidolon.sources.paste import Paste
+from eidolon.sources.pgp import Pgp
+from eidolon.sources.phone import PhoneLookup
+from eidolon.sources.public_records import PublicRecords
+from eidolon.sources.shodan import Shodan
+from eidolon.sources.stealer import Stealer
+from eidolon.sources.whoxy import Whoxy
 
 EMAIL = "test@example.com"
 

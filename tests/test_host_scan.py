@@ -16,7 +16,6 @@ IP = "93.184.216.34"
 
 @pytest.fixture
 def scan(tmp_path, monkeypatch):
-    monkeypatch.setenv("TEST_MODE", "true")
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path / "out"))
     scope = tmp_path / "scope.toml"
 

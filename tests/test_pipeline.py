@@ -1,28 +1,6 @@
-import os
-import shutil
-from pathlib import Path
-
-import pytest
-
-os.environ["TEST_MODE"] = "true"
-os.environ.setdefault("HIBP_API_KEY", "test")
-os.environ.setdefault("APIFY_API_TOKEN", "test")
-os.environ.setdefault("APIFY_ACTOR_ID", "test")
-os.environ.setdefault("GOOGLE_CSE_API_KEY", "test")
-os.environ.setdefault("GOOGLE_CSE_ID", "test")
-os.environ["RESULTS_OUTPUT_PATH"] = "/tmp/osint_test_output/"
-
 from eidolon.core import repository
 from eidolon.core.request import ScanRequest
 from eidolon.core.runner import scan_person
-
-
-@pytest.fixture(autouse=True)
-def cleanup_output():
-    yield
-    out = Path("/tmp/osint_test_output")
-    if out.exists():
-        shutil.rmtree(out)
 
 
 class TestFullPipeline:

@@ -5,22 +5,19 @@ and every scan is written to an append-only audit log.
 """
 
 import json
-import os
 
 import pytest
 
-os.environ.setdefault("HIBP_API_KEY", "test")
-
-from eidolon.core import repository  # noqa: E402
-from eidolon.core.authorization import (  # noqa: E402
+from eidolon.core import repository
+from eidolon.core.authorization import (
     AUDIT_LOG_NAME,
     Authorization,
     record_authorization,
 )
-from eidolon.core.findings import Credential  # noqa: E402
-from eidolon.core.request import ScanRequest  # noqa: E402
-from eidolon.core.state import ScanState  # noqa: E402
-from eidolon.mcp import server  # noqa: E402
+from eidolon.core.findings import Credential
+from eidolon.core.request import ScanRequest
+from eidolon.core.state import ScanState
+from eidolon.mcp import server
 
 
 def test_authorization_requires_operator_and_reason():

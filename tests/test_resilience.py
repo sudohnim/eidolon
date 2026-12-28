@@ -1,18 +1,15 @@
 """One source that hangs or fails does not stop the scan."""
 
-import os
 import threading
 import time
 
 from pydantic import BaseModel
 
-os.environ.setdefault("TEST_MODE", "true")
-
-from eidolon.core.registry import SourceSpec  # noqa: E402
-from eidolon.core.state import InputClassification, ScanState  # noqa: E402
-from eidolon.pipeline import schedule as schedule  # noqa: E402
-from eidolon.sources.base import Tool  # noqa: E402
-from eidolon.sources.inputs import EmailInput  # noqa: E402
+from eidolon.core.registry import SourceSpec
+from eidolon.core.state import InputClassification, ScanState
+from eidolon.pipeline import schedule as schedule
+from eidolon.sources.base import Tool
+from eidolon.sources.inputs import EmailInput
 
 
 class _FakeInput(BaseModel):
@@ -192,7 +189,6 @@ def test_the_order_of_arrival_changes_nothing(monkeypatch, tmp_path):
     from eidolon.core.request import ScanRequest
     from eidolon.pipeline.intake import intake
 
-    monkeypatch.setenv("TEST_MODE", "true")
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
     request = ScanRequest(email="jane.doe@gmail.com", name="Jane Doe", state="NY")
     collect, runs = schedule.collect, []

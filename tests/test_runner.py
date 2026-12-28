@@ -1,31 +1,15 @@
 """run_scan, and the files that it writes."""
 
-import os
-import shutil
 from pathlib import Path
 from unittest.mock import ANY
 
 import pytest
 from pydantic import ValidationError
 
-os.environ["TEST_MODE"] = "true"
-os.environ.setdefault("HIBP_API_KEY", "test")
-os.environ.setdefault("APIFY_API_TOKEN", "test")
-os.environ.setdefault("APIFY_ACTOR_ID", "test")
-os.environ["RESULTS_OUTPUT_PATH"] = "/tmp/eidolon_runner_test/"
-
-from eidolon.core import repository, runner  # noqa: E402
-from eidolon.core.request import ScanRequest, problems  # noqa: E402
-from eidolon.pipeline.intake import intake  # noqa: E402
-from eidolon.report import render  # noqa: E402
-
-
-@pytest.fixture(autouse=True)
-def cleanup_output():
-    yield
-    out = Path("/tmp/eidolon_runner_test")
-    if out.exists():
-        shutil.rmtree(out)
+from eidolon.core import repository, runner
+from eidolon.core.request import ScanRequest, problems
+from eidolon.pipeline.intake import intake
+from eidolon.report import render
 
 
 def test_the_request_cleans_each_value():

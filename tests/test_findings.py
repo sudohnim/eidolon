@@ -1,13 +1,10 @@
 """The rules of the Finding types."""
 
-import os
 from datetime import datetime, timezone
 
 import pytest
 
-os.environ.setdefault("TEST_MODE", "true")
-
-from eidolon.core.findings import (  # noqa: E402
+from eidolon.core.findings import (
     FINDING_TYPES,
     Account,
     Breach,
@@ -26,7 +23,7 @@ from eidolon.core.findings import (  # noqa: E402
     Severity,
     Vulnerability,
 )
-from eidolon.utils import load_fixture  # noqa: E402
+from eidolon.utils import load_fixture
 
 
 def _hibp_findings() -> list[Breach]:

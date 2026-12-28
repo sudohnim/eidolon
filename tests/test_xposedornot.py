@@ -1,13 +1,9 @@
 """XposedOrNot - free keyless breach source; fixture → findings mapping."""
 
-import os
-
-os.environ["TEST_MODE"] = "true"
-
-from eidolon.core.findings import Breach, Severity  # noqa: E402
-from eidolon.sources.base import collect  # noqa: E402
-from eidolon.sources.inputs import EmailInput  # noqa: E402
-from eidolon.sources.xposedornot import XposedOrNot, XposedOrNotOutput  # noqa: E402
+from eidolon.core.findings import Breach, Severity
+from eidolon.sources.base import collect
+from eidolon.sources.inputs import EmailInput
+from eidolon.sources.xposedornot import XposedOrNot, XposedOrNotOutput
 
 
 def test_always_available_no_key():

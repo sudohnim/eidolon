@@ -1,27 +1,19 @@
 """A new source needs no change in the analysis or in the report."""
 
-import os
-
 import pytest
+import structlog
+from pydantic import BaseModel
 
-os.environ.setdefault("TEST_MODE", "true")
-os.environ.setdefault("HIBP_API_KEY", "test")
-os.environ.setdefault("APIFY_API_TOKEN", "test")
-os.environ.setdefault("APIFY_ACTOR_ID", "test")
-
-import structlog  # noqa: E402
-from pydantic import BaseModel  # noqa: E402
-
-import eidolon.pipeline.schedule as nodes  # noqa: E402
-from eidolon.analysis.facts import _state_what_is_known  # noqa: E402
-from eidolon.core.findings import (  # noqa: E402
+import eidolon.pipeline.schedule as nodes
+from eidolon.analysis.facts import _state_what_is_known
+from eidolon.core.findings import (
     Breach,
     Finding,
     Severity,
 )
-from eidolon.core.registry import REGISTRY, SourceSpec  # noqa: E402
-from eidolon.core.state import ScanState  # noqa: E402
-from eidolon.sources.base import Tool  # noqa: E402
+from eidolon.core.registry import REGISTRY, SourceSpec
+from eidolon.core.state import ScanState
+from eidolon.sources.base import Tool
 
 
 class FakeCorpInput(BaseModel):

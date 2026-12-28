@@ -7,17 +7,13 @@ or report or the stdout print. The only path that exposes it is the
 explicit MCP ``reveal_credentials`` gate (asserted in test_mcp).
 """
 
-import os
 from pathlib import Path
 
 import pytest
 
-os.environ["TEST_MODE"] = "true"
-os.environ.setdefault("HIBP_API_KEY", "test")
-
-from eidolon.core import repository, runner  # noqa: E402
-from eidolon.core.request import ScanRequest  # noqa: E402
-from eidolon.report import render  # noqa: E402
+from eidolon.core import repository, runner
+from eidolon.core.request import ScanRequest
+from eidolon.report import render
 
 SECRET = "hunter2"  # the plaintext password in tests/fixtures/dehashed_response.json
 

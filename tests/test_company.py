@@ -110,7 +110,6 @@ class World:
 
 @pytest.fixture
 def world(tmp_path, monkeypatch):
-    monkeypatch.setenv("TEST_MODE", "true")
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
     world = World()
     monkeypatch.setattr(company, "collect", world.collect)
@@ -403,7 +402,6 @@ def test_the_scope_file_adds_the_active_tools(world, tmp_path, monkeypatch):
 
 
 def test_the_cli_runs_every_source_and_the_alert_command(tmp_path, monkeypatch):
-    monkeypatch.setenv("TEST_MODE", "true")
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path / "out"))
     code = f"import sys; open({str(tmp_path / 'alert')!r}, 'w').write(sys.stdin.read())"
     monkeypatch.setenv("EIDOLON_ALERT_COMMAND", f'{sys.executable} -c "{code}"')

@@ -1,18 +1,15 @@
 """What changed since the previous scan."""
 
-import os
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
-os.environ.setdefault("TEST_MODE", "true")
-
-from eidolon.core.findings import Breach, Confidence, Finding, Severity  # noqa: E402
-from eidolon.core.monitoring import apply_temporal, previous_findings  # noqa: E402
-from eidolon.core.request import ScanRequest  # noqa: E402
-from eidolon.core.state import ScanDiff, ScanState, SourceResult  # noqa: E402
-from eidolon.pipeline.intake import intake  # noqa: E402
-from eidolon.pipeline.steps import monitoring_node, save_node  # noqa: E402
+from eidolon.core.findings import Breach, Confidence, Finding, Severity
+from eidolon.core.monitoring import apply_temporal, previous_findings
+from eidolon.core.request import ScanRequest
+from eidolon.core.state import ScanDiff, ScanState, SourceResult
+from eidolon.pipeline.intake import intake
+from eidolon.pipeline.steps import monitoring_node, save_node
 
 
 def _breach(name: str, first_seen: datetime | None = None) -> Breach:

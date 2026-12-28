@@ -1,23 +1,16 @@
 """The commands of the CLI."""
 
-import os
 import subprocess
 import sys
 from argparse import Namespace
 
 import pytest
 
-os.environ["TEST_MODE"] = "true"
-os.environ.setdefault("HIBP_API_KEY", "test")
-os.environ.setdefault("APIFY_API_TOKEN", "test")
-os.environ.setdefault("APIFY_ACTOR_ID", "test")
-
-from eidolon import commands  # noqa: E402
-from eidolon import fix  # noqa: E402
-from eidolon import main as cli  # noqa: E402
-from eidolon.core import repository  # noqa: E402
-from eidolon.core.state import ScanState  # noqa: E402
-from eidolon.report import render  # noqa: E402
+from eidolon import commands, fix
+from eidolon import main as cli
+from eidolon.core import repository
+from eidolon.core.state import ScanState
+from eidolon.report import render
 
 
 def _fixture(tmp_path):

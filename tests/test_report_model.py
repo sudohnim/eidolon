@@ -1,25 +1,19 @@
 """The report holds what the model holds."""
 
-import os
 import re
 import shutil
 
 import pytest
 
-os.environ.setdefault("TEST_MODE", "true")
-os.environ.setdefault("HIBP_API_KEY", "test")
-os.environ.setdefault("APIFY_API_TOKEN", "test")
-os.environ.setdefault("APIFY_ACTOR_ID", "test")
-
-from eidolon.core.request import ScanRequest  # noqa: E402
-from eidolon.core.runner import scan_person  # noqa: E402
-from eidolon.core.state import ScanState, SourceResult  # noqa: E402
-from eidolon.report import (  # noqa: E402
+from eidolon.core.request import ScanRequest
+from eidolon.core.runner import scan_person
+from eidolon.core.state import ScanState, SourceResult
+from eidolon.report import (
     build_report_model,
     render_markdown,
 )
-from eidolon.report.markdown import render_technical  # noqa: E402
-from eidolon.report.sections import CoverageRow, ReportModel  # noqa: E402
+from eidolon.report.markdown import render_technical
+from eidolon.report.sections import CoverageRow, ReportModel
 
 REQUEST = ScanRequest(email="test@example.com", name="John Doe", state="CA")
 

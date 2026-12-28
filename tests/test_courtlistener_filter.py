@@ -3,11 +3,7 @@ where the name appears as an attorney) are dropped; only cases whose *case name*
 contains all the target's name tokens survive (still unverified - namesakes pass).
 """
 
-import os
-
-os.environ.setdefault("TEST_MODE", "true")
-
-from eidolon.sources.courtlistener import (  # noqa: E402
+from eidolon.sources.courtlistener import (
     _name_in_case,
     federal_courts,
 )

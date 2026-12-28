@@ -1,18 +1,14 @@
 """A text from a source cannot change the structure of a report."""
 
-import os
-
-os.environ.setdefault("TEST_MODE", "true")
-
-from eidolon.core.state import CorrelationRun, ScanState  # noqa: E402
-from eidolon.report import render  # noqa: E402
-from eidolon.report.markdown import render_markdown, render_technical  # noqa: E402
-from eidolon.report.sanitize import (  # noqa: E402
+from eidolon.core.state import CorrelationRun, ScanState
+from eidolon.report import render
+from eidolon.report.markdown import render_markdown, render_technical
+from eidolon.report.sanitize import (
     sanitize_inline,
     sanitize_text,
     sanitize_url,
 )
-from eidolon.report.sections import (  # noqa: E402
+from eidolon.report.sections import (
     Coverage,
     CoverageRow,
     KnownGroup,

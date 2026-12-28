@@ -1,28 +1,16 @@
 """Scans of many targets at the same time."""
 
-import os
 import threading
 import time
 
 import pytest
 from pydantic import BaseModel
 
-os.environ.setdefault("TEST_MODE", "true")
-os.environ.setdefault("HIBP_API_KEY", "test")
-os.environ.setdefault("APIFY_API_TOKEN", "test")
-os.environ.setdefault("APIFY_ACTOR_ID", "test")
-
-import tempfile  # noqa: E402
-
-from eidolon.core import batch  # noqa: E402
-from eidolon.core import egress  # noqa: E402
-from eidolon.core.registry import SourceSpec  # noqa: E402
-from eidolon.core.request import ScanRequest  # noqa: E402
-from eidolon.pipeline import schedule  # noqa: E402
-from eidolon.sources.base import Tool  # noqa: E402
-
-OUT = tempfile.mkdtemp(prefix="eidolon-batch-")
-os.environ["RESULTS_OUTPUT_PATH"] = OUT
+from eidolon.core import batch, egress
+from eidolon.core.registry import SourceSpec
+from eidolon.core.request import ScanRequest
+from eidolon.pipeline import schedule
+from eidolon.sources.base import Tool
 
 
 class _FakeInput(BaseModel):
@@ -92,11 +80,6 @@ def test_a_wrong_line_gives_an_error(line, error):
 
 
 class TestRunBatch:
-    @pytest.fixture(autouse=True)
-    def _tmp_output(self):
-        os.environ["RESULTS_OUTPUT_PATH"] = OUT
-        yield
-
     def test_three_targets_under_concurrency_2(self):
         from eidolon.core.repository import scan_path
 
@@ -140,7 +123,6 @@ class TestBatchPacingSharedAcrossTargets:
             "REGISTRY",
             (SourceSpec(_PacedTool, "paced", lambda s: _FakeInput()),),
         )
-        monkeypatch.setenv("RESULTS_OUTPUT_PATH", OUT)
         yield
         # leave the pacing map clean for other tests
         egress._last_call_ts.clear()
