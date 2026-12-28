@@ -380,13 +380,26 @@ A sender can be false, so MAIL-04 checks each link too.
 
 | ID | Status | Where | Task | Done when |
 |---|---|---|---|---|
-| MAIL-01 | open | Gmail connector of Google | Find out which tools it has. The registry shows search, drafts and forward, but only a part of the list | The plan says if it can send a new message |
+| MAIL-01 | done | Gmail connector of Google | Find out which tools it has. The registry shows search, drafts and forward, but only a part of the list | The plan says if it can send a new message |
 | MAIL-02 | open | `SKILL.md` of `broker-optout` | Name the capability (read a message, write a draft), not the product. Without a mailbox, the user opens the link | The skill works with Gmail, Fastmail and no mailbox |
 | MAIL-03 | open | the same | Search the sandbox only for messages from the `mail_from` of the playbook, after the date of the request | The skill never lists the inbox |
 | MAIL-04 | done | `eidolon/mcp/server.py` | New tool `check_link(site, url)`: says if the domain of a confirmation link is in the playbook | A link to another domain gives `no`, also with a redirect in its query. The link of a mail service, such as `pstmrk.it`, gives `yes` only if its target is in the playbook |
 | MAIL-05 | open | playbooks with the way `email` | The text of the request, and one receiver. The law comes from the place of the user | The text has only names of fields, no personal data |
 | MAIL-06 | open | `docs/SETUP_CHECKLIST.md` | Explain a separate mailbox for opt-outs, and which tools of the connector to forbid: delete, filter, forward. The user confirms the forwarding address in Gmail one time | A new user can do it in ten minutes |
 | MAIL-07 | open | `eidolon/commands.py` | Write the file of Gmail filters from the `mail_from` of each playbook. Make more than one filter if the list is too long. Archive nothing in the main mailbox | Gmail imports the file, and mail of another sender stays out of the sandbox |
+
+### Results of MAIL-01
+
+Read on 2026-12-28 in the [reference of Google](https://developers.google.com/workspace/gmail/api/reference/mcp). Nobody connected a mailbox yet.
+
+| Address | Tools | Can it send? |
+|---|---|---|
+| `gmailmcp.googleapis.com/mcp/v1` | 30: search, read, drafts, labels, filters, spam, trash, `send_message`, `reply`, `forward` | Yes |
+| `gmailmcp.googleapis.com/mcp/v1self` | 26: the same without `send_message`, `reply`, `forward` and the two labels for sensitive mail | No |
+
+The sandbox uses `v1self`: it can find a confirmation and write a draft, and it can send nothing.
+The user sends a request by email from the draft.
+Both can still delete mail and make filters, so the user forbids these tools (MAIL-06).
 
 ## 17. TRY - the trial
 
