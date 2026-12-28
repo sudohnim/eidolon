@@ -8,11 +8,12 @@ from __future__ import annotations
 from datetime import date
 from typing import Any, Literal
 
+from eidolon.app.runner import add_page, answer
 from eidolon.core import subjects
 from eidolon.core.findings import BrokerExposure, BrokerRecord, Confidence
-from eidolon.core.optout import OptOut
-from eidolon.core.pages import SOURCE
-from eidolon.core.playbooks import Playbook, playbook_of
+from eidolon.core.optout import OptOut, SiteStatus
+from eidolon.core.pages import SOURCE, SeenPage
+from eidolon.core.playbooks import Playbook, playbook_of, version
 from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
 from eidolon.pipeline.look import site_links
@@ -193,3 +194,65 @@ def _row(
         "confirm_by": playbook.confirm_by,
         "link_minutes": playbook.link_minutes,
     }
+
+
+def record(
+    state: ScanState, site: str, status: SiteStatus, page: str = "", reason: str = ""
+) -> ScanState:
+    """Keep what happened on a site. Without a ``page`` it is about the search."""
+    if not (playbook := playbook_of(site)):
+        raise ValueError(f"there is no playbook for {site!r}")
+    if status in ("undecided", "approved", "back", "not searched"):
+        raise ValueError(f"{status!r} comes from the user or from a search")
+    past = subjects.person_of(state).optouts
+    here = [p for p in pages_of(state, past) if p.site == playbook.site]
+    if page:
+        was = _page(here, page)
+        new = was.to(status, playbook.days, reason=reason)
+        if status == "sent" and was.playbook != version(playbook.site):
+            raise ValueError(
+                f"the playbook of {playbook.site} changed after the approval: ask again"
+            )
+        return _save(state, [new], [new] if status == "gone" else [])
+    if status == "found" and not here:
+        raise ValueError("call add_page for each page about the person first")
+    # the search is the proof for each page of this site
+    gone = [p.to("gone") for p in here if p.status != "gone"]
+    before = [p for p in here if p.status == "gone"]
+    search = next((x for x in past if x.key == (playbook.site, "")), None)
+    new = (search or OptOut(site=playbook.site)).to(status, reason=reason)
+    if status != "not found":
+        return _save(state, [new], [])
+    return _save(state, [*before, *gone, new], gone)
+
+
+def _page(pages: list[OptOut], page: str) -> OptOut:
+    key = decision_key(page)
+    if found := next((p for p in pages if decision_key(p.page) == key), None):
+        return found
+    raise ValueError(f"{page} is not in this run: record it with add_page first")
+
+
+def _save(state: ScanState, new: list[OptOut], gone: list[OptOut]) -> ScanState:
+    """Save the pages, and bring the list of leaks to the same state."""
+    with subjects.edit(state) as subject:
+        subject.add(subjects.Subject(optouts=new))
+    for one in gone:
+        if "/" in one.page:
+            state = add_page(state, SeenPage(url=one.page, gone=True), False)
+    pages = pages_of(state, subjects.person_of(state).optouts)
+    sites = {x.site for x in new}
+    finished = {s: all(_is_done(p) for p in pages if p.site == s) for s in sites}
+    ids = [
+        x.id
+        for x in state.leaks
+        if x.status == "open" and finished.get(str(x.fix.inputs.get("playbook")))
+    ]
+    return answer(state, ids, "done") if ids else state
+
+
+def _is_done(page: OptOut) -> bool:
+    """The user did all that the site asks for."""
+    if page.status == "sent" and (playbook := playbook_of(page.site)):
+        return playbook.confirm_by in ("", "page")
+    return page.status in ("confirmed", "gone")

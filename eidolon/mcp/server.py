@@ -147,6 +147,27 @@ def get_run(scan_id: str) -> dict:
     return _run_of(plan_of(scan_id))
 
 
+@mcp.tool(annotations=WRITES)
+def update_run(
+    scan_id: str,
+    site: str,
+    status: Literal[
+        "found", "not found", "sent", "confirmed", "gone", "refused", "broken"
+    ],
+    page: str = "",
+    reason: str = "",
+) -> dict:
+    """Record what happened on one people-search site, and return the next step.
+
+    Without a ``page``, ``status`` says what the search on the site gave: ``found``
+    after you recorded each page with add_page, ``not found`` or ``broken``. With the
+    link of a page it says what happened with the request. ``sent`` needs the approval
+    of the USER, and the confirmation that the playbook names: a click is no proof.
+    ``reason`` is what the site said when it refused.
+    """
+    return _run_of(optouts.record(plan_of(scan_id), site, status, page, reason))
+
+
 def _run_of(state: ScanState) -> dict:
     return {
         "scan_id": state.run_id,

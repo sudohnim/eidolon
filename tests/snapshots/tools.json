@@ -333,6 +333,59 @@
     }
   },
   {
+    "name": "update_run",
+    "description": "Record what happened on one people-search site, and return the next step.\n\nWithout a ``page``, ``status`` says what the search on the site gave: ``found``\nafter you recorded each page with add_page, ``not found`` or ``broken``. With the\nlink of a page it says what happened with the request. ``sent`` needs the approval\nof the USER, and the confirmation that the playbook names: a click is no proof.\n``reason`` is what the site said when it refused.",
+    "inputSchema": {
+      "properties": {
+        "scan_id": {
+          "title": "Scan Id",
+          "type": "string"
+        },
+        "site": {
+          "title": "Site",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "found",
+            "not found",
+            "sent",
+            "confirmed",
+            "gone",
+            "refused",
+            "broken"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "page": {
+          "default": "",
+          "title": "Page",
+          "type": "string"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scan_id",
+        "site",
+        "status"
+      ],
+      "title": "update_runArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "update_plan",
     "description": "Record what the USER said about the leaks, and return the new list.\n\n``done`` lists the ids of the leaks with a finished change, ``not_wanted`` those\nthat the user does not want to change (the plan then finds another way), and\n``open_again`` takes an earlier answer back. ``mine`` and ``not_mine`` list\n``values`` of undecided leaks. The last answer counts, so each one can change.\nNever answer for the user. Sends nothing to any source.",
     "inputSchema": {

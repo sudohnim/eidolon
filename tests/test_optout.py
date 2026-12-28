@@ -223,3 +223,88 @@ def test_a_site_that_did_not_work_comes_again_the_next_day(scan_id):
     early = broken.changed_at - timedelta(days=1)
     remember(scan_id, broken.model_copy(update={"changed_at": early}))
     assert sites(server.get_run(scan_id)) == ["nuwber.com"]
+
+
+def approved(page=NUWBER, site="nuwber.com"):
+    return OptOut(site=site, page=page, status="approved", playbook=version(site))
+
+
+def status_of(scan_id, page=NUWBER):
+    state = repository.load(scan_id)
+    pages = optouts.pages_of(state, subjects.person_of(state).optouts)
+    return next(p.status for p in pages if p.page == page)
+
+
+def leak_of(scan_id, site="Nuwber"):
+    leaks = server.get_plan(scan_id)["leaks"]
+    return next(x["status"] for x in leaks if site in x["leak"])
+
+
+def test_a_request_goes_from_the_search_to_the_proof(scan_id):
+    all_searched(scan_id)
+    add(scan_id, NUWBER)
+    server.update_run(scan_id, "nuwber.com", "found")
+    remember(scan_id, approved())
+    assert server.update_run(scan_id, "nuwber.com", "sent", NUWBER)["step"] == "confirm"
+    assert leak_of(scan_id) == "open"
+    assert (
+        server.update_run(scan_id, "nuwber.com", "confirmed", NUWBER)["step"] == "wait"
+    )
+    assert leak_of(scan_id) == "done"
+    server.update_run(scan_id, "www.nuwber.com", "not found")
+    assert (status_of(scan_id), leak_of(scan_id)) == ("gone", "closed")
+    assert server.get_run(scan_id)["step"] == "wait"
+
+
+def test_a_leak_waits_until_each_of_its_pages_is_done(scan_id):
+    second = NUWBER + "2"
+    for page in (NUWBER, second):
+        add(scan_id, page)
+        remember(scan_id, approved(page).to("sent"))
+    server.update_run(scan_id, "nuwber.com", "confirmed", NUWBER)
+    assert leak_of(scan_id) == "open"
+    server.update_run(scan_id, "nuwber.com", "confirmed", second)
+    assert leak_of(scan_id) == "done"
+
+
+def test_a_wrong_order_is_an_error(scan_id):
+    add(scan_id, NUWBER)
+    for site, status, page, error in (
+        ("nuwber.com", "sent", NUWBER, "cannot become 'sent'"),
+        ("nuwber.com", "confirmed", NUWBER, "cannot become 'confirmed'"),
+        ("nuwber.com", "sent", "", "cannot become 'sent'"),
+        ("nuwber.com", "gone", NUWBER + "9", "add_page first"),
+        ("xlek.com", "found", "", "call add_page"),
+        ("evil.test", "found", "", "no playbook"),
+        ("nuwber.com", "approved", NUWBER, "comes from the user"),
+    ):
+        with pytest.raises(ValueError, match=error):
+            server.update_run(scan_id, site, status, page)
+    assert subjects.everyone()[0].optouts == []
+
+
+def test_a_changed_playbook_needs_a_new_approval(scan_id):
+    add(scan_id, NUWBER)
+    remember(scan_id, approved().model_copy(update={"playbook": "an older one"}))
+    with pytest.raises(ValueError, match="changed after the approval"):
+        server.update_run(scan_id, "nuwber.com", "sent", NUWBER)
+
+
+def test_a_refusal_keeps_the_reason(scan_id):
+    all_searched(scan_id)
+    add(scan_id, NUWBER)
+    remember(scan_id, approved())
+    run = server.update_run(
+        scan_id, "nuwber.com", "refused", NUWBER, "Not in your state"
+    )
+    assert (run["step"], run["sites"][0]["reason"]) == ("write", "Not in your state")
+
+
+def test_a_page_that_the_user_saw_gone_needs_only_one_more_search(scan_id):
+    all_searched(scan_id)
+    add(scan_id, NUWBER)
+    remember(scan_id, approved().to("sent"))
+    server.add_page(scan_id, SeenPage(url=NUWBER, gone=True))
+    assert status_of(scan_id) == "gone"
+    assert server.get_run(scan_id)["step"] == "search"
+    assert server.update_run(scan_id, "nuwber.com", "not found")["step"] == "wait"
