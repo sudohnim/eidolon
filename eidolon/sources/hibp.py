@@ -23,12 +23,13 @@ class BreachRecord(BaseModel):
     is_fabricated: bool = False
     is_spam_list: bool = False
     is_malware: bool = False
+    is_stealer_log: bool = False
 
 
 def _note(b: BreachRecord) -> str:
     if b.is_fabricated:
         return "Have I Been Pwned says that this data is false"
-    if b.is_malware:
+    if b.is_malware or b.is_stealer_log:
         return "Malware on computers copied this data"
     if b.is_spam_list:
         return "A list for spam, not a break-in"
@@ -57,7 +58,11 @@ class Hibp(Tool[EmailInput, HibpOutput]):
             severity = (
                 Severity.LOW
                 if b.is_fabricated or b.is_spam_list
-                else Severity.HIGH if pw_class or b.is_malware else Severity.MEDIUM
+                else (
+                    Severity.HIGH
+                    if pw_class or b.is_malware or b.is_stealer_log
+                    else Severity.MEDIUM
+                )
             )
             facts = {
                 "note": _note(b),

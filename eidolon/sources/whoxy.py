@@ -10,11 +10,9 @@ Key signals surfaced:
   - Physical addresses from WHOIS registrant data - fills physical data gap
   - Expired domains - risk finding (can be re-registered for phishing/impersonation)
 
-API: GET https://api.whoxy.com/?key=KEY&reverse=email&value=EMAIL&page=1
+API: https://www.whoxy.com/docs/reverse-whois-api/
 Auth: ?key= query param
 Requires: WHOXY_API_KEY in .env
-
-Pricing: free tier 100 queries/month; paid from $3/month for 500/month.
 """
 
 from collections import Counter
@@ -101,20 +99,18 @@ class Whoxy(Tool[EmailInput | CompanyInput, WhoxyOutput]):
     def _run(
         self, inp: EmailInput | CompanyInput, log: structlog.stdlib.BoundLogger
     ) -> WhoxyOutput:
-        api_key = config.get("WHOXY_API_KEY")
-        all_domains: list[WhoxyDomain] = []
-        page, total = 1, 0
+        params = {
+            "key": config.get("WHOXY_API_KEY"),
+            "reverse": "whois",
+            **inp.model_dump(),
+        }
+        records: list[dict] = []
+        total = 0
 
         with client(
             timeout=httpx.Timeout(connect=5.0, read=30.0, write=30.0, pool=10.0)
         ) as http:
-            while page <= 5:
-                params = {
-                    "key": api_key,
-                    "reverse": "whois",
-                    **inp.model_dump(),
-                    "page": str(page),
-                }
+            for _ in range(5):
                 resp = http.get(WHOXY_URL, params=params)
                 resp.raise_for_status()
                 data = resp.json()
@@ -124,39 +120,41 @@ class Whoxy(Tool[EmailInput | CompanyInput, WhoxyOutput]):
                     reason = str(data.get("status_reason", "unknown error"))
                     if any(s in reason for s in _KEY_ERRORS):
                         raise SourceLocked({"WHOXY_API_KEY": "rejected"})
-                    if not all_domains:
+                    if not records:
                         raise RuntimeError(reason)
                     break
 
-                records = data.get("search_result") or []
-                if not records:
+                records += data.get("search_result") or []
+                total = max(total, data.get("total_results") or 0)
+                if not (after := data.get("search_after")):
                     break
+                params["search_after"] = after
 
-                for rec in records:
-                    contact = rec.get("registrant_contact") or {}
-                    all_domains.append(
-                        WhoxyDomain(
-                            domain_name=rec.get("domain_name") or "",
-                            create_date=rec.get("create_date") or "",
-                            expiry_date=rec.get("expiry_date") or "",
-                            registrar_name=rec.get("domain_registrar", {}).get(
-                                "registrar_name"
-                            )
-                            or "",
-                            registrant_company=contact.get("company_name") or "",
-                            registrant_address=_format_address(contact),
-                        )
-                    )
+        self._note_missing(total, len(records), "domain records")
+        # the archive has one record for each version of a domain
+        records.sort(key=lambda r: r.get("query_time") or "")
+        newest = {r.get("domain_name") or "": r for r in records}
+        domains = [_domain(r) for r in newest.values()]
+        log.info("ok", total=len(domains))
+        return WhoxyOutput(total_results=len(domains), domains=domains)
 
-                total = data.get("total_results") or 0
-                per_page = data.get("per_page", 100)
-                if page * per_page >= total:
-                    break
-                page += 1
 
-        self._note_missing(total, len(all_domains), "domains")
-        log.info("ok", total=len(all_domains))
-        return WhoxyOutput(total_results=len(all_domains), domains=all_domains)
+def _domain(record: dict) -> WhoxyDomain:
+    # an account that Whoxy did not verify gets "*****" for personal details
+    contact = {
+        k: v
+        for k, v in (record.get("registrant_contact") or {}).items()
+        if v and set(v) != {"*"}
+    }
+    registrar = record.get("domain_registrar") or {}
+    return WhoxyDomain(
+        domain_name=record.get("domain_name") or "",
+        create_date=record.get("create_date") or "",
+        expiry_date=record.get("expiry_date") or "",
+        registrar_name=registrar.get("registrar_name") or "",
+        registrant_company=contact.get("company_name") or "",
+        registrant_address=_format_address(contact),
+    )
 
 
 def _format_address(contact: dict) -> str:

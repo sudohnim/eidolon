@@ -123,6 +123,7 @@ def _hibp(name, **flags):
         ({}, "high", ""),
         ({"is_verified": False}, "high", "Nobody could prove"),
         ({"is_malware": True}, "high", "Malware on computers"),
+        ({"is_stealer_log": True}, "high", "Malware on computers"),
         ({"is_spam_list": True}, "low", "A list for spam"),
         ({"is_fabricated": True}, "low", "this data is false"),
     ],

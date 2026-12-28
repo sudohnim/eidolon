@@ -13,14 +13,14 @@ from eidolon.sources.whoxy import Whoxy
 
 EMAIL = EmailInput(email="jane@b.com")
 NAME = NameInput(name="Jane Doe")
-DOMAINS = {"status": 1, "search_result": [{"domain_name": "a.com"}], "per_page": 100}
+DOMAINS = {"status": 1, "search_result": [{"domain_name": "a.com"}]}
 
 
 @pytest.mark.parametrize(
     "tool, inp, answer, note",
     [
         (Dehashed, EMAIL, {"entries": [{"email": "jane@b.com"}], "total": 80}, "79"),
-        (Whoxy, EMAIL, {**DOMAINS, "total_results": 700}, "695 more domains"),
+        (Whoxy, EMAIL, {**DOMAINS, "total_results": 700}, "699 more domain records"),
         (CourtListener, NAME, {"results": [{}], "count": 40}, "39 more court cases"),
         (
             OpenCorporates,
