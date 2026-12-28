@@ -2,9 +2,12 @@
 
 import json
 from datetime import date, datetime, timedelta, timezone
+from itertools import combinations
 from types import SimpleNamespace
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from eidolon import fix
 from eidolon.core import repository, runner
@@ -14,6 +17,9 @@ from eidolon.core.findings import (
     Breach,
     BrokerExposure,
     BrokerRecord,
+    CorporateRecord,
+    Finding,
+    GoogleFootprint,
     PersonRecord,
 )
 from eidolon.core.request import ScanRequest
@@ -133,6 +139,26 @@ def test_a_common_name_hides_the_person():
     assert state.paths == []
 
 
+def test_one_word_is_no_name():
+    page = account("GitHub", fullname="Janequack", location="Albany, NY")
+    assert scan(page, broker(name="Janequack")).paths == []
+
+
+def test_a_page_that_a_search_for_the_username_finds_is_on_the_path():
+    page = account("Keybase", "other", fullname="Jane Quackenbush")
+    assert scan(page, hide=["name"], username="nightowl").paths == []
+    page.selector = "nightowl"
+    assert len(scan(page, hide=["name"], username="nightowl").paths) == 1
+
+
+def test_a_path_shows_each_home():
+    second = "9 Elm St, Troy, NY 12180"
+    page = broker()
+    page.records[0].addresses.append(second)
+    [path] = scan(account("GitHub", **NAMED), page).paths
+    assert path.shown == f"{HOME}; {second}"
+
+
 def test_the_plan_closes_the_longer_way_too():
     links = ["https://gitlab.com/other"]
     first = account("GitHub", links=links, **NAMED)
@@ -196,6 +222,87 @@ def test_a_neighborhood_is_in_the_area_of_the_city():
     entry.person = "MAI, JANE"
     state = scan(entry, name="Jane Mai", city="New York", state="NY")
     assert [p.steps[0].why for p in state.paths] == [["your name and area"]]
+
+
+def test_the_area_finds_a_person_with_a_more_common_name():
+    entry = record()
+    entry.address, entry.person = "12 Oak St, Astoria, NY 11102", "Jane Tran"
+    for in_area, found in ((True, 1), (False, 0)):
+        entry.payload = {"in_area": in_area}
+        state = scan(entry, name="Jane Tran", city="New York", state="NY")
+        assert len(state.paths) == found
+
+
+def test_a_company_at_the_home_address_shows_the_employer():
+    company = CorporateRecord(
+        dedup_key="company",
+        company_name="Quack Labs LLC",
+        address=HOME,
+        confidence="confirmed",
+        sources=["opencorporates"],
+    )
+    pages = account("GitHub", **NAMED), broker(), company
+    state = scan(*pages, hide=["employer"], username="nightowl")
+    [path] = state.paths
+    assert path_line(path).endswith("> your employer: quack labs")
+
+
+def test_a_broker_that_only_names_the_phone_shows_it():
+    page = broker()
+    page.data_points = ["Phone numbers"]
+    pages = account("GitHub", **NAMED), page
+    [path] = scan(*pages, hide=["phone"], username="nightowl").paths
+    assert path_line(path).endswith("> your phone: a phone number")
+
+
+@pytest.mark.parametrize("site", ["GitHub", "GitLab"])
+def test_the_link_goes_from_the_page_that_has_it(site):
+    to = {"GitHub": "https://gitlab.com/jq", "GitLab": "https://github.com/nightowl"}
+    first = account("GitHub", links=[to["GitHub"]] * (site == "GitHub"))
+    second = account("GitLab", "jq", links=[to["GitLab"]] * (site == "GitLab"), **NAMED)
+    state = scan(first, second, hide=["name"], username="nightowl")
+    change_of_link = f"Remove the links to your other pages from {site}"
+    assert titles(state) == [change_of_link]
+    seen = set()
+    while titles(state):
+        seen |= {*titles(state)}
+        old = answered(state, "accepted")
+        state = scan(first, second, old=old, hide=["name"], username="nightowl")
+    assert [x for x in seen if "links" in x] == [change_of_link]
+
+
+def test_an_email_leads_to_the_name_of_a_google_account():
+    page = GoogleFootprint(
+        dedup_key="google",
+        account_name="Jane Quackenbush",
+        selector="j@b.com",
+        confidence="confirmed",
+        sources=["ghunt"],
+    )
+    state = scan(page, email="j@b.com", hide=["name"])
+    assert titles(state) == ["Change the name on your Google account"]
+
+
+def test_the_address_of_a_domain_leads_to_a_register():
+    domain = Finding(
+        kind="registered_domain",
+        dedup_key="domain:q.com",
+        title="q.com",
+        selector="j@b.com",
+        confidence="confirmed",
+        sources=["whoxy"],
+        payload={"address": HOME},
+    )
+    state = scan(domain, record(), email="j@b.com", hide=["name"])
+    assert titles(state) == ["Turn on WHOIS privacy for q.com"]
+
+
+def test_each_person_on_a_broker_page_is_a_page():
+    page = broker()
+    other = BrokerRecord(name=page.records[0].name, addresses=["1 Elm St, Reno, NV"])
+    page.records.insert(0, other)
+    [path] = scan(account("GitHub", **NAMED), page).paths
+    assert path.shown == HOME
 
 
 @pytest.mark.parametrize("mine", [True, False])
@@ -287,6 +394,28 @@ def test_a_failed_source_is_no_proof():
     assert titles(second, "done") and not titles(second, "closed")
 
 
+def test_a_failed_source_of_another_page_changes_nothing():
+    first = scan(account("GitHub", **NAMED), broker())
+    second = scan(account("GitHub"), broker(), old=first, failed=["holehe"])
+    assert [p.status for p in second.paths] == ["closed"]
+
+
+@pytest.mark.parametrize("skipped, status", [([], "closed"), (["me"], "unchecked")])
+def test_an_input_that_was_not_searched_is_no_proof(skipped, status):
+    page = account("GitHub", **NAMED)
+    page.selector = "me"
+    first = scan(page, broker())
+    second = close(scan(broker()), first.paths, first.leaks, skipped=skipped)
+    assert [p.status for p in second.paths] == [status]
+
+
+def test_a_new_list_without_a_scan_keeps_the_proof():
+    pages = account("GitHub", **NAMED), broker()
+    old = scan(account("GitHub"), broker(), old=scan(*pages))
+    again = close(old, old.paths, old.leaks, scanned=False)
+    assert [p.status for p in again.paths] == ["closed"]
+
+
 def test_a_start_that_the_scan_does_not_have_is_no_proof():
     first = scan(account("GitHub", **NAMED), broker())
     second = scan(old=first, email="j@b.com")
@@ -326,6 +455,33 @@ def test_a_change_waits_before_the_check():
 def test_one_change_that_breaks_two_paths_is_cheaper():
     a, b, both = (Fix("edit", x, "name") for x in ("a", "b", "both"))
     assert cheapest([{a, both}, {b, both}], set()) == {both}
+
+
+FIXES = [
+    *(Fix("edit", "a", "name"), Fix("edit", "a", "username"), Fix("optout", "b")),
+    *(Fix("delete", "a"), Fix("ask", "c"), Fix("whois", "d")),
+]
+
+
+@given(
+    st.lists(st.sets(st.sampled_from(FIXES), min_size=1), min_size=1, max_size=5),
+    st.sets(st.sampled_from(FIXES), max_size=2),
+)
+def test_no_other_set_of_changes_is_cheaper(ways, done):
+    def cost(chosen):
+        return sum(search._cost(f, done) for f in chosen)
+
+    every = [set(c) for n in range(1, 6) for c in combinations(FIXES, n)]
+    enough = [c for c in every if all(way & c for way in ways)]
+    best = cheapest(ways, done)
+    assert all(way & best for way in ways)
+    assert cost(best) == min(map(cost, enough))
+
+
+def test_a_change_that_the_user_made_costs_nothing():
+    delete, edit = Fix("delete", "a"), Fix("edit", "a", "name")
+    assert cheapest([{delete, edit}], set()) == {edit}
+    assert cheapest([{delete, edit}], {delete}) == {delete}
 
 
 def test_many_separate_paths_are_fast():

@@ -9,6 +9,7 @@ from eidolon.core.findings import (
     FINDING_TYPES,
     Account,
     BrokerExposure,
+    CorporateRecord,
     Severity,
 )
 from eidolon.core.leaks import Leak, LeakFix, in_order
@@ -134,6 +135,33 @@ def test_a_removal_names_the_law_of_the_place(place, says):
     assert ("drop" in leak.fix.inputs) is (place == "CA")
 
 
+def test_a_profile_names_each_way_to_contact_the_person():
+    for shown, says in (
+        ({"email": "j@b.com"}, "your email address (j@b.com)"),
+        ({"phone": "+14155550100"}, "your phone number (+14155550100)"),
+        (
+            {"email": "j@b.com", "phone": "+14155550100"},
+            "your email and phone number (+14155550100, j@b.com)",
+        ),
+    ):
+        page = Account(
+            dedup_key="a", platform="Odd", confidence="confirmed", payload={}
+        )
+        page.payload["profile"] = shown
+        [found] = leaks_of(ScanState(findings=[page]))
+        assert found.leak == f"Odd shows {says}"
+
+
+def test_a_change_of_a_company_record_names_its_register():
+    for name, title in (("", "the register"), ("Ohio companies", "Ohio companies")):
+        page = CorporateRecord(
+            dedup_key="c", company_name="Q LLC", confidence="confirmed"
+        )
+        page.payload["register_name"] = name
+        [leak] = leaks_of(ScanState(findings=[page]))
+        assert leak.fix.title == f"Change what {title} shows"
+
+
 def test_a_removal_has_what_the_site_needs():
     page = BrokerExposure(
         dedup_key="b", broker="MyLife", domain="mylife.com", confidence="confirmed"
@@ -154,4 +182,5 @@ def test_sites_that_train_ai_give_one_leak_with_their_settings():
     assert [s.split(":")[0] for s in leak.fix.inputs["settings"]] == [
         *("LinkedIn", "Tumblr")
     ]
+    assert leak.pages == ["LinkedIn", "Tumblr"]
     assert leak.fix.skill == "profile-cleanup"

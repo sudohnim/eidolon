@@ -182,8 +182,6 @@ def pages(state: ScanState, name: str) -> list[Page]:
         if f.kind == "registered_domain":
             address = str(f.payload.get("address") or "")
         page.shows = _shown(person, address)
-        if ";" in address:
-            page.shows["address"] = address
         if isinstance(f, BrokerExposure) and "phone" in str(f.data_points).lower():
             page.shows.setdefault("phone", "a phone number")
         if isinstance(f, Breach):
