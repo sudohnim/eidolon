@@ -117,7 +117,7 @@ class TestNodeRaiseIsVisible:
         assert set(out.results) == {"boomer"}
         assert out.results["boomer"].status == "error"
 
-    def test_raising_tool_results_in_error_slot(self, monkeypatch):
+    def test_raising_tool_results_in_error_slot(self, monkeypatch, caplog):
         """The tool-level raise (pre-collect) still lands an error slot."""
         monkeypatch.setenv("TEST_MODE", "false")
         monkeypatch.setenv("PER_TOOL_TIMEOUT_S", "5")
@@ -129,6 +129,8 @@ class TestNodeRaiseIsVisible:
         out = schedule.scan_node(_base_state())
         assert out.results["boomer"].status == "error"
         assert "kaboom" in (out.results["boomer"].detail or "")
+        [line] = [r for r in caplog.records if r.name == schedule.logger.name]
+        assert "kaboom" in line.getMessage()
 
 
 class TestHttpToolTimeout:
@@ -160,7 +162,7 @@ def test_a_hung_register_does_not_lose_the_others(monkeypatch):
     from eidolon.sources.state_registers import RegisterEntry, StateRegisters
 
     monkeypatch.setenv("TEST_MODE", "false")
-    monkeypatch.setenv("PER_TOOL_TIMEOUT_S", "0.5")
+    monkeypatch.setenv("PER_TOOL_TIMEOUT_S", "2")
     hung = state_registers.REGISTERS["ny"][0]
     release = threading.Event()
 

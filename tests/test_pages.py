@@ -5,8 +5,10 @@ from datetime import date, timedelta
 import pytest
 
 from eidolon.core import repository, runner, subjects
-from eidolon.core.pages import SeenPage
+from eidolon.core.findings import BrokerExposure, BrokerRecord
+from eidolon.core.pages import SeenPage, with_pages
 from eidolon.core.request import ScanRequest
+from eidolon.core.state import ScanState
 from eidolon.mcp import server
 from eidolon.pipeline.look import places_to_look
 from eidolon.utils import load_data
@@ -141,3 +143,13 @@ def test_a_person_outside_of_the_us_gets_no_us_sites():
     links = places_to_look(state)
     assert all("google.com/search" in x for x in links.values()) and links
     assert not any("site%3A" in x and "linkedin" not in x for x in links.values())
+
+
+def test_a_page_that_is_gone_leaves_the_other_pages_of_the_broker():
+    urls = [NUWBER, "https://nuwber.com/person/2"]
+    records = [BrokerRecord(name="Jane", url=url) for url in urls]
+    found = BrokerExposure(dedup_key="broker:nuwber.com", records=records)
+    gone = [SeenPage(url=NUWBER, gone=True)]
+    state, changed = with_pages(ScanState(findings=[found]), gone)
+    assert [r.url for r in state.findings[0].records] == urls[1:]
+    assert found.dedup_key in changed

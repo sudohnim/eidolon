@@ -8,7 +8,7 @@ import pytest
 
 from eidolon import commands
 from eidolon import main as cli
-from eidolon.core import runner
+from eidolon.core import authorization, runner
 from eidolon.core.assets import Asset
 from eidolon.core.authorization import Authorization
 from eidolon.core.domains import registrable
@@ -372,7 +372,7 @@ def test_a_source_that_is_down_removes_nothing(world):
     assert result.alerts == []
 
 
-def test_the_scope_file_adds_the_active_tools(world, tmp_path):
+def test_the_scope_file_adds_the_active_tools(world, tmp_path, monkeypatch):
     ip = "93.184.216.34"  # the host in the Nmap fixture
     world.dns["vpn.example.com"] = (ip, "")
     world.ports[ip] = [443, 3389]
@@ -387,7 +387,14 @@ def test_the_scope_file_adds_the_active_tools(world, tmp_path):
         f'name = "x"\nexpires = 2999-01-01\nhosts = ["{ip}", "10.0.0.5"]\n'
         'active = ["nmap", "nikto"]'
     )
+    seen = []
+    monkeypatch.setattr(
+        authorization, "record_authorization", lambda *_, **kw: seen.append(kw)
+    )
     result, assets = scan(scope=Scope.load(path))
+    assert seen[0]["target"] == (
+        f"Example Inc: example.com (active: nmap, nikto on {ip}, 10.0.0.5)"
+    )
     md = text(result)
     assert "Active scan: Nmap, Nikto sent traffic to the hosts." in md
     assert "port 3389, Nmap did not find it open now" in md

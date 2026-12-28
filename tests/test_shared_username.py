@@ -46,3 +46,8 @@ def test_a_search_by_name_says_nothing_about_a_username():
     ]
     items = _items(*found)
     assert len(items) == 3 and "username" not in str(items)
+
+
+def test_the_known_sites_come_first():
+    sites = [*"ABCDEF", "Reddit"]
+    assert "such as Reddit, A, B, C, D, E." in _items(*map(_profile, sites))[0]

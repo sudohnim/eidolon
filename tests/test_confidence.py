@@ -315,6 +315,15 @@ class TestOtherPerson:
         assert _clues(account) == ""
 
 
+def test_a_better_result_without_a_link_takes_the_link_of_the_other():
+    sure = _account("GitHub", Confidence.CONFIRMED, "holehe")
+    guess = _account("GitHub", Confidence.POSSIBLE, "maigret")
+    guess.url = "https://github.com/jane"
+    for pair in permutations([sure, guess]):
+        (merged,) = merge_findings([pair[0]], [pair[1]])
+        assert (merged.url, merged.confidence) == (guess.url, "confirmed")
+
+
 def test_a_source_that_finds_nothing_is_still_listed():
     from eidolon.core.state import SourceResult
     from eidolon.report.builders import build_report_model

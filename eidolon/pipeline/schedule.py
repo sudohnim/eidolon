@@ -83,8 +83,6 @@ class _Schedule:
     def start_pivots(self) -> None:
         # a result that the user rejected gives no lead
         pivots = new_pivots(decision_node(self.state), self.searched)
-        if not pivots:
-            return
         leads = [pivot_selector(pivot) for pivot in pivots]
         self.leads += leads
         keep_private(*(s.value for s in leads))

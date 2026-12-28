@@ -221,6 +221,15 @@ def test_a_refused_change_gives_another_way():
     assert titles(second, "accepted") == titles(first, "accepted")
 
 
+def test_an_account_can_go_when_the_user_refuses_each_edit():
+    pages = account("GitHub", **NAMED), record()
+    state, skills = scan(*pages), []
+    while titles(state):
+        skills.append(change(state).fix.skill)
+        state = scan(*pages, old=answered(state, "accepted"))
+    assert skills == ["profile-cleanup"] * 3 + ["account-delete", "public-record"]
+
+
 def answered(state, status, days_ago=0):
     leak = change(state).answered(status)
     if days_ago:
@@ -282,6 +291,23 @@ def test_a_start_that_the_scan_does_not_have_is_no_proof():
     first = scan(account("GitHub", **NAMED), broker())
     second = scan(old=first, email="j@b.com")
     assert [p.status for p in second.paths] == ["unchecked"]
+
+
+def test_a_page_from_an_earlier_scan_is_no_proof():
+    pages = account("GitHub", **NAMED), broker()
+    first = scan(*pages)
+    copied = first.model_copy(update={"carried": {"broker_scan": "2026-01-01"}})
+    assert [p.status for p in close(copied, first.paths, first.leaks).paths] == [
+        "unchecked"
+    ]
+
+
+def test_a_leak_that_becomes_part_of_a_path_is_not_closed():
+    pages = account("GitHub", **NAMED), broker()
+    first = scan(*pages, username="nightowl", hide=[])
+    assert len(first.leaks) == 2
+    second = scan(*pages, old=first)
+    assert not [x.leak for x in second.leaks if x.status == "closed"]
 
 
 def test_a_result_of_another_person_is_not_closed():
