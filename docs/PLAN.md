@@ -319,7 +319,7 @@ If RECON-05 changes the product, read this list again first.
 | REF-06 | open | `eidolon/report/markdown.py` | Split `render_markdown`, and remove `render_technical` if USER-19 says so | The limit has no exception |
 | REF-07 | open | `eidolon/analysis/threat.py`, `facts.py` | Remove MITRE and the score, if USER-20 says so | No field is left that no one reads |
 | REF-08 | open | `eidolon/core/state.py` | After SPLIT, remove each field that only a company scan sets | NET-03 still passes |
-| REF-09 | open | `eidolon/pipeline/closing.py` | Remove `path_line`. Only a test uses it | The function is gone |
+| REF-09 | done | `eidolon/pipeline/closing.py` | Remove `path_line`. Only a test uses it | The function is gone |
 | REF-10 | open | tests of the modules above | About 200 places in the tests use a private name, and about 120 replace a part of the program. When a row above touches one, test the public result | The number is lower after each row |
 
 ## 14. FMT - playbook format

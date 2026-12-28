@@ -28,7 +28,7 @@ from eidolon.core.request import ScanRequest
 from eidolon.core.state import SourceResult
 from eidolon.mcp import server
 from eidolon.pipeline import paths as search
-from eidolon.pipeline.closing import close, due, path_line
+from eidolon.pipeline.closing import close, due
 from eidolon.pipeline.decisions import decision_node
 from eidolon.pipeline.intake import intake
 from eidolon.pipeline.paths import Fix, cheapest
@@ -90,6 +90,12 @@ def scan(*findings, old=None, ran=("maigret", "broker_scan"), failed=(), **targe
 NAMED = {"fullname": "Jane Quackenbush", "location": "Albany, NY"}
 
 
+def line(path):
+    """your username > GitHub (same username) > Spokeo (same name) > the fact"""
+    steps = [f"{s.label} ({', '.join(s.why)})" for s in path.steps]
+    return " > ".join([path.start, *steps, f"your {path.hide}: {path.shown}"])
+
+
 def titles(state, status="open"):
     """The changes that close a path."""
     return [x.fix.title for x in state.leaks if x.status == status and x.paths]
@@ -101,7 +107,7 @@ def change(state):
 
 def test_the_path_goes_from_the_username_over_the_name_to_the_address():
     state = scan(account("GitHub", **NAMED), broker())
-    assert [path_line(p) for p in state.paths] == [
+    assert [line(p) for p in state.paths] == [
         "your username > GitHub (your username) > Spokeo (same name as GitHub, same "
         f"city as GitHub) > your address: {HOME}"
     ]
@@ -246,7 +252,7 @@ def test_a_company_at_the_home_address_shows_the_employer():
     pages = account("GitHub", **NAMED), broker(), company
     state = scan(*pages, hide=["employer"], username="nightowl")
     [path] = state.paths
-    assert path_line(path).endswith("> your employer: quack labs")
+    assert line(path).endswith("> your employer: quack labs")
 
 
 def test_a_broker_that_only_names_the_phone_shows_it():
@@ -254,7 +260,7 @@ def test_a_broker_that_only_names_the_phone_shows_it():
     page.data_points = ["Phone numbers"]
     pages = account("GitHub", **NAMED), page
     [path] = scan(*pages, hide=["phone"], username="nightowl").paths
-    assert path_line(path).endswith("> your phone: a phone number")
+    assert line(path).endswith("> your phone: a phone number")
 
 
 @pytest.mark.parametrize("site", ["GitHub", "GitLab"])

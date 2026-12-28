@@ -486,12 +486,6 @@ def no_way(state: ScanState) -> str:
     return f"We found no way from {listed(c.value for c in known)} to {listed(facts)}"
 
 
-def path_line(path: LeakPath) -> str:
-    """your username > GitHub (same username) > Spokeo (same name) > the fact"""
-    steps = [f"{s.label} ({', '.join(s.why)})" for s in path.steps]
-    return " > ".join([path.start, *steps, f"your {path.hide}: {path.shown}"])
-
-
 def due(state: ScanState) -> bool:
     """A change is old enough for a scan to prove it."""
     today = date.today().isoformat()
