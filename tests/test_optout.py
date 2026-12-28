@@ -16,7 +16,6 @@ from eidolon.core.streets import label
 from eidolon.mcp import server
 from eidolon.pipeline.leaks.brokers import deletion_request
 from eidolon.pipeline.look import site_links
-from eidolon.sources.broker_scan import BrokerScan
 
 JANE = {"name": "Jane Quackenbush", "city": "Albany", "state": "NY"}
 HOME = "12 Oak St, Albany"
@@ -88,9 +87,8 @@ def test_the_status_stays_after_a_restart_and_goes_with_the_person():
 
 
 @pytest.fixture
-def scan_id(monkeypatch):
+def scan_id():
     """A scan in which no source found a people-search site."""
-    monkeypatch.setattr(BrokerScan, "to_findings", lambda self, out: [])
     return runner.run_scan(ScanRequest(**JANE)).scan_id
 
 
@@ -450,9 +448,12 @@ def test_the_loop_asks_only_about_the_pages_of_the_sites(
 def test_a_page_without_a_link_can_be_decided():
     scan_id = runner.run_scan(ScanRequest(**JANE)).scan_id
     all_searched(scan_id)
+    # a scan before 2026-12-28 can have a result with only the domain of a site
+    for site in ("nuwber.com", "spokeo.com"):
+        add(scan_id, f"https://{site}/", mine=False)
     while (run := server.get_run(scan_id))["step"] == "ask":
         server.update_plan(scan_id, mine=[run["sites"][0]["value"]])
-    assert run["step"] == "approve" and len(run["sites"]) == 4
+    assert run["step"] == "approve" and len(run["sites"]) == 2
 
 
 @pytest.mark.parametrize(
@@ -480,8 +481,7 @@ def test_a_site_without_a_form_gets_an_email(scan_id, monkeypatch, capsys):
     assert "  | My page: {page link}" in out
 
 
-def test_a_batch_has_the_pages_of_one_person(monkeypatch):
-    monkeypatch.setattr(BrokerScan, "to_findings", lambda self, out: [])
+def test_a_batch_has_the_pages_of_one_person():
     jane, mark = (
         runner.run_scan(ScanRequest(**{**JANE, "name": name}, phone="+15185550123"))
         for name in ("Jane Quackenbush", "Mark Quackenbush")

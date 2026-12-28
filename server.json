@@ -38,24 +38,6 @@
           "isSecret": true
         },
         {
-          "name": "SCRAPFLY_API_KEY",
-          "description": "Scrapfly (people-search broker sites). Free or paid plan: https://scrapfly.io",
-          "isRequired": false,
-          "isSecret": true
-        },
-        {
-          "name": "APIFY_API_TOKEN",
-          "description": "Apify (data-broker lookup). Free or paid plan: https://apify.com",
-          "isRequired": false,
-          "isSecret": true
-        },
-        {
-          "name": "APIFY_ACTOR_ID",
-          "description": "Apify (data-broker actor). Free or paid plan: https://apify.com",
-          "isRequired": false,
-          "isSecret": false
-        },
-        {
           "name": "FEC_API_KEY",
           "description": "FEC (US election donations). Free key: https://api.data.gov/signup/",
           "isRequired": false,

@@ -702,10 +702,10 @@ USER-01 to USER-11 come from the plan before this one.
 
 | ID | Status | Topic | Question | Recommendation |
 |---|---|---|---|---|
-| USER-01 | user | `sources/nmap.py:134`, `spoof_ip` | The Nmap option sends packets with a false source address. Does it stay? | Remove it. No fix for a leak needs it, and it can harm the owner of the false address. It moves to the security app with SPLIT-01. |
+| USER-01 | done | `sources/nmap.py:134`, `spoof_ip` | The Nmap option sends packets with a false source address. Does it stay? | It is gone. SPLIT-11 removed Nmap from Eidolon. |
 | USER-02 | done | `pipeline/staff.py` | A company scan can scan up to 20 people of the staff. Must each person agree first? | `scantron` does not scan them. It shows only which logins of a domain are leaked. A person can scan themself with Eidolon. |
-| USER-03 | user | `sources/fastpeoplesearch.py`, `sources/truepeoplesearch.py` | Scrapfly gets around the bot protection of two sites. Does it stay? | Remove both when the browser search works |
-| USER-04 | user | `APIFY_SEND_SCRAPFLY_KEY` | The option gives your Scrapfly key to the author of the Apify actor. Does it stay? | Remove it with USER-03 |
+| USER-03 | done | `sources/fastpeoplesearch.py`, `sources/truepeoplesearch.py` | Scrapfly gets around the bot protection of two sites. Does it stay? | No. Removed, together with Apify. The user opens these sites in a browser. |
+| USER-04 | done | `APIFY_SEND_SCRAPFLY_KEY` | The option gives your Scrapfly key to the author of the Apify actor. Does it stay? | No. The option, the key and the actor are gone. |
 | USER-05 | user | `pipeline/people.py`, `namesakes` | The match uses one fixed share for each first name. A list of the US government has real numbers. May I download it? | Yes. It makes a rare first name count more. |
 | USER-06 | user | Fixtures | Recorded answers of paid vendors need calls with your keys. May I do them? | Yes, for your own email address only |
 | USER-07 | user | Resume of a scan (REVIEW.1) | The old plan wants a stopped scan to continue | Drop it. A scan takes about 25 seconds. |

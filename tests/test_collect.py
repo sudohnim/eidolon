@@ -11,7 +11,6 @@ from eidolon.core.merge import merge_findings
 from eidolon.core.state import ScanState, SourceResult
 from eidolon.sources.base import collect
 from eidolon.sources.blackbird import Blackbird
-from eidolon.sources.broker_scan import BrokerScan
 from eidolon.sources.commoncrawl import CommonCrawl, CommonCrawlInput
 from eidolon.sources.dehashed import Dehashed
 from eidolon.sources.ghunt import Ghunt
@@ -146,18 +145,6 @@ class TestPerSourceMapping:
         self._check_provenance(sr)
         assert len(sr.findings) == 2
         assert all(f.kind == "web_presence" for f in sr.findings)
-
-    def test_broker_scan_exposures(self):
-        sr = collect(
-            BrokerScan(),
-            NameInput(name="John Doe", state="CA", zip_code="94102"),
-        )
-        self._check_provenance(sr)
-        assert len(sr.findings) == 4
-        assert all(f.kind == "broker_exposure" for f in sr.findings)
-        assert all(f.opt_out_url for f in sr.findings)
-        domains = {f.domain for f in sr.findings}
-        assert "spokeo.com" in domains
 
     def test_phone_lookup_intel(self):
         sr = collect(PhoneLookup(), PhoneInput(phone="+14155551234"))
@@ -305,7 +292,6 @@ class TestPipelinePopulation:
             "blackbird",
             "maigret",
             "ghunt",
-            "broker_scan",
             "public_records",
             "commoncrawl",
         }
@@ -328,7 +314,6 @@ class TestPipelinePopulation:
             "blackbird",
             "maigret",
             "ghunt",
-            "broker_scan",
             "public_records",
             "commoncrawl",
         }
@@ -343,7 +328,6 @@ class TestPipelinePopulation:
         assert kinds["breach"] == 3
         assert kinds["credential"] == 4
         assert kinds["account"] == 16  # union across the account sources
-        assert kinds["broker_exposure"] == 4
         assert kinds["infostealer_log"] == 2
         assert kinds["google_footprint"] == 1
         assert kinds["court_record"] == 1

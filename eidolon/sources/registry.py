@@ -14,7 +14,6 @@ from eidolon.core.names import guess_username
 from eidolon.core.state import ScanState
 from eidolon.sources.base import Tool
 from eidolon.sources.blackbird import Blackbird
-from eidolon.sources.broker_scan import BrokerScan
 from eidolon.sources.commoncrawl import CommonCrawl, CommonCrawlInput
 from eidolon.sources.dehashed import Dehashed
 from eidolon.sources.email_apis import EmailApis
@@ -215,7 +214,6 @@ REGISTRY: tuple[SourceSpec, ...] = (
     SourceSpec(Maigret, "Username search (Maigret)", likely_username_input),
     SourceSpec(UsernameApis, "Username in public APIs", likely_username_input),
     SourceSpec(Ghunt, "GHunt", email_input),
-    SourceSpec(BrokerScan, "People-search sites", name_input, NAMING, "name"),
     SourceSpec(PublicRecords, "Court and company records", name_input, NAMING, "name"),
     SourceSpec(Fec, "US election donations", name_input, NAMING, "name"),
     SourceSpec(Sec, "US securities filings", name_input, NAMING, "name"),

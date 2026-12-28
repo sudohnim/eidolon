@@ -11,7 +11,6 @@ from eidolon.core import repository, subjects
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
-from eidolon.sources.broker_scan import BrokerScan
 
 NUWBER = "https://nuwber.com/person/1"
 ITEM = {"page": NUWBER, "fields": ["page link"], "receivers": ["nuwber.com"]}
@@ -19,8 +18,7 @@ HOME = "12 Oak St, Albany, NY 12207"
 
 
 @pytest.fixture
-def scan_id(monkeypatch):
-    monkeypatch.setattr(BrokerScan, "to_findings", lambda self, out: [])
+def scan_id():
     who = ScanRequest(name="Jane Quackenbush", city="Albany", state="NY")
     scan_id = runner.run_scan(who).scan_id
     page = SeenPage(url=NUWBER, name="Jane Quackenbush", addresses=[HOME])

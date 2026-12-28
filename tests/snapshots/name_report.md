@@ -9,14 +9,14 @@
 
 ## In Short
 
-We found nothing that is certainly about you. Accounts on Stack Overflow may be yours, but we cannot prove it. 4 people-search pages can show your details. Public records show 1 entry for a person with your name in your area. It can be you or another person with the same name. The first thing to do: Prevent the next entry in US election donations.
+We found nothing that is certainly about you. Accounts on Stack Overflow may be yours, but we cannot prove it. 1 people-search page can show your details. Public records show 1 entry for a person with your name in your area. It can be you or another person with the same name. The first thing to do: Prevent the next entry in US election donations.
 
 ---
 
 ## Top Risks
 
 - Someone could look up your name in US election donations and get Astoria, NY (address 74b43a), if this record is yours.
-- Someone could find you on BeenVerified, Spokeo, TruthFinder and 1 more, with details such as address, age, email and 3 more.
+- Someone could find you on Nuwber, with details such as address, age, name and 2 more.
 
 ---
 
@@ -28,10 +28,7 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 
 ### Is This You?
 
-- BeenVerified sells a page that can be about you with your name and address
-- Spokeo sells a page that can be about you with your name, age, address, phone, relatives and email
-- TruthFinder sells a page that can be about you with your name
-- Whitepages sells a page that can be about you with your name, address and phone
+- Nuwber sells a page that can be about you with your name, age, address, phone and relatives: https://nuwber.com/person/1
 - Stack Overflow shows your real name (Test User) and your place (Reno, NV). It can be yours: https://stackoverflow.com/users/1/test-user
 - A company register shows your name as legal contact at DOE HOLDINGS LLC. It can be about you: https://data.ny.gov/resource/n9v6-gdp6.json?dos_id=5839343
 - A company register shows your name as officer, director or promoter at Example Robotics, Inc. It can be about you: https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001999999
@@ -41,6 +38,10 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 ---
 
 ## What We Found
+
+### Addresses and Phone Numbers
+
+- San Francisco, CA (address abee12)
 
 ### Public Records With Your Name, in Your Area
 
@@ -73,13 +74,13 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 
 - Username search (Maigret): hosts not recorded
 - Username in public APIs: hosts not recorded
-- People-search sites: hosts not recorded
 - Court and company records: hosts not recorded
 - US election donations: api.open.fec.gov
 - US securities filings: efts.sec.gov
 - State and city registers: hosts not recorded
 - Search by real name: hosts not recorded
 - Websites at the name: hosts not recorded
+- Pages that you opened: hosts not recorded
 - Each one got only the identifier that it searched for. The hosts of the profile pictures, and the sites that Maigret and Blackbird check, are not in this list.
 
 ---
@@ -107,17 +108,20 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 - 411.com: https://www.google.com/search?q=site%3A411.com+%22Test+User%22+New+York
 - Addresses.com: https://www.google.com/search?q=site%3Aaddresses.com+%22Test+User%22+New+York
 - AnyWho: https://www.google.com/search?q=site%3Aanywho.com+%22Test+User%22+New+York
+- BeenVerified: https://www.google.com/search?q=site%3Abeenverified.com+%22Test+User%22+New+York
 - CheckPeople: https://www.google.com/search?q=site%3Acheckpeople.com+%22Test+User%22+New+York
 - CyberBackgroundChecks: https://www.google.com/search?q=site%3Acyberbackgroundchecks.com+%22Test+User%22+New+York
 - FastPeopleSearch: https://www.fastpeoplesearch.com/name/test-user
 - InfoTracer: https://www.google.com/search?q=site%3Ainfotracer.com+OR+site%3Arecordsfinder.com+%22Test+User%22+New+York
 - MyLife: https://www.google.com/search?q=site%3Amylife.com+%22Test+User%22+New+York
-- Nuwber: https://www.google.com/search?q=site%3Anuwber.com+%22Test+User%22+New+York
+- PeopleConnect: https://www.google.com/search?q=site%3Ainstantcheckmate.com+OR+site%3Aintelius.com+OR+site%3Apeoplefinder.com+OR+site%3Atruthfinder.com+OR+site%3Aussearch.com+%22Test+User%22+New+York
 - PeopleLooker: https://www.google.com/search?q=site%3Apeoplelooker.com+%22Test+User%22+New+York
 - PeopleSmart: https://www.google.com/search?q=site%3Apeoplesmart.com+%22Test+User%22+New+York
 - PrivateEye: https://www.google.com/search?q=site%3Aprivateeye.com+%22Test+User%22+New+York
 - Radaris: https://www.google.com/search?q=site%3Aradaris.com+%22Test+User%22+New+York
+- Spokeo: https://www.spokeo.com/Test-User
 - ThisNation: https://www.google.com/search?q=site%3Athisnation.com+%22Test+User%22+New+York
 - TruePeopleSearch: https://www.truepeoplesearch.com/results?name=Test+User&citystatezip=New+York%2C+NY
+- Whitepages: https://www.whitepages.com/name/Test-User
 - Xlek: https://www.google.com/search?q=site%3Axlek.com+%22Test+User%22+New+York
 - ZabaSearch: https://www.google.com/search?q=site%3Azabasearch.com+%22Test+User%22+New+York

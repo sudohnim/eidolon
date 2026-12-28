@@ -1,10 +1,8 @@
 """Username search: false alarms, weak and strong matches, and the clues."""
 
 import asyncio
-import importlib
 from types import SimpleNamespace
 
-import httpx
 import pytest
 
 from eidolon.core.request import ScanRequest
@@ -13,7 +11,7 @@ from eidolon.pipeline.intake import intake
 from eidolon.report.builders import build_report_model
 from eidolon.sources import maigret
 from eidolon.sources.base import collect
-from eidolon.sources.inputs import NameInput, UsernameInput
+from eidolon.sources.inputs import UsernameInput
 from eidolon.sources.maigret import Maigret, MaigretOutput, MaigretProfile
 from eidolon.sources.registry import likely_username_input
 
@@ -119,28 +117,6 @@ def test_the_report_shows_the_clues_of_each_profile():
 def test_a_bad_username_is_refused():
     with pytest.raises(ValueError):
         ScanRequest(username="jane doe; rm")
-
-
-@pytest.mark.parametrize(
-    "module, broker",
-    [
-        ("fastpeoplesearch", "FastPeopleSearch"),
-        ("truepeoplesearch", "TruePeopleSearch"),
-    ],
-)
-@pytest.mark.parametrize(
-    "page, status", [({"content": "<p>new"}, "ok"), ({"status_code": 403}, "error")]
-)
-def test_an_unreadable_broker_page_is_not_a_clean_result(
-    monkeypatch, module, broker, page, status
-):
-    vendor = importlib.import_module(f"eidolon.sources.{module}")
-    monkeypatch.setenv("TEST_MODE", "false")
-    monkeypatch.setenv("SCRAPFLY_API_KEY", "k")
-    answer = httpx.MockTransport(lambda _: httpx.Response(200, json={"result": page}))
-    monkeypatch.setattr(vendor, "client", lambda **_: httpx.Client(transport=answer))
-    result = collect(getattr(vendor, broker)(), NameInput(name="Jane Doe"))
-    assert result.status == status and result.detail
 
 
 def test_maigret_loads_the_certificates_once():

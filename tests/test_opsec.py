@@ -355,8 +355,6 @@ class TestHttpClientHonorsPolicy:
             "stealer.py",
             "paste.py",
             "commoncrawl.py",
-            "fastpeoplesearch.py",
-            "truepeoplesearch.py",
             "holehe.py",
         ]
         for name in http_tools:

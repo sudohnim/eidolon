@@ -7,7 +7,6 @@ from eidolon import config
 from eidolon.core.state import ScanState
 from eidolon.report import build_report_model, render_markdown
 from eidolon.sources.base import collect
-from eidolon.sources.broker_scan import BrokerScan
 from eidolon.sources.hibp import Hibp
 from eidolon.sources.inputs import EmailInput, NameInput, PhoneInput
 from eidolon.sources.phone import PhoneLookup
@@ -16,7 +15,6 @@ from eidolon.sources.whoxy import Whoxy
 from eidolon.sources.xposedornot import XposedOrNot
 
 HIBP = EmailInput(email="a@b.com")
-BROKER = NameInput(name="Jane Doe")
 
 
 def test_unconfigured_tool_is_skipped_not_empty(monkeypatch):
@@ -91,11 +89,6 @@ def test_keyless_source_403_stays_an_error(vendor):
     "tool, inp, keys",
     [
         (
-            BrokerScan,
-            BROKER,
-            {"APIFY_API_TOKEN", "APIFY_ACTOR_ID", "SCRAPFLY_API_KEY"},
-        ),
-        (
             PublicRecords,
             NameInput(name="Jane Doe"),
             {"COURTLISTENER_API_TOKEN", "OPENCORPORATES_API_KEY"},
@@ -116,9 +109,9 @@ def test_composite_with_one_vendor_still_names_the_locked_one(vendor, monkeypatc
 
 
 def test_composite_is_an_error_when_every_vendor_fails(vendor, monkeypatch):
-    monkeypatch.setenv("SCRAPFLY_API_KEY", "s3cret")
+    monkeypatch.setenv("COURTLISTENER_API_TOKEN", "s3cret")
     vendor["reply"] = httpx.Response(500, json={})
-    sr = collect(BrokerScan(), BROKER)
+    sr = collect(PublicRecords(), NameInput(name="Jane Doe"))
     assert sr.status == "error"
     assert "s3cret" not in sr.model_dump_json()
 

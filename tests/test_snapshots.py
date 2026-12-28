@@ -15,6 +15,7 @@ import pytest
 
 from eidolon.app import runner
 from eidolon.core import repository
+from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
 from eidolon.report import render
@@ -30,6 +31,14 @@ PERSON = ScanRequest(
     hide=["address", "phone"],
 )
 NAME = ScanRequest(name="Test User", city="New York", state="NY")
+PAGE = SeenPage(
+    url="https://nuwber.com/person/1",
+    name="Test User",
+    age="41",
+    addresses=["12 Oak St, San Francisco, CA"],
+    phones=["+14155552671"],
+    relatives=["Ann User"],
+)
 
 
 @pytest.fixture(autouse=True)
@@ -63,6 +72,7 @@ def _check(name, value, *ids):
 @pytest.mark.parametrize("kind, request_", [("person", PERSON), ("name", NAME)])
 def test_a_scan_gives_the_same_leaks_plan_and_report(kind, request_):
     scan_id = runner.scan_person(request_).run_id
+    server.add_page(scan_id, PAGE)
     state = repository.load(scan_id)
     _check(f"{kind}_leaks.json", [x.model_dump(mode="json") for x in state.leaks])
     _check(f"{kind}_plan.json", server.get_plan(scan_id), scan_id)

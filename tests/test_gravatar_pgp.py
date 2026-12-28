@@ -119,7 +119,7 @@ def test_brokers_wait_for_a_name_only_when_the_user_gave_none(
 
     monkeypatch.setattr(schedule, "collect", fake_collect)
     schedule.scan_node(intake(ScanRequest(email="a@b.com", **target)))
-    late = {"broker_scan", "public_records", "fec", "sec", "websites"}
+    late = {"public_records", "fec", "sec", "websites"}
     assert late.isdisjoint(order[: order.index("the name")]) == waits
     assert late < set(order)
 

@@ -10,7 +10,6 @@ dependencies = [
     "python-dotenv>=1.0.0",
     "httpx>=0.27.0",
     "anyio>=4.0.0",
-    "apify-client>=3.0.2",
     "holehe>=1.61",
     "trio>=0.25.0",
     "ghunt==2.3.3",

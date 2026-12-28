@@ -163,9 +163,6 @@ def eidolon():
     from mcp.server.fastmcp.exceptions import ToolError
 
     from eidolon.mcp import server
-    from eidolon.sources.broker_scan import BrokerScan
-
-    BrokerScan.to_findings = lambda self, out: []
 
     async def ask(self, question):
         about_me = question.partition("These are about another person:")[0]
@@ -270,8 +267,6 @@ def _run(case, plugin, folder, model):
 
     code = (
         "from eidolon.app import runner; from eidolon.core.request import ScanRequest\n"
-        "from eidolon.sources.broker_scan import BrokerScan\n"
-        "BrokerScan.to_findings = lambda self, out: []\n"
         "r = ScanRequest(name='Jane Quackenbush', city='Albany', state='NY')\n"
         "print(runner.run_scan(r).scan_id)"
     )

@@ -58,21 +58,6 @@ VARIABLES: dict[str, Variable] = {
         plan="Paid credits",
         url="https://www.whoxy.com",
     ),
-    "SCRAPFLY_API_KEY": Variable(
-        opens="Scrapfly (people-search broker sites)",
-        plan="Free or paid plan",
-        url="https://scrapfly.io",
-    ),
-    "APIFY_API_TOKEN": Variable(
-        opens="Apify (data-broker lookup)",
-        plan="Free or paid plan",
-        url="https://apify.com",
-    ),
-    "APIFY_ACTOR_ID": Variable(
-        opens="Apify (data-broker actor)",
-        plan="Free or paid plan",
-        url="https://apify.com",
-    ),
     "FEC_API_KEY": Variable(
         opens="FEC (US election donations)",
         plan="Free key",
@@ -98,8 +83,6 @@ VARIABLES: dict[str, Variable] = {
         plan="Free account",
         url="https://www.courtlistener.com",
     ),
-    # true: the author of the actor gets your Scrapfly key
-    "APIFY_SEND_SCRAPFLY_KEY": Variable("false"),
     # each of these can end with the name of a source, e.g. EIDOLON_PROXY_HIBP
     "EIDOLON_PROXY": Variable(),
     "EIDOLON_REQUIRE_PROXY": Variable("false"),

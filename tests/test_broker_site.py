@@ -13,7 +13,6 @@ from eidolon.core.optout import Approval, OptOut
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
-from eidolon.sources.broker_scan import BrokerScan
 from tests import broker_site
 
 PEEK = f"""+++
@@ -67,8 +66,7 @@ def peek(tmp_path, monkeypatch):
     playbooks.playbooks.cache_clear()
 
 
-def test_the_loop_removes_each_record_and_proves_it(site, peek, monkeypatch):
-    monkeypatch.setattr(BrokerScan, "to_findings", lambda self, out: [])
+def test_the_loop_removes_each_record_and_proves_it(site, peek):
     request = ScanRequest(name="Jane Quackenbush", city="Albany", state="NY")
     scan_id = runner.run_scan(request).scan_id
     run = server.get_run(scan_id)

@@ -12,7 +12,7 @@ It works in Claude as a plugin, in each other MCP client, and on the command lin
 
 ## What it does
 
-1. **Scan.** It searches breaches, data brokers, accounts and public registers for your email, phone, name or username.
+1. **Scan.** It searches breaches, accounts and public registers for your email, phone, name or username. You open the people-search sites in a browser, because they refuse a program.
 2. **List the leaks.** You get one list. The critical leaks come first, then the leaks with the easiest fix. Each leak has its proof and one fix.
 3. **Fix.** Each type of fix has a skill: the steps that Claude does with you. You approve each change, and you do each login and CAPTCHA.
 4. **Verify.** Only a new scan closes a leak.

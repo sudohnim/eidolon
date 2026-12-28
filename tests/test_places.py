@@ -4,7 +4,6 @@ import pytest
 
 from eidolon.core.request import ScanRequest
 from eidolon.sources.base import collect
-from eidolon.sources.broker_scan import BrokerScan
 from eidolon.sources.courtlistener import CourtListener
 from eidolon.sources.fec import Fec
 from eidolon.sources.inputs import NameInput
@@ -43,11 +42,9 @@ def test_a_typo_gives_the_name_of_the_state(given, meant):
         ScanRequest(name="Jane Doe", state=given)
 
 
-@pytest.mark.parametrize("tool", [BrokerScan, CourtListener, Fec, StateRegisters])
+@pytest.mark.parametrize("tool", [CourtListener, Fec, StateRegisters])
 def test_a_source_of_the_usa_does_not_search_another_country(tool, monkeypatch):
     monkeypatch.setenv("TEST_MODE", "false")
-    for key in ("APIFY_API_TOKEN", "APIFY_ACTOR_ID", "SCRAPFLY_API_KEY"):
-        monkeypatch.setenv(key, "x")
     monkeypatch.setenv("COURTLISTENER_API_TOKEN", "x")
     result = collect(tool(), NameInput(name="Jane Doe", state="Ontario"))
     assert (result.status, result.findings) == ("skipped", [])

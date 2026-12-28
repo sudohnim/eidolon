@@ -9,7 +9,7 @@
 
 ## In Short
 
-Malware on a computer of yours copied the saved passwords. Your data is in 3 known breaches: 3 lost passwords (1 in plain text). Leaked records show your passwords: 1 in plain text, 2 scrambled. You have accounts on 6 sites. Accounts on Chess, Instagram, Reddit, Stack Overflow may be yours, but we cannot prove it. 4 people-search pages can show your details. Public records show your phone number 1 time. The FCC has 3 complaints about calls from +14155551234. Public records show 1 entry for a person with your name in your area. It can be you or another person with the same name. The first thing to do: Clean the computer DESKTOP-A1B2C3, then change each saved password.
+Malware on a computer of yours copied the saved passwords. Your data is in 3 known breaches: 3 lost passwords (1 in plain text). Leaked records show your passwords: 1 in plain text, 2 scrambled. You have accounts on 6 sites. Accounts on Chess, Instagram, Reddit, Stack Overflow may be yours, but we cannot prove it. 1 people-search page can show your details. Public records show your phone number 1 time. The FCC has 3 complaints about calls from +14155551234. Public records show 1 entry for a person with your name in your area. It can be you or another person with the same name. The first thing to do: Clean the computer DESKTOP-A1B2C3, then change each saved password.
 
 ---
 
@@ -55,10 +55,7 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 
 ### Is This You?
 
-- BeenVerified sells a page that can be about you with your name and address
-- Spokeo sells a page that can be about you with your name, age, address, phone, relatives and email
-- TruthFinder sells a page that can be about you with your name
-- Whitepages sells a page that can be about you with your name, address and phone
+- Nuwber sells a page that can be about you with your name, age, address, phone and relatives. If yes, a stranger who knows your email can find your home address: https://nuwber.com/person/1
 - New York attorneys shows your phone number with Test User, New York, NY (address 60c1cf). It can be about you
 - A company register shows your name as officer, director or promoter at Example Robotics, Inc. It can be about you: https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001999999
 - 4 public records have your name, but nothing else matches: https://www.fec.gov/data/receipts/individual-contributions/?contributor_name=DOE%2C%20JOHN
@@ -83,6 +80,7 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 
 ### Addresses and Phone Numbers
 
+- San Francisco, CA (address abee12)
 - San Francisco, CA (address afc37e)
 - Oakland, CA (address 039fd1)
 - San Francisco, CA (address afc37e)
@@ -205,7 +203,6 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - Username search (Maigret): hosts not recorded
 - Username in public APIs: hosts not recorded
 - GHunt: google.com
-- People-search sites: hosts not recorded
 - Court and company records: hosts not recorded
 - US election donations: api.open.fec.gov
 - US securities filings: efts.sec.gov
@@ -213,6 +210,7 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - Search by real name: hosts not recorded
 - Websites at the name: hosts not recorded
 - Common Crawl: index.commoncrawl.org
+- Pages that you opened: hosts not recorded
 - New York register: Test User Consulting LLC: data.ny.gov
 - Whoxy: Test User Consulting LLC: api.whoxy.com
 - Each one got only the identifier that it searched for. The hosts of the profile pictures, and the sites that Maigret and Blackbird check, are not in this list.
@@ -238,17 +236,20 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - 411.com: https://www.google.com/search?q=site%3A411.com+%22Test+User%22+San+Francisco
 - Addresses.com: https://www.google.com/search?q=site%3Aaddresses.com+%22Test+User%22+San+Francisco
 - AnyWho: https://www.google.com/search?q=site%3Aanywho.com+%22Test+User%22+San+Francisco
+- BeenVerified: https://www.google.com/search?q=site%3Abeenverified.com+%22Test+User%22+San+Francisco
 - CheckPeople: https://www.google.com/search?q=site%3Acheckpeople.com+%22Test+User%22+San+Francisco
 - CyberBackgroundChecks: https://www.google.com/search?q=site%3Acyberbackgroundchecks.com+%22Test+User%22+San+Francisco
 - FastPeopleSearch: https://www.fastpeoplesearch.com/name/test-user
 - InfoTracer: https://www.google.com/search?q=site%3Ainfotracer.com+OR+site%3Arecordsfinder.com+%22Test+User%22+San+Francisco
 - MyLife: https://www.google.com/search?q=site%3Amylife.com+%22Test+User%22+San+Francisco
-- Nuwber: https://www.google.com/search?q=site%3Anuwber.com+%22Test+User%22+San+Francisco
+- PeopleConnect: https://www.google.com/search?q=site%3Ainstantcheckmate.com+OR+site%3Aintelius.com+OR+site%3Apeoplefinder.com+OR+site%3Atruthfinder.com+OR+site%3Aussearch.com+%22Test+User%22+San+Francisco
 - PeopleLooker: https://www.google.com/search?q=site%3Apeoplelooker.com+%22Test+User%22+San+Francisco
 - PeopleSmart: https://www.google.com/search?q=site%3Apeoplesmart.com+%22Test+User%22+San+Francisco
 - PrivateEye: https://www.google.com/search?q=site%3Aprivateeye.com+%22Test+User%22+San+Francisco
 - Radaris: https://www.google.com/search?q=site%3Aradaris.com+%22Test+User%22+San+Francisco
+- Spokeo: https://www.spokeo.com/Test-User
 - ThisNation: https://www.google.com/search?q=site%3Athisnation.com+%22Test+User%22+San+Francisco
 - TruePeopleSearch: https://www.truepeoplesearch.com/results?name=Test+User&citystatezip=San+Francisco%2C+CA
+- Whitepages: https://www.whitepages.com/name/Test-User
 - Xlek: https://www.google.com/search?q=site%3Axlek.com+%22Test+User%22+San+Francisco
 - ZabaSearch: https://www.google.com/search?q=site%3Azabasearch.com+%22Test+User%22+San+Francisco

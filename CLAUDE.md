@@ -104,7 +104,8 @@ class Hibp(Tool[EmailInput, HibpOutput]):
 - All HTTP goes through `client()` in `eidolon/sources/_http.py`. It adds the proxy, the pacing and the retries, and records the host.
 - Use `public_only` for an address that comes from a result. It refuses private addresses.
 - Log what you did. Never log the target or a result.
-- Data brokers, public records and phone numbers have one class for each vendor, and one that joins them (`broker_scan.py`, `public_records.py`, `phone.py`).
+- Public records and phone numbers have one class for each vendor, and one that joins them (`public_records.py`, `phone.py`).
+- No source searches the people-search sites: the user opens them in a browser, and `add_page` records the pages.
 
 For a new source: write the fixture `tests/fixtures/<name>_response.json`, the class, its tests, then its line in the registry.
 
@@ -181,7 +182,7 @@ The hook `.githooks/pre-commit` runs the same checks on the staged files. `bin/s
 - **DeHashed** needs only `DEHASHED_API_KEY` in v2.
 - **CourtListener**: `/api/rest/v4/search/?type=r` searches by name, and its fields are camelCase. `/dockets/` takes only an ID.
 - **OpenCorporates** puts each record in `{"officer": {"company": {}}}`.
-- **Apify** returns an object for a run: use `run.id`, not `run["id"]`.
+- **Scrapfly** and **Apify** got around the bot protection of people-search sites. Do not add them back.
 - **Maigret** takes minutes for all sites. `MAIGRET_TOP_SITES` limits it.
 - **GHunt** needs one login (`bin/ghunt-login.sh`), and `bin/patch-ghunt.py` corrects it in the image.
 - **Blackbird** is not on PyPI. The image has it, with a fixed commit.

@@ -45,13 +45,13 @@
     "back": false
   },
   {
-    "id": "75bf41",
-    "leak": "BeenVerified sells a page that can be about you with your name and address",
+    "id": "0e1c08",
+    "leak": "Nuwber sells a page that can be about you with your name, age, address, phone and relatives",
     "harm": "",
     "proof": [
       {
-        "text": "People-search sites: BeenVerified",
-        "url": ""
+        "text": "Test User, 41, 12 Oak St, San Francisco, CA",
+        "url": "https://nuwber.com/person/1"
       }
     ],
     "is_it_you": "possible",
@@ -63,7 +63,7 @@
       "how": "",
       "inputs": {
         "values": [
-          "https://beenverified.com"
+          "https://nuwber.com/person/1"
         ]
       },
       "done_by": "the user",
@@ -72,137 +72,12 @@
     },
     "paths": [],
     "pages": [
-      "broker:beenverified.com"
+      "broker:nuwber.com/person/1"
     ],
     "sources": [
-      "broker_scan"
+      "browser"
     ],
-    "searched": [
-      "test user"
-    ],
-    "done_on": "",
-    "check_on": "",
-    "closed_on": "",
-    "back": false
-  },
-  {
-    "id": "60ffcc",
-    "leak": "Spokeo sells a page that can be about you with your name, age, address, phone, relatives and email",
-    "harm": "",
-    "proof": [
-      {
-        "text": "People-search sites: Spokeo",
-        "url": ""
-      }
-    ],
-    "is_it_you": "possible",
-    "status": "undecided",
-    "severity": "medium",
-    "fix": {
-      "skill": "confirm-identity",
-      "title": "Say if this is about you",
-      "how": "",
-      "inputs": {
-        "values": [
-          "https://spokeo.com"
-        ]
-      },
-      "done_by": "the user",
-      "effort": 1,
-      "days": null
-    },
-    "paths": [],
-    "pages": [
-      "broker:spokeo.com"
-    ],
-    "sources": [
-      "broker_scan"
-    ],
-    "searched": [
-      "test user"
-    ],
-    "done_on": "",
-    "check_on": "",
-    "closed_on": "",
-    "back": false
-  },
-  {
-    "id": "d0e436",
-    "leak": "TruthFinder sells a page that can be about you with your name",
-    "harm": "",
-    "proof": [
-      {
-        "text": "People-search sites: TruthFinder",
-        "url": ""
-      }
-    ],
-    "is_it_you": "possible",
-    "status": "undecided",
-    "severity": "medium",
-    "fix": {
-      "skill": "confirm-identity",
-      "title": "Say if this is about you",
-      "how": "",
-      "inputs": {
-        "values": [
-          "https://truthfinder.com"
-        ]
-      },
-      "done_by": "the user",
-      "effort": 1,
-      "days": null
-    },
-    "paths": [],
-    "pages": [
-      "broker:truthfinder.com"
-    ],
-    "sources": [
-      "broker_scan"
-    ],
-    "searched": [
-      "test user"
-    ],
-    "done_on": "",
-    "check_on": "",
-    "closed_on": "",
-    "back": false
-  },
-  {
-    "id": "90f6d0",
-    "leak": "Whitepages sells a page that can be about you with your name, address and phone",
-    "harm": "",
-    "proof": [
-      {
-        "text": "People-search sites: Whitepages",
-        "url": ""
-      }
-    ],
-    "is_it_you": "possible",
-    "status": "undecided",
-    "severity": "medium",
-    "fix": {
-      "skill": "confirm-identity",
-      "title": "Say if this is about you",
-      "how": "",
-      "inputs": {
-        "values": [
-          "https://whitepages.com"
-        ]
-      },
-      "done_by": "the user",
-      "effort": 1,
-      "days": null
-    },
-    "paths": [],
-    "pages": [
-      "broker:whitepages.com"
-    ],
-    "sources": [
-      "broker_scan"
-    ],
-    "searched": [
-      "test user"
-    ],
+    "searched": [],
     "done_on": "",
     "check_on": "",
     "closed_on": "",

@@ -13,6 +13,7 @@ from eidolon.core.findings import (
     Severity,
 )
 from eidolon.core.leaks import Leak, LeakFix, in_order, progress
+from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.pipeline.decisions import decision_node
@@ -55,7 +56,8 @@ def full():
     target = ScanRequest(
         email="test@example.com", name="John Smith", state="CA", phone="+14155550100"
     )
-    return runner.scan_person(target)
+    page = SeenPage(url="https://nuwber.com/person/1", name="John Smith", age="41")
+    return runner.add_page(runner.scan_person(target), page, False)
 
 
 def test_each_open_leak_says_what_a_stranger_can_do(full):

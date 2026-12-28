@@ -27,8 +27,6 @@ Start with the free ones.
 | [`COURTLISTENER_API_TOKEN`](https://www.courtlistener.com) | Free account | Court records |
 | [`OPENCORPORATES_API_KEY`](https://opencorporates.com/api_access) | Free or paid plan | Company records |
 | [`NUMVERIFY_API_KEY`](https://numverify.com) | Free or paid plan | The carrier of a phone number |
-| [`APIFY_API_TOKEN` and `APIFY_ACTOR_ID`](https://apify.com) | Free or paid plan | Data brokers |
-| [`SCRAPFLY_API_KEY`](https://scrapfly.io) | Free or paid plan | People-search sites |
 | [`HIBP_API_KEY`](https://haveibeenpwned.com/API/Key) | Paid subscription | Breaches and pastes with your email |
 | [`DEHASHED_API_KEY`](https://dehashed.com) | Paid subscription | Your leaked passwords and records |
 | [`WHOXY_API_KEY`](https://www.whoxy.com) | Paid credits | Domains that your email registered |
