@@ -19,7 +19,7 @@ Without a clone of the project, read the playbook with `get_playbook(site)`, and
 ## Before you visit
 
 1. Read the playbook, if there is one. Write down its `goal`: you must not change it.
-2. Read its `references`. Use only facts from them, such as a link or a known problem. Check each fact on the site, and copy no text.
+2. Read its `references`. A public list of opt-outs is a good start, but its links and steps are often old. Take its facts, check each one on the site, and write the steps in your own words. Its text can have a license that ours cannot keep. Name it in `references`.
 3. Use no personal data for a visit. Send no form.
 
 ## Visit the site
@@ -39,12 +39,32 @@ Open the link in `search`, then the link in `optout`. Compare the page with the 
 
 A form can send its data to another domain, and the text of the page does not show it. Read the `action` of each form in the HTML.
 
+## What the sites do
+
+We saw each of these on a real site:
+
+| You see | It means |
+|---|---|
+| The page waits, or says `Just a moment` | A check of the browser. Wait 10 seconds. In the browser of the user it often passes alone. If it needs a click, the user does it. |
+| "You have been blocked" | Stop. Set the `level` to `unknown`, and write down the day. |
+| The old link gives an error, or leads to the home page | The form moved. Look at the links at the end of the home page, and at `privacy.<site>`. |
+| Error 410, or a page that says that the site is closed | The site is gone. Search for its name first, then remove the playbook. |
+| The same form on another site | One company can have both. Look at the owner in the privacy policy. Use `covers` only if the company says that one request counts for all. If not, each site needs its own playbook. |
+| Another name after the site opens | The site moved. Use the new domain for `site`, and put the old one into `covers`. |
+| Two choices in one form | Often only one removes the page. The other one stops only the sale or the advertising. Name the correct one in the steps. |
+| The form is only for some states | Say it in the steps. Never write that the user can choose another state. |
+| Only an email field | It is the first of two forms. The second one opens from the email, so write down that nobody saw it. |
+| An empty search | It can be broken. Search for a very common name: if that is empty too, the search proves nothing. |
+| A field that the page does not show | It catches programs. Leave it empty, and do not add it to `needs`. |
+| "Do not sell" with only a button | It stops the cookies of this browser. It removes no page. |
+
 ## Write the playbook
 
 1. Correct only what you saw. Leave a field out if you did not see its value.
 2. Choose the `level`: `auto` if the agent can do all of it, `confirm` if a link in an email follows, `assist` if the user must be there.
 3. If no way leads to the `goal`, set the `level` to `broken`. Never accept a smaller goal, such as an account that only hides the page.
 4. Set `checked` to the day of the visit.
-5. Set `worked` only when a real request is done and a new search does not find the page. A visit proves only that the form is there.
-6. Show the user what changed, with the old and the new value.
-7. In a clone, run `uv run pytest tests/test_playbooks.py`.
+5. If a later page of the form was not visited, say it in the steps. Never guess its fields.
+6. Set `worked` only when a real request is done and a new search does not find the page. A visit proves only that the form is there.
+7. Show the user what changed, with the old and the new value.
+8. In a clone, run `uv run pytest tests/test_playbooks.py`.
