@@ -23,6 +23,7 @@ from eidolon.core.findings import (
     GoogleFootprint,
     PersonRecord,
 )
+from eidolon.core.leaks import NEXT, next_status
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import SourceResult
 from eidolon.mcp import server
@@ -353,7 +354,8 @@ def done(state, days_ago=0):
 def test_the_next_scan_proves_the_change():
     first = done(scan(account("GitHub", **NAMED), broker()))
     second = scan(account("GitHub"), broker(), old=first)
-    assert [p.status for p in second.paths] == ["closed"]
+    today = date.today().isoformat()
+    assert [(p.status, p.closed_on) for p in second.paths] == [("closed", today)]
     assert titles(second, "closed") == ["Remove your real name from GitHub"]
     third = scan(account("GitHub", **NAMED), broker(), old=second)
     assert [(p.status, p.back) for p in third.paths] == [("open", True)]
@@ -415,6 +417,22 @@ def test_a_new_list_without_a_scan_keeps_the_proof():
     old = scan(account("GitHub"), broker(), old=scan(*pages))
     again = close(old, old.paths, old.leaks, scanned=False)
     assert [p.status for p in again.paths] == ["closed"]
+    first = scan(*pages)
+    assert close(scan(broker()), first.paths, [], scanned=False).paths == []
+
+
+def test_a_stranger_starts_only_from_what_the_user_said():
+    pages = account("GitHub", **NAMED), broker()
+    target = {"username": "nightowl", "email": "j@b.com"}
+    assert scan(*pages, start_from=["nightowl"], **target).paths
+    assert scan(*pages, start_from=["j@b.com"], **target).paths == []
+
+
+def test_the_setting_that_hides_an_address_on_github():
+    page = account("GitHub", email="jane@home.org")
+    (leak,) = scan(page, username="nightowl", hide=["email"]).leaks
+    assert leak.fix.title == "Remove your email and phone number from GitHub"
+    assert leak.fix.inputs["form"] == "https://github.com/settings/emails"
 
 
 def test_a_start_that_the_scan_does_not_have_is_no_proof():
@@ -445,6 +463,77 @@ def test_a_result_of_another_person_is_not_closed():
     first = scan(record(), **target)
     second = scan(old=first, not_mine=[HOME], ran=["state_registers"], **target)
     assert second.paths == []
+
+
+def _look(seen, change_state):
+    """A second list, in which the results say ``seen`` about the leak."""
+    alone = {"username": "nightowl", "hide": []}
+    level = "possible" if seen == "unsure" else "confirmed"
+    page, on_path = account("GitHub", level=level, **NAMED), seen == "elsewhere"
+    first = scan(page, broker()) if on_path else scan(page, **alone)
+    old = change_state(change(first) if on_path else first.leaks[0])
+    if on_path:
+        old = old.model_copy(update={"id": "another change"})
+    first = first.model_copy(update={"leaks": [old]})
+    if seen in ("shown", "again", "unsure"):
+        now = scan(page, old=first, **alone)
+    elif seen == "copied":
+        now = first.model_copy(update={"carried": {"maigret": "2026-01-01"}})
+        now = close(now, [], first.leaks)
+    elif seen == "gone":
+        now = scan(old=first, **alone)
+    elif seen == "unknown":
+        now = scan(old=first, ran=[], failed=["maigret"], **alone)
+    elif seen in ("covered", "elsewhere"):
+        now = scan(page, broker(), old=first)
+    elif seen == "a stranger":
+        now = first.model_copy(update={"findings": [], "rejected": [page]})
+        now = close(now, [], first.leaks)
+    else:
+        now = close(scan(**alone), [], first.leaks, scanned=False)
+    return {x.id: x.status for x in now.leaks}.get(old.id)
+
+
+@pytest.mark.parametrize("seen", NEXT)
+@pytest.mark.parametrize(
+    "before", ["open", "undecided", "unchecked", "done", "accepted", "closed"]
+)
+def test_each_status_changes_as_the_table_says(before, seen):
+    def said(leak):
+        if before == "done":
+            leak = leak.answered("done")
+            leak.check_on = (
+                f"{date.today() + timedelta(days=-1 if seen == 'again' else 1)}"
+            )
+        return leak.model_copy(update={"status": before})
+
+    assert _look(seen, said) == next_status(before, seen)
+
+
+def test_a_page_that_is_less_sure_now_is_not_closed():
+    alone = {"username": "nightowl", "hide": []}
+    first = scan(account("GitHub", **NAMED), **alone)
+    second = scan(account("GitHub", level="possible", **NAMED), old=first, **alone)
+    assert [x.status for x in second.leaks] == ["undecided"]
+
+
+@pytest.mark.parametrize("failed, status", [([], "closed"), (["hibp"], "unchecked")])
+def test_a_page_without_its_proof_is_not_closed_if_a_source_failed(failed, status):
+    alone = {"username": "nightowl", "hide": []}
+    first = scan(account("GitHub", **NAMED), **alone)
+    page = account("GitHub", level="unverified")
+    second = scan(page, old=first, failed=failed, **alone)
+    assert {x.id: x.status for x in second.leaks}[first.leaks[0].id] == status
+
+
+def test_a_copy_does_not_say_that_a_change_failed():
+    alone = {"username": "nightowl", "hide": []}
+    first = scan(account("GitHub", **NAMED), **alone)
+    leak = first.leaks[0].answered("done")
+    leak.check_on = f"{date.today() - timedelta(days=1)}"
+    copied = first.model_copy(update={"carried": {"maigret": "2026-01-01"}})
+    (after,) = close(copied, [], [leak]).leaks
+    assert (after.status, after.back) == ("done", False)
 
 
 def test_a_change_waits_before_the_check():

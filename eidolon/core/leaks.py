@@ -26,7 +26,41 @@ DoneBy = Literal["the user", "the agent, after the OK of the user"]
 AGENT: DoneBy = "the agent, after the OK of the user"
 #: what a user can say about a leak
 ANSWERS = ("open", "done", "accepted")
-_ORDER: list[str] = ["open", "undecided", "unchecked", "done", "accepted", "closed"]
+_ORDER: list[Status] = ["open", "undecided", "unchecked", "done", "accepted", "closed"]
+#: what the results say now about a leak of the list before
+Seen = Literal[
+    "shown",
+    "copied",
+    "again",
+    "unsure",
+    "gone",
+    "unknown",
+    "elsewhere",
+    "covered",
+    "a stranger",
+    "not scanned",
+]
+#: the next status, for each status in _ORDER; None: the leak leaves the list
+NEXT: dict[Seen, tuple[Status | None, ...]] = {
+    "shown": ("open", "open", "open", "done", "accepted", "open"),
+    # only an earlier scan shows it, because its source failed now
+    "copied": ("unchecked", "unchecked", "unchecked", "done", "accepted", "unchecked"),
+    # the change did not remove it
+    "again": ("open", "open", "open", "open", "accepted", "open"),
+    "unsure": ("undecided",) * 6,
+    "gone": ("closed", None, "closed", "closed", "closed", "closed"),
+    "unknown": ("unchecked", None, "unchecked", "done", "accepted", "closed"),
+    # its path is there, but another change closes it
+    "elsewhere": (None, None, None, "done", "accepted", "closed"),
+    # another leak of the list shows the same pages
+    "covered": (None, None, None, None, None, "closed"),
+    "a stranger": (None,) * 6,
+    "not scanned": (None, None, "unchecked", "done", "accepted", "closed"),
+}
+
+
+def next_status(before: Status, seen: Seen) -> Status | None:
+    return NEXT[seen][_ORDER.index(before)]
 
 
 class Proof(BaseModel):

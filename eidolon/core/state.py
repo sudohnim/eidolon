@@ -145,6 +145,10 @@ class PathStep(BaseModel):
     searched: str = ""
 
 
+#: undecided: a page on the path can be about another person
+PathStatus = Literal["open", "closed", "unchecked", "undecided"]
+
+
 class LeakPath(BaseModel):
     """How a stranger gets from a fact that they know to one that is private."""
 
@@ -154,8 +158,7 @@ class LeakPath(BaseModel):
     #: the private fact, as the last page shows it
     shown: str
     steps: list[PathStep]
-    #: undecided: a page on the path can be about another person
-    status: Literal["open", "closed", "unchecked", "undecided"] = "open"
+    status: PathStatus = "open"
     #: False: no change by the user can break it
     fixable: bool = True
     closed_on: str = ""

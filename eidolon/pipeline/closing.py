@@ -14,10 +14,25 @@ from urllib.parse import urlsplit
 from eidolon.analysis.sites import deletion_url
 from eidolon.core import subjects
 from eidolon.core.findings import Account, Severity
-from eidolon.core.leaks import AGENT, Leak, LeakFix, Proof, in_order
+from eidolon.core.leaks import (
+    AGENT,
+    Leak,
+    LeakFix,
+    Proof,
+    Seen,
+    Status,
+    in_order,
+    next_status,
+)
 from eidolon.core.pages import SOURCE
 from eidolon.core.request import decision_key
-from eidolon.core.state import InputClassification, LeakPath, PathStep, ScanState
+from eidolon.core.state import (
+    InputClassification,
+    LeakPath,
+    PathStatus,
+    PathStep,
+    ScanState,
+)
 from eidolon.pipeline import paths as search
 from eidolon.pipeline.decisions import decision_node, decision_value
 from eidolon.pipeline.leaks import (
@@ -279,45 +294,50 @@ def _compare(
     skipped: Collection[str],
 ) -> list[LeakPath]:
     """The state of each path, against the last scan."""
-    today = date.today().isoformat()
     before = {p.id: p for p in old}
-    ran = {r.name for r in state.results.values()}
-    unknown = state.unfinished()
+    ran = {r.name for r in state.results.values()} - state.unfinished()
     failed = bool(state.failed_sources())
     begin = {search.start_page(state, c).person.label for c in starts(state)}
+    others = {decision_key(x) for x in state.not_mine}
+    level = {f.dedup_key: f.confidence for f in cast(list, state.findings)}
+
+    def look(path: LeakPath) -> Seen:
+        """What the results say about a path that they do not show."""
+        shown = {decision_key(x) for x in (path.shown, *(s.url for s in path.steps))}
+        if shown - {""} & others or path.hide not in state.hide:
+            return "a stranger"
+        if not scanned:
+            return "not scanned"
+        keys = {s.page.split("#")[0]: s for s in path.steps}
+        gone = [s for key, s in keys.items() if key not in level]
+        # without the proof of a failed source, a page can look like a stranger's
+        doubt = failed and any(level.get(k) == "unverified" for k in keys)
+        checked = path.start in begin and not doubt
+        checked = checked and all(ran >= set(s.sources) for s in gone)
+        checked = checked and not any(s.searched in skipped for s in gone)
+        return "gone" if checked else "unknown"
+
     out = []
     for path in now:
         was = before.pop(path.id, None)
-        # the page can be a copy from an earlier scan
-        stale = any(
-            s.sources and set(s.sources) <= state.carried.keys() for s in path.steps
-        )
-        if stale and path.status == "open":
-            path.status = "unchecked"
+        copied = any(_copied(state, s.sources) for s in path.steps)
+        unsure = path.status == "undecided"
+        seen: Seen = "unsure" if unsure else "copied" if copied else "shown"
+        path.status = cast(PathStatus, next_status(was.status if was else "open", seen))
         path.back = bool(was and (was.back or was.status == "closed"))
         out.append(path)
-    others = {decision_key(x) for x in state.not_mine}
-    level = {f.dedup_key: f.confidence for f in cast(list, state.findings)}
     for path in before.values():
-        said = {
-            decision_key(x) for x in (path.shown, *(s.url for s in path.steps)) if x
-        }
-        if said & others or path.hide not in state.hide or path.status == "undecided":
-            continue
-        if scanned and path.status != "closed":
-            keys = {s.page.split("#")[0]: s for s in path.steps}
-            gone = [s for key, s in keys.items() if key not in level]
-            # without the proof of a failed source, a page can look like a stranger's
-            doubt = failed and any(level.get(k) == "unverified" for k in keys)
-            checked = path.start in begin and not doubt
-            checked = checked and all(ran - unknown >= set(s.sources) for s in gone)
-            checked = checked and not any(s.searched in skipped for s in gone)
-            path.status = "closed" if checked else "unchecked"
-            path.closed_on = today if checked else ""
-        elif not scanned and path.status == "open":
-            continue
-        out.append(path)
+        if status := next_status(path.status, look(path)):
+            if status == "closed" != path.status:
+                path.closed_on = f"{date.today()}"
+            path.status = cast(PathStatus, status)
+            out.append(path)
     return out
+
+
+def _copied(state: ScanState, sources: list[str]) -> bool:
+    """The result is a copy from an earlier scan."""
+    return bool(sources) and set(sources) <= state.carried.keys()
 
 
 def _merge(
@@ -333,36 +353,31 @@ def _merge(
     out = []
     for leak in now:
         was = old.pop(leak.id, None)
-        if leak.sources and set(leak.sources) <= state.carried.keys():
-            # the result is a copy from an earlier scan
-            leak.status = "unchecked" if leak.status == "open" else leak.status
-        if was is None or leak.status == "undecided":
-            out.append(leak)
-            continue
-        leak.back = was.back or was.status == "closed"
-        if was.status == "accepted":
-            leak.status = "accepted"
-        elif was.status == "done":
+        seen: Seen = "shown"
+        if leak.status == "undecided":
+            seen = "unsure"
+        elif _copied(state, leak.sources):
+            seen = "copied"
+        elif was and was.status == "done":
             # a new breach needs a new answer; a page must be gone at the check date
-            seen = scanned or bool(set(leak.pages) & set(looked))
-            late = seen and "" < was.check_on <= _last_seen(state, leak)
+            looks = scanned or bool(set(leak.pages) & set(looked))
+            late = looks and "" < was.check_on <= _last_seen(state, leak)
             grown = leak.fix.days is None and not set(leak.pages) <= set(was.pages)
-            if late or grown:
-                leak.back = leak.back or late
-            else:
-                leak = leak.model_copy(
-                    update=was.model_dump(include={"status", "done_on", "check_on"})
-                )
+            seen, leak.back = "again" if late or grown else "shown", late
+        leak.status = cast(Status, next_status(was.status if was else "open", seen))
+        if was and seen != "unsure":
+            leak.back = leak.back or was.back or was.status == "closed"
+        if was and leak.status == "done":
+            leak.done_on, leak.check_on = was.done_on, was.check_on
         out.append(leak)
-    kept = (
-        (
-            x.model_copy(update={"status": "closed", "closed_on": f"{date.today()}"})
-            if x.pages and set(x.pages) <= set(looked) and x.status != "undecided"
-            else _gone(state, x, now, scanned, skipped)
-        )
-        for x in old.values()
-    )
-    return out + [x for x in kept if x]
+    for leak in old.values():
+        gone = bool(leak.pages) and set(leak.pages) <= set(looked)
+        seen = "gone" if gone else _missing(state, leak, now, scanned, skipped)
+        if status := next_status(leak.status, seen):
+            day = leak.closed_on if leak.status == "closed" else f"{date.today()}"
+            update = {"status": status, "closed_on": day if status == "closed" else ""}
+            out.append(leak.model_copy(update=update))
+    return out
 
 
 def _last_seen(state: ScanState, leak: Leak) -> str:
@@ -374,48 +389,40 @@ def _last_seen(state: ScanState, leak: Leak) -> str:
     return max(f"{day.date()}" for day in days if day)
 
 
-def _gone(
+def _missing(
     state: ScanState,
     leak: Leak,
     now: list[Leak],
     scanned: bool,
     skipped: Collection[str],
-) -> Leak | None:
-    """A leak that the results do not show now, or None if it means nothing."""
-    today = date.today().isoformat()
+) -> Seen:
+    """Why the results do not show a leak now."""
     others = {f.dedup_key for f in cast(list, state.rejected)}
-    if leak.status == "undecided" or (leak.pages and set(leak.pages) <= others):
-        return None
-    if leak.status == "closed":
-        return leak
+    if leak.pages and set(leak.pages) <= others:
+        return "a stranger"
     if not scanned:
-        return None if leak.status == "open" else leak
+        return "not scanned"
     if leak.paths:
         ways = {p.status for p in state.paths if p.id in leak.paths}
-        if not ways:
-            return None
-        proven, unknown = "closed" in ways, "unchecked" in ways
-    else:
-        if any(x.paths and set(leak.pages) <= set(x.pages) for x in now):
-            return None
-        level = {f.dedup_key: f.confidence for f in cast(list, state.findings)}
-        # without the proof of a failed source, a page can look like a stranger's
-        doubt = any(level.get(p) == "unverified" for p in leak.pages)
-        ran = {r.name for r in state.results.values()} - state.unfinished()
-        unknown = (
-            not set(leak.sources) <= ran
-            or bool(set(leak.searched) & set(skipped))
-            or (doubt and bool(state.failed_sources()))
-        )
-        proven = True
-    if unknown:
-        keep = leak.status in ("done", "accepted")
-        return leak if keep else leak.model_copy(update={"status": "unchecked"})
-    if proven:
-        return leak.model_copy(update={"status": "closed", "closed_on": today})
-    # another change closes the path
-    waits = leak.status == "done" and leak.check_on > today
-    return leak if waits or leak.status == "accepted" else None
+        if "unchecked" in ways:
+            return "unknown"
+        if "closed" in ways:
+            return "gone"
+        late = leak.status == "done" and leak.check_on <= f"{date.today()}"
+        return "elsewhere" if ways and not late else "covered"
+    level = {f.dedup_key: f.confidence for f in cast(list, state.findings)}
+    # without the proof of a failed source, a page can look like a stranger's
+    doubt = any(level.get(p) == "unverified" for p in leak.pages)
+    here = [x for x in now if x.paths or (x.status == "undecided" and not doubt)]
+    if any(set(leak.pages) <= set(x.pages) for x in here):
+        return "covered"
+    ran = {r.name for r in state.results.values()} - state.unfinished()
+    unknown = (
+        not set(leak.sources) <= ran
+        or bool(set(leak.searched) & set(skipped))
+        or (doubt and bool(state.failed_sources()))
+    )
+    return "unknown" if unknown else "gone"
 
 
 def close(
