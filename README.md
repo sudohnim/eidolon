@@ -150,6 +150,23 @@ uv run eidolon delete 1a2b3c4d --person
 
 Eidolon is for scanning **yourself**, or targets you are **explicitly authorized** to assess (a person who agreed). It surfaces real secrets, including plaintext passwords from breach dumps. **Do not use it to profile or surveil people without their consent.** You are responsible for complying with the terms of the data sources you configure and with applicable law.
 
+A tool that finds your data also finds the data of another person.
+This is what stops a wrong use today:
+
+| Who | What they can do | What stops them |
+|---|---|---|
+| A violent ex-partner who knows a name and a city | Find pages that show a new address | Nothing. Each scan needs a name and a reason for the log, but the log stays on their own computer. |
+| The same person, with your phone or email | Find the accounts and the usernames that you use | Nothing |
+| A thief who has your email address | See your leaked passwords | A paid key of DeHashed. With a key, nothing. |
+| A person who has your computer | Read your scans and your answers | The login and the disk encryption of your computer. `eidolon delete` removes the data. |
+| An employer or a landlord | Check a person without their consent | The law of some places, such as the FCRA in the US. The tool stops nothing. |
+| The author of a false page or email | Give orders to your AI agent, or send it to a false site | The text of a page is cleaned and is only data. Each playbook names its domains, and `check_link` refuses other ones. You approve each batch. |
+| A person who changes a public playbook | Send the data of many people to a stranger | No playbook can ask for an ID, a payment or a password. Two people must review a new domain, link or field. |
+| A helper of several people | Mix their data | One file for each person, and one batch for each person |
+
+If a person looks for you and you are not safe, talk to a help line before you change a page: a change can tell them that you know.
+In the US, the [National Domestic Violence Hotline](https://www.thehotline.org) helps at any hour.
+
 ## License
 
 [AGPL-3.0](LICENSE). If you run a modified version as a network service, you must offer users its source.
