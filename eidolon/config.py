@@ -93,6 +93,8 @@ VARIABLES: dict[str, Variable] = {
     "MAIGRET_TOP_SITES": Variable("500"),
     # the most that a scan waits for one source
     "PER_TOOL_TIMEOUT_S": Variable("120"),
+    # a run on a schedule: nothing that needs the user can happen
+    "EIDOLON_UNATTENDED": Variable("false"),
     "TEST_MODE": Variable("false"),
 }
 
@@ -123,6 +125,10 @@ def is_on(key: str, source: str = "") -> bool:
 
 def is_test_mode() -> bool:
     return is_on("TEST_MODE")
+
+
+def is_unattended() -> bool:
+    return is_on("EIDOLON_UNATTENDED")
 
 
 def scrub(text: str) -> str:

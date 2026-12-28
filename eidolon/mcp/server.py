@@ -53,6 +53,8 @@ class _Server(FastMCP):
         try:
             arguments = questions.parsed(name, arguments)
             asked = questions.question(name, arguments)
+            if config.is_unattended() and not questions.is_alone(name, arguments):
+                raise ToolError(questions.ALONE)
             proved = not asked or await self._ask(asked)
             result = await super().call_tool(name, arguments)
             return result if proved else _with_note(result)

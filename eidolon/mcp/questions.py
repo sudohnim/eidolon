@@ -38,6 +38,23 @@ def question(name: str, arguments: dict[str, Any]) -> str:
     return _QUESTIONS[name](str(scan_id), **rest)
 
 
+#: what a run without the user can call: it searches and prepares
+_SEARCHES = (
+    *("list_scans", "get_plan", "get_steps", "get_run", "get_playbook", "check_link"),
+    *("add_page", "update_run"),
+)
+ALONE = (
+    "This run is without the user, so it only searches and prepares. Leave this step "
+    "for the user, and go on with the next search."
+)
+
+
+def is_alone(name: str, arguments: dict[str, Any]) -> bool:
+    """If a run without the user can do this call."""
+    searched = arguments.get("status", "found") in ("found", "not found", "broken")
+    return name in _SEARCHES and searched and not question(name, arguments)
+
+
 def _lines(title: str, values: list[Any]) -> str:
     return "\n".join([title, *(f"- {sanitize_inline(x)}" for x in values)])
 

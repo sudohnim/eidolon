@@ -45,6 +45,7 @@ def test_a_skill_is_correct(file):
         *TOOLS,
         "look_at",
         "check_on",
+        "came_back",
         "next_search",
         *Playbook.model_fields,
     }

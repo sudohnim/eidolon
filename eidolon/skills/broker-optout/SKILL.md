@@ -38,6 +38,16 @@ Call `get_run(scan_id)`, do its `step`, record the result, and take the next ste
 
 Send nothing outside the batch. A new page, field or receiver needs a new OK.
 
+### A run without the user
+
+A run on a schedule has no user, and the variable `EIDOLON_UNATTENDED` is on.
+Then the server and the hook refuse each step that sends, decides or confirms.
+
+1. Do only the `search` step. Record each page with `add_page`, and what the search gave with `update_run`.
+2. If a site refuses the browser, or its search needs typing, leave it for the user. Record nothing for it.
+3. Stop at the first other step. Do not try a refused step in another way.
+4. End with a short list: the pages that wait for "Is this you?", the requests that wait for an OK, the sites in `came_back`, and the sites that you left.
+
 ## Find the pages
 
 Many sites refuse a program, so a person must look.

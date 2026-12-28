@@ -111,3 +111,37 @@ def test_a_wrong_call_gives_an_error_and_no_question(scan_id):
     assert result.isError and asked == []
     result, asked = call("update_plan", "accept", scan_id="nope", mine=["x"])
     assert result.isError and asked == []
+
+
+@pytest.mark.parametrize(
+    "name, arguments",
+    [
+        *((name, arguments) for name, arguments, _ in CALLS),
+        ("update_plan", {"done": ["x"]}),
+        ("update_run", {"site": "nuwber.com", "status": "sent", "page": NUWBER}),
+        ("update_run", {"site": "nuwber.com", "status": "confirmed", "page": NUWBER}),
+        ("verify_plan", {"authorized_by": "me", "reason": "self"}),
+    ],
+)
+def test_a_run_without_the_user_can_only_search(scan_id, monkeypatch, name, arguments):
+    monkeypatch.setenv("EIDOLON_UNATTENDED", "true")
+    before = statuses(scan_id), repository.load(scan_id).leaks
+    # also when the client would say yes
+    result, asked = call(name, "accept", scan_id=scan_id, **arguments)
+    assert result.isError and "without the user" in result.content[0].text
+    assert asked == []
+    assert (statuses(scan_id), repository.load(scan_id).leaks) == before
+
+
+def test_a_run_without_the_user_records_what_it_finds(scan_id, monkeypatch):
+    monkeypatch.setenv("EIDOLON_UNATTENDED", "true")
+    page = {"url": "https://www.spokeo.com/p/1", "name": "Jane Quackenbush"}
+    for name, arguments in (
+        ("get_run", {}),
+        ("add_page", {"page": page}),
+        ("update_run", {"site": "spokeo.com", "status": "found"}),
+        ("update_run", {"site": "radaris.com", "status": "not found"}),
+    ):
+        result, _ = call(name, "", scan_id=scan_id, **arguments)
+        assert not result.isError, result.content[0].text
+    assert statuses(scan_id)[1] == ["found", "not found"]

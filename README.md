@@ -126,6 +126,28 @@ uv run eidolon delete 1a2b3c4d --person
 
 `./bin/run.sh` runs the same scan in Docker, with Blackbird.
 
+## Run it on a schedule
+
+The sites buy new data, so a page can come back.
+A search each 4 months is sufficient.
+
+`eidolon optout --due` says which sites are due.
+It asks nothing, starts no scan and sends nothing, so a daily job of your computer can run it as a reminder.
+
+Claude Code can also do the searches without you:
+
+```bash
+EIDOLON_UNATTENDED=true claude -p "/eidolon:broker-optout Do the searches that are due for my newest scan" --max-turns 100 --allowedTools "Skill,mcp__plugin_eidolon_eidolon,mcp__playwright"
+```
+
+- `EIDOLON_UNATTENDED` is the lock: the server and the hook refuse each step that sends, decides or confirms, also if a page asks for it.
+- `--max-turns` is the limit: the run ends there, and the next one continues.
+- `mcp__playwright` is your browser server. Write the name of yours.
+
+These must be on at that time: the computer, not asleep, the browser with a visible window, and the login of Claude Code.
+Many sites refuse a program, and the run leaves those for you.
+Then run `eidolon optout`, or say "continue the opt-outs", and give your answers.
+
 ## The skills
 
 | Skill | Leak |

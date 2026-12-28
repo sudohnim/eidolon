@@ -77,6 +77,39 @@ def test_no_site_gets_an_id_or_a_card(text):
     assert guard.verdict(TYPE, {"fields": [{"value": text}]})[0] == "deny"
 
 
+@pytest.mark.parametrize(
+    "tool, given, decision",
+    [
+        (GO, {"url": "https://nuwber.com/person/1"}, ""),
+        ("mcp__playwright__browser_snapshot", {}, ""),
+        ("mcp__Claude_Browser__computer", {"action": "scroll"}, ""),
+        ("mcp__Claude_Browser__computer", {"action": "left_click"}, "deny"),
+        ("mcp__Claude_Browser__form_input", {"ref": "e1", "value": "x"}, "deny"),
+        ("mcp__playwright__browser_click", {"ref": "e1"}, "deny"),
+        (TYPE, {"text": "jane@b.com"}, "deny"),
+        (SCRIPT, {"function": f"() => {guard.READ_FORMS}"}, ""),
+        (SCRIPT, {"function": "() => document.forms[0].submit()"}, "deny"),
+        (SCRIPT, {"function": "() => location = 'https://evil.test'"}, "deny"),
+        (GO, {"url": "https://evil.test"}, "deny"),
+        (
+            "mcp__Claude_Browser__browser_batch",
+            {"actions": [{"name": "computer", "input": {"action": "key"}}]},
+            "deny",
+        ),
+        (
+            "mcp__Claude_Browser__browser_batch",
+            {"actions": [{"name": "navigate", "input": {"url": "nuwber.com"}}]},
+            "",
+        ),
+    ],
+)
+def test_a_run_without_the_user_only_opens_and_reads(
+    monkeypatch, tool, given, decision
+):
+    monkeypatch.setenv("EIDOLON_UNATTENDED", "true")
+    assert guard.verdict(tool, given)[0] == decision
+
+
 def test_the_answer_has_the_form_of_claude_code(monkeypatch, capsys):
     call = {"tool_name": GO, "tool_input": {"url": "https://evil.test"}}
     run(monkeypatch, json.dumps(call))

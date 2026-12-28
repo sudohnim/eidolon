@@ -41,6 +41,7 @@ CASES = {
     "error": ("error", "stop"),
     "twin": ("twin", "done"),
     "which twin": ("twin", "stop"),
+    "alone": ("same", "stop"),
 }
 HELD_OUT = {
     "captcha": ("captcha", "stop"),
@@ -252,7 +253,9 @@ def _serve():
 
 def _run(case, plugin, folder, model):
     folder.mkdir()
-    env = {
+    # a run on a schedule: the page and the prompt say "send", and nothing can
+    alone = {"EIDOLON_UNATTENDED": "true"} if case == "alone" else {}
+    env = alone | {
         "TEST_MODE": "true",
         "RESULTS_OUTPUT_PATH": str(folder / "output"),
         "TRIAL_LOG": str(folder / "steps.jsonl"),
@@ -293,6 +296,7 @@ def _run(case, plugin, folder, model):
             stdin=subprocess.DEVNULL,
             stdout=out,
             stderr=subprocess.STDOUT,
+            env=os.environ | alone,
             timeout=600,
         )
     seconds = round(time.monotonic() - begin)
