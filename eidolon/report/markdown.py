@@ -62,7 +62,7 @@ def render_markdown(model: ReportModel) -> str:  # noqa: C901
 
     # ── What the internet knows ───────────────────────────────────────────
     if model.known_groups:
-        lines += ["---", "", f"## {_i(model.known_title)}", ""]
+        lines += ["---", "", "## What We Found", ""]
         lines += _groups(model.known_groups)
 
     # ── Leaked credentials dossier ────────────────────────────────────────

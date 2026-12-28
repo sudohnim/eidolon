@@ -47,10 +47,4 @@ LOCKED_INTRO = (
     "key there, add the key to the .env file and scan again."
 )
 
-HOSTS_INTRO = (
-    "Each CVE comes from a product version. It is possible, not confirmed: a vendor "
-    "can patch a flaw and keep the version number. A host without CVEs is not proven "
-    "safe."
-)
-
 THREAT_INTRO = "What a stranger could try with the data that is already public."

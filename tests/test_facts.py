@@ -185,7 +185,6 @@ def test_the_command_to_decide_runs_for_each_target():
     assert args.orgs == ["example.com"] and args.zip_code == "89501"
     assert (args.mine, args.not_mine) == (["YOURS"], ["NOT_YOURS"])
     assert args.authorized_by == "Pat O'Doe" and args.reason == "self audit"
-    assert title not in groups(["scope"])
 
 
 @pytest.mark.parametrize("kind, missing", [("email", "--name"), ("name", "--email")])

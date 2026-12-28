@@ -295,7 +295,7 @@ The 18 modules are 2,945 of 19,751 lines, and 7 other modules use them (commit `
 | SPLIT-01 | done | new repository `scantron` | Copy the 18 modules of section 23 with their tests, and the parts that they need, such as `_http.py` and `base.py`. Make no shared library. The copy has no MCP server, and does not scan the people of a company | The new program scans a scope file and a company in test mode |
 | SPLIT-02 | done | `eidolon/pipeline/orgs.py` | Keep the lookup of a domain that shows the name or the address of the person. Remove the port and CVE checks | The module imports no module of section 23 |
 | SPLIT-03 | open | `eidolon/core/state.py` | Remove the fields of company and host scans. An old scan of a company gives a clear message | An old scan of a person still loads |
-| SPLIT-04 | open | `eidolon/report/builders.py` | Remove the parts for hosts, CVEs and assets | The report of a person does not change |
+| SPLIT-04 | done | `eidolon/report/builders.py` | Remove the parts for hosts, CVEs and assets | The report of a person does not change |
 | SPLIT-05 | done | `eidolon/mcp/server.py` | Remove `scan_scope` and `scan_company` | The two tools are gone, and the readme agrees |
 | SPLIT-06 | done | `eidolon/commands.py`, `eidolon/main.py` | Remove `--scope`, `--company`, `--domain`, `--every` | `--help` shows only the scan of a person |
 | SPLIT-07 | done | `eidolon/core/runner.py`, `eidolon/core/jobs.py` | Remove the entry points of the two scans | No import of a module of section 23 is left |

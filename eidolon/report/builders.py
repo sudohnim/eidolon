@@ -2,15 +2,12 @@
 
 from __future__ import annotations
 
-import json
 import re
 import shlex
-from collections import Counter
 from datetime import datetime
 from typing import Iterable
 
 from eidolon.analysis.facts import area_records, place_key, plain_case, score_parts
-from eidolon.core.assets import Asset
 from eidolon.core.findings import (
     Account,
     BrokerExposure,
@@ -18,15 +15,10 @@ from eidolon.core.findings import (
     CorporateRecord,
     CourtRecord,
     Credential,
-    ExposedHost,
     Finding,
-    HostIssue,
     InfostealerLog,
     Paste,
     PersonRecord,
-    Severity,
-    StaffLeak,
-    Vulnerability,
     confidence_rank,
 )
 from eidolon.core.leaks import Leak
@@ -55,7 +47,6 @@ from eidolon.report.sections import (
     WebProperty,
 )
 from eidolon.report.text import (
-    HOSTS_INTRO,
     LOCKED_INTRO,
     THREAT_INTRO,
     TRAINING_PILE_INTRO,
@@ -63,7 +54,6 @@ from eidolon.report.text import (
     _clean_cred_hash,
     _clean_cred_username,
 )
-from eidolon.sources.nvd import cpe_parts, product_label
 from eidolon.utils import counted
 
 # ── Section builders (each returns None when the section has no content) ─────
@@ -285,73 +275,6 @@ def _build_locked(state: ScanState) -> LockedSources | None:
 
 
 MAX_ISSUES = 25
-
-
-def _host_groups(state: ScanState, issues_by_host: bool = True) -> list[KnownGroup]:
-    """One group per host, then one group per product with its worst CVEs."""
-    hosts = {h.ip: h for h in state.findings_of(ExposedHost)}
-    groups: list[KnownGroup] = []
-    for sel in state.selectors:
-        host = hosts.get(sel.value)
-        if host is None:
-            continue
-        ports = ", ".join(str(p) for p in host.ports) or "none"
-        saw = " and ".join(s.capitalize() for s in host.sources)
-        items = [f"Open ports that {saw} saw: {ports}"]
-        items += [f"Service: {service}" for service in host.services]
-        for cpe in host.cpes:
-            label = product_label(cpe)
-            nvd = state.results.get(f"NVD {label}")
-            if not cpe_parts(cpe)[2]:
-                items.append(f"{label}: NOT CHECKED, the version is unknown")
-            elif nvd is None or nvd.status != "ok":
-                items.append(f"{label}: NOT CHECKED, the CVE lookup failed")
-            else:
-                items.append(f"{label}: {nvd.summary}")
-        names = f" ({sel.derivation})" if sel.derivation else ""
-        groups.append(KnownGroup(title=f"Host {host.ip}{names}", items=items))
-    unseen = [s.value for s in state.selectors if s.value not in hosts]
-    if unseen:
-        items = [f"No data for: {', '.join(unseen)}"]
-        groups.append(KnownGroup(title="Hosts Not Checked", items=items))
-
-    by_host: dict[str, list[HostIssue]] = {}
-    for issue in sorted(
-        state.findings_of(HostIssue) if issues_by_host else [],
-        key=lambda i: (list(Severity).index(i.severity), -(i.cvss or 0)),
-    ):
-        by_host.setdefault(issue.ip, []).append(issue)
-    for ip, issues in by_host.items():
-        items = []
-        for i in issues[:MAX_ISSUES]:
-            score = f"{i.cvss} {i.severity.value}" if i.cvss else i.severity.value
-            facts = ", ".join([score, i.location, *i.cve_ids[:3]])
-            fix = f" Solution: {i.solution[:200]}" if i.solution else ""
-            items.append(f"{i.title} ({facts}){fix}")
-        if len(issues) > MAX_ISSUES:
-            items.append(f"The JSON file lists the other {len(issues) - MAX_ISSUES}.")
-        groups.append(KnownGroup(title=f"Possible Issues on {ip}", items=items))
-
-    by_product: dict[str, list[Vulnerability]] = {}
-    for v in sorted(
-        state.findings_of(Vulnerability),
-        key=lambda v: (not v.exploited, -(v.cvss or 0), v.cve_id),
-    ):
-        by_product.setdefault(v.product, []).append(v)
-    for product, cves in by_product.items():
-        bands = Counter(v.severity.value if v.cvss else "not scored" for v in cves)
-        order = [*(s.value for s in Severity), "not scored"]
-        items = ["Count: " + ", ".join(f"{bands[b]} {b}" for b in order if bands[b])]
-        for v in cves[:5]:
-            score = f"{v.cvss} {v.severity.value}" if v.cvss else "not scored"
-            alert = ", **attackers use it now**" if v.exploited else ""
-            text = v.summary if len(v.summary) <= 160 else v.summary[:157] + "..."
-            items.append(f"{v.cve_id} ({score}{alert}): {text}")
-        if len(cves) > 5:
-            items.append(f"The JSON file lists the other {len(cves) - 5}.")
-        title = f"Possible CVEs: {product or 'other products on the hosts'}"
-        groups.append(KnownGroup(title=title, items=items))
-    return groups
 
 
 #: the fields of a profile page that help a reader to recognize it
@@ -623,8 +546,6 @@ def _decide_group(state: ScanState) -> list[KnownGroup]:
         return []
     parts = ["uv", "run", "eidolon"]
     for c in state.classifications:
-        if c.type in ("scope", "company"):  # this is a question about a person
-            return []
         parts += [f"--{c.type}", c.value]
     for flag, value in (
         ("--city", state.location_city),
@@ -778,182 +699,6 @@ def _org_groups(state: ScanState) -> list[KnownGroup]:
         title = "Possible Companies and Websites, Not Confirmed"
         groups.append(KnownGroup(title=title, items=items))
     return groups
-
-
-def _active_tools(state: ScanState) -> list[str]:
-    return [
-        n
-        for n in ("Nmap", "Nikto", "OpenVAS")
-        if any(r.startswith(n) for r in state.results)
-    ]
-
-
-def _traffic(state: ScanState) -> str:
-    if active := _active_tools(state):
-        return f"Active scan: {', '.join(active)} sent traffic to the hosts."
-    return "Passive lookup: this scan sent no traffic to the hosts."
-
-
-def _staff_groups(state: ScanState) -> list[KnownGroup]:
-    """What is leaked of each person, and the result of the personal scan."""
-    address = {n: a.value for a in state.assets if a.kind == "address" for n in a.names}
-    online = {a.value for a in state.assets if a.state == "active"}
-    people: dict[str, list[StaffLeak]] = {}
-    for leak in sorted(state.findings_of(StaffLeak), key=lambda f: bool(f.breach)):
-        people.setdefault(leak.login, []).append(leak)
-    scans = {s.email: s for s in state.staff}
-    groups, others = [], []
-    for login, leaks in people.items():
-        items = []
-        for f in leaks:
-            if f.breach:
-                continue
-            ours = [s for s in f.sites if s in online or s in address]
-            where = [f"{s} ({address[s]})" if s in address else s for s in ours]
-            sites = ", ".join(where + [s for s in f.sites if s not in ours])
-            computer = f"the computer {f.computer_name}"
-            facts = [
-                f"{f.malware_family or 'Malware'} on "
-                f"{computer if f.computer_name else 'a computer'} stole the login",
-                f"for {sites}" if sites else "",
-                f"on {f.date}" if f.date else "",
-            ]
-            items.append(" ".join(x for x in facts if x))
-        if breaches := sorted({f.breach for f in leaks if f.breach}):
-            items.append(f"In {counted(len(breaches), 'breach', 'breaches')}: ")
-            items[-1] += ", ".join(_first(breaches, 10, "{} more"))
-        if scan := scans.get(login):
-            score = f"{scan.risk_score}/100 {scan.risk_level}".strip()
-            items.append(f"Personal scan {scan.scan_id}: risk {score}")
-            items += [
-                f"The personal report says: {risk}" for risk in scan.top_risks[:3]
-            ]
-        if scan or not leaks[0].breach:
-            groups.append(KnownGroup(title=f"Staff: {login}", items=items))
-        else:
-            others.append(f"{login}: {items[0]}")
-    if others:
-        items = _first(others, MAX_ISSUES, "The JSON file lists {} more.")
-        groups.append(KnownGroup(title="Other Staff in Breaches", items=items))
-    return groups
-
-
-def _scope_group(state: ScanState) -> list[KnownGroup]:
-    """The hosts that the user can approve for an active test."""
-    hosts = [
-        a.names[0] if a.names else a.value
-        for a in state.assets
-        if a.kind == "address" and a.owner != "provider" and a.state == "active"
-    ]
-    if not hosts or _active_tools(state):
-        return []
-    items = [
-        "This scan read public records only. To prove a weak point, let Nmap and "
-        "Nikto test the hosts. Copy scope.example.toml to scope.toml, and write in it "
-        "only the hosts that you have permission to test. The company that rents you "
-        "the server must permit it too.",
-        f"The hosts that this scan found: hosts = {json.dumps(hosts[:MAX_ISSUES])}",
-        "Then add to the same command: --scope scope.toml",
-    ]
-    return [KnownGroup(title="Test Your Own Hosts", items=items)]
-
-
-def _weak_points(state: ScanState) -> list[KnownGroup]:
-    """One group per weak point, with every place that has it, the worst first."""
-    names = {a.value: a.names for a in state.assets if a.kind == "address"}
-    same: dict[tuple[str, str], list[HostIssue]] = {}
-    for i in state.findings_of(HostIssue):
-        same.setdefault((i.title, i.solution), []).append(i)
-    order = list(Severity)
-    groups = []
-    for (title, solution), issues in sorted(
-        same.items(), key=lambda x: order.index(x[1][0].severity)
-    ):
-        where = [
-            f"{i.ip} ({', '.join(names.get(i.ip) or ['no name'])})" if i.port else i.ip
-            for i in issues
-        ]
-        items = [f"Where: {', '.join(where)}"]
-        items += [f"What to do: {solution}"] if solution else []
-        items.append(f"How we know: {', '.join(sorted({i.location for i in issues}))}")
-        level = issues[0].severity.value.capitalize()
-        groups.append(KnownGroup(title=f"{level}: {title.rstrip('.')}", items=items))
-    return groups
-
-
-def _age(asset: Asset, compared: bool) -> str:
-    """When we saw an asset, if that says more than "today"."""
-    if asset.state != "active":
-        seen = f"{asset.last_seen:%Y-%m-%d}" if asset.last_seen else "never"
-        why = "" if asset.state == "gone" else ", and this scan could not check it"
-        return f"last seen {seen}{why}"
-    first, last = asset.first_seen, asset.last_seen
-    if compared and first == last:
-        return "NEW"
-    old = first and last and first.date() < last.date()
-    return f"online since {first:%Y-%m-%d} or before" if old else ""
-
-
-def _asset_lines(assets: list[Asset], compared: bool) -> list[str]:
-    """One line per proof, with every asset that has the same proof."""
-    lines: dict[str, list[str]] = {}
-    for a in assets:
-        why = f"under {a.names[0]}" if a.kind == "name" else "; ".join(a.evidence)
-        age = _age(a, compared)
-        lines.setdefault(why, []).append(f"{a.value} ({age})" if age else a.value)
-    return [
-        # a host name keeps its small letter
-        f"{why if '.' in why.split()[0] else why[0].upper() + why[1:]}: "
-        f"{', '.join(values)}"
-        for why, values in lines.items()
-    ]
-
-
-def _asset_groups(state: ScanState) -> list[KnownGroup]:
-    """The inventory of a company, with the proof for each asset."""
-    compared = bool(state.diff and state.diff.compared)
-    here = [a for a in state.assets if a.state != "gone"]
-    mine = [a for a in here if a.owner == "company"]
-    unclear = [a for a in here if a.owner == "unclear"]
-    groups = [
-        ("Your Domains", [a for a in mine if a.kind == "domain"], ""),
-        ("Your Host Names", [a for a in mine if a.kind == "name"], ""),
-        ("Your Addresses", [a for a in mine if a.kind == "address"], ""),
-        (
-            "Is This Domain Yours?",
-            [a for a in unclear if a.kind == "domain"],
-            "One sign is not a proof, so the scan did not search these. Add a domain "
-            "that is yours with --domain, and remove the others with --not-mine.",
-        ),
-        (
-            "Addresses That You Use, Owner Not Proven",
-            [a for a in unclear if a.kind == "address"],
-            "Your names point to these. We checked them, but only you know if you "
-            "run the server.",
-        ),
-        (
-            "Addresses of Your Providers",
-            [a for a in here if a.owner == "provider"],
-            "You share these with other customers, so we did not look for weak points "
-            "on them.",
-        ),
-        ("Not Online Any More", [a for a in state.assets if a.state == "gone"], ""),
-    ]
-    return [
-        KnownGroup(
-            title=title,
-            items=[
-                *([intro] if intro else []),
-                *_first(
-                    _asset_lines(assets, compared),
-                    MAX_ISSUES,
-                    "The JSON file lists {} more.",
-                ),
-            ],
-        )
-        for title, assets, intro in groups
-        if assets
-    ]
 
 
 def _in_order(results: dict[str, SourceResult]) -> list[tuple[str, SourceResult]]:
@@ -1208,37 +953,4 @@ def build_report_model(state: ScanState) -> ReportModel:
     )
     if model.summary and state.leaks and state.leaks[0].status == "open":
         model.summary += f" The first thing to do: {state.leaks[0].fix.title}."
-    if primary and primary.type == "scope":
-        model.header.title = "Host Exposure Report"
-        model.known_title = "Hosts and Possible Vulnerabilities"
-        model.summary = f"{_traffic(state)} {HOSTS_INTRO}"
-        model.next_scan = []
-        model.known_groups = _host_groups(state)
-    if primary and primary.type == "company":
-        kinds = Counter(
-            a.kind for a in state.assets if a.owner == "company" and a.state == "active"
-        )
-        counts = [
-            counted(kinds["domain"], "domain"),
-            counted(kinds["name"], "host name"),
-            counted(kinds["address"], "address", "addresses"),
-        ]
-        points = _weak_points(state)
-        leaked = {f.login for f in state.findings_of(StaffLeak)}
-        model.header.title = "Company Exposure Report"
-        model.known_title = "What You Have Online"
-        model.summary = (
-            f"{primary.value} has {counts[0]}, {counts[1]} and {counts[2]} online, "
-            f"with {counted(len(points), 'type')} of weak point. "
-            + (f"The leaked data has {len(leaked)} of your staff. " if leaked else "")
-            + f"{_traffic(state)} "
-            f"{HOSTS_INTRO}"
-        )
-        model.next_scan = _scope_group(state)
-        model.known_groups = (
-            points
-            + _staff_groups(state)
-            + _asset_groups(state)
-            + _host_groups(state, issues_by_host=False)
-        )
     return model

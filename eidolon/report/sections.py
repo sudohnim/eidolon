@@ -183,7 +183,6 @@ class ReportAppendix(BaseModel):
 class ReportModel(BaseModel):
     header: ReportHeader = Field(default_factory=ReportHeader)
     locked: LockedSources | None = None
-    known_title: str = "What We Found"
     #: searches that gave no answer, in plain words
     unanswered: list[str] = Field(default_factory=list)
     #: how to get a better result from the next scan
