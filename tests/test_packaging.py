@@ -1,8 +1,10 @@
 """The package lists each library that it imports, and no other library."""
 
 import ast
+import importlib
 import inspect
 import json
+import pkgutil
 import re
 import runpy
 import ssl
@@ -14,6 +16,7 @@ from pathlib import Path
 
 import pytest
 
+import eidolon
 from eidolon import config
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,6 +41,21 @@ def test_the_dependencies_are_the_imports():
     owners = packages_distributions()
     found = {owners[name][0].lower().replace("_", "-") for name in _imports()}
     assert listed == found | PROGRAMS
+
+
+def test_each_module_loads():
+    for module in pkgutil.walk_packages(eidolon.__path__, "eidolon."):
+        importlib.import_module(module.name)
+
+
+def test_each_import_inside_of_a_function_exists():
+    for path in (ROOT / "eidolon").rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.ImportFrom) and node.module.startswith("eidolon"):
+                module = importlib.import_module(node.module)
+                for name in (alias.name for alias in node.names):
+                    if not hasattr(module, name):
+                        importlib.import_module(f"{node.module}.{name}")
 
 
 def test_each_tool_uses_the_python_of_the_package():
