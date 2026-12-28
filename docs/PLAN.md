@@ -95,7 +95,9 @@ If the trial fails two times, Eidolon stays a scanner with a good list of fixes.
 | New sources | Only if the source finds a leak that a person can close, or proves that one is closed | More results are not more privacy |
 | Order | Recon, then tests, then the split, then the refactoring, then new functions | Each step makes the next one safer and smaller |
 | Refactoring | Only with a test that shows the need, or in a module that the loop changes | Clean code is not a goal by itself |
-| Browser | A local tool. Playwright MCP is the first candidate, and RECON-02 decides | It can type a value from a local file by its name |
+| Agent or guided steps | The agent moves the browser, and the user does the checks (RECON-05) | None of the 6 sites refuses each tool, and the limit was 3. But 4 of the 6 can show a check, so most runs need the user |
+| Browser | Playwright MCP, on the computer of the user and with a visible window | It types a value from a local file by its name, and it opens each form that a tool can open |
+| One browser for a site | The agent opens the link of an email in the browser that sent the form | A link from another browser failed in RECON-04 |
 | Browser in a cloud | No | Another company gets the personal data |
 | Shared library | None now | Two apps with one copy each are simpler than three packages |
 
@@ -182,7 +184,7 @@ They answer the questions that can stop the product.
 | RECON-02 | done | the browser tools of section 9 | Open the same 6 sites with the browser of the AI client, with Playwright MCP and with agent-browser. Ask the user before each install | A table shows which tool each site accepts |
 | RECON-03 | done | a form on localhost | Let the agent type a value by its name from a local file. Then search all replies and pictures of the tool for the value | We know if the model can see the personal data |
 | RECON-04 | done | one real site | Do one opt-out with the agent and the draft of a playbook, before any code. The user watches and approves | We know the minutes of the user, and if the site confirms |
-| RECON-05 | open | `docs/PLAN.md` | Decide with the results. If 3 or more of the 6 sites refuse each tool, change the product to guided steps before LOOP starts | The decision is in section 6 |
+| RECON-05 | done | `docs/PLAN.md` | Decide with the results. If 3 or more of the 6 sites refuse each tool, change the product to guided steps before LOOP starts | The decision is in section 6 |
 
 ### Results of RECON-01
 
