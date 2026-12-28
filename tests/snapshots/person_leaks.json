@@ -535,6 +535,10 @@
           "name: Test User",
           "contact: test@old.example",
           "place: Reno, NV"
+        ],
+        "github": [
+          "name",
+          "location"
         ]
       },
       "done_by": "the agent, after the OK of the user",

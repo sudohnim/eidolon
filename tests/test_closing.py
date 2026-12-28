@@ -664,6 +664,28 @@ def test_fix_asks_before_each_change(monkeypatch, capsys, github):
         fix.main(["undo"])
 
 
+@pytest.mark.parametrize("email, status", [(None, "done"), ("j@b.com", "open")])
+def test_fix_clears_a_plain_profile(monkeypatch, capsys, github, email, status):
+    """A fact that the tool cannot clear keeps the leak open."""
+    page = account(
+        "GitHub", location="Albany, NY", **({"email": email} if email else {})
+    )
+    state = scan(page, username="nightowl", hide=[])
+    [leak] = [x for x in state.leaks if x.fix.inputs.get("site") == "GitHub"]
+    github["location"] = "Albany, NY"
+    asked = []
+    answers = iter(["a", "q"])
+    monkeypatch.setattr("builtins.input", lambda q: asked.append(q) or next(answers))
+    fix._fix(state)
+    assert github["location"] == ""
+    if email:
+        assert "[a]pply" not in asked[1]
+        assert "Still on the page: your email address. " in capsys.readouterr().out
+    else:
+        state = repository.load("abcd1234")
+    assert {x.id: x.status for x in state.leaks}[leak.id] == status
+
+
 def test_nothing_changes_when_the_old_values_are_not_saved(monkeypatch, github):
     def full(*_):
         raise OSError("disk full")

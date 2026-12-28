@@ -18,11 +18,13 @@ from eidolon import optout
 from eidolon.app import runner
 from eidolon.core import repository, subjects
 from eidolon.core.authorization import Authorization
-from eidolon.core.leaks import Leak, progress
+from eidolon.core.leaks import Leak, LeakFix, progress
 from eidolon.core.playbooks import mail_filters, playbook_of
 from eidolon.core.state import ScanState
 from eidolon.core.streets import hider
 from eidolon.pipeline.closing import due, safe_link
+from eidolon.pipeline.leaks.common import listed
+from eidolon.pipeline.leaks.profiles import GITHUB, facet_text
 from eidolon.report.sanitize import sanitize_inline
 from eidolon.utils import counted
 
@@ -139,10 +141,23 @@ def _do(leak: Leak) -> str:
         answer = _ask(f"  {options}:", keys)
         if answer == "o":
             webbrowser.open(page)
-        elif answer != "a" or _github(list(fields)):
-            names = {"a": "done", "d": "done", "n": "accepted", "r": "open"}
-            names["l"] = "later"
+        elif answer == "a":
+            if not _github(list(fields)):
+                continue
+            if not (rest := _not_cleared(fix)):
+                return "done"
+            print(f"  Still on the page: {rest}. Remove it by hand.")
+            options = options.replace("[a]pply it now  ", "")
+            keys = keys.replace("a", "")
+        else:
+            names = {"d": "done", "n": "accepted", "r": "open", "l": "later"}
             return names.get(answer, "quit")
+
+
+def _not_cleared(fix: LeakFix) -> str:
+    """The facts of the page that are not in a GitHub field."""
+    facts = [str(x).partition(": ") for x in fix.inputs.get("facts") or []]
+    return listed(facet_text(k, shown) for k, _, shown in facts if k not in GITHUB)
 
 
 def _owner(url: str) -> str:

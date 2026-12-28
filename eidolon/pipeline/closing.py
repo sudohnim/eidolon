@@ -37,7 +37,7 @@ from eidolon.pipeline import paths as search
 from eidolon.pipeline.decisions import decision_node, decision_value
 from eidolon.pipeline.leaks import leaks_of
 from eidolon.pipeline.leaks.common import leak_id, listed, make, page_id
-from eidolon.pipeline.leaks.profiles import FACETS, shown_facts
+from eidolon.pipeline.leaks.profiles import FACETS, GITHUB, shown_facts
 from eidolon.pipeline.paths import Fix, Page, Tie
 from eidolon.pipeline.people import of_account
 from eidolon.sources.registry import resolve_name
@@ -51,13 +51,6 @@ _PRIVATE = {
     "phone": "phone number",
     "name": "real name",
     "relatives": "relatives",
-}
-#: page part -> the fields of a GitHub profile
-_GITHUB = {
-    "name": ["name"],
-    "place": ["location"],
-    "employer": ["company", "bio"],
-    "link": ["blog", "twitter_username"],
 }
 
 
@@ -151,8 +144,8 @@ def _change(fix: Fix, page: Page) -> LeakFix:
     if site == "GitHub" and fix.facet == "contact":
         inputs["form"] = "https://github.com/settings/emails"
         how = "Turn on 'Keep my email addresses private'. Old commits keep the address"
-    elif site == "GitHub" and fix.facet in _GITHUB:
-        inputs["github"] = _GITHUB[fix.facet]
+    elif site == "GitHub" and fix.facet in GITHUB:
+        inputs["github"] = GITHUB[fix.facet]
     return LeakFix(
         skill="profile-cleanup",
         title=title,

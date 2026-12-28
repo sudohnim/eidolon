@@ -42,6 +42,14 @@ FACETS = {
     "username": "your username",
 }
 
+#: page part -> the fields of a GitHub profile
+GITHUB = {
+    "name": ["name"],
+    "place": ["location"],
+    "employer": ["company", "bio"],
+    "link": ["blog", "twitter_username"],
+}
+
 _JOINS = "A stranger can join these facts with other pages, and learn more about you"
 
 
@@ -61,10 +69,10 @@ def shown_facts(person: Person) -> dict[str, str]:
 
 
 def facts_text(facts: dict[str, str]) -> str:
-    return listed(f"{_facet(k, v)} ({v})" for k, v in facts.items())
+    return listed(f"{facet_text(k, v)} ({v})" for k, v in facts.items())
 
 
-def _facet(facet: str, shown: str) -> str:
+def facet_text(facet: str, shown: str) -> str:
     if facet == "contact" and not ("@" in shown and re.search(r"\+\d", shown)):
         return "your email address" if "@" in shown else "your phone number"
     return FACETS[facet]
@@ -102,18 +110,22 @@ def accounts(state: ScanState, opens: Mapping[str, int]) -> Iterator[Leak]:
                 proof=[seen(a, "Your website, or a page about you", a.url)],
             )
         elif facts:
+            what = [facet_text(*f) for f in facts.items()]
+            on_github = facts if a.platform == "GitHub" else {}
+            inputs: dict[str, str | list[str]] = {
+                "site": a.platform,
+                "page": a.url,
+                "facts": [f"{k}: {v}" for k, v in facts.items()],
+            }
+            if fields := [x for k in on_github for x in GITHUB.get(k, [])]:
+                inputs["github"] = fields
             yield make(
                 page_id(a.dedup_key),
                 text,
                 LeakFix(
                     skill="profile-cleanup",
-                    title=f"Remove {listed(_facet(*f) for f in facts.items())} from "
-                    f"{a.platform}",
-                    inputs={
-                        "site": a.platform,
-                        "page": a.url,
-                        "facts": [f"{k}: {v}" for k, v in facts.items()],
-                    },
+                    title=f"Remove {listed(what)} from {a.platform}",
+                    inputs=inputs,
                     done_by=AGENT,
                     days=1,
                 ),
