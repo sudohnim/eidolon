@@ -118,8 +118,10 @@ def load(scan_id: str) -> ScanState:
     if state := live_state(scan_id):
         return state
     try:
-        return ScanState.model_validate(load_scan_state(scan_id))
-    except ValidationError:
+        data = load_scan_state(scan_id)
+        data["findings"]  # the first format has no list of results
+        return ScanState.model_validate(data)
+    except (KeyError, ValidationError):
         raise ValueError(
             f"the scan {scan_id!r} is from an old version of eidolon: scan again"
         ) from None

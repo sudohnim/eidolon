@@ -76,7 +76,7 @@ def test_a_scan_of_the_first_version_has_the_time_of_its_sources(tmp_path, monke
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
     evidence = {"source": "fec", "retrieved_at": "2026-03-01T12:00:00+00:00"}
     results = {"fec": {"evidence": evidence}, "sec": {"evidence": None}}
-    data = {"run_id": "0000000a", "raw_input": "name:Jane", "results": results}
+    data = {"run_id": "0000000a", "findings": [], "results": results}
     (tmp_path / "jane_2026-03-01_0000000a.json").write_text(json.dumps(data))
     assert repository.list_scans()[0].date == "2026-03-01"
     assert repository.load("0000000a").scanned_at.month == 3
