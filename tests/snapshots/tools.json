@@ -264,7 +264,8 @@
             "search-removal",
             "breach-response",
             "public-record",
-            "update-playbook"
+            "update-playbook",
+            "close-leaks"
           ],
           "title": "Skill",
           "type": "string"

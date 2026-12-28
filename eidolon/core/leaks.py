@@ -19,8 +19,9 @@ Skill = Literal[
     "search-removal",
     "breach-response",
     "public-record",
-    # fixes no leak: it corrects what broker-optout reads
+    # these fix no leak: one corrects what broker-optout reads, one uses the others
     "update-playbook",
+    "close-leaks",
 ]
 #: undecided: it can be about another person; done: a new scan must prove it;
 #: unchecked: a source gave no answer; accepted: the user does not want to change it

@@ -29,7 +29,9 @@ def test_a_skill_is_correct(file):
     # a hook comes after the two texts, and tests/test_guard.py reads it
     header = header.partition("hooks:\n")[0]
     fields = dict(line.split(": ", 1) for line in header.splitlines())
-    assert set(fields) == {"name", "description"}
+    # only the user starts the skill that does all the work
+    alone = {"disable-model-invocation"} if file.parent.name == "close-leaks" else set()
+    assert set(fields) == {"name", "description"} | alone
     assert fields["name"] == file.parent.name
     assert len(fields["description"]) < 1024 and ": " not in fields["description"]
     # a call such as `update_plan(scan_id, done=[id])`

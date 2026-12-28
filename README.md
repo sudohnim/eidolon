@@ -128,6 +128,7 @@ uv run eidolon delete 1a2b3c4d --person
 
 | Skill | Leak |
 |---|---|
+| `close-leaks` | All of them, one after the other. Only you can start it: `/eidolon:close-leaks` |
 | `confirm-identity` | A page or a record that can be about you or about another person |
 | `breach-response` | A leaked password, or a login that malware copied |
 | `broker-optout` | An entry on a people-search site |
