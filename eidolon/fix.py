@@ -14,6 +14,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Literal
 
+from eidolon import optout
 from eidolon.app import runner
 from eidolon.core import repository, subjects
 from eidolon.core.authorization import Authorization
@@ -278,6 +279,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     for name, text in (
         ("fix", "Go through the leaks of a scan, one at a time"),
+        ("optout", "Leave the people-search sites, one step at a time"),
         ("verify", "Scan again, and show which leaks are closed"),
         ("report", "Print the report of a scan"),
         ("undo", "Write the old values of your GitHub profile again"),
@@ -329,6 +331,8 @@ def main(argv: list[str]) -> None:
         state = runner.plan_of(scan_id)
         if args.command == "fix":
             return _fix(state, args.all)
+        if args.command == "optout":
+            return optout.run(state, _ask)
         if args.due and not due(state):
             print("No change is due for a check.")
             return

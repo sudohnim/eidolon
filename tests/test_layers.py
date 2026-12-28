@@ -42,7 +42,7 @@ def test_each_part_imports_only_the_parts_below_it():
         if (part := name.split(".")[0]) in MAY_IMPORT
         for other in used
         if other.split(".")[0] in MAY_IMPORT.keys() - MAY_IMPORT[part] - {part}
-        or other.split(".")[0] in ("mcp", "main", "commands", "fix")
+        or other.split(".")[0] in ("mcp", "main", "commands", "fix", "optout")
     }
     assert wrong == set()
 

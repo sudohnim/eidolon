@@ -5,6 +5,7 @@ The AI client, or the user, moves the browser. This module remembers and checks.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from datetime import date
 from typing import Any, Literal
 
@@ -16,6 +17,7 @@ from eidolon.core.pages import SOURCE, SeenPage
 from eidolon.core.playbooks import Playbook, playbook_of, version
 from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
+from eidolon.pipeline.leaks import deletion_right
 from eidolon.pipeline.look import site_links
 
 #: the sites that one step gives
@@ -28,11 +30,11 @@ STEPS = {
     "send": "Do the steps of the playbook, then record 'sent'",
     "search": "Open the link. Record each page about the person with add_page, and "
     "then what the search gave: 'found' or 'not found'",
-    "ask": "Ask the user which pages are theirs, then call update_plan",
+    "ask": "Ask the user which pages are theirs, then call update_plan with each value",
     "approve": "Show all sites, pages, fields and receivers as one batch, and ask for "
     "the OK of the user",
     "write": "The site refused. Show the reason, and offer a request by email",
-    "wait": "Nothing to do before check_on",
+    "wait": "Nothing is left to do now",
 }
 Step = Literal["confirm", "send", "search", "ask", "approve", "write", "wait"]
 
@@ -145,25 +147,33 @@ def _group(step: str, pages: list[OptOut], books: dict[str, Playbook]) -> list[O
     return pages[: max(1, min([FEW, *(m // MINUTES for m in limits)]))]
 
 
-def next_step(state: ScanState) -> dict[str, Any]:
-    """The step that comes next, its sites, and how much is left."""
+def next_step(state: ScanState, later: Collection[str] = ()) -> dict[str, Any]:
+    """The step that comes next, its sites, and how much is left. ``later`` has the
+    pages, and the sites to search, that the user does not want to do now."""
     past = subjects.person_of(state).optouts
     pages = pages_of(state, past)
     searches = _searches(state, pages, past)
     shown = {decision_key(p.page): record for p, record, _ in _seen(state)}
-    links = site_links(state)
+    links, place = site_links(state), state.location_state or ""
     books = {p.site: b for p in [*pages, *searches] if (b := playbook_of(p.site))}
     todo: dict[str, list[OptOut]] = {step: [] for step in STEPS}
-    todo["search"] = searches
-    for page in pages:
-        todo[_step(page, books[page.site])].append(page)
+    for page in [*searches, *pages]:
+        what = _step(page, books[page.site]) if page.page else "search"
+        if (page.page or page.site) not in later:
+            todo[what].append(page)
     step = next((s for s in STEPS if todo[s]), "wait")
     days = [p.check_on for p in [*pages, *(x for x in past if not x.page)]]
     return {
         "step": step,
         "do": STEPS[step],
         "sites": [
-            _row(p, books[p.site], links.get(p.site), shown.get(decision_key(p.page)))
+            _row(
+                p,
+                books[p.site],
+                links.get(p.site),
+                shown.get(decision_key(p.page)),
+                place,
+            )
             for p in _group(step, todo[step], books)
         ],
         "left": {s: len(todo[s]) for s in STEPS if s != "wait" and todo[s]},
@@ -172,7 +182,11 @@ def next_step(state: ScanState) -> dict[str, Any]:
 
 
 def _row(
-    page: OptOut, playbook: Playbook, link: str | None, record: BrokerRecord | None
+    page: OptOut,
+    playbook: Playbook,
+    link: str | None,
+    record: BrokerRecord | None,
+    place: str,
 ) -> dict[str, Any]:
     row: dict[str, Any] = {
         "site": page.site,
@@ -185,6 +199,12 @@ def _row(
     }
     if not page.page:
         return row | {"search": link}
+    if page.status == "undecided":
+        address = next(iter(record.addresses), "") if record else ""
+        link = page.page if "/" in page.page else ""
+        row["value"] = link or address or f"https://{page.page}"
+    if page.status == "refused":
+        row["law"] = deletion_right(place)
     if record:
         row["shows"] = record.model_dump(exclude={"url"})
     return row | {

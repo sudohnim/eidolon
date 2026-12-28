@@ -4,6 +4,7 @@ from datetime import date, timedelta
 
 import pytest
 
+from eidolon import fix
 from eidolon.app import optouts, runner
 from eidolon.core import repository, subjects
 from eidolon.core.optout import FOLLOWS, SEARCHED, Approval, OptOut
@@ -15,6 +16,7 @@ from eidolon.pipeline.look import site_links
 from eidolon.sources.broker_scan import BrokerScan
 
 JANE = {"name": "Jane Quackenbush", "city": "Albany", "state": "NY"}
+HOME = "12 Oak St, Albany"
 NUWBER = "https://nuwber.com/person/1"
 STATES = list(FOLLOWS)
 
@@ -373,3 +375,78 @@ def test_a_site_is_done_when_a_new_search_shows_no_record(scan_id):
     run = server.update_run(scan_id, "nuwber.com", "not found")
     assert (run["step"], status_of(scan_id, second)) == ("wait", "gone")
     assert leak_of(scan_id) == "closed"
+
+
+def test_the_same_loop_works_on_the_command_line(scan_id, monkeypatch, capsys):
+    all_but = [s for s in site_links(repository.load(scan_id)) if s != "nuwber.com"]
+    remember(scan_id, *(OptOut(site=site).to("not found") for site in all_but))
+    opened = []
+    monkeypatch.setattr("webbrowser.open", opened.append)
+    answers = [
+        *("o", "f", "not a link", "", "https://evil.test/1", "", NUWBER, HOME, "y", ""),
+        "y",
+        *("o", "s", "c"),
+    ]
+    given = iter(answers)
+    monkeypatch.setattr("builtins.input", lambda _: next(given))
+    fix.main(["optout", scan_id])
+    out = capsys.readouterr().out
+    assert next(given, None) is None
+    assert "Give the full link" in out and "has no playbook" in out
+    assert "needs: page link" in out and "goes to: nuwber.com" in out
+    assert f"Nuwber  {NUWBER}, Jane Quackenbush, {HOME}" in out
+    assert "1. Open the form, and paste the link of the page." in out
+    assert [x.split("/")[2] for x in opened] == ["www.google.com", "nuwber.com"]
+    assert (status_of(scan_id), leak_of(scan_id)) == ("confirmed", "done")
+    assert f"again on {date.today() + timedelta(days=7)}" in out
+
+
+def test_the_user_can_stop_or_leave_a_site_for_later(scan_id, monkeypatch, capsys):
+    all_searched(scan_id)
+    add(scan_id, NUWBER)
+    remember(scan_id, approved())
+    for answers, status in (
+        ("q", "approved"),
+        ("l", "approved"),
+        ("rNot in NY", "refused"),
+    ):
+        given = iter([answers[0], answers[1:]])
+        monkeypatch.setattr("builtins.input", lambda _: next(given))
+        fix.main(["optout", scan_id])
+        assert status_of(scan_id) == status
+    out = capsys.readouterr().out
+    assert "Nuwber refused: Not in NY." in out and "Your state has no such law" in out
+
+
+def test_nothing_is_sent_without_the_ok_for_the_batch(scan_id, monkeypatch):
+    all_searched(scan_id)
+    add(scan_id, NUWBER)
+    monkeypatch.setattr("builtins.input", lambda _: "n")
+    fix.main(["optout", scan_id])
+    assert status_of(scan_id) == "found"
+
+
+@pytest.mark.parametrize("answer, status", [("y", "approved"), ("n", None), ("l", "l")])
+def test_the_loop_asks_only_about_the_pages_of_the_sites(
+    scan_id, monkeypatch, capsys, answer, status
+):
+    all_searched(scan_id)
+    add(scan_id, NUWBER, mine=False)
+    given = iter([answer, "y", "q"])
+    monkeypatch.setattr("builtins.input", lambda _: next(given))
+    fix.main(["optout", scan_id])
+    out = capsys.readouterr().out
+    assert "Stack Overflow" not in out
+    if status == "approved":
+        assert status_of(scan_id) == "approved"
+    else:
+        assert "THE BATCH" not in out and next(given) == "y"
+        assert ("for later" in out) == (answer == "l")
+
+
+def test_a_page_without_a_link_can_be_decided():
+    scan_id = runner.run_scan(ScanRequest(**JANE)).scan_id
+    all_searched(scan_id)
+    while (run := server.get_run(scan_id))["step"] == "ask":
+        server.update_plan(scan_id, mine=[run["sites"][0]["value"]])
+    assert run["step"] == "approve" and len(run["sites"]) == 4

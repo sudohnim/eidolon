@@ -524,7 +524,7 @@ def _google(state: ScanState) -> Iterator[Leak]:
 # ── Broker sites and registers ───────────────────────────────────────────────
 
 
-def _deletion_right(place: str) -> str:
+def deletion_right(place: str) -> str:
     code = state_code(place)
     if code == "ca":
         return "The law of California (CCPA) gives you this right"
@@ -552,7 +552,7 @@ def _broker_fix(state: ScanState, found: list[BrokerExposure]) -> LeakFix:
             "pages": pages,
             "form": found[0].opt_out_url,
             "playbook": playbook.site if playbook else "",
-            "law": _deletion_right(place),
+            "law": deletion_right(place),
             # one request to all registered data brokers
             **(
                 {"drop": "https://privacy.ca.gov/drop/"}

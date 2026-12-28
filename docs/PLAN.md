@@ -356,7 +356,7 @@ Eidolon cannot see what the browser does, so the approval in code protects only 
 | LOOP-07 | done | the same | The check after a form: a click is not a proof. Look for the confirmation of the playbook | The skill records `sent` only with it |
 | LOOP-08 | done | `eidolon/pipeline/leaks.py` | A leak on a broker site closes only after a new search does not find the page | A test with a page that stays keeps the leak open |
 | LOOP-09 | done | `SKILL.md` of `broker-optout` | Do the sites that need the user last, in groups of about five. Send the requests of a group only when the user says that they are there, and start the next group when this one is done | No link expires while it waits for the user, and the user can stop after each group |
-| LOOP-10 | open | `eidolon/fix.py` | The same loop on the command line, with links in place of a browser tool | It works without a model |
+| LOOP-10 | done | `eidolon/fix.py` | The same loop on the command line, with links in place of a browser tool | It works without a model |
 | LOOP-11 | done | `eidolon/skills/confirm-identity` | Before the batch, show the pages that can be another person | A page without an answer is never in a batch |
 | LOOP-12 | open | `docs/SETUP_CHECKLIST.md` | Explain the browser tool that RECON-02 chose, and the local file with the personal values | The model gets the names of the values, not the values |
 | LOOP-13 | open | `tests/` | A test site on localhost: a form, a confirmation, a changed field, a changed domain and an error page | The tests use no real broker |

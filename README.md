@@ -108,6 +108,7 @@ uv run eidolon --name "Your Name" --state NY --org "Your Company LLC" --authoriz
 uv run eidolon --name "Your Name" --state NY --username yourhandle --from yourhandle --hide address --authorized-by "you" --reason "self"
 uv run eidolon fix            # go through the leaks, one at a time
 uv run eidolon fix --all      # also change the answers that you gave
+uv run eidolon optout         # leave the people-search sites, one step at a time
 uv run eidolon verify         # scan again, and show which leaks are closed
 uv run eidolon verify --due   # for a daily job: scan only when a change is due
 
