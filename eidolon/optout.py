@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import textwrap
 import webbrowser
 from collections.abc import Callable
 from typing import Any
@@ -85,6 +86,8 @@ def _site(step: str, row: Row, ask: Ask) -> str:
     link = row.get("search") or row["form"]
     if step == "send" and (playbook := playbook_of(row["site"])):
         print("\n".join(f"  {line}" for line in playbook.steps.splitlines()))
+        if playbook.way == "email":
+            print("\n" + textwrap.indent(row["request"], "  | ", lambda _: True))
     if step == "confirm":
         minutes = row["link_minutes"]
         works = f" It works for {minutes} minutes." * bool(minutes)
@@ -172,4 +175,5 @@ def _batch(rows: list[Row], ask: Ask) -> list[Approval]:
 def _write(row: Row) -> None:
     print(f"\n{row['name']} refused: {sanitize_inline(row['reason']) or 'no reason'}.")
     print(f"  You can write to the site, and name {sanitize_inline(row['page'])}.")
-    print(f"  {row['law']}.")
+    print(f"  {row['law']}.\n")
+    print(textwrap.indent(row["request"], "  | ", lambda _: True))

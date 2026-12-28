@@ -212,3 +212,18 @@ def test_a_link_to_another_domain_is_not_allowed(url, why):
 def test_a_site_without_a_playbook_has_no_link():
     with pytest.raises(ValueError, match="no playbook"):
         link_problem("evil.test", "https://evil.test/")
+
+
+def test_a_request_by_email_has_one_receiver_of_the_site():
+    form = 'way = "form"'
+    with pytest.raises(ValueError, match="needs write_to"):
+        read(EXAMPLE.replace(form, 'way = "email"'))
+    for address, error in (
+        ("privacy@evil.test", "not in its domains"),
+        ("a@b.com, c@d.com", "write_to"),
+    ):
+        text = EXAMPLE.replace(form, f'way = "email"\nwrite_to = "{address}"')
+        with pytest.raises(ValueError, match=error):
+            read(text)
+    good = 'way = "email"\nwrite_to = "privacy@example.com"'
+    assert read(EXAMPLE.replace(form, good)).write_to == "privacy@example.com"

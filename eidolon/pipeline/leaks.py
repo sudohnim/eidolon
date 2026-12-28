@@ -537,6 +537,23 @@ def deletion_right(place: str) -> str:
     return "Your rights depend on your place: add it to the next scan"
 
 
+def deletion_request(place: str, write_to: str) -> str:
+    """The email to a site. It has the names of the fields, not their values."""
+    code = state_code(place)
+    right = ""
+    if code == "ca":
+        right = "The California Consumer Privacy Act (CCPA) gives me this right.\n"
+    elif code in _DELETION_STATES:
+        right = "The privacy law of my state gives me this right.\n"
+    return (
+        f"To: {write_to or '{privacy address of the site}'}\n"
+        "Subject: Request to delete my personal data\n\n"
+        "Please delete my personal data, and do not sell or share it.\n"
+        "My page: {page link}\nMy name: {name}\n"
+        f"{right}Please confirm when it is done.\n"
+    )
+
+
 def _broker_fix(state: ScanState, found: list[BrokerExposure]) -> LeakFix:
     place = state.location_state or ""
     sites = listed(dict.fromkeys(b.broker or b.domain for b in found))

@@ -34,7 +34,7 @@ The `playbook` in the `inputs` is its name. If it is empty, use the `form` and t
 5. Fill the form with the user, and name each field before you fill it. Give only the fields in `needs`, with data that the page already shows. Never give an ID number, or a picture of an ID with its number visible.
 6. Show the finished form, and ask for the OK. Then send it.
 7. Do the check after the form, below. If `confirm_by` is an email, do the steps for the email, below. Without the confirmation, most sites do nothing.
-8. If the site has no form, write an email for the user. Name the page and the `law`. The user sends it.
+8. If the `way` is `email`, write the `request`, as below. The user sends it.
 9. If the site refuses, record nothing as done. Tell the user what the site said.
 
 ### More than one record
@@ -100,6 +100,11 @@ A tool that can read a mailbox is optional. Use any one that the user connected.
 | None of these | Ask the user to open the link, or give them the text of the request |
 
 Say to the user what you want to read before the first search.
+
+To ask by email, use the `request` of `get_run`. Put the values in place of the names in braces, and add nothing else.
+If its receiver is a name in braces, take the address from the privacy page of the same site, and show it to the user first.
+The request names a law only for a state that has one. A user in the EU, the EEA or the UK can name the GDPR.
+Show the draft before the user sends it.
 
 To find a confirmation:
 

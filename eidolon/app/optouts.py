@@ -17,7 +17,7 @@ from eidolon.core.pages import SOURCE, SeenPage
 from eidolon.core.playbooks import Playbook, playbook_of, version
 from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
-from eidolon.pipeline.leaks import deletion_right
+from eidolon.pipeline.leaks import deletion_request, deletion_right
 from eidolon.pipeline.look import site_links
 
 #: the sites that one step gives
@@ -203,8 +203,9 @@ def _row(
         address = next(iter(record.addresses), "") if record else ""
         link = page.page if "/" in page.page else ""
         row["value"] = link or address or f"https://{page.page}"
-    if page.status == "refused":
+    if page.status == "refused" or playbook.way == "email":
         row["law"] = deletion_right(place)
+        row["request"] = deletion_request(place, playbook.write_to)
     if record:
         row["shows"] = record.model_dump(exclude={"url"})
     return row | {

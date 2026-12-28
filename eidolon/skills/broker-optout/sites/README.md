@@ -45,6 +45,7 @@ Correct the file, and send the change to the project.
 | `level` | `auto` or `confirm`: a program can do it after your OK. `assist`: you must be there. `broken`: it does not work now. `unknown`: nobody tried it. |
 | `harm` | The worst thing that the site shows |
 | `way` | A form, an email or a phone call |
+| `write_to` | Who gets the request, if the way is an email |
 | `search`, `optout` | The search and the form |
 | `domains` | The only sites that a step can open |
 | `mail_from` | Who sends the confirmation |

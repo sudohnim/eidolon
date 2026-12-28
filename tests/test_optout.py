@@ -1,5 +1,6 @@
 """The opt-out loop: what happened with each page on a people-search site."""
 
+import re
 from datetime import date, timedelta
 
 import pytest
@@ -12,6 +13,7 @@ from eidolon.core.pages import SeenPage
 from eidolon.core.playbooks import playbook_of, version
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
+from eidolon.pipeline.leaks import deletion_request
 from eidolon.pipeline.look import site_links
 from eidolon.sources.broker_scan import BrokerScan
 
@@ -450,3 +452,28 @@ def test_a_page_without_a_link_can_be_decided():
     while (run := server.get_run(scan_id))["step"] == "ask":
         server.update_plan(scan_id, mine=[run["sites"][0]["value"]])
     assert run["step"] == "approve" and len(run["sites"]) == 4
+
+
+@pytest.mark.parametrize(
+    "place, right", [("CA", "CCPA"), ("TX", "my state"), ("NY", ""), ("Bavaria", "")]
+)
+def test_the_request_has_only_names_of_fields(place, right):
+    text = deletion_request(place, "privacy@thryv.com")
+    assert set(re.findall(r"{([^}]+)}", text)) == {"page link", "name"}
+    assert text.count("@") == 1 and text.startswith("To: privacy@thryv.com\n")
+    assert right in text and ("gives me" in text) == bool(right)
+    assert "{privacy address of the site}" in deletion_request(place, "")
+
+
+def test_a_site_without_a_form_gets_an_email(scan_id, monkeypatch, capsys):
+    page = "https://www.yellowpages.com/albany-ny/mip/jane-1"
+    all_searched(scan_id)
+    add(scan_id, page)
+    [row] = server.get_run(scan_id)["sites"]
+    assert row["needs"] == ["page link", "name"] and "thryv.com" in row["domains"]
+    given = iter(["y", "q"])
+    monkeypatch.setattr("builtins.input", lambda _: next(given))
+    fix.main(["optout", scan_id])
+    out = capsys.readouterr().out
+    assert "  | To: privacy@thryv.com" in out and "gives me" not in out
+    assert "  | My page: {page link}" in out

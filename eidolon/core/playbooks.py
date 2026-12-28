@@ -59,6 +59,8 @@ class Playbook(BaseModel):
     #: the link of a search. {dashed}, {slug}, {quoted} and {near} are the person
     search: Link | Literal[""] = ""
     optout: Link
+    #: who gets the request, if the way is an email
+    write_to: str = Field(default="", pattern=r"^([\w.+-]+@([a-z0-9-]+\.)+[a-z]{2,})?$")
     #: the only domains that a step or a link in an email can lead to
     domains: list[Domain] = Field(min_length=1)
     #: who sends the confirmation
@@ -88,6 +90,11 @@ class Playbook(BaseModel):
                 missing.append("mail_from")
             if missing:
                 raise ValueError(f"{self.site} needs {', '.join(missing)}")
+        if (self.way == "email") != bool(self.write_to):
+            raise ValueError(f"{self.site} needs write_to only for the way email")
+        receiver = self.write_to.partition("@")[2]
+        if receiver and not _within(receiver, self.domains):
+            raise ValueError(f"write_to of {self.site} is not in its domains")
         return self
 
 
