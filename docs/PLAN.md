@@ -69,7 +69,7 @@ If the trial fails two times, Eidolon stays a scanner with a good list of fixes.
 | 5 | FMT | One playbook for each site, in a format that a program can check | 9 |
 | 6 | SITE, batch 1 | The first six playbooks | 6 |
 | 7 | LOOP | Search, prepare, approve, send, prove | 13 |
-| 8 | MAIL | Confirmations and requests through the mailbox of the user | 6 |
+| 8 | MAIL | Confirmations and requests through the mailbox of the user | 7 |
 | 9 | TRY | Decide with real numbers | 4 |
 | 10 | SAFE | Hard to misuse | 7 |
 | 11 | SITE, batches 2 to 6 | All other sites | 84 |
@@ -342,14 +342,25 @@ MCP servers do not call each other.
 The AI client calls each one, and the skill gives the order.
 Eidolon never holds the login of a mailbox.
 
+The agent reads only a sandbox: a second mailbox that gets only the mail of the sites.
+
+1. The user types the real address in each form, because a site can use it to find the record.
+2. Each playbook lists the domains that send the mail of the site, in `mail_from`.
+3. Eidolon makes a file of Gmail filters from these lists. The user imports it, and again when a list changes.
+4. The main mailbox forwards only this mail, and the user connects only the sandbox.
+
+A site can send from another domain than its own, so the user opens the first link of a site and the playbook gets the domain.
+A sender can be false, so MAIL-04 checks each link too.
+
 | ID | Status | Where | Task | Done when |
 |---|---|---|---|---|
 | MAIL-01 | open | Gmail connector of Google | Find out which tools it has. The registry shows search, drafts and forward, but only a part of the list | The plan says if it can send a new message |
 | MAIL-02 | open | `SKILL.md` of `broker-optout` | Name the capability (read a message, write a draft), not the product. Without a mailbox, the user opens the link | The skill works with Gmail, Fastmail and no mailbox |
-| MAIL-03 | open | the same | Search only for messages from the domain in the playbook, after the date of the request | The skill never lists the inbox |
+| MAIL-03 | open | the same | Search the sandbox only for messages from the `mail_from` of the playbook, after the date of the request | The skill never lists the inbox |
 | MAIL-04 | open | `eidolon/mcp/server.py` | New tool `check_link(site, url)`: says if the domain of a confirmation link is in the playbook | A link to another domain gives `no`, also with a redirect in its query |
 | MAIL-05 | open | playbooks with the way `email` | The text of the request, and one receiver. The law comes from the place of the user | The text has only names of fields, no personal data |
-| MAIL-06 | open | `docs/SETUP_CHECKLIST.md` | Explain a separate mailbox for opt-outs, and which tools of the connector to forbid: delete, filter, forward | A new user can do it in ten minutes |
+| MAIL-06 | open | `docs/SETUP_CHECKLIST.md` | Explain a separate mailbox for opt-outs, and which tools of the connector to forbid: delete, filter, forward. The user confirms the forwarding address in Gmail one time | A new user can do it in ten minutes |
+| MAIL-07 | open | `eidolon/commands.py` | Write the file of Gmail filters from the `mail_from` of each playbook. Make more than one filter if the list is too long. Archive nothing in the main mailbox | Gmail imports the file, and mail of another sender stays out of the sandbox |
 
 ## 17. TRY - the trial
 
@@ -393,6 +404,7 @@ way = "form"
 search = "https://example.com/{dashed}"
 optout = "https://example.com/optout"
 domains = ["example.com"]
+mail_from = ["mail.example.com"]
 needs = ["page link", "email"]
 goal = "The page of the person is gone, and a new search does not find it"
 confirmation = "The page says: check your email"
@@ -659,7 +671,7 @@ USER-01 to USER-11 come from the plan before this one.
 | USER-11 | user | California DROP | One request to the state of California removes a person from each registered broker. It is for residents only. | Add it to `broker-optout` as the first step for people in California |
 | USER-12 | user | Name of the security app | Which name and which repository does the new app get? | A new private repository first |
 | USER-13 | user | License of the playbooks | Which license do the playbooks get? | CC0. Then each project can use them and send repairs back. |
-| USER-14 | user | Mailbox | Do you make a separate Gmail account for the opt-outs? | Yes. The main inbox has password resets and mail of the bank. |
+| USER-14 | user | Mailbox | Do you make a separate Gmail account that gets only the forwarded mail of the sites? | Yes. The forms still get your real address. The main inbox has password resets and mail of the bank. |
 | USER-15 | user | Volunteers | Who are the 2 or 3 people for the trial? | People who agree in writing and never used an opt-out service |
 | USER-16 | user | Approval | Is one OK for a whole batch sufficient? | Yes, if the batch shows each site, page, field and receiver |
 | USER-17 | user | Proof of control | Is a proof necessary before the report shows an address (SAFE-02)? | Yes, before the tool is public |
