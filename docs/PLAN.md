@@ -181,7 +181,7 @@ They answer the questions that can stop the product.
 | RECON-01 | done | the sites of batch 1 | Open the search and the form of each site without personal data. Note the fields, the CAPTCHA, the confirmation, and if the site refuses the browser | Each of the 6 sites has a level, and SITE-01 to SITE-06 can start |
 | RECON-02 | done | the browser tools of section 9 | Open the same 6 sites with the browser of the AI client, with Playwright MCP and with agent-browser. Ask the user before each install | A table shows which tool each site accepts |
 | RECON-03 | done | a form on localhost | Let the agent type a value by its name from a local file. Then search all replies and pictures of the tool for the value | We know if the model can see the personal data |
-| RECON-04 | user | one real site | Do one opt-out with the agent and the draft of a playbook, before any code. The user watches and approves | We know the minutes of the user, and if the site confirms |
+| RECON-04 | done | one real site | Do one opt-out with the agent and the draft of a playbook, before any code. The user watches and approves | We know the minutes of the user, and if the site confirms |
 | RECON-05 | open | `docs/PLAN.md` | Decide with the results. If 3 or more of the 6 sites refuse each tool, change the product to guided steps before LOOP starts | The decision is in section 6 |
 
 ### Results of RECON-01
@@ -191,7 +191,7 @@ No form was sent, so the steps after the first page are not proven.
 
 | Site | Form | Fields of the first step | Obstacle | Confirmation | Level |
 |---|---|---|---|---|---|
-| `peopleconnect.us` | `suppression.peopleconnect.us/login` | Email address, checkbox for the terms | None on the first step | Link in an email | `confirm` |
+| `peopleconnect.us` | `suppression.peopleconnect.us/login` | Email address, checkbox for the terms | None on the first step | Link in an email | `assist`: RECON-04 found a check after the link |
 | `infotracer.com` | `/do-not-sell-share-my-personal-information/` | First name, last name, state (required), city | Turnstile | The site says within 15 days | `assist` |
 | `everyjoe.com` | It is now `thisnation.com`, a people-search site: `/do-not-sell/` | Link of the record, email address | Cloudflare check | Link in an email | `assist` |
 | `spokeo.com` | `/optout` | Link of the record, email address (seen in RECON-02) | Empty answer 403 to this browser only | Our data says that a link in an email follows | `confirm` |
@@ -240,6 +240,29 @@ The values are hidden from the text of a reply, but not from the model in each c
 So the readme says that the model can see personal data.
 A playbook types by name, takes no picture of a full form, and reads no requests.
 Playwright MCP is the choice for the browser.
+
+### Results of RECON-04
+
+The draft of the playbook for `peopleconnect.us`, from one real run:
+
+| Step | Page | What it needs | Who |
+|---|---|---|---|
+| 1 | `suppression.peopleconnect.us/login` | Email address, checkbox for the terms | Agent, after the OK |
+| 2 | Email from `verifications.peopleconnect.us` | The link, in 15 minutes. It goes through `pstmrk.it`, a mail service | Agent |
+| 3 | Cloudflare check | A click. It came on the first link and not on the second | User |
+| 4 | Date of Birth | Birth date. It cannot change after it is saved | Agent, after the OK |
+| 5 | Legal Name | First, middle and last name, and other names | Agent, after the OK |
+| 6 | Matching Records | The choice of one record | User |
+| 7 | Verification | Nothing, if the email address of step 1 is in the record | Agent |
+| 8 | Control | `Suppressed`, then Save | Agent, after the OK |
+
+- The page of step 8 says if a record is hidden already: "currently configured as suppressed". `/suppression-setting` lists all records with their state, so a check needs only a login.
+- The site does not confirm a save. On `/suppression-setting` the button waits a few seconds, and no message comes. Save on the page of step 8 takes more than 4 seconds, and its end was not seen.
+- So the proof is to load `/suppression-setting` again and read the state. The run saved a record that was hidden already, so the change from `Displayed` to `Suppressed` is not tested.
+- Use the real email address. The site proves with it that the record is about the person.
+- Send the form and open the link in the same browser. A link from another browser gave an error, and the page stayed at "Authenticating...".
+- The fields of steps 4 and 5 can be filled already. The agent shows the values and asks, because they can be wrong.
+- From the last request to step 8, the run took 5 minutes and needed three answers of the user.
 
 ## 11. NET - tests before the refactoring
 
@@ -358,7 +381,7 @@ A sender can be false, so MAIL-04 checks each link too.
 | MAIL-01 | open | Gmail connector of Google | Find out which tools it has. The registry shows search, drafts and forward, but only a part of the list | The plan says if it can send a new message |
 | MAIL-02 | open | `SKILL.md` of `broker-optout` | Name the capability (read a message, write a draft), not the product. Without a mailbox, the user opens the link | The skill works with Gmail, Fastmail and no mailbox |
 | MAIL-03 | open | the same | Search the sandbox only for messages from the `mail_from` of the playbook, after the date of the request | The skill never lists the inbox |
-| MAIL-04 | open | `eidolon/mcp/server.py` | New tool `check_link(site, url)`: says if the domain of a confirmation link is in the playbook | A link to another domain gives `no`, also with a redirect in its query |
+| MAIL-04 | open | `eidolon/mcp/server.py` | New tool `check_link(site, url)`: says if the domain of a confirmation link is in the playbook | A link to another domain gives `no`, also with a redirect in its query. The link of a mail service, such as `pstmrk.it`, gives `yes` only if its target is in the playbook |
 | MAIL-05 | open | playbooks with the way `email` | The text of the request, and one receiver. The law comes from the place of the user | The text has only names of fields, no personal data |
 | MAIL-06 | open | `docs/SETUP_CHECKLIST.md` | Explain a separate mailbox for opt-outs, and which tools of the connector to forbid: delete, filter, forward. The user confirms the forwarding address in Gmail one time | A new user can do it in ten minutes |
 | MAIL-07 | open | `eidolon/commands.py` | Write the file of Gmail filters from the `mail_from` of each playbook. Make more than one filter if the list is too long. Archive nothing in the main mailbox | Gmail imports the file, and mail of another sender stays out of the sandbox |
