@@ -15,216 +15,92 @@ _i = sanitize_inline  # single-line slots (titles, bullets, items)
 _u = sanitize_url  # link targets
 
 
-def render_markdown(model: ReportModel) -> str:  # noqa: C901
-    lines: list[str] = []
-    h = model.header
-
-    # ── Header ────────────────────────────────────────────────────────────
-    lines += [
-        f"# {_i(h.title)}",
-        "",
-        *([f"**{_i(h.warning)}**", ""] if h.warning else []),
-        f"**About:** {_i(h.target)}  ",
-        f"**Date:** {_i(h.generated)}",
-        "",
+def render_markdown(model: ReportModel) -> str:
+    parts = [
+        _locked(model),
+        _section("Top Risks", _bullets(model.top_risks)),
+        _section("How to Close the Leaks", _groups(model.closing)),
+        _section("What We Found", _groups(model.known_groups)),
+        _dossier(model),
+        _training_pile(model),
+        _changes(model),
+        _section("What We Could Not Check", _bullets(model.unanswered)),
+        _section("Who Got Your Data", _bullets(model.receivers)),
+        _section("Make the Next Scan Better", _groups(model.next_scan)),
     ]
-    if h.progress:
-        lines += [f"**Progress:** {_i(h.progress)}", ""]
-    if h.no_answer:
-        lines += [f"**{_i(h.no_answer)}**", ""]
+    return "\n".join([*_header(model), *(line for part in parts for line in part)])
 
-    # ── In short ──────────────────────────────────────────────────────────
-    if model.summary:
-        lines += ["## In Short", "", _t(model.summary), ""]
 
-    # ── Skipped sources that need a key ───────────────────────────────────
-    if model.locked:
-        lines += ["---", "", f"## {_i(model.locked.title)}", ""]
-        lines += [f"> **{_i(model.locked.intro)}**", ""]
-        for row in model.locked.rows:
-            lines.append(f"- **{_i(row.label)}:** {_i(row.summary)}")
-        lines.append("")
+def _section(title: str, body: list[str]) -> list[str]:
+    return ["---", "", f"## {title}", "", *body] if body else []
 
-    # ── Top risks ─────────────────────────────────────────────────────────
-    if model.top_risks:
-        lines += ["---", "", "## Top Risks", ""]
-        for risk_item in model.top_risks:
-            lines.append(f"- {_i(risk_item)}")
-        lines.append("")
 
-    # ── The list of the leaks ─────────────────────────────────────────────
-    if model.closing:
-        lines += ["---", "", "## How to Close the Leaks", ""]
-        lines += _groups(model.closing)
-
-    # ── What the internet knows ───────────────────────────────────────────
-    if model.known_groups:
-        lines += ["---", "", "## What We Found", ""]
-        lines += _groups(model.known_groups)
-
-    # ── Leaked credentials dossier ────────────────────────────────────────
-    if model.dossier:
-        lines += [
-            "---",
-            "",
-            "## Your Actual Leaked Data",
-            "",
-            _t(model.dossier.intro),
-            "",
-        ]
-        for dgroup in model.dossier.groups:
-            lines += (
-                [f"### {_i(dgroup.source)}", ""]
-                + [f"- {_i(rec.display())}" for rec in dgroup.records]
-                + [""]
-            )
-
-    # ── AI training pile ──────────────────────────────────────────────────
-    if model.training_pile and model.training_pile.properties:
-        tp = model.training_pile
-        lines += [
-            "---",
-            "",
-            "## Your Content in the AI Training Pile",
-            "",
-            _t(tp.intro),
-            "",
-        ]
-        lines += [_t(tp.headline), ""]
-        for prop in tp.properties:
-            line = (
-                f"- **{_i(prop.target)}** - "
-                f"{counted(prop.capture_count, 'saved page')}"
-            )
-            url = _u(prop.sample_url)
-            if url:
-                line += f" (e.g. {url})"
-            lines.append(line)
-        lines.append("")
-
-    # ── What changed since last scan ──────────────────────────────────────
-    if model.changes and (
-        model.changes.new_findings or model.changes.resolved_findings
-    ):
-        c = model.changes
-        lines += ["---", "", "## What Changed Since Last Scan", "", _t(c.intro), ""]
-        if c.new_findings:
-            lines += ["### New", ""]
-            for item in c.new_findings:
-                lines.append(f"- {_i(item)}")
-            lines.append("")
-        if c.resolved_findings:
-            lines += ["### No Longer Present", ""]
-            for item in c.resolved_findings:
-                lines.append(f"- {_i(item)}")
-            lines.append("")
-
-    # ── What gave no answer ───────────────────────────────────────────────
-    if model.unanswered:
-        lines += ["---", "", "## What We Could Not Check", ""]
-        lines += [f"- {_i(item)}" for item in model.unanswered] + [""]
-
-    # ── The next scan ─────────────────────────────────────────────────────
-    if model.next_scan:
-        lines += ["---", "", "## Make the Next Scan Better", ""]
-        lines += _groups(model.next_scan)
-
-    return "\n".join(lines)
+def _bullets(items: list[str]) -> list[str]:
+    return [f"- {_i(item)}" for item in items] + [""] * bool(items)
 
 
 def _groups(groups: list[KnownGroup]) -> list[str]:
     lines: list[str] = []
     for group in groups:
-        lines += [f"### {_i(group.title)}", ""]
-        lines += [f"- {_i(item)}" for item in group.items] + [""]
+        lines += [f"### {_i(group.title)}", "", *_bullets(group.items)]
     return lines
 
 
-def render_technical(model: ReportModel) -> str:  # noqa: C901
-    """The details for an expert: sources, evidence and network use."""
+def _header(model: ReportModel) -> list[str]:
     h = model.header
-    lines = [
-        f"# Technical Details: {_i(h.target)}",
-        "",
-        *([f"**{_i(h.warning)}**", ""] if h.warning else []),
-        f"**Generated:** {_i(h.generated)} (run {_i(h.run_id)})",
-    ]
-    if h.confidence_summary:
-        lines.append(f"**Findings:** {_i(h.confidence_summary)}")
-    if h.authorized_by:
-        lines.append(
-            f"**Authorized by:** {_i(h.authorized_by)}, {_i(h.authorization_reason)}"
-        )
-    lines.append("")
+    lines = [f"# {_i(h.title)}", ""]
+    if h.warning:
+        lines += [f"**{_i(h.warning)}**", ""]
+    lines += [f"**About:** {_i(h.target)}  ", f"**Date:** {_i(h.generated)}", ""]
+    if h.progress:
+        lines += [f"**Progress:** {_i(h.progress)}", ""]
+    if h.no_answer:
+        lines += [f"**{_i(h.no_answer)}**", ""]
+    if model.summary:
+        lines += ["## In Short", "", _t(model.summary), ""]
+    return lines
 
-    # ── Where we looked ───────────────────────────────────────────────────
-    if model.coverage and (
-        model.coverage.rows or model.coverage.skipped or model.coverage.follow_ups
+
+def _locked(model: ReportModel) -> list[str]:
+    if not (locked := model.locked):
+        return []
+    rows = [f"- **{_i(row.label)}:** {_i(row.summary)}" for row in locked.rows]
+    return _section(_i(locked.title), [f"> **{_i(locked.intro)}**", "", *rows, ""])
+
+
+def _dossier(model: ReportModel) -> list[str]:
+    if not (dossier := model.dossier):
+        return []
+    body = [_t(dossier.intro), ""]
+    for group in dossier.groups:
+        records = [record.display() for record in group.records]
+        body += [f"### {_i(group.source)}", "", *_bullets(records)]
+    return _section("Your Actual Leaked Data", body)
+
+
+def _training_pile(model: ReportModel) -> list[str]:
+    pile = model.training_pile
+    if not pile or not pile.properties:
+        return []
+    rows = []
+    for prop in pile.properties:
+        url = _u(prop.sample_url)
+        pages = counted(prop.capture_count, "saved page")
+        example = f" (e.g. {url})" if url else ""
+        rows.append(f"- **{_i(prop.target)}** - {pages}{example}")
+    body = [_t(pile.intro), "", _t(pile.headline), "", *rows, ""]
+    return _section("Your Content in the AI Training Pile", body)
+
+
+def _changes(model: ReportModel) -> list[str]:
+    c = model.changes
+    if not c or not (c.new_findings or c.resolved_findings):
+        return []
+    body = [_t(c.intro), ""]
+    for title, items in (
+        ("New", c.new_findings),
+        ("No Longer Present", c.resolved_findings),
     ):
-        lines += ["---", "", "## Where We Looked", ""]
-        for row in model.coverage.rows:
-            lines.append(f"- **{_i(row.label)}:** {_i(row.summary)}")
-            for sub in row.subitems:
-                lines.append(f"  - {_i(sub)}")
-        if model.coverage.skipped:
-            lines += ["", f"_{_t(model.coverage.skipped_intro)}_", ""]
-            for row in model.coverage.skipped:
-                lines.append(f"- **{_i(row.label)}:** {_i(row.summary)}")
-        if model.coverage.follow_ups:
-            lines += ["", f"### {_i(model.coverage.follow_ups_title)}", ""]
-            for line in model.coverage.follow_ups:
-                lines.append(f"- {_i(line)}")
-
-    # ── Evidence & Run Health appendix ────────────────────────────────────
-    if model.appendix and (model.appendix.evidence or model.appendix.run_health):
-        ap = model.appendix
-        lines += [
-            "",
-            "---",
-            "",
-            "## Evidence & Run Health",
-            "",
-            "_What each source sent, from which host, and if the request used the "
-            "proxy. The MCP tool `get_evidence` gives the same data._",
-            "",
-        ]
-        if ap.evidence:
-            lines += ["### Evidence", ""]
-            for evrow in ap.evidence:
-                sha = _i(evrow.response_sha256 or "(_not run / skipped_)")
-                proxied = "proxy on" if evrow.egress_proxied else "direct"
-                parts = [
-                    f"**{_i(evrow.source)}**",
-                    _i(evrow.tool_version or "?"),
-                    _i(evrow.source_host or "no third-party host"),
-                    f"{_i(str(evrow.latency_ms))}ms",
-                    f"`sha256:{sha}`",
-                    proxied,
-                ]
-                lines.append(f"- {' · '.join(parts)}")
-            lines.append("")
-        if ap.selectors:
-            lines += ["### Selectors", ""]
-            for sel in ap.selectors:
-                found = counted(sel.finding_count, "finding")
-                lines.append(
-                    f"- `{_i(sel.value)}` ({_i(sel.origin)}"
-                    + (f" via {_i(sel.derivation)}" if sel.derivation else "")
-                    + f", {_i(sel.confidence)}) - {found}"
-                )
-            lines.append("")
-
-        if ap.run_health:
-            health = ap.run_health
-            wall = (
-                f"{health.wall_time_ms / 1000:.1f}s" if health.wall_time_ms else "n/a"
-            )
-            lines += [
-                "### Run Health",
-                "",
-                f"- ok: {health.ok} · skipped: {health.skipped} · "
-                f"error: {health.error} · wall time: {wall}",
-                "",
-            ]
-
-    return "\n".join(lines)
+        if items:
+            body += [f"### {title}", "", *_bullets(items)]
+    return _section("What Changed Since Last Scan", body)

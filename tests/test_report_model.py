@@ -6,14 +6,15 @@ import shutil
 import pytest
 
 from eidolon.app.runner import scan_person
+from eidolon.core.findings import Provenance
 from eidolon.core.request import ScanRequest
-from eidolon.core.state import ScanState, SourceResult
+from eidolon.core.state import CorrelationRun, ScanState, SourceResult
 from eidolon.report import (
     build_report_model,
     render_markdown,
 )
-from eidolon.report.markdown import render_technical
-from eidolon.report.sections import CoverageRow, ReportModel
+from eidolon.report.sections import ReportModel
+from eidolon.sources.registry import LABELS
 
 REQUEST = ScanRequest(email="test@example.com", name="John Doe", state="CA")
 
@@ -50,7 +51,6 @@ class TestRenderers:
 
         empty = ReportModel()
         assert _md_h2_titles(render_markdown(empty)) == []
-        assert _md_h2_titles(render_technical(empty)) == []
 
     def test_dossier_reveal_is_the_only_plaintext_path(self, scan_state):
         """The dossier records carry the plaintext via display() - the reveal
@@ -75,7 +75,7 @@ class TestFixtureContentPinning:
 
     def test_breaches_accounts_actions(self, scan_state):
         model = build_report_model(scan_state)
-        md, technical = render_markdown(model), render_technical(model)
+        md = render_markdown(model)
 
         # breaches: the fixture's three, in the breach-history section
         block = md.split("## Data Breaches", 1)[-1].split("---", 1)[0]
@@ -117,11 +117,11 @@ class TestFixtureContentPinning:
         assert f"The first thing to do: {fixes[0]}." in md
 
         # the follow-up check surfaces with its pivot value + count
-        assert "testuser" in md and "4 profiles" in technical
+        assert "testuser" in md
 
-    def test_dossier_and_coverage_shape(self, scan_state):
+    def test_the_dossier_is_masked(self, scan_state):
         model = build_report_model(scan_state)
-        md, technical = render_markdown(model), render_technical(model)
+        md = render_markdown(model)
         # the dossier section renders, but masked - no plaintext to disk/stdout
         assert "## Your Actual Leaked Data" in md
         assert "hunter2" not in md
@@ -134,16 +134,12 @@ class TestFixtureContentPinning:
         revealed = "\n".join(dossier_lines(scan_state))
         assert "password: hunter2" in revealed
         assert "hash: 5f4dcc3b5aa765d61d8327deb882cf99 (MD5)" in revealed
-        # coverage: every ran source has a row with its summary
-        assert "**HIBP:** 3 breaches" in technical
-        assert "4 profiles found across 3155 platforms" in technical
-        assert ":** 4 brokers" in technical
 
 
 class TestModelBehaviour:
     def test_skipped_source_renders_not_checked_never_zero_found(self):
-        """The honesty gate: a skipped source's coverage row carries its
-        reason; it never reads as a count."""
+        """The honesty gate: a skipped source has its reason, and it
+        never reads as a count."""
         state = ScanState(
             results={
                 "hibp": SourceResult(
@@ -155,10 +151,7 @@ class TestModelBehaviour:
             },
         )
         model = build_report_model(state)
-        assert model.coverage is not None
-        assert model.coverage.skipped == [
-            CoverageRow(label="HIBP", summary="not checked - set HIBP_API_KEY")
-        ]
+        assert model.receivers == []
         md = render_markdown(model)
         assert "not checked - set HIBP_API_KEY" in md
         assert "HIBP:** 0" not in md
@@ -169,58 +162,35 @@ class TestModelBehaviour:
         assert render_markdown(a) == render_markdown(b)
 
 
-class TestEvidenceAppendix:
-    """The report appendix carries
-    per-source provenance (replayable sha256) and a
-    run-health rollup - and removes the hashes of sources that were skipped."""
+def test_the_report_names_each_host_that_got_data():
+    def ran(status="ok", host="", **more):
+        proof = Provenance(source="x", source_host=host) if host else None
+        return SourceResult(name="x", status=status, evidence=proof, **more)
 
-    def test_appendix_present_in_report(self, scan_state):
-        model = build_report_model(scan_state)
-        assert model.appendix is not None
-        assert model.appendix.evidence
-        md = render_technical(model)
-        assert "## Evidence & Run Health" in md
-        assert "### Evidence" in md
-        assert "### Run Health" in md
-
-    def test_ran_sources_have_replay_hash_skipped_do_not(self, scan_state):
-        model = build_report_model(scan_state)
-        assert model.appendix is not None
-        ran = [r for r in model.appendix.evidence if r.response_sha256]
-        assert ran, "expected at least one ran source with a replay hash"
-        for row in ran:
-            assert len(row.response_sha256) == 64
-            assert row.latency_ms >= 0
-            assert row.tool_version
-        # single-host tools expose the vendor host; aggregators (holehe,
-        # maigret, broker_scan, ...) resolve many hosts and legitimately emit ""
-        assert any(row.source_host for row in ran), "no vendor host recorded"
-
-    def test_run_health_rolls_up_statuses(self, scan_state):
-        model = build_report_model(scan_state)
-        assert model.appendix is not None
-        assert model.appendix.run_health is not None
-        h = model.appendix.run_health
-        expected = {"ok": 0, "skipped": 0, "error": 0}
-        for sr in scan_state.results.values():
-            expected[sr.status] = expected.get(sr.status, 0) + 1
-        assert h.ok == expected["ok"]
-        assert h.skipped == expected["skipped"]
-        assert h.error == expected["error"]
-        assert h.wall_time_ms >= 0
-
-    def test_skipped_only_state_still_produces_health_rollup(self):
-        state = ScanState(
-            results={
-                "hibp": SourceResult(
-                    name="hibp",
-                    status="skipped",
-                    findings=[],
-                    detail="not checked - set HIBP_API_KEY",
-                )
-            },
-        )
-        model = build_report_model(state)
-        assert model.appendix is None  # nothing ran: no evidence appendix
-        md = render_technical(model)
-        assert "## Evidence & Run Health" not in md
+    refused = ran("skipped", "api.whoxy.com", locked_keys={"WHOXY_API_KEY": "rejected"})
+    state = ScanState(
+        results={
+            "whoxy": refused,
+            "hibp": ran(host="haveibeenpwned.com"),
+            "pgp": ran("skipped", "keyserver.ubuntu.com"),
+            "phone": ran(host="offline"),
+            # it ran out of time, after it got the data
+            "fec": ran("error"),
+            "holehe": ran(host=", ".join(f"site{i:02}.test" for i in range(12))),
+        },
+        correlation_runs=[
+            CorrelationRun(source="github", source_host="api.github.com"),
+            CorrelationRun(source="github", source_host="github.com"),
+            CorrelationRun(source="sec", sent=False),
+        ],
+    )
+    *rows, note = build_report_model(state).receivers
+    got = dict(row.split(": ") for row in rows)
+    assert got.pop(LABELS["holehe"]).endswith("site09.test, and 2 more")
+    assert got == {
+        LABELS["hibp"]: "haveibeenpwned.com",
+        LABELS["whoxy"]: "api.whoxy.com",
+        LABELS["fec"]: "hosts not recorded",
+        LABELS["github"]: "api.github.com, github.com",
+    }
+    assert "## Who Got Your Data" in render_markdown(build_report_model(state))

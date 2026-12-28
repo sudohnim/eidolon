@@ -142,19 +142,6 @@ def test_a_pgp_name_is_a_weaker_lead_than_a_gravatar_name():
     assert resolve_name(ScanState(findings=findings)) == "Jane Doe"
 
 
-def test_the_technical_text_names_each_profile_link():
-    from eidolon.report import render
-
-    profile = {f"link {i}": f"Name {i}" for i in range(200)}
-    found = Account(
-        dedup_key="account:gravatar", title="Gravatar", payload={"profile": profile}
-    )
-    results = {"gravatar": SourceResult(name="gravatar", status="ok", summary="x")}
-    state = ScanState(run_id="r1", findings=[found], results=results)
-    text = render(state, "technical")
-    assert "  - link 199: Name" in text and "  - Gravatar" not in text
-
-
 def test_common_crawl_checks_no_guessed_profiles():
     from eidolon.sources.registry import commoncrawl_input
 

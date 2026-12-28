@@ -187,6 +187,39 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 
 ---
 
+## Who Got Your Data
+
+- HIBP: haveibeenpwned.com
+- XposedOrNot: api.xposedornot.com
+- DeHashed: api.dehashed.com
+- Whoxy: api.whoxy.com
+- Paste sites: haveibeenpwned.com
+- Infostealer logs: cavalier.hudsonrock.com
+- Infostealer logs by username: cavalier.hudsonrock.com
+- Registers with phone numbers: hosts not recorded
+- Gravatar: gravatar.com
+- GitHub commits: api.github.com
+- PGP keys: keyserver.ubuntu.com
+- Holehe: hosts not recorded
+- Email sign-up checks: hosts not recorded
+- Blackbird: hosts not recorded
+- Username search (Maigret): hosts not recorded
+- Username in public APIs: hosts not recorded
+- GHunt: google.com
+- People-search sites: hosts not recorded
+- Court and company records: hosts not recorded
+- US election donations: api.open.fec.gov
+- US securities filings: efts.sec.gov
+- State and city registers: hosts not recorded
+- Search by real name: hosts not recorded
+- Websites at the name: hosts not recorded
+- Common Crawl: index.commoncrawl.org
+- New York register: Test User Consulting LLC: data.ny.gov
+- Whoxy: Test User Consulting LLC: api.whoxy.com
+- Each one got only the identifier that it searched for. The hosts of the profile pictures, and the sites that Maigret and Blackbird check, are not in this list.
+
+---
+
 ## Make the Next Scan Better
 
 ### Say What Is Yours

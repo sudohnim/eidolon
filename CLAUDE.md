@@ -28,7 +28,7 @@ uv run eidolon --email you@example.com --authorized-by you --reason self
 uv run eidolon fix      # go through the leaks
 uv run eidolon optout   # leave the people-search sites
 uv run eidolon verify   # scan again, and close the leaks that are gone
-uv run eidolon report --format technical
+uv run eidolon report
 uv run eidolon undo     # the old values of the GitHub profile
 uv run eidolon delete --older-than 90
 ./bin/run.sh --email you@example.com --authorized-by you --reason self
@@ -114,7 +114,7 @@ For a new source: write the fixture `tests/fixtures/<name>_response.json`, the c
 
 One JSON file for each scan in `RESULTS_OUTPUT_PATH`: `YYYY-MM-DD_<scan_id>.json`.
 It has all findings and the leaks. Passwords in it are masked.
-`eidolon/report/` makes the Markdown and the technical report from it on request.
+`eidolon/report/` makes the Markdown report from it on request. The report names the hosts that got data of the person.
 
 - `subjects/`: what the user said about each person. Test mode uses `test-subjects/`.
 - `undo/`: the old values of a profile.

@@ -10,36 +10,26 @@ from typing import Iterable
 from eidolon.analysis.facts import area_records, place_key, plain_case
 from eidolon.core.findings import (
     Account,
-    BrokerExposure,
     Confidence,
-    CorporateRecord,
-    CourtRecord,
     Credential,
     Finding,
-    InfostealerLog,
-    Paste,
     PersonRecord,
     confidence_rank,
 )
 from eidolon.core.leaks import Leak, progress
-from eidolon.core.state import ScanState, SourceResult, WhatIsKnown
+from eidolon.core.state import ScanState, WhatIsKnown
 from eidolon.pipeline.closing import no_way
 from eidolon.pipeline.look import places_to_look
 from eidolon.report.sections import (
     Changes,
-    Coverage,
-    CoverageRow,
     Dossier,
     DossierGroup,
     DossierRecord,
-    EvidenceRow,
     KnownGroup,
+    LockedRow,
     LockedSources,
-    ReportAppendix,
     ReportHeader,
     ReportModel,
-    RunHealth,
-    SelectorRow,
     TrainingPile,
     WebProperty,
 )
@@ -166,43 +156,31 @@ def _unanswered(state: ScanState) -> list[str]:
     return items
 
 
-def _confidence_summary(findings: list[Finding]) -> str:
-    """How sure the results are, in one line."""
-    counts: dict[str, int] = {}
-    for f in findings:
-        key = getattr(f.confidence, "value", str(f.confidence))
-        counts[key] = counts.get(key, 0) + 1
-    scored = [
-        f"{counts[k]} {k}"
-        for k in ("confirmed", "probable", "possible")
-        if counts.get(k)
-    ]
-    basis = ", ".join(scored) or "no verified findings"
-    excluded = counts.get("unverified", 0)
-    tail = f"; {excluded} unverified excluded" if excluded else ""
-    return f"{basis}{tail}"
-
-
-def _build_selectors(state: ScanState, findings: list[Finding]) -> list[SelectorRow]:
-    """Pivot lineage: every selector searched on, how it was obtained, and what
-    it produced. A derived selector caps the confidence of its findings, so this
-    is where an analyst sees WHY a pile of hits is rated unverified."""
-    counts: dict[str, int] = {}
-    for f in findings:
-        if f.selector:
-            counts[f.selector] = counts.get(f.selector, 0) + 1
-    rows = [
-        SelectorRow(
-            value=sel.value,
-            origin=sel.origin,
-            derivation=sel.derivation,
-            confidence=getattr(sel.confidence, "value", str(sel.confidence)),
-            finding_count=counts.get(sel.value, 0),
+def _receivers(state: ScanState) -> list[str]:
+    """The hosts that got data of the person. A timeout is no proof of the opposite."""
+    hosts: dict[str, set[str]] = {}
+    for name, r in state.results.items():
+        if r.sent:
+            hosts.setdefault(name, set()).update(
+                (r.evidence.source_host if r.evidence else "").split(", ")
+            )
+    for run in state.correlation_runs:
+        if run.sent:
+            hosts.setdefault(run.source, set()).update(run.source_host.split(", "))
+    order = list(LABELS)
+    items = []
+    for name in sorted(hosts, key=lambda x: order.index(x) if x in order else 999):
+        known = sorted(hosts[name] - {""})
+        if known != ["offline"]:
+            shown = ", ".join(_first(known, 10, "and {} more"))
+            items.append(f"{LABELS.get(name, name)}: {shown or 'hosts not recorded'}")
+    if items:
+        items.append(
+            "Each one got only the identifier that it searched for. The hosts of the "
+            "profile pictures, and the sites that Maigret and Blackbird check, are "
+            "not in this list."
         )
-        for sel in state.selectors
-    ]
-    rows.sort(key=lambda r: (r.origin != "input", -r.finding_count, r.value))
-    return rows
+    return items
 
 
 def _build_changes(state: ScanState) -> "Changes | None":
@@ -232,7 +210,7 @@ def _build_changes(state: ScanState) -> "Changes | None":
 
 def _build_locked(state: ScanState) -> LockedSources | None:
     rows = [
-        CoverageRow(
+        LockedRow(
             label=source,
             summary=re.sub(
                 r"SKIPPED\. (\S+) is not set\. (.*)", r"\2 (key name: \1)", how
@@ -670,189 +648,6 @@ def _org_groups(state: ScanState) -> list[KnownGroup]:
     return groups
 
 
-def _in_order(results: dict[str, SourceResult]) -> list[tuple[str, SourceResult]]:
-    """The results in the order of the registry; other sources come last."""
-    names = [n for n in LABELS if n in results]
-    names += sorted(n for n in results if n not in LABELS)
-    return [(n, results[n]) for n in names]
-
-
-def _build_coverage(state: ScanState, findings: list[Finding]) -> Coverage | None:
-    """Where we looked: one row per ran source, from the SourceResult envelopes
-    plus finding-level detail lines. Skipped sources are listed explicitly so
-    a missing key never reads as "checked, nothing found"."""
-    rows: list[CoverageRow] = []
-    skipped: list[CoverageRow] = []
-    for name, sr in _in_order(state.results):
-        label = LABELS.get(name, name)
-        if sr.status == "skipped":
-            skipped.append(
-                CoverageRow(label=label, summary=str(sr.detail or "not checked"))
-            )
-            continue
-        if sr.status == "error":
-            skipped.append(CoverageRow(label=label, summary=state.failure(name)))
-            continue
-        found = sr.summary or "nothing found"
-        summary = " - ".join(x for x in (found, sr.detail) if x)
-        row = CoverageRow(label=label, summary=summary)
-        row.subitems = _confidence_note(name, findings) + _coverage_subitems(
-            name, findings
-        )
-        rows.append(row)
-
-    follow_ups = _follow_up_lines(state)
-
-    if not (rows or skipped or follow_ups):
-        return None
-    return Coverage(rows=rows, skipped=skipped, follow_ups=follow_ups)
-
-
-def _broker_line(b: BrokerExposure) -> str:
-    people = []
-    for r in b.records[:5]:
-        facts = [r.name, f"age {r.age}" if r.age else "", "; ".join(r.addresses)]
-        if r.relatives:
-            facts.append(f"relatives: {', '.join(r.relatives)}")
-        people.append(", ".join(f for f in facts if f))
-    note = f" ({len(b.records)} different records)" if len(b.records) > 1 else ""
-    ties = f" ({', '.join(_ties(b))})" if _ties(b) else ""
-    return f"{b.broker}{note}: {' | '.join(people) or ', '.join(b.data_points)}{ties}"
-
-
-def _linked(text: str, url: str) -> str:
-    return f"[{text}]({url})" if url else text
-
-
-def _joined(*parts: str) -> str:
-    return ", ".join(filter(None, parts))
-
-
-def _coverage_subitems(name: str, findings: list[Finding]) -> list[str]:
-    """Detail lines under a coverage row, from findings."""
-    if name == "paste":
-        out: list[str] = []
-        for f in findings:
-            if not isinstance(f, Paste):
-                continue
-            shown = _linked(f.title, f.url) + (f": {f.paste_id}" * (not f.url))
-            count = f", with {f.email_count} email addresses" if f.email_count else ""
-            out.append(f"{shown} ({f.date or 'no date'}){count}")
-        return out
-    if name == "stealer":
-        return [
-            f"{f.malware_family} on `{f.computer_name}` ({f.date_compromised}) - "
-            f"{f.credential_count} credentials stolen"
-            for f in findings
-            if isinstance(f, InfostealerLog)
-        ]
-    if name == "broker_scan":
-        return [_broker_line(b) for b in findings if isinstance(b, BrokerExposure)]
-    if name == "gravatar":
-        return [
-            f"{k}: {v}"
-            for f in findings
-            if f.dedup_key == "account:gravatar"
-            for k, v in (f.payload.get("profile") or {}).items()
-            if k != "image"
-        ]
-    if name == "public_records":
-        courts = [c for c in findings if isinstance(c, CourtRecord)]
-        corps = [
-            c
-            for c in findings
-            if isinstance(c, CorporateRecord) and c.provenance.source == name
-        ]
-        out = []
-        out += [
-            f"{_linked(c.case_name, c.url)}: {_joined(c.court, c.docket_number)}, "
-            f"filed {c.date_filed or 'on an unknown date'}"
-            for c in courts
-        ][:3]
-        out += [
-            f"{_joined(str(r.payload.get('person') or ''), r.role or 'officer')} at "
-            f"{_linked(r.company_name, r.url)} "
-            f"({_joined(r.jurisdiction, r.status)})"
-            for r in corps
-        ][:3]
-        return out
-    return []
-
-
-def _confidence_note(name: str, findings: list[Finding]) -> list[str]:
-    """Data-driven caveat: if every finding a source produced is UNVERIFIED, say
-    so once, here - derived from Finding.confidence rather than hardcoded per
-    source, so a new source inherits the honesty automatically."""
-    mine = [f for f in findings if f.provenance.source == name]
-    if mine and all(f.confidence == Confidence.UNVERIFIED for f in mine):
-        return ["_unverified - same name/handle is not the same person_"]
-    return []
-
-
-def _follow_up_lines(state: ScanState) -> list[str]:
-    """Correlation pivot summaries, from the typed CorrelationRun records
-    (run-level facts - the pivots' findings already live in state.findings)."""
-    kind_labels = {
-        "username": "Username",
-        "name": "Name",
-        "ip": "IP",
-        "phone": "Phone",
-        "email": "Email",
-    }
-    out: list[str] = []
-    for run in state.correlation_runs:
-        if run.status != "ok" or not run.summary:
-            continue
-        label = kind_labels.get(run.pivot_type, run.pivot_type.title())
-        out.append(f"{label} `{run.value}` ({run.source}): {run.summary}")
-    return out
-
-
-def _build_appendix(state: ScanState) -> ReportAppendix | None:
-    """The proof, the network use and the status of each source."""
-    evidence: list[EvidenceRow] = []
-    counts = {"ok": 0, "skipped": 0, "error": 0}
-    times: list[datetime] = []
-
-    for name, sr in _in_order(state.results):
-        counts[sr.status] = counts.get(sr.status, 0) + 1
-        ev = sr.evidence
-        if ev is None:
-            continue
-        if ev.retrieved_at is not None:
-            times.append(ev.retrieved_at)
-        # a tool with its own network code does not report its hosts
-        unknown = "" if sr.status == "skipped" else "hosts not recorded"
-        evidence.append(
-            EvidenceRow(
-                source=name,
-                tool_version=ev.tool_version,
-                source_host=ev.source_host or unknown,
-                latency_ms=ev.latency_ms,
-                response_sha256=ev.response_sha256,
-                egress_proxied=ev.egress_proxied,
-            )
-        )
-
-    if not evidence:
-        return None
-
-    wall_ms = 0
-    if len(times) >= 2:
-        wall_ms = int((max(times) - min(times)).total_seconds() * 1000)
-    health = RunHealth(
-        ok=counts["ok"],
-        skipped=counts["skipped"],
-        error=counts["error"],
-        wall_time_ms=wall_ms,
-    )
-    return ReportAppendix(
-        evidence=evidence,
-        selectors=_build_selectors(state, list(state.findings)),
-        run_health=health,
-    )
-
-
 # ── The model builder ─────────────────────────────────────────────────────────
 
 
@@ -875,15 +670,9 @@ def build_report_model(state: ScanState) -> ReportModel:
         header=ReportHeader(
             warning=state.warning,
             generated=f"{datetime.now():%B %-d, %Y}",
-            run_id=state.run_id,
             target=primary.value if primary else "unknown",
-            confidence_summary=_confidence_summary(findings),
             progress=progress(state.leaks) if state.leaks else "",
             no_answer=_no_answer(state),
-            authorized_by=state.authorization.operator if state.authorization else "",
-            authorization_reason=(
-                state.authorization.reason if state.authorization else ""
-            ),
         ),
         locked=_build_locked(state),
         summary=analysis.identity_summary,
@@ -905,14 +694,13 @@ def build_report_model(state: ScanState) -> ReportModel:
         + _candidate_groups(state)
         + _org_groups(state),
         unanswered=_unanswered(state),
+        receivers=_receivers(state),
         closing=_closing_groups(state),
         next_scan=(_decide_group(state) + _missing_group(state) + _search_group(state)),
         dossier=_build_dossier(findings),
         top_risks=analysis.top_risks,
         training_pile=_build_training_pile(state),
         changes=_build_changes(state),
-        coverage=_build_coverage(state, findings),
-        appendix=_build_appendix(state),
     )
     if model.summary and state.leaks and state.leaks[0].status == "open":
         model.summary += f" The first thing to do: {state.leaks[0].fix.title}."

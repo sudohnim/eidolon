@@ -6,7 +6,6 @@ import pytest
 from eidolon.analysis.facts import _addresses
 from eidolon.core.findings import BrokerExposure
 from eidolon.core.state import ScanState
-from eidolon.report.builders import _broker_line
 from eidolon.sources.base import collect
 from eidolon.sources.broker_scan import BrokerScan
 from eidolon.sources.inputs import NameInput
@@ -50,8 +49,7 @@ def test_details_are_kept_and_other_names_are_dropped(monkeypatch):
     assert (broker.severity, broker.confidence) == ("medium", "possible")
     assert broker.records[0].url.endswith("fastpeoplesearch.com/jane-q-doe_id_G34")
     assert _addresses(state) == ["12 Oak St, Reno, NV"]
-    line = _broker_line(broker)
-    assert "Jane Q Doe, age 34" in line and "12 Oak St" in line
+    assert broker.records[0].age == "34"
 
 
 @pytest.mark.parametrize(

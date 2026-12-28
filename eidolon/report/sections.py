@@ -10,16 +10,11 @@ class ReportHeader(BaseModel):
     warning: str = ""
     title: str = "Your Privacy Report"
     generated: str = ""
-    run_id: str = ""
     target: str = ""
-    #: "24 confirmed, 1 possible; 55 unverified excluded"
-    confidence_summary: str = ""
     #: 5 of 12 leaks closed
     progress: str = ""
     #: the searches that failed
     no_answer: str = ""
-    authorized_by: str = ""
-    authorization_reason: str = ""
 
 
 class KnownGroup(BaseModel):
@@ -100,10 +95,9 @@ class Changes(BaseModel):
     resolved_findings: list[str] = Field(default_factory=list)
 
 
-class CoverageRow(BaseModel):
+class LockedRow(BaseModel):
     label: str = ""
     summary: str = ""
-    subitems: list[str] = Field(default_factory=list)
 
 
 class LockedSources(BaseModel):
@@ -111,55 +105,7 @@ class LockedSources(BaseModel):
 
     title: str = "Not Searched: These Need Your Own Account"
     intro: str = ""
-    rows: list[CoverageRow] = Field(default_factory=list)
-
-
-class Coverage(BaseModel):
-    rows: list[CoverageRow] = Field(default_factory=list)
-    skipped_intro: str = "Not checked:"
-    skipped: list[CoverageRow] = Field(default_factory=list)
-    follow_ups_title: str = "Follow-Up Checks"
-    follow_ups: list[str] = Field(default_factory=list)
-
-
-#: operator reference - nothing here is narrative; the report body never quotes it.
-class EvidenceRow(BaseModel):
-    """One ran source's provenance: what was retrieved, when, and a replay hash."""
-
-    source: str = ""
-    tool_version: str = ""
-    source_host: str = ""  # vendor host only
-    latency_ms: int = 0
-    response_sha256: str = ""  # empty on skipped sources (nothing to replay)
-    egress_proxied: bool = False
-
-
-class SelectorRow(BaseModel):
-    """One selector and what it produced - the pivot lineage an analyst reads to
-    answer "how did we get here"."""
-
-    value: str = ""
-    origin: str = "input"  # "input" or "derived"
-    #: how a derived selector was obtained, e.g. "email local-part"
-    derivation: str = ""
-    #: how strongly this selector belongs to the target - caps its findings
-    confidence: str = ""
-    finding_count: int = 0
-
-
-class RunHealth(BaseModel):
-    """At-a-glance run rollup: sources by status + total wall time."""
-
-    ok: int = 0
-    skipped: int = 0
-    error: int = 0
-    wall_time_ms: int = 0
-
-
-class ReportAppendix(BaseModel):
-    evidence: list[EvidenceRow] = Field(default_factory=list)
-    selectors: list[SelectorRow] = Field(default_factory=list)
-    run_health: RunHealth | None = None
+    rows: list[LockedRow] = Field(default_factory=list)
 
 
 class ReportModel(BaseModel):
@@ -167,6 +113,8 @@ class ReportModel(BaseModel):
     locked: LockedSources | None = None
     #: searches that gave no answer, in plain words
     unanswered: list[str] = Field(default_factory=list)
+    #: the hosts that got an identifier of the person, for each source
+    receivers: list[str] = Field(default_factory=list)
     #: how to get a better result from the next scan
     next_scan: list[KnownGroup] = Field(default_factory=list)
     summary: str = ""
@@ -177,5 +125,3 @@ class ReportModel(BaseModel):
     top_risks: list[str] = Field(default_factory=list)
     training_pile: TrainingPile | None = None
     changes: Changes | None = None
-    coverage: Coverage | None = None
-    appendix: ReportAppendix | None = None

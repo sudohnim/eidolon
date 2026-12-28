@@ -239,7 +239,7 @@ def _newest() -> str:
     return next(iter(newest.values())).scan_id
 
 
-def _report(scan_id: str | None, fmt: Literal["md", "technical", "json"]) -> None:
+def _report(scan_id: str | None, fmt: Literal["md", "json"]) -> None:
     from eidolon.report import render
 
     for ref in [] if scan_id else repository.list_scans():
@@ -252,7 +252,7 @@ def _report(scan_id: str | None, fmt: Literal["md", "technical", "json"]) -> Non
         state = repository.load(scan_id)
     except (FileNotFoundError, ValueError) as e:
         sys.exit(f"Error: {e}")
-    print(state.model_dump_json(indent=2) if fmt == "json" else render(state, fmt))
+    print(state.model_dump_json(indent=2) if fmt == "json" else render(state))
 
 
 def _delete(args: argparse.Namespace) -> None:
@@ -293,9 +293,7 @@ def build_parser() -> argparse.ArgumentParser:
         newest = "the newest scan" + (" of a person" if name != "report" else "")
         command.add_argument("scan_id", nargs="?", help=f"Default: {newest}")
         if name == "report":
-            command.add_argument(
-                "--format", choices=("md", "technical", "json"), default="md"
-            )
+            command.add_argument("--format", choices=("md", "json"), default="md")
     commands.choices["fix"].add_argument(
         "--all", action="store_true", help="Also change the answers that you gave"
     )

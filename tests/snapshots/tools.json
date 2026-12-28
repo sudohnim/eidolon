@@ -1034,7 +1034,7 @@
   },
   {
     "name": "get_report",
-    "description": "Return a scan's report. ``fmt`` is 'md' (default), 'technical' (the sources,\nthe evidence and the network use) or 'json'.\n\nEach one leaves out the leaked-credentials details; call\nreveal_credentials(scan_id) to see those. The JSON has no empty fields and\nno proof data; call get_evidence(scan_id) for that.",
+    "description": "Return a scan's report. ``fmt`` is 'md' (default) or 'json'.\n\nEach one leaves out the leaked-credentials details; call\nreveal_credentials(scan_id) to see those. The JSON has no empty fields and\nno proof data; call get_evidence(scan_id) for that.",
     "inputSchema": {
       "properties": {
         "scan_id": {
@@ -1045,7 +1045,6 @@
           "default": "md",
           "enum": [
             "md",
-            "technical",
             "json"
           ],
           "title": "Fmt",

@@ -5,7 +5,6 @@ import pytest
 
 from eidolon.core.state import ScanState
 from eidolon.pipeline.orgs import find_leads
-from eidolon.report.builders import _coverage_subitems
 from eidolon.sources import sec
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import NameInput
@@ -73,7 +72,3 @@ def test_the_report_names_the_role_and_the_link(result):
         "officer, director or promoter (SEC filings 2019-2023), name match only "
         "in the same area, New York, NY, https://www.sec.gov/"
     )
-
-
-def test_other_sources_do_not_show_these_companies(result):
-    assert _coverage_subitems("public_records", result.findings) == []

@@ -424,9 +424,8 @@ def test_each_output_marks_invented_data(monkeypatch, mode):
         server.scan_status("abcd1234"),
         server.get_plan("abcd1234"),
         server.get_report("abcd1234", "md"),
-        server.get_report("abcd1234", "technical"),
     ]
-    assert ["TEST DATA" in str(x) for x in outputs] == [mode == "true"] * 4
+    assert ["TEST DATA" in str(x) for x in outputs] == [mode == "true"] * 3
     marked = json.loads(server.get_report("abcd1234", "json"))["test_data"]
     assert marked == (mode == "true")
 

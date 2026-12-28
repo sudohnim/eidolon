@@ -151,6 +151,8 @@ def _apply(state: ScanState, call: _Call, result: SourceResult) -> ScanState:
             status=result.status,
             summary=f"{len(result.findings)} findings",
             detail=result.detail or "",
+            sent=result.sent,
+            source_host=result.evidence.source_host if result.evidence else "",
         )
         update["correlation_runs"] = [*state.correlation_runs, run]
     else:

@@ -3,7 +3,6 @@
 import httpx
 import pytest
 
-from eidolon.report.builders import _coverage_subitems
 from eidolon.sources.base import collect
 from eidolon.sources.fec import Fec
 from eidolon.sources.inputs import NameInput, PhoneInput
@@ -28,13 +27,6 @@ NAME = NameInput(name="John Doe", state="NY")
 def test_each_record_has_a_link(tool, inp, start):
     found = collect(tool(), inp).findings
     assert found and all(f.url.startswith(start) for f in found)
-
-
-def test_the_report_links_the_court_case():
-    found = collect(PublicRecords(), NAME).findings
-    case = _coverage_subitems("public_records", found)[0]
-    assert case.startswith("[Doe v. Acme Corp](https://www.courtlistener.com/docket/")
-    assert "1:23-cv-00123" in case
 
 
 def test_a_company_role_has_the_name_the_state_and_the_link(vendor, monkeypatch):

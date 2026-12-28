@@ -161,8 +161,7 @@ class Tool(ABC, Generic[TIn, TOut]):
 
         Facts about the CHECK (how many platforms were probed, the exposure
         score) are not facts about the target, so they ride the SourceResult
-        envelope instead of becoming findings. Rendered by the report's
-        coverage section verbatim. Empty string = nothing worth a row.
+        envelope instead of becoming findings. Empty string = nothing to say.
         """
         return ""
 

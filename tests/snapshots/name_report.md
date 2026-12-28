@@ -69,6 +69,21 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 
 ---
 
+## Who Got Your Data
+
+- Username search (Maigret): hosts not recorded
+- Username in public APIs: hosts not recorded
+- People-search sites: hosts not recorded
+- Court and company records: hosts not recorded
+- US election donations: api.open.fec.gov
+- US securities filings: efts.sec.gov
+- State and city registers: hosts not recorded
+- Search by real name: hosts not recorded
+- Websites at the name: hosts not recorded
+- Each one got only the identifier that it searched for. The hosts of the profile pictures, and the sites that Maigret and Blackbird check, are not in this list.
+
+---
+
 ## Make the Next Scan Better
 
 ### Say What Is Yours

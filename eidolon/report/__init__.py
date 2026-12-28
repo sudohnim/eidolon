@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Literal
-
 from eidolon.core.state import ScanState
 from eidolon.report.builders import build_report_model
-from eidolon.report.markdown import render_markdown, render_technical
+from eidolon.report.markdown import render_markdown
 from eidolon.report.sections import Dossier
 from eidolon.utils import counted
 
@@ -44,7 +42,6 @@ def dossier_lines(state: ScanState) -> list[str]:
 
 def render(
     state: ScanState,
-    fmt: Literal["md", "technical"] = "md",
     credentials: bool = True,
 ) -> str:
     """The report as text. It masks the leaked passwords, and without
@@ -52,4 +49,4 @@ def render(
     model = build_report_model(state)
     if model.dossier and not credentials:
         model.dossier = Dossier(intro=HIDDEN_INTRO)
-    return render_technical(model) if fmt == "technical" else render_markdown(model)
+    return render_markdown(model)

@@ -376,9 +376,8 @@ def list_scans() -> list[dict]:
 
 
 @mcp.tool(annotations=READS)
-def get_report(scan_id: str, fmt: Literal["md", "technical", "json"] = "md") -> str:
-    """Return a scan's report. ``fmt`` is 'md' (default), 'technical' (the sources,
-    the evidence and the network use) or 'json'.
+def get_report(scan_id: str, fmt: Literal["md", "json"] = "md") -> str:
+    """Return a scan's report. ``fmt`` is 'md' (default) or 'json'.
 
     Each one leaves out the leaked-credentials details; call
     reveal_credentials(scan_id) to see those. The JSON has no empty fields and
@@ -388,7 +387,7 @@ def get_report(scan_id: str, fmt: Literal["md", "technical", "json"] = "md") -> 
 
     state = repository.load(scan_id)
     if fmt != "json":
-        return f"{render(state, fmt, credentials=False)}\n\n_{UNTRUSTED}_\n"
+        return f"{render(state, credentials=False)}\n\n_{UNTRUSTED}_\n"
     small = _compact(_mask_credentials(repository.as_dict(state)))
     return json.dumps(
         {"note": UNTRUSTED, **small}, ensure_ascii=False, separators=(",", ":")

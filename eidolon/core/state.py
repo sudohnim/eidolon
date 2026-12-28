@@ -37,6 +37,11 @@ class SourceResult(BaseModel):
     #: the typed answer, until ``collect()`` makes the findings; it is not saved
     output: BaseModel | None = Field(default=None, exclude=True, repr=False)
 
+    @property
+    def sent(self) -> bool:
+        """The source got the identifier. A vendor that refused a key got it too."""
+        return self.status != "skipped" or "rejected" in self.locked_keys.values()
+
 
 class CorrelationRun(BaseModel):
     """One executed correlation pivot, as a consumer-readable record.
@@ -51,6 +56,8 @@ class CorrelationRun(BaseModel):
     status: Literal["ok", "skipped", "error"] = "ok"
     summary: str = ""
     detail: str = ""
+    sent: bool = True
+    source_host: str = ""
 
 
 class Selector(BaseModel):

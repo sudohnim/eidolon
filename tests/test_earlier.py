@@ -43,8 +43,8 @@ def test_a_failed_source_keeps_its_recent_results():
     state = scan()
     [record] = state.findings
     assert isinstance(record, PersonRecord) and record.address == "1 Oak St"
-    [row] = build_report_model(state).coverage.skipped
-    assert row.summary.startswith("FAILED. This report uses its results from 20")
+    row = build_report_model(state).unanswered[0]
+    assert "no answer today. We used the results of 20" in row
 
 
 def test_a_source_that_ran_and_another_person_get_nothing():

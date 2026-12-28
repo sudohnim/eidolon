@@ -2,8 +2,6 @@
 
 import pytest
 
-from eidolon.core.state import CorrelationRun, ScanState
-from eidolon.report import render
 from eidolon.report.markdown import render_markdown
 from eidolon.report.sanitize import (
     sanitize_inline,
@@ -11,8 +9,6 @@ from eidolon.report.sanitize import (
     sanitize_url,
 )
 from eidolon.report.sections import (
-    Coverage,
-    CoverageRow,
     KnownGroup,
     ReportHeader,
     ReportModel,
@@ -95,12 +91,7 @@ class TestHostileMarkdownRender:
                 )
             ],
             top_risks=[HOSTILE_ITEM],
-            coverage=Coverage(
-                rows=[
-                    CoverageRow(label="### hibp", summary="ok <extra>", subitems=["x"])
-                ],
-                follow_ups=[HOSTILE_ITEM],
-            ),
+            receivers=[HOSTILE_ITEM],
         )
 
     def test_no_fake_heading_forged(self):
@@ -134,13 +125,6 @@ class TestHostileMarkdownRender:
         pile = TrainingPile(properties=[WebProperty(target="t", sample_url=url)])
         md = render_markdown(ReportModel(training_pile=pile))
         assert ("e.g." in md) == shown == (url in md)
-
-    def test_a_follow_up_check_has_no_open_marker(self):
-        run = CorrelationRun(
-            pivot_type="email", value="a@b.com", source="hibp", summary="1 finding"
-        )
-        md = render(ScanState(correlation_runs=[run]), "technical")
-        assert "- Email `a@b.com` (hibp): 1 finding" in md.splitlines()
 
     def test_hostile_content_still_renders_as_bullets(self):
         md = render_markdown(self._model())

@@ -94,15 +94,14 @@ class TestDecouplingProof:
         assert fake[0].provenance.source == "fakecorp"
         assert fake[0].provenance.source_host == "fakecorp.example"
 
-        # 2. surfaced in the coverage envelope
+        # 2. surfaced in the results
         assert "fakecorp" in state.results
         assert state.results["fakecorp"].status == "ok"
 
         # 3. surfaced in the report, without a change in the report code
         from eidolon.report import render
 
-        md = render(state, "technical")
-        assert "**fakecorp:** 1 breaches" in md  # coverage row, generic over sources
+        assert "- fakecorp: fakecorp.example" in render(state)
 
         # 4. the ANALYSIS consumer is generic over kinds too: what_is_known
         #    (the breach-history section of every report) derives from findings
