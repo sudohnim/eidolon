@@ -1,17 +1,22 @@
 +++
 site = "spokeo.com"
 name = "Spokeo"
-level = "unknown"
+level = "assist"
 harm = "address"
 way = "form"
 search = "https://www.spokeo.com/{dashed}"
 optout = "https://www.spokeo.com/optout"
 domains = ["spokeo.com"]
+needs = ["page link", "email"]
 goal = "The page of the person is gone, and a new search does not find it"
 confirm_by = "email link"
+records = "one at a time"
 days = 7
+checked = 2026-12-28
 +++
 
+The site refuses some browsers. Use a visible window.
+
 1. Open the form, and paste the link of the page.
-2. Give an email address.
-3. Open the link in the email.
+2. Give an email address, and send the form.
+3. The user opens the link in the email. Nobody wrote down its sender yet, so the level is `assist`.

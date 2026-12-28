@@ -676,7 +676,7 @@ def test_fix_shows_the_steps_of_the_site(monkeypatch, capsys):
     monkeypatch.setattr("builtins.input", lambda _: "l")
     fix._fix(scan(broker(), **target))
     shown = capsys.readouterr().out
-    assert "  2. Give an email address.\n" in shown
+    assert "  2. Give an email address, and send the form.\n" in shown
     assert "https://www.spokeo.com/optout" in shown
 
 
