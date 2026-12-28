@@ -38,6 +38,15 @@ The `playbook` in the `inputs` is its name. If it is empty, use the `form` and t
 9. If the site has no form, write an email for the user. Name the page and the `law`. The user sends it.
 10. If the site refuses, record nothing as done. Tell the user what the site said.
 
+### The sites that need the user
+
+`get_run(scan_id)` gives a few sites at a time, and the sites with the level `assist` come last.
+
+1. Ask the user to sit down for one group of about five sites. Say how many groups are left.
+2. Send the requests of the group only when the user says that they are there. A link in an email can work for only 15 minutes.
+3. Finish each site of the group: the check, the form, and the link in the email.
+4. Ask if the user wants the next group. They can stop after each one, and `get_run` continues there.
+
 ### Before you fill the form
 
 Compare the page with the playbook before you type personal data:
