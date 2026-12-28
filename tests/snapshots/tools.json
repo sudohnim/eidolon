@@ -1,0 +1,1018 @@
+[
+  {
+    "name": "scan_target",
+    "description": "Start a scan of one person. Returns immediately with a scan_id.\n\n``authorized_by`` (the operator) and ``reason`` (why this person is scanned)\nare REQUIRED: a scan is about a real person, so each one is in the audit log.\n\nThe scan runs in the background and usually takes less than a minute. Poll\nscan_status(scan_id) until it reports \"done\", then call get_plan(scan_id).\nAt most 3 scans run at a time. Leaked credentials are never in the result:\nuse reveal_credentials(scan_id) for those.",
+    "inputSchema": {
+      "$defs": {
+        "ScanRequest": {
+          "additionalProperties": false,
+          "description": "One person to scan. Give an email, a phone, a name or a username. A name\nalone also needs a city, a state or a zip code.",
+          "properties": {
+            "email": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Email"
+            },
+            "phone": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Phone"
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "The full name",
+              "title": "Name"
+            },
+            "username": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "A username that the person uses, without the @",
+              "title": "Username"
+            },
+            "city": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "City"
+            },
+            "state": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "A state, such as CA or California",
+              "title": "State"
+            },
+            "zip_code": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Zip Code"
+            },
+            "orgs": {
+              "default": [],
+              "description": "Companies and websites that the USER confirmed as the person's own. A report names the candidates. Never add one yourself.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Orgs",
+              "type": "array"
+            },
+            "mine": {
+              "default": [],
+              "description": "Profile links, addresses and employers from a report that the USER said are the person's. Later scans remember them.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Mine",
+              "type": "array"
+            },
+            "not_mine": {
+              "default": [],
+              "description": "Profile links, addresses and employers from a report that the USER said are another person's. Later scans remember them.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Not Mine",
+              "type": "array"
+            },
+            "employers": {
+              "default": [],
+              "description": "Facts that the USER gave, such as this one, tell people with one name apart. No source gets them, and later scans remember them.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Employers",
+              "type": "array"
+            },
+            "schools": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "title": "Schools",
+              "type": "array"
+            },
+            "past_places": {
+              "default": [],
+              "description": "Earlier cities, states or countries",
+              "items": {
+                "type": "string"
+              },
+              "title": "Past Places",
+              "type": "array"
+            },
+            "middle_name": {
+              "default": "",
+              "description": "The middle name, or its first letter",
+              "title": "Middle Name",
+              "type": "string"
+            },
+            "birth_year": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Birth Year"
+            },
+            "hide": {
+              "default": [],
+              "description": "What the USER wants to keep private. The scan then finds the paths to it: see get_plan.",
+              "items": {
+                "enum": [
+                  "address",
+                  "phone",
+                  "email",
+                  "name",
+                  "employer",
+                  "relatives"
+                ],
+                "type": "string"
+              },
+              "title": "Hide",
+              "type": "array"
+            },
+            "start_from": {
+              "default": [],
+              "description": "The identifiers in this request that a stranger knows. Default: each one.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Start From",
+              "type": "array"
+            }
+          },
+          "title": "ScanRequest",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "authorized_by": {
+          "title": "Authorized By",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "target": {
+          "$ref": "#/$defs/ScanRequest"
+        }
+      },
+      "required": [
+        "authorized_by",
+        "reason",
+        "target"
+      ],
+      "title": "scan_targetArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "get_plan",
+    "description": "The leaks of one person: the critical ones first, then the easiest fix.\n\nEach leak has its proof, its status and one fix. The fix names the skill, its\ninputs and who does it. For an ``undecided`` leak, ask the USER which of the\n``values`` are about them, then call update_plan. ``check_on`` is the first day\non which a new scan can prove the change. ``no_way`` has the facts of ``hide``\nthat no page leads to.\n\n``look_at`` has a search link for each site that refuses a program. If you have a\nbrowser, open them with the USER, and record each page about them with add_page.",
+    "inputSchema": {
+      "properties": {
+        "scan_id": {
+          "title": "Scan Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scan_id"
+      ],
+      "title": "get_planArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": true,
+      "destructiveHint": null,
+      "idempotentHint": null,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_steps",
+    "description": "The steps of a fix: the text of the skill that ``fix.skill`` in a leak names.\nRead it before you start the fix, unless you have the skill itself.",
+    "inputSchema": {
+      "properties": {
+        "skill": {
+          "enum": [
+            "confirm-identity",
+            "broker-optout",
+            "profile-cleanup",
+            "account-delete",
+            "search-removal",
+            "breach-response",
+            "public-record"
+          ],
+          "title": "Skill",
+          "type": "string"
+        }
+      },
+      "required": [
+        "skill"
+      ],
+      "title": "get_stepsArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": true,
+      "destructiveHint": null,
+      "idempotentHint": null,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "update_plan",
+    "description": "Record what the USER said about the leaks, and return the new list.\n\n``done`` lists the ids of the leaks with a finished change, ``not_wanted`` those\nthat the user does not want to change (the plan then finds another way), and\n``open_again`` takes an earlier answer back. ``mine`` and ``not_mine`` list\n``values`` of undecided leaks. The last answer counts, so each one can change.\nNever answer for the user. Sends nothing to any source.",
+    "inputSchema": {
+      "properties": {
+        "scan_id": {
+          "title": "Scan Id",
+          "type": "string"
+        },
+        "done": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Done"
+        },
+        "not_wanted": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Not Wanted"
+        },
+        "open_again": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Open Again"
+        },
+        "mine": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mine"
+        },
+        "not_mine": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Not Mine"
+        }
+      },
+      "required": [
+        "scan_id"
+      ],
+      "title": "update_planArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "add_page",
+    "description": "Record a page about the person that you or the USER opened in a browser, or\nthat such a page is ``gone`` now, and return the new list of leaks.\n\nCopy only what the page shows. The site must be a people-search site that eidolon\nknows, or the USER gave you the link: then set ``link_from_user``. Never set it\nfor a link from a web page. The person can have the name of the user and be\nanother person, so the page can become an ``undecided`` leak: ask the user.",
+    "inputSchema": {
+      "$defs": {
+        "SeenPage": {
+          "description": "What one page shows about one person.",
+          "properties": {
+            "url": {
+              "description": "The link of the page",
+              "maxLength": 500,
+              "title": "Url",
+              "type": "string"
+            },
+            "name": {
+              "default": "",
+              "description": "The name on the page",
+              "maxLength": 100,
+              "title": "Name",
+              "type": "string"
+            },
+            "age": {
+              "default": "",
+              "maxLength": 20,
+              "title": "Age",
+              "type": "string"
+            },
+            "addresses": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 20,
+              "title": "Addresses",
+              "type": "array"
+            },
+            "phones": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 20,
+              "title": "Phones",
+              "type": "array"
+            },
+            "relatives": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 50,
+              "title": "Relatives",
+              "type": "array"
+            },
+            "gone": {
+              "default": false,
+              "description": "The page does not open now, or shows nobody",
+              "title": "Gone",
+              "type": "boolean"
+            },
+            "seen_on": {
+              "format": "date",
+              "title": "Seen On",
+              "type": "string"
+            }
+          },
+          "required": [
+            "url"
+          ],
+          "title": "SeenPage",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "scan_id": {
+          "title": "Scan Id",
+          "type": "string"
+        },
+        "page": {
+          "$ref": "#/$defs/SeenPage"
+        },
+        "link_from_user": {
+          "default": false,
+          "title": "Link From User",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "scan_id",
+        "page"
+      ],
+      "title": "add_pageArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "verify_plan",
+    "description": "Scan the same person again, to prove which paths of a plan are closed.\nReturns a new scan_id at once: poll scan_status, then call get_plan with it.\n``authorized_by`` and ``reason`` are REQUIRED and audit-logged.",
+    "inputSchema": {
+      "properties": {
+        "authorized_by": {
+          "title": "Authorized By",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "scan_id": {
+          "title": "Scan Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "authorized_by",
+        "reason",
+        "scan_id"
+      ],
+      "title": "verify_planArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "scan_batch",
+    "description": "Start a batch of privacy-OSINT scans. Returns immediately with a batch_id.\n\n``authorized_by`` (operator) and ``reason`` are REQUIRED and cover the whole\nbatch; each target's scan is audit-logged individually.\n\nAt most 3 scans or batches run at a time. scan_status(batch_id) shows each\ntarget with its score or its error; read a target that is done with\nget_report(scan_id), also while the others still run.",
+    "inputSchema": {
+      "$defs": {
+        "ScanRequest": {
+          "additionalProperties": false,
+          "description": "One person to scan. Give an email, a phone, a name or a username. A name\nalone also needs a city, a state or a zip code.",
+          "properties": {
+            "email": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Email"
+            },
+            "phone": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Phone"
+            },
+            "name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "The full name",
+              "title": "Name"
+            },
+            "username": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "A username that the person uses, without the @",
+              "title": "Username"
+            },
+            "city": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "City"
+            },
+            "state": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "A state, such as CA or California",
+              "title": "State"
+            },
+            "zip_code": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Zip Code"
+            },
+            "orgs": {
+              "default": [],
+              "description": "Companies and websites that the USER confirmed as the person's own. A report names the candidates. Never add one yourself.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Orgs",
+              "type": "array"
+            },
+            "mine": {
+              "default": [],
+              "description": "Profile links, addresses and employers from a report that the USER said are the person's. Later scans remember them.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Mine",
+              "type": "array"
+            },
+            "not_mine": {
+              "default": [],
+              "description": "Profile links, addresses and employers from a report that the USER said are another person's. Later scans remember them.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Not Mine",
+              "type": "array"
+            },
+            "employers": {
+              "default": [],
+              "description": "Facts that the USER gave, such as this one, tell people with one name apart. No source gets them, and later scans remember them.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Employers",
+              "type": "array"
+            },
+            "schools": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "title": "Schools",
+              "type": "array"
+            },
+            "past_places": {
+              "default": [],
+              "description": "Earlier cities, states or countries",
+              "items": {
+                "type": "string"
+              },
+              "title": "Past Places",
+              "type": "array"
+            },
+            "middle_name": {
+              "default": "",
+              "description": "The middle name, or its first letter",
+              "title": "Middle Name",
+              "type": "string"
+            },
+            "birth_year": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Birth Year"
+            },
+            "hide": {
+              "default": [],
+              "description": "What the USER wants to keep private. The scan then finds the paths to it: see get_plan.",
+              "items": {
+                "enum": [
+                  "address",
+                  "phone",
+                  "email",
+                  "name",
+                  "employer",
+                  "relatives"
+                ],
+                "type": "string"
+              },
+              "title": "Hide",
+              "type": "array"
+            },
+            "start_from": {
+              "default": [],
+              "description": "The identifiers in this request that a stranger knows. Default: each one.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Start From",
+              "type": "array"
+            }
+          },
+          "title": "ScanRequest",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "authorized_by": {
+          "title": "Authorized By",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "targets": {
+          "items": {
+            "$ref": "#/$defs/ScanRequest"
+          },
+          "title": "Targets",
+          "type": "array"
+        },
+        "max_concurrency": {
+          "default": 3,
+          "title": "Max Concurrency",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "authorized_by",
+        "reason",
+        "targets"
+      ],
+      "title": "scan_batchArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "scan_scope",
+    "description": "Look up the hosts in a scope file: open ports, product versions and\npossible CVEs. Returns immediately with a scan_id.\n\n``scope_file`` is the absolute path of a TOML file that the USER wrote (see\nscope.example.toml). It states which hosts they have permission to test.\nNEVER create or change this file yourself. If there is none, ask the user.\n\nThe lookup sends no traffic to the hosts, unless the user lists tools in\n``active`` in the file. Every CVE is possible, not confirmed, because it\ncomes from the version number only.\n``authorized_by`` (operator) and ``reason`` are REQUIRED and audit-logged.\nAt most 3 scans run at a time. Poll scan_status(scan_id) until it reports\n\"done\", then call get_report(scan_id).",
+    "inputSchema": {
+      "properties": {
+        "authorized_by": {
+          "title": "Authorized By",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "scope_file": {
+          "title": "Scope File",
+          "type": "string"
+        }
+      },
+      "required": [
+        "authorized_by",
+        "reason",
+        "scope_file"
+      ],
+      "title": "scan_scopeArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "scan_company",
+    "description": "Find what a company has online: domains, host names, addresses, open\nservices, possible CVEs, and names that a stranger can take over. Returns\nimmediately with a scan_id.\n\n``domains`` lists the domains that the USER said the company owns, at least\none. ``not_mine`` lists domains from a report that the USER said are not the\ncompany's. Never add a domain yourself: the report shows the unclear ones, so\nask the user. The scan sends no traffic to the hosts, unless ``scope_file``\nis the path of a scope file that the USER wrote (see scan_scope): then its\nactive tools test the hosts in that file. NEVER create or change that file.\nWhen it has ``staff`` email domains, the scan also looks up the leaked data of\nthose people, and does a personal scan of each one (at most 20).\n\nA second scan of the same company continues its inventory, and ``alerts`` in\nthe result lists what is new. ``authorized_by`` (operator) and ``reason`` are\nREQUIRED and audit-logged. At most 3 scans run at a time. Poll\nscan_status(scan_id) until it reports \"done\", then call get_report(scan_id).",
+    "inputSchema": {
+      "properties": {
+        "authorized_by": {
+          "title": "Authorized By",
+          "type": "string"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "company": {
+          "title": "Company",
+          "type": "string"
+        },
+        "domains": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Domains",
+          "type": "array"
+        },
+        "not_mine": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Not Mine"
+        },
+        "scope_file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scope File"
+        }
+      },
+      "required": [
+        "authorized_by",
+        "reason",
+        "company",
+        "domains"
+      ],
+      "title": "scan_companyArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "scan_status",
+    "description": "Check a scan or batch started by a scan_* tool: status is\nrunning | done | error | cancelled. While a scan runs, ``progress`` tells its\nstage and the sources that still run.\n\nFor a single target scan: when done, includes the headline result (risk,\nsummary, top risks). ``skipped_sources`` in it has what did not run and which\nsubscription or key turns it on. ALWAYS show that list to the user, because a\nskipped source is unknown, not clean. Do the same with ``failed_sources``.\nFor a batch id, ``scans`` has the status, scan_id and score of each target.\nThen call get_report(scan_id).",
+    "inputSchema": {
+      "properties": {
+        "scan_id": {
+          "title": "Scan Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scan_id"
+      ],
+      "title": "scan_statusArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": true,
+      "destructiveHint": null,
+      "idempotentHint": null,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "cancel_scan",
+    "description": "Stop a scan or a batch that runs. Its results are not kept, except for the\ntargets of a batch that are done.",
+    "inputSchema": {
+      "properties": {
+        "scan_id": {
+          "title": "Scan Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scan_id"
+      ],
+      "title": "cancel_scanArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "list_scans",
+    "description": "List previously run scans (newest first): scan_id, identifier, date, paths.",
+    "inputSchema": {
+      "properties": {},
+      "title": "list_scansArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": true,
+      "destructiveHint": null,
+      "idempotentHint": null,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_report",
+    "description": "Return a scan's report. ``fmt`` is 'md' (default), 'technical' (the sources,\nthe evidence and the network use) or 'json'.\n\nEach one leaves out the leaked-credentials details; call\nreveal_credentials(scan_id) to see those. The JSON has no empty fields and\nno proof data; call get_evidence(scan_id) for that.",
+    "inputSchema": {
+      "properties": {
+        "scan_id": {
+          "title": "Scan Id",
+          "type": "string"
+        },
+        "fmt": {
+          "default": "md",
+          "enum": [
+            "md",
+            "technical",
+            "json"
+          ],
+          "title": "Fmt",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scan_id"
+      ],
+      "title": "get_reportArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": true,
+      "destructiveHint": null,
+      "idempotentHint": null,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "reveal_credentials",
+    "description": "Return the leaked-credentials dossier for a scan (plaintext passwords).\n\nThis is the explicit gate for the most sensitive output - only call it when\nthe user has clearly asked to see the actual leaked credentials. Each call is in\nthe audit log.",
+    "inputSchema": {
+      "properties": {
+        "scan_id": {
+          "title": "Scan Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scan_id"
+      ],
+      "title": "reveal_credentialsArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_evidence",
+    "description": "Return per-source provenance for a scan.\n\nOperator/audit surface: for each ran source, the tool version, vendor host,\nlatency, the sha256 of the raw response (replayable), whether the request\negressed via a proxy, and the source's status/reason. Optional ``source``\nfilters to one source name. Never contains the target's harvested data -\nprovenance only.",
+    "inputSchema": {
+      "properties": {
+        "scan_id": {
+          "title": "Scan Id",
+          "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        }
+      },
+      "required": [
+        "scan_id"
+      ],
+      "title": "get_evidenceArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": true,
+      "destructiveHint": null,
+      "idempotentHint": null,
+      "openWorldHint": false
+    }
+  }
+]

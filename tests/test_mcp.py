@@ -40,26 +40,6 @@ def _tools() -> dict:
     return {t.name: t for t in asyncio.run(server.mcp.list_tools())}
 
 
-def test_all_tools_registered():
-    assert set(_tools()) == {
-        "scan_target",
-        "scan_batch",
-        "scan_scope",
-        "scan_company",
-        "scan_status",
-        "list_scans",
-        "get_report",
-        "reveal_credentials",
-        "get_evidence",
-        "get_plan",
-        "update_plan",
-        "add_page",
-        "get_steps",
-        "cancel_scan",
-        "verify_plan",
-    }
-
-
 def test_a_client_can_see_which_tool_changes_or_sends_something():
     hints = {name: tool.annotations for name, tool in _tools().items()}
     assert all(hints.values())
@@ -90,97 +70,6 @@ def test_a_client_without_plugins_gets_the_steps_of_a_fix():
     assert file.read_text().endswith(text + "\n")
     with pytest.raises(ToolError):
         asyncio.run(server.mcp.call_tool("get_steps", {"skill": "../../.env"}))
-
-
-def _schema(name: str) -> dict:
-    return _tools()[name].inputSchema or {}
-
-
-def _type_of(spec: dict):
-    """JSON-schema type for a property, unwrapping Optional's anyOf."""
-    if spec.get("type"):
-        return spec["type"]
-    for sub in spec.get("anyOf", []) or []:
-        if sub.get("type") and sub["type"] != "null":
-            return sub["type"]
-    return None
-
-
-def test_tool_schemas_pinned():
-    """The MCP tool surface is a contract: names, arg names + types.
-    A shape change (e.g. scan_id becoming optional) breaks this loudly."""
-
-    def props(name: str) -> dict:
-        p = _schema(name).get("properties") or {}
-        return {k: _type_of(v) for k, v in p.items()}
-
-    def required(name: str) -> list:
-        return _schema(name).get("required") or []
-
-    assert required("scan_target") == ["authorized_by", "reason", "target"]
-    request = _schema("scan_target")["$defs"]["ScanRequest"]
-    assert "required" not in request
-    assert {k: _type_of(v) for k, v in request["properties"].items()} == {
-        "email": "string",
-        "phone": "string",
-        "name": "string",
-        "city": "string",
-        "state": "string",
-        "zip_code": "string",
-        "orgs": "array",
-        "username": "string",
-        "mine": "array",
-        "not_mine": "array",
-        "employers": "array",
-        "schools": "array",
-        "past_places": "array",
-        "middle_name": "string",
-        "birth_year": "integer",
-        "hide": "array",
-        "start_from": "array",
-    }
-
-    # batch: authorization + targets required, max_concurrency optional int
-    assert props("scan_batch") == {
-        "authorized_by": "string",
-        "reason": "string",
-        "targets": "array",
-        "max_concurrency": "integer",
-    }
-    assert required("scan_batch") == ["authorized_by", "reason", "targets"]
-
-    # scope scan: all three arguments are required
-    assert props("scan_scope") == dict.fromkeys(
-        ("authorized_by", "reason", "scope_file"), "string"
-    )
-    assert required("scan_scope") == ["authorized_by", "reason", "scope_file"]
-
-    # company scan: the rejected domains and the scope are optional
-    assert set(props("scan_company")) == {
-        "authorized_by",
-        "reason",
-        "company",
-        "domains",
-        "not_mine",
-        "scope_file",
-    }
-    assert required("scan_company") == ["authorized_by", "reason", "company", "domains"]
-
-    # poll/read surfaces: scan_id is required wherever it appears
-    for name in ("scan_status", "get_report", "reveal_credentials", "get_evidence"):
-        assert required(name) == ["scan_id"], name
-        assert props(name)["scan_id"] == "string"
-
-    # get_report: optional fmt; get_evidence: optional source filter
-    assert props("get_report") == {"scan_id": "string", "fmt": "string"}
-    assert props("get_evidence") == {"scan_id": "string", "source": "string"}
-    # fmt documents the two supported values
-    assert "md" in _tools()["get_report"].description
-    assert "json" in _tools()["get_report"].description
-
-    # list_scans takes no arguments
-    assert props("list_scans") == {}
-    assert required("list_scans") == []
 
 
 WHO = {"authorized_by": "op", "reason": "test"}

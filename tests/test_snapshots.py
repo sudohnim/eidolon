@@ -3,10 +3,12 @@
 UPDATE_SNAPSHOTS=1 uv run pytest tests/test_snapshots.py writes the files again.
 """
 
+import asyncio
 import json
 import os
 import re
 from datetime import date, datetime, timezone
+from inspect import cleandoc
 from pathlib import Path
 
 import pytest
@@ -78,3 +80,13 @@ def test_a_second_scan_gives_the_same_changes():
     second = runner.scan_person(PERSON).run_id
     _check("second_plan.json", server.get_plan(second), first, second)
     _check("second_report.md", render(repository.load(second), "md"), first, second)
+
+
+def test_each_tool_keeps_its_name_its_inputs_and_its_text():
+    tools = asyncio.run(server.mcp.list_tools())
+    keep = {"name", "description", "inputSchema", "annotations"}
+    for tool in tools:
+        # Python 3.13 removes the indentation of a docstring
+        tool.description = cleandoc(tool.description)
+    _check("tools.json", [t.model_dump(mode="json", include=keep) for t in tools])
+    _check("instructions.md", server.mcp.instructions)
