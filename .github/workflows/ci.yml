@@ -26,3 +26,9 @@ jobs:
       - run: uv sync --locked
       - run: ./bin/lint.sh
       - run: uv run pytest -q
+      - if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --depth=1 origin "$BASE"
+          uv run python bin/playbook-changes.py "$BASE"

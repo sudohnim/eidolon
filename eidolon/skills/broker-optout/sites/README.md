@@ -37,6 +37,10 @@ Correct the file, and send the change to the project.
 5. Write no data of a person in the file.
 6. Ask for no ID, payment or password. If the site can ask for one, end the sentence with `: stop, and ask the user.` Eidolon does not load a file that asks for it.
 
+Two people must review a new playbook, and each change of `optout`, `search`, `write_to`, `domains`, `covers`, `mail_from`, `needs` or a link in the steps.
+A false entry there sends the data of many people to a stranger.
+The check of the project marks such a change.
+
 ## The fields
 
 | Field | Meaning |

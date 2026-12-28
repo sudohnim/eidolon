@@ -1,6 +1,7 @@
 """The playbooks of the sites, and the format that each one must have."""
 
 import re
+import runpy
 from typing import get_args
 from urllib.parse import urlsplit
 from xml.etree import ElementTree
@@ -260,3 +261,22 @@ def test_the_filters_forward_only_the_mail_of_the_sites(sites, capsys):
 def test_the_filters_need_one_address(to):
     with pytest.raises(SystemExit, match="one email address"):
         fix.main(["mail-filter", "--to", to])
+
+
+def test_a_change_that_needs_two_people_is_marked():
+    script = runpy.run_path(str(PROJECT_ROOT / "bin/playbook-changes.py"))
+    risky, old = script["risky"], read(EXAMPLE)
+    assert set(script["WATCHED"]) <= set(Playbook.model_fields)
+    for field, value in {
+        "optout": "https://example.com/new",
+        "write_to": "privacy@example.com",
+        "domains": ["example.com", "evil.test"],
+        "mail_from": ["evil.test"],
+        "needs": ["birth date"],
+    }.items():
+        assert risky(old, old.model_copy(update={field: value})) == [field]
+    linked = old.model_copy(update={"steps": f"{old.steps} https://evil.test/"})
+    assert risky(old, linked) == ["links in the steps"]
+    assert risky(None, old) == ["new playbook"]
+    harmless = {"steps": "1. Do it.", "days": 9, "checked": ""}
+    assert risky(old, old.model_copy(update=harmless)) == []
