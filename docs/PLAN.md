@@ -539,8 +539,8 @@ A row is done when the playbook has a level, each field of the form and the date
 | SITE-02 | done | `infotracer.com` | no | Covers all its clones: see section 22. Our data has one of them: `recordsfinder.com`. |
 | SITE-03 | done | `everyjoe.com` | no | The site is now `thisnation.com`, a real people-search site. |
 | SITE-04 | done | `spokeo.com` | yes | - |
-| SITE-05 | open | `whitepages.com` | yes | - |
-| SITE-06 | open | `beenverified.com` | yes | Covers `bumper.com`. |
+| SITE-05 | user | `whitepages.com` | yes | The playbook has the first of 5 steps. The next one needs the link of a real page: do it with TRY-01. |
+| SITE-06 | user | `beenverified.com` | yes | Covers `bumper.com`. The user must pass a Cloudflare check before the form shows its fields. |
 
 ### Batch 2: the large sites
 
