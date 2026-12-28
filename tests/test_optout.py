@@ -5,9 +5,10 @@ from datetime import date, timedelta
 
 import pytest
 
-from eidolon import fix
+from eidolon import config, fix
 from eidolon.app import optouts, runner
 from eidolon.core import repository, subjects
+from eidolon.core.authorization import Authorization
 from eidolon.core.optout import FOLLOWS, SEARCHED, Approval, OptOut
 from eidolon.core.pages import SeenPage
 from eidolon.core.playbooks import playbook_of, rank, version
@@ -16,10 +17,12 @@ from eidolon.core.streets import label
 from eidolon.mcp import server
 from eidolon.pipeline.leaks.brokers import deletion_request
 from eidolon.pipeline.look import site_links
+from eidolon.sources.base import SourceLocked, Tool
 
 JANE = {"name": "Jane Quackenbush", "city": "Albany", "state": "NY"}
 HOME = "12 Oak St, Albany"
 NUWBER = "https://nuwber.com/person/1"
+SPOKEO = "https://www.spokeo.com/p/1"
 STATES = list(FOLLOWS)
 
 
@@ -549,3 +552,41 @@ def test_the_file_with_the_results_has_no_personal_data(scan_id, capsys):
     assert all(x.split(",")[0] in site_links(repository.load(scan_id)) for x in rows)
     for fact in ("Jane", "Quackenbush", "Oak", "Albany", "NY", "person/1", scan_id):
         assert fact not in text
+
+
+def test_the_whole_loop_needs_no_key(monkeypatch):
+    """A source without its key does not run, as in a real scan with an empty .env."""
+    for key in config.SOURCE_KEYS:
+        monkeypatch.setenv(key, "")
+    run = Tool.run
+
+    def only_free(self, inp):
+        if missing := self.missing_keys():
+            raise SourceLocked(missing)
+        return run(self, inp)
+
+    monkeypatch.setattr(Tool, "run", only_free)
+    scan_id = runner.run_scan(ScanRequest(**JANE, email="jane@b.test")).scan_id
+    state = repository.load(scan_id)
+    assert {"hibp", "dehashed", "whoxy"} <= {
+        name for name, r in state.results.items() if r.status == "skipped"
+    }
+    leaks = server.get_plan(scan_id)["leaks"]
+    assert leaks and all(x["fix"]["skill"] for x in leaks)
+
+    all_searched(scan_id)
+    add(scan_id, SPOKEO)
+    remember(scan_id, OptOut(site="spokeo.com", page=SPOKEO, status="found"))
+    row = server.get_run(scan_id)["sites"][0]
+    item = Approval(page=SPOKEO, fields=row["needs"], receivers=row["domains"])
+    assert server.approve_batch(scan_id, [item])["step"] == "send"
+    server.update_run(scan_id, "spokeo.com", "sent", SPOKEO)
+    server.update_run(scan_id, "spokeo.com", "confirmed", SPOKEO)
+    server.update_run(scan_id, "spokeo.com", "gone", SPOKEO)
+    assert leak_of(scan_id, "Spokeo") == "closed"
+    new = runner.verify_scan(scan_id, Authorization.unattested()).scan_id
+    assert not [
+        x
+        for x in server.get_plan(new)["leaks"]
+        if x["status"] == "open" and "Spokeo" in x["leak"]
+    ]

@@ -691,7 +691,7 @@ The test for each row: can a person with no money, no technical skill and a real
 | OPEN-03 | done | playbooks | Order the sites by harm: a home address first | The first ten minutes remove the worst pages |
 | OPEN-04 | later | other AI clients | Do the same three playbooks with other clients, and write down the results | A table shows which client can do which level |
 | OPEN-05 | later | a local model | Do the same with a model on the computer, for people who cannot send data to a company | The guide says which model works, or that none does |
-| OPEN-06 | later | the free path | A test that the whole loop works without one paid key | It passes with an empty `.env` |
+| OPEN-06 | done | the free path | A test that the whole loop works without one paid key | It passes with an empty `.env` |
 | OPEN-07 | later | docs | Translate the guide and the most important playbooks into Spanish. A native speaker checks them | Both languages have the same version |
 | OPEN-08 | done | `eidolon/fix.py` | Make a file with the results of each site and no personal data, which the user can send to a journalist or a regulator. The program never sends it | The file has only sites, dates and results |
 | OPEN-09 | later | `eidolon/sources/registry.py` | Check each source against the rule: it finds a leak that a person can close, or it proves that one is closed | Each source has a reason, or it is gone |
