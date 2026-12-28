@@ -61,3 +61,7 @@ The check of the project marks such a change.
 | `link_minutes`, `days` | How long the link works, and how long the site needs |
 | `checked`, `worked` | The last visit, and the last request that a new search proved |
 | `references` | Where a fact came from |
+
+## License
+
+[CC0 1.0](LICENSE). A playbook that you send gets the same license.

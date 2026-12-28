@@ -174,3 +174,5 @@ In the US, the [National Domestic Violence Hotline](https://www.thehotline.org) 
 ## License
 
 [AGPL-3.0](LICENSE). If you run a modified version as a network service, you must offer users its source.
+
+The playbooks in `eidolon/skills/broker-optout/sites/` have [CC0 1.0](eidolon/skills/broker-optout/sites/LICENSE): use them for anything, without a condition.

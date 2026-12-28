@@ -714,7 +714,7 @@ USER-01 to USER-11 come from the plan before this one.
 | USER-10 | done | GitHub "apply" | Only a test copy of GitHub was used. A real test changes your profile. | Done on 2026-12-28 with an invented location on a real account: `eidolon fix` cleared it, and `eidolon undo` wrote the same value again. The test found that a plain profile got no offer, and that a fact that stays on the page must keep the leak open. Both are corrected. |
 | USER-11 | done | California DROP | One request to the state of California removes a person from each registered broker. It is for residents only. | Yes. It is built: a leak of a person in California has the link, and `broker-optout` starts there. |
 | USER-12 | done | Name of the security app | Which name and which repository does the new app get? | `scantron`, in a new private repository |
-| USER-13 | user | License of the playbooks | Which license do the playbooks get? | CC0. Then each project can use them and send repairs back. |
+| USER-13 | done | License of the playbooks | Which license do the playbooks get? | CC0 for the playbooks, so each project can use them. The code keeps AGPL-3.0. |
 | USER-14 | user | Mailbox | Do you make a separate Gmail account that gets only the forwarded mail of the sites? | Yes. The forms still get your real address. The main inbox has password resets and mail of the bank. |
 | USER-15 | user | Volunteers | Who are the 2 or 3 people for the trial? | People who agree in writing and never used an opt-out service |
 | USER-16 | done | Approval | Is one OK for a whole batch sufficient? | One OK for each batch, if the batch shows each site, page, field and receiver |
