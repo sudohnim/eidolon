@@ -706,7 +706,7 @@ USER-01 to USER-11 come from the plan before this one.
 | USER-02 | done | `pipeline/staff.py` | A company scan can scan up to 20 people of the staff. Must each person agree first? | `scantron` does not scan them. It shows only which logins of a domain are leaked. A person can scan themself with Eidolon. |
 | USER-03 | done | `sources/fastpeoplesearch.py`, `sources/truepeoplesearch.py` | Scrapfly gets around the bot protection of two sites. Does it stay? | No. Removed, together with Apify. The user opens these sites in a browser. |
 | USER-04 | done | `APIFY_SEND_SCRAPFLY_KEY` | The option gives your Scrapfly key to the author of the Apify actor. Does it stay? | No. The option, the key and the actor are gone. |
-| USER-05 | user | `pipeline/people.py`, `namesakes` | The match uses one fixed share for each first name. A list of the US government has real numbers. May I download it? | Yes. It makes a rare first name count more. |
+| USER-05 | dropped | `pipeline/people.py`, `namesakes` | The match uses one fixed share for each first name. A list of the US government has real numbers. May I download it? | No. Keep the fixed share. A list of US births can make a name from another country look too rare, and then another person looks like the user. |
 | USER-06 | user | Fixtures | Recorded answers of paid vendors need calls with your keys. May I do them? | Yes, for your own email address only |
 | USER-07 | user | Resume of a scan (REVIEW.1) | The old plan wants a stopped scan to continue | Drop it. A scan takes about 25 seconds. |
 | USER-08 | user | Token for a hosted server (BLIND.4) | The old plan wants a login for a server in a cloud | Wait until you want a hosted version |
