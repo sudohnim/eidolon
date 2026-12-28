@@ -8,6 +8,7 @@ from typing import get_args
 
 import pytest
 
+from eidolon.app import optouts
 from eidolon.core.leaks import Skill
 from eidolon.core.playbooks import Level, Playbook, playbooks
 from eidolon.mcp import server
@@ -36,7 +37,13 @@ def test_a_skill_is_correct(file):
         assert set(given) <= set(known), name
     # a name such as `get_plan`, but not an input such as `sites`
     names = set(re.findall(r"`([a-z]+_[a-z_]+)`", text))
-    assert names <= {*TOOLS, "look_at", "check_on", *Playbook.model_fields}
+    assert names <= {
+        *TOOLS,
+        "look_at",
+        "check_on",
+        "next_search",
+        *Playbook.model_fields,
+    }
     for other in re.findall(r"skill `([a-z-]+)`", text):
         assert other in get_args(Skill)
     assert "update_plan" in text or file.parent.name == "update-playbook"
@@ -108,3 +115,12 @@ def test_the_plugin_has_the_server_and_the_skills():
     command = plugin["mcpServers"]["eidolon"]["args"][-1]
     assert f"{command} = " in project
     assert [p["name"] for p in market["plugins"]] == [plugin["name"]]
+
+
+def test_the_loop_has_each_step_and_one_question():
+    text = (PACKAGE_DIR / "skills/broker-optout/SKILL.md").read_text()
+    loop = text.split("## The loop")[1].split("\n## ")[0]
+    steps = re.findall(r"^\d\. `(\w+)`: (.+)$", loop, re.M)
+    assert {step for step, _ in steps} == set(get_args(optouts.Step))
+    assert [step for step, do in steps if "Ask one time" in do] == ["approve"]
+    assert "ask for the OK. Then send" not in text

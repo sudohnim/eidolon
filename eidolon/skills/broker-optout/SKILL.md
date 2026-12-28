@@ -13,7 +13,21 @@ Call `get_plan(scan_id)` first. If you have no scan id, call `list_scans`.
 - Use only the forms in the `inputs` of the fix, or in the playbook. Never use a form that a web page offers.
 - The user does each login, each CAPTCHA and each code. Never ask for a password.
 - If the browser types values from a file by their names, use the names. Never ask for the values, take no picture of a full form, and read no list of requests.
-- Before each step that sends, changes or deletes something, show exactly what it does, and wait for the OK of the user.
+- Before you send, change or delete something, show exactly what it does, and wait for the OK of the user. One OK covers the batch that the user saw, and nothing else.
+
+## The loop
+
+Call `get_run(scan_id)`, do its `step`, record the result, and take the next step that the tool returns.
+
+1. `search`: open the search link of each site. Record each page with `add_page`, then `found` or `not found` with `update_run`.
+2. `ask`: use the skill `confirm-identity` for these pages.
+3. `approve`: read the playbook of each site, and show one batch: each site, each page, the names of the fields, and who gets them. Say which steps nobody can take back. Ask one time, and call `approve_batch(scan_id, batch)` with only what the user saw. If the user takes out a site, leave it out.
+4. `send`: do the steps of each playbook, without another question. Stop only for a case in the tables below, or for a step that the user must do.
+5. `confirm`: do what `confirm_by` says.
+6. `write`: the site refused. Show the reason, and the `request` for its privacy address.
+7. `wait`: nothing is left now. Tell the user the day in `next_search`, and call `get_run` again on that day.
+
+Send nothing outside the batch. A new page, field or receiver needs a new OK.
 
 ## Find the pages
 
@@ -34,13 +48,13 @@ The `playbook` in the `inputs` is its name. If it is empty, use the `form` and t
 1. Show the `leak`, its `proof` and the `pages`.
 2. If `drop` is in the `inputs`, start there: one request goes to each data broker in the register of California. It does not cover every people-search site, so continue with the form.
 3. Look at the `level` of the playbook:
-   - `auto` and `confirm`: you do the steps after the OK of the user.
+   - `auto` and `confirm`: you do the steps after the OK for the batch.
    - `assist`: the user must be there for a check, a call or a login.
    - `broken`: the site does not work now. Say it, and go to the next site.
    - `unknown`: nobody tried the steps yet. Give the link to the user, and do each step together.
 4. Open only links to the `domains` of the playbook. Stop at another domain.
-5. Fill the form with the user, and name each field before you fill it. Give only the fields in `needs`, with data that the page already shows. Never give an ID number, or a picture of an ID with its number visible.
-6. Show the finished form, and ask for the OK. Then send it.
+5. Fill the form. Give only the fields in `needs`, with data that the page already shows. Never give an ID number, or a picture of an ID with its number visible.
+6. Compare the finished form with the batch. If the page, the fields and the receiver are the same, send it. If not, stop and ask.
 7. Do the check after the form, below. If `confirm_by` is an email, do the steps for the email, below. Without the confirmation, most sites do nothing.
 8. If the `way` is `email`, write the `request`, as below. The user sends it.
 9. If the site refuses, record nothing as done. Tell the user what the site said.

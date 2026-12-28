@@ -351,7 +351,7 @@ Eidolon cannot see what the browser does, so the approval in code protects only 
 | LOOP-02 | done | `eidolon/mcp/server.py` | New tool `get_run(scan_id)`: the next sites, with what to do for each one. It gives a few sites at a time, and never more `assist` sites than fit in the shortest `link_minutes` | A run that stops continues at the same site |
 | LOOP-03 | done | the same | New tool `update_run(...)`: records found, not found, sent, confirmed, gone, broken | A wrong order of states gives an error |
 | LOOP-04 | done | the same | New tool `approve_batch(...)`: keeps the sites, the pages, the names of the fields and the receivers that the user approved | A site outside the batch cannot get the status `sent` |
-| LOOP-05 | open | `SKILL.md` of `broker-optout` | Write the loop: search, prepare, show one batch, send, confirm, check again. Needs USER-16 | The user gives one OK for the batch, not one for each site |
+| LOOP-05 | done | `SKILL.md` of `broker-optout` | Write the loop: search, prepare, show one batch, send, confirm, check again. Needs USER-16 | The user gives one OK for the batch, not one for each site |
 | LOOP-06 | done | the same | The check before a form, with the table of section 21 | Each case of the table is in the skill |
 | LOOP-07 | done | the same | The check after a form: a click is not a proof. Look for the confirmation of the playbook | The skill records `sent` only with it |
 | LOOP-08 | done | `eidolon/pipeline/leaks.py` | A leak on a broker site closes only after a new search does not find the page | A test with a page that stays keeps the leak open |
@@ -714,7 +714,7 @@ USER-01 to USER-11 come from the plan before this one.
 | USER-13 | user | License of the playbooks | Which license do the playbooks get? | CC0. Then each project can use them and send repairs back. |
 | USER-14 | user | Mailbox | Do you make a separate Gmail account that gets only the forwarded mail of the sites? | Yes. The forms still get your real address. The main inbox has password resets and mail of the bank. |
 | USER-15 | user | Volunteers | Who are the 2 or 3 people for the trial? | People who agree in writing and never used an opt-out service |
-| USER-16 | user | Approval | Is one OK for a whole batch sufficient? | Yes, if the batch shows each site, page, field and receiver |
+| USER-16 | done | Approval | Is one OK for a whole batch sufficient? | One OK for each batch, if the batch shows each site, page, field and receiver |
 | USER-17 | user | Proof of control | Is a proof necessary before the report shows an address (SAFE-02)? | Yes, before the tool is public |
 | USER-18 | user | Money | Who pays for the maintenance? | Decide after the trial. The playbooks and the local tool stay free. |
 | USER-19 | user | Technical report | Is it still necessary? The JSON file has the same data | No. Keep Markdown and JSON. |

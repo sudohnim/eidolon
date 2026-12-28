@@ -29,9 +29,9 @@ Send the form and open the link in the same browser. A link from another browser
 
 1. Open the form. Give the email address that the record of the person shows, because the site uses it as the proof. The user agrees to the terms.
 2. Open the link in the email. It goes through `pstmrk.it`, a mail service. If a check comes, the user does it.
-3. Give the birth date after the OK of the user. It cannot change after it is saved. If a value is there already, show it to the user first.
+3. Give the birth date. It cannot change after it is saved, so say this in the batch. If another value is there already, stop and show it to the user.
 4. Give the first, middle and last name, and the other names.
 5. Let the user choose the record. If several records are theirs, repeat the steps for each one.
-6. Set the state to `Suppressed`, and save it after the OK. The site shows no message.
+6. Set the state to `Suppressed`, and save it. The site shows no message.
 7. Load https://suppression.peopleconnect.us/suppression-setting again, and read the state of each record.
 8. One request hides the report on each site of this owner. It does not delete the data.
