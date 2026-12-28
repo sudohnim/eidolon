@@ -115,7 +115,7 @@ uv run eidolon undo           # write the old values of your GitHub profile agai
 uv run eidolon delete 1a2b3c4d --person
 ```
 
-`./bin/run.sh` runs the same scan in Docker, with Nmap, Nikto and Blackbird.
+`./bin/run.sh` runs the same scan in Docker, with Blackbird.
 
 ## The skills
 

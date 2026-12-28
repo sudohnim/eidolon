@@ -14,7 +14,7 @@ A scan itself uses no model.
 - Python 3.12 and later, uv, pydantic 2, httpx
 - `mcp` (FastMCP) for the server, over stdio
 - pytest and hypothesis, black, isort, flake8, mypy
-- Docker only for `bin/run.sh`, which adds Nmap, Nikto and Blackbird
+- Docker only for `bin/run.sh`, which adds Blackbird
 
 No model library, no graph library and no print library. Do not add them back.
 
