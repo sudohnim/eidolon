@@ -180,7 +180,7 @@ They answer the questions that can stop the product.
 |---|---|---|---|---|
 | RECON-01 | done | the sites of batch 1 | Open the search and the form of each site without personal data. Note the fields, the CAPTCHA, the confirmation, and if the site refuses the browser | Each of the 6 sites has a level, and SITE-01 to SITE-06 can start |
 | RECON-02 | done | the browser tools of section 9 | Open the same 6 sites with the browser of the AI client, with Playwright MCP and with agent-browser. Ask the user before each install | A table shows which tool each site accepts |
-| RECON-03 | open | a form on localhost | Let the agent type a value by its name from a local file. Then search all replies and pictures of the tool for the value | We know if the model can see the personal data |
+| RECON-03 | done | a form on localhost | Let the agent type a value by its name from a local file. Then search all replies and pictures of the tool for the value | We know if the model can see the personal data |
 | RECON-04 | user | one real site | Do one opt-out with the agent and the draft of a playbook, before any code. The user watches and approves | We know the minutes of the user, and if the site confirms |
 | RECON-05 | open | `docs/PLAN.md` | Decide with the results. If 3 or more of the 6 sites refuse each tool, change the product to guided steps before LOOP starts | The decision is in section 6 |
 
@@ -219,6 +219,27 @@ The versions are `@playwright/mcp` 0.0.88 and `agent-browser` 0.45.1.
 No site refuses each tool.
 Both tools open the same sites, but only with a visible window: a run on a schedule needs one too.
 Playwright MCP stays the first candidate, because it types a value from a local file by its name. RECON-03 tests that.
+
+### Results of RECON-03
+
+Tested on 2026-12-28 with a form on localhost and invented values.
+Playwright MCP got the file with `--secrets`, and the agent typed each value by its name.
+
+| Place | Does the model see the value? |
+|---|---|
+| The agent types a name or an email address | No. The reply shows only the name of the value |
+| The page as text, after the form is full | No |
+| The page shows the value in another form, such as capitals or `%40` in a link | Yes |
+| The console and the list of requests | Yes, if a link has the value |
+| A picture of the page | Yes, always |
+| The files that the tool writes | Yes, in the same cases |
+| A list, such as the state | The tool cannot choose by the name of the value |
+| agent-browser | Yes. It has no names for values, and the page as text shows them |
+
+The values are hidden from the text of a reply, but not from the model in each case.
+So the readme says that the model can see personal data.
+A playbook types by name, takes no picture of a full form, and reads no requests.
+Playwright MCP is the choice for the browser.
 
 ## 11. NET - tests before the refactoring
 
