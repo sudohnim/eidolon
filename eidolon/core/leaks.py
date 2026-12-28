@@ -1,0 +1,103 @@
+"""A leak: what a stranger can see, the proof, and the change that stops it."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from datetime import date, timedelta
+from typing import Literal
+
+from pydantic import BaseModel
+
+from eidolon.core.findings import Confidence, Severity
+
+Skill = Literal[
+    "confirm-identity",
+    "broker-optout",
+    "profile-cleanup",
+    "account-delete",
+    "search-removal",
+    "breach-response",
+    "public-record",
+]
+#: undecided: it can be about another person; done: a new scan must prove it;
+#: unchecked: a source gave no answer; accepted: the user does not want to change it
+Status = Literal["open", "undecided", "unchecked", "done", "accepted", "closed"]
+DoneBy = Literal["the user", "the agent, after the OK of the user"]
+AGENT: DoneBy = "the agent, after the OK of the user"
+#: what a user can say about a leak
+ANSWERS = ("open", "done", "accepted")
+_ORDER: list[str] = ["open", "undecided", "unchecked", "done", "accepted", "closed"]
+
+
+class Proof(BaseModel):
+    text: str
+    url: str = ""
+
+
+class LeakFix(BaseModel):
+    """The change, and the skill that does it."""
+
+    skill: Skill
+    title: str
+    how: str = ""
+    #: what the skill needs, such as the page, the form and the facts to remove
+    inputs: dict[str, str | list[str]] = {}
+    done_by: DoneBy = "the user"
+    #: 0 is the easiest
+    effort: int = 2
+    #: when a new scan can prove the change; None: no scan can
+    days: int | None = None
+
+
+class Leak(BaseModel):
+    id: str
+    leak: str
+    proof: list[Proof] = []
+    is_it_you: Confidence = Confidence.CONFIRMED
+    status: Status = "open"
+    severity: Severity = Severity.MEDIUM
+    fix: LeakFix
+    #: the paths to a private fact that the change breaks
+    paths: list[str] = []
+    #: the results that show it, their sources, and what these searched for
+    pages: list[str] = []
+    sources: list[str] = []
+    searched: list[str] = []
+    done_on: str = ""
+    check_on: str = ""
+    closed_on: str = ""
+    #: it was gone before, or the change did not remove it
+    back: bool = False
+
+    def answered(self, status: str) -> Leak:
+        """The leak after an answer of the user."""
+        if status not in ANSWERS:
+            raise ValueError(f"the status must be one of {', '.join(ANSWERS)}")
+        today, days = date.today(), self.fix.days
+        done = status == "done"
+        look = done and days is not None
+        return self.model_copy(
+            update={
+                "status": status,
+                "done_on": today.isoformat() if done else "",
+                "check_on": f"{today + timedelta(days=days or 0)}" if look else "",
+                "closed_on": "",
+            }
+        )
+
+
+def in_order(leaks: Iterable[Leak]) -> list[Leak]:
+    """Critical first, then what shows a private fact, then the easiest."""
+    severities = list(Severity)
+    return sorted(
+        leaks,
+        key=lambda x: (
+            _ORDER.index(x.status),
+            x.severity != Severity.CRITICAL,
+            not x.paths,
+            x.fix.effort,
+            severities.index(x.severity),
+            -len(x.paths),
+            x.fix.title,
+        ),
+    )

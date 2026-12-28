@@ -1,4 +1,4 @@
-"""FastPeopleSearch — broker profiles scraped via Scrapfly.
+"""FastPeopleSearch - broker profiles scraped via Scrapfly.
 
 Requires SCRAPFLY_API_KEY (render_js + asp bypass). Returns name, age, current
 location, and address history.
@@ -14,38 +14,30 @@ from eidolon import config
 from eidolon.core.findings import BrokerRecord
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-from eidolon.sources.broker_scan import (
-    BrokerProfile,
-    BrokerProfilesOutput,
-    BrokerScanInput,
-    state_to_abbrev,
-)
+from eidolon.sources.broker_scan import BrokerProfile, BrokerProfilesOutput
+from eidolon.sources.inputs import NameInput
 from eidolon.utils import dedupe
 
 FPS_BASE = "https://www.fastpeoplesearch.com/name"
 SCRAPFLY_URL = "https://api.scrapfly.io/scrape"
 
 
-class FastPeopleSearch(Tool[BrokerScanInput, BrokerProfilesOutput]):
+def _slug(text: str) -> str:
+    return re.sub(r"\s+", "-", re.sub(r"[^\w\s]", "", text).strip().lower())
+
+
+class FastPeopleSearch(Tool[NameInput, BrokerProfilesOutput]):
     name = "fastpeoplesearch"
     requires = ["SCRAPFLY_API_KEY"]
-    input_type = "name"
-    input_schema = BrokerScanInput
     output_schema = BrokerProfilesOutput
     vendor = "api.scrapfly.io"
 
-    def available(self) -> bool:
-        return bool(config.get("SCRAPFLY_API_KEY"))
-
     def _run(
-        self, inp: BrokerScanInput, log: structlog.stdlib.BoundLogger
+        self, inp: NameInput, log: structlog.stdlib.BoundLogger
     ) -> BrokerProfilesOutput:
-        name_slug = re.sub(r"[^a-zA-Z0-9\s]", "", inp.value).strip().lower()
-        name_slug = re.sub(r"\s+", "-", name_slug)
-        if inp.state:
-            url = f"{FPS_BASE}/{name_slug}/{state_to_abbrev(inp.state)}"
-        else:
-            url = f"{FPS_BASE}/{name_slug}"
+        state = inp.us_state
+        place = _slug(f"{inp.city} {state}") if inp.city and state else inp.zip_code
+        url = f"{FPS_BASE}/{_slug(inp.name)}" + (f"_{place}" if place else "")
 
         with client(
             timeout=httpx.Timeout(connect=10.0, read=60.0, write=60.0, pool=10.0)
@@ -71,7 +63,7 @@ class FastPeopleSearch(Tool[BrokerScanInput, BrokerProfilesOutput]):
         cards = re.findall(
             r'<div class="card-block">(.*?)</div>\s*</div>\s*</div>', page, re.DOTALL
         )
-        for card in cards[:10]:
+        for card in cards:
             name_m = re.search(r'<span class="larger">(.*?)</span>', card)
             if not name_m:
                 continue
@@ -82,8 +74,10 @@ class FastPeopleSearch(Tool[BrokerScanInput, BrokerProfilesOutput]):
             addresses = re.findall(
                 r'title="Property Details[^"]*?for the address ([^"]+)"', card
             )
-            addresses = list(dict.fromkeys(addresses))[:3]
-            href_m = re.search(r'href="(/[^"]+)"', card)
+            addresses = list(dict.fromkeys(addresses))
+            # a card also has links to the relatives and to addresses
+            slug = re.escape(_slug(name))
+            href_m = re.search(rf'href="(/{slug}_id_[^"]+)"', card)
             profile_url = (
                 f"https://www.fastpeoplesearch.com{href_m.group(1)}" if href_m else url
             )
@@ -103,7 +97,6 @@ class FastPeopleSearch(Tool[BrokerScanInput, BrokerProfilesOutput]):
                     source="scrapfly",
                     profile_url=profile_url,
                     data_found=data_found,
-                    confidence="high",
                     optout_url="https://www.fastpeoplesearch.com/removal",
                     record=BrokerRecord(
                         name=html.unescape(name),
@@ -120,4 +113,4 @@ class FastPeopleSearch(Tool[BrokerScanInput, BrokerProfilesOutput]):
             # no result and a page in a new layout look the same from here
             self.incomplete = "no profile on the page, check it by hand"
         log.info("ok", profiles=len(profiles))
-        return BrokerProfilesOutput(profiles=profiles, count=len(profiles))
+        return BrokerProfilesOutput(profiles=profiles)

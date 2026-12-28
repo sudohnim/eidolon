@@ -1,10 +1,4 @@
-"""Report section models (REFACTOR.6).
-
-The typed content of every report section, defined once. ``ReportModel``
-(section_titles) is the single source the renderers lay out; nothing in
-``markdown`` / ``pdf`` / ``json`` may invent or drop content. ``build_report_model``
-lives in ``builders``; this module holds the shapes only.
-"""
+"""The sections of a report."""
 
 from __future__ import annotations
 
@@ -12,6 +6,8 @@ from pydantic import BaseModel, Field, SecretStr
 
 
 class ReportHeader(BaseModel):
+    #: the data is not real
+    warning: str = ""
     title: str = "Your Privacy Report"
     generated: str = ""
     run_id: str = ""
@@ -27,7 +23,6 @@ class ReportHeader(BaseModel):
     authorization_reason: str = ""
     risk_score: int | None = None
     risk_level: str = ""
-    results_json_path: str = ""
 
 
 class KnownGroup(BaseModel):
@@ -38,7 +33,7 @@ class KnownGroup(BaseModel):
 class DossierRecord(BaseModel):
     """One leaked credential record, cleaned for display.
 
-    ``password`` stays SecretStr — masked in every serialization of the
+    ``password`` stays SecretStr - masked in every serialization of the
     model. The plaintext surfaces only through ``display()``, the dossier
     reveal path (the one caller of ``get_secret_value()``).
     """
@@ -51,9 +46,9 @@ class DossierRecord(BaseModel):
     phone: str = ""
 
     def display(self, reveal: bool = False) -> str:
-        """Render one record. Plaintext password only when ``reveal=True`` — the
+        """Render one record. Plaintext password only when ``reveal=True`` - the
         gated reveal surface (``report.dossier_lines`` → MCP
-        ``reveal_credentials``). Every default caller (the md/pdf renderers,
+        ``reveal_credentials``). Every default caller (the renderers,
         ``model_dump``, ``render_json``) leaves it masked, so no plaintext
         credential is ever written to disk or stdout by the normal report path."""
         parts: list[str] = []
@@ -113,48 +108,10 @@ class TrainingPile(BaseModel):
     headline: str = ""
     index_id: str = ""
     properties: list[WebProperty] = Field(default_factory=list)
-    opt_out_title: str = "How to opt out of future AI training crawls"
-    opt_out_steps: list[str] = Field(default_factory=list)
-    opt_out_note: str = ""
-
-
-class ActionItem(BaseModel):
-    name: str = ""
-    what_it_is: str = ""
-    why_it_matters: str = ""
-    how_to_remove: str = ""
-    removal_label: str = ""
-
-
-class Actions(BaseModel):
-    active_intro: str = ""
-    active: list[ActionItem] = Field(default_factory=list)
-    breach_intro: str = ""
-    breach_only: list[ActionItem] = Field(default_factory=list)
-    no_action_intro: str = ""
-    no_action: list[ActionItem] = Field(default_factory=list)
-
-
-class RemediationGroup(BaseModel):
-    title: str
-    items: list[str] = Field(default_factory=list)
-
-
-class OptOutItem(BaseModel):
-    name: str = ""
-    url: str = ""
-    days: str = "?"
-    notes: str = ""
-
-
-class BazzellOptOuts(BaseModel):
-    easyoptouts_covers: int = 0
-    tier1: list[OptOutItem] = Field(default_factory=list)
-    manual: list[OptOutItem] = Field(default_factory=list)
 
 
 class Changes(BaseModel):
-    """What changed since the previous scan — the temporal view (#4)."""
+    """What changed since the previous scan."""
 
     intro: str = ""
     new_findings: list[str] = Field(default_factory=list)
@@ -183,10 +140,7 @@ class Coverage(BaseModel):
     follow_ups: list[str] = Field(default_factory=list)
 
 
-# ── Evidence / egress / run-health appendix (EVIDENCE.2, OPSEC.5, RESILIENCE.4)
-
-
-#: operator reference — nothing here is narrative; the report body never quotes it.
+#: operator reference - nothing here is narrative; the report body never quotes it.
 class EvidenceRow(BaseModel):
     """One ran source's provenance: what was retrieved, when, and a replay hash."""
 
@@ -198,25 +152,15 @@ class EvidenceRow(BaseModel):
     egress_proxied: bool = False
 
 
-class EgressRow(BaseModel):
-    """One ran source's egress exposure profile + whether a proxy was in effect."""
-
-    source: str = ""
-    logs_api_key: bool = True
-    logs_source_ip: bool = True
-    third_party: bool = True
-    proxied: bool = False
-
-
 class SelectorRow(BaseModel):
-    """One selector and what it produced — the pivot lineage an analyst reads to
+    """One selector and what it produced - the pivot lineage an analyst reads to
     answer "how did we get here"."""
 
     value: str = ""
     origin: str = "input"  # "input" or "derived"
     #: how a derived selector was obtained, e.g. "email local-part"
     derivation: str = ""
-    #: how strongly this selector belongs to the target — caps its findings
+    #: how strongly this selector belongs to the target - caps its findings
     confidence: str = ""
     finding_count: int = 0
 
@@ -232,7 +176,6 @@ class RunHealth(BaseModel):
 
 class ReportAppendix(BaseModel):
     evidence: list[EvidenceRow] = Field(default_factory=list)
-    egress: list[EgressRow] = Field(default_factory=list)
     selectors: list[SelectorRow] = Field(default_factory=list)
     run_health: RunHealth | None = None
 
@@ -245,69 +188,14 @@ class ReportModel(BaseModel):
     unanswered: list[str] = Field(default_factory=list)
     #: how to get a better result from the next scan
     next_scan: list[KnownGroup] = Field(default_factory=list)
-    summary_narrative: str = ""
+    summary: str = ""
     known_groups: list[KnownGroup] = Field(default_factory=list)
+    #: the list of the leaks, one group for each status
+    closing: list[KnownGroup] = Field(default_factory=list)
     dossier: Dossier | None = None
     top_risks: list[str] = Field(default_factory=list)
     threat: ThreatSection | None = None
     training_pile: TrainingPile | None = None
-    actions: Actions | None = None
-    remediation_groups: list[RemediationGroup] = Field(default_factory=list)
-    bazzell: BazzellOptOuts | None = None
-    no_action_items: list[str] = Field(default_factory=list)
     changes: Changes | None = None
     coverage: Coverage | None = None
     appendix: ReportAppendix | None = None
-
-    def section_titles(self) -> list[str]:
-        """The ordered H2 titles of present sections — the one list every
-        renderer (and the parity test) must agree on. A section missing from
-        here must be missing from every renderer."""
-        titles: list[str] = []
-        if self.summary_narrative:
-            titles.append("In Short")
-        if self.locked:
-            titles.append(self.locked.title)
-        if self.top_risks:
-            titles.append("Top Risks")
-        if self.remediation_groups or self.bazzell or self.no_action_items:
-            titles.append("What To Do")
-        if self.known_groups:
-            titles.append(self.known_title)
-        if self.dossier and self.dossier.groups:
-            titles.append("Your Actual Leaked Data")
-        if self.threat and self.threat.techniques:
-            titles.append("What Someone Could Do With This")
-        if self.training_pile and self.training_pile.properties:
-            titles.append("Your Content in the AI Training Pile")
-        if self.actions:
-            if self.actions.active:
-                titles.append("Active Accounts — Take Action")
-            if self.actions.breach_only:
-                titles.append("Breach Records — Request Data Deletion")
-            if self.actions.no_action:
-                titles.append("No Action Available")
-        if self.changes and (
-            self.changes.new_findings or self.changes.resolved_findings
-        ):
-            titles.append("What Changed Since Last Scan")
-        if self.unanswered:
-            titles.append("What We Could Not Check")
-        if self.next_scan:
-            titles.append("Make the Next Scan Better")
-        return titles
-
-    def technical_titles(self) -> list[str]:
-        """The titles of the separate file with the technical details."""
-        titles: list[str] = []
-        if self.coverage and (
-            self.coverage.rows or self.coverage.skipped or self.coverage.follow_ups
-        ):
-            titles.append("Where We Looked")
-        if self.appendix and (
-            self.appendix.evidence or self.appendix.egress or self.appendix.run_health
-        ):
-            titles.append("Evidence, Egress & Run Health")
-        if self.threat and self.threat.techniques:
-            titles.append("MITRE ATT&CK References")
-        return titles

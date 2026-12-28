@@ -1,10 +1,4 @@
-"""Report content derivation — one typed ``ReportModel`` per scan (REFACTOR.6).
-
-Facts come from ``state.findings`` (the Finding domain), narrative and
-derived guidance from ``state.analysis_result``, the threat vocabulary from
-``state.mitre_result``, and per-run coverage from ``state.results``. The
-renderers only lay the model out; neither may invent or drop content.
-"""
+"""The content of a report, from the state of one scan."""
 
 from __future__ import annotations
 
@@ -13,9 +7,7 @@ import re
 import shlex
 from collections import Counter
 from datetime import datetime
-from pathlib import Path
-from typing import Iterable, cast
-from urllib.parse import quote, urlencode
+from typing import Iterable
 
 from eidolon.analysis.facts import area_records, place_key, plain_case, score_parts
 from eidolon.core.assets import Asset
@@ -37,24 +29,21 @@ from eidolon.core.findings import (
     Vulnerability,
     confidence_rank,
 )
-from eidolon.core.registry import resolve_name
-from eidolon.core.state import ScanState
+from eidolon.core.leaks import Leak
+from eidolon.core.registry import LABELS
+from eidolon.core.state import ScanState, SourceResult, WhatIsKnown
+from eidolon.pipeline.closing import no_way
+from eidolon.pipeline.look import places_to_look
 from eidolon.report.sections import (
-    ActionItem,
-    Actions,
-    BazzellOptOuts,
     Changes,
     Coverage,
     CoverageRow,
     Dossier,
     DossierGroup,
     DossierRecord,
-    EgressRow,
     EvidenceRow,
     KnownGroup,
     LockedSources,
-    OptOutItem,
-    RemediationGroup,
     ReportAppendix,
     ReportHeader,
     ReportModel,
@@ -66,27 +55,16 @@ from eidolon.report.sections import (
     WebProperty,
 )
 from eidolon.report.text import (
-    _KNOWN_GROUPS,
-    _MECH_LABELS,
-    _REMEDIATION_GROUPS,
-    _SOURCE_LABELS,
-    _SOURCE_ORDER,
     HOSTS_INTRO,
     LOCKED_INTRO,
     THREAT_INTRO,
     TRAINING_PILE_INTRO,
-    TRAINING_PILE_OPT_OUT_NOTE,
-    TRAINING_PILE_OPT_OUT_STEPS,
     _clean_cred_address,
     _clean_cred_hash,
     _clean_cred_username,
-    _rem_item,
 )
 from eidolon.sources.nvd import cpe_parts, product_label
-from eidolon.utils import load_data
-
-_BAZZELL_DB = Path(__file__).resolve().parent.parent / "data" / "bazzell_brokers.json"
-
+from eidolon.utils import counted
 
 # ── Section builders (each returns None when the section has no content) ─────
 
@@ -94,7 +72,7 @@ _BAZZELL_DB = Path(__file__).resolve().parent.parent / "data" / "bazzell_brokers
 def _build_dossier(findings: list[Finding]) -> Dossier | None:
     """The leaked-credentials dossier, grouped by source breach.
 
-    The reveal path is ``DossierRecord.display()`` — nothing else reads the
+    The reveal path is ``DossierRecord.display()`` - nothing else reads the
     SecretStr. Values are cleaned at build time (display cleaning is content
     derivation); the plaintext surfaces only at render time.
     """
@@ -124,9 +102,10 @@ def _build_dossier(findings: list[Finding]) -> Dossier | None:
     n = sum(len(g.records) for g in groups)
     return Dossier(
         intro=(
-            f"Criminals share {n} record(s) with your email, from {len(groups)} "
-            "leak(s). We hide the passwords here. To see them, ask your AI assistant "
-            "to reveal the credentials of this scan."
+            f"Criminals share {counted(n, 'record')} with your email, from "
+            f"{counted(len(groups), 'leak')}. We hide the passwords here, and no file "
+            "has them. To see them, ask your AI assistant to scan, then to reveal the "
+            "credentials."
         ),
         groups=groups,
     )
@@ -168,7 +147,8 @@ def _build_training_pile(state: ScanState) -> TrainingPile | None:
     index_id = str((props[0].payload.get("index_id") if props[0].payload else "") or "")
     return TrainingPile(
         intro=TRAINING_PILE_INTRO,
-        headline=(f"{len(props)} site(s) or profile(s), {total} saved page(s):"),
+        headline=f"{counted(len(props), 'site or profile', 'sites or profiles')}, "
+        f"{counted(total, 'saved page')}:",
         index_id=index_id,
         properties=[
             WebProperty(
@@ -178,95 +158,6 @@ def _build_training_pile(state: ScanState) -> TrainingPile | None:
             )
             for f in props
         ],
-        opt_out_steps=TRAINING_PILE_OPT_OUT_STEPS,
-        opt_out_note=TRAINING_PILE_OPT_OUT_NOTE,
-    )
-
-
-def _build_actions(analysis: dict) -> Actions | None:
-    findings_ctx = analysis.get("findings_context") or []
-    active = [
-        f
-        for f in findings_ctx
-        if f.get("removable") is not False and f.get("account_is_active") is True
-    ]
-    breach_only = [
-        f
-        for f in findings_ctx
-        if f.get("removable") is not False and f.get("account_is_active") is not True
-    ]
-    no_action = [f for f in findings_ctx if f.get("removable") is False]
-
-    def _item(f: dict) -> ActionItem:
-        return ActionItem(
-            name=str(f.get("name", "")),
-            what_it_is=str(f.get("what_it_is", "")),
-            why_it_matters=str(f.get("why_it_matters", "")),
-            how_to_remove=str(f.get("how_to_remove") or ""),
-            removal_label=_MECH_LABELS.get(str(f.get("removal_mechanism") or ""), ""),
-        )
-
-    if not (active or breach_only or no_action):
-        return None
-    return Actions(
-        active_intro=(
-            "You have confirmed active accounts on these services. "
-            "Delete the account and/or submit a data deletion request."
-        ),
-        active=[_item(f) for f in active],
-        breach_intro=(
-            "Your data appeared in breaches from these services. You may not have an "
-            "active account, but you can still submit a CCPA or GDPR deletion request. "
-            "Breach archive copies held by third parties cannot be removed."
-        ),
-        breach_only=[_item(f) for f in breach_only],
-        no_action_intro=(
-            "These findings are in public archives or threat intel datasets. "
-            "No removal is possible."
-        ),
-        no_action=[_item(f) for f in no_action],
-    )
-
-
-def _load_bazzell_db() -> dict[str, dict]:
-    """domain -> broker entry map from bazzell_brokers.json."""
-    try:
-        entries = cast(list, load_data("bazzell_brokers.json"))
-        return {e["domain"]: e for e in entries}
-    except Exception:
-        return {}
-
-
-def _build_bazzell(findings: list[Finding]) -> BazzellOptOuts | None:
-    """Priority opt-outs from the found brokers × the Bazzell removal DB."""
-    exposures = [f for f in findings if isinstance(f, BrokerExposure)]
-    if not exposures:
-        return None
-    db = _load_bazzell_db()
-    tier1: list[OptOutItem] = []
-    manual: list[OptOutItem] = []
-    easyoptouts_count = 0
-    for f in exposures:
-        domain = (f.domain or "").lower().removeprefix("www.")
-        entry = db.get(domain)
-        if not entry:
-            continue
-        item = OptOutItem(
-            name=str(entry.get("name", f.broker)),
-            url=str(entry.get("optout_url", "")),
-            days=str(entry.get("estimated_days_to_remove", "?")),
-            notes=str(entry.get("notes", "")),
-        )
-        if entry.get("tier") == 1:
-            tier1.append(item)
-        if entry.get("easyoptouts_covered"):
-            easyoptouts_count += 1
-        else:
-            manual.append(item)
-    if not (tier1 or manual):
-        return None
-    return BazzellOptOuts(
-        easyoptouts_covers=easyoptouts_count, tier1=tier1, manual=manual
     )
 
 
@@ -280,7 +171,7 @@ def _score_basis(state: ScanState, score: object) -> str:
 def _score_warning(state: ScanState) -> str:
     """A search that failed adds no points, which is not good news."""
     failed = [
-        _SOURCE_LABELS.get(name, name)
+        LABELS.get(name, name)
         for name, r in state.results.items()
         if r.status == "error" and name not in state.carried
     ]
@@ -293,7 +184,7 @@ def _unanswered(state: ScanState) -> list[str]:
     """Searches with no full answer; a missing key is in its own section."""
     items = []
     for name, r in state.results.items():
-        label = _SOURCE_LABELS.get(name, name)
+        label = LABELS.get(name, name)
         if date := state.carried.get(name):
             items.append(f"{label}: no answer today. We used the results of {date}")
         elif r.status == "error":
@@ -306,13 +197,17 @@ def _unanswered(state: ScanState) -> list[str]:
             items.append(f"{label}: {r.detail or 'not checked'}")
         elif partial := str(r.detail or "").partition("INCOMPLETE: ")[2]:
             items.append(f"{label}: {partial}")
+    for lead, reason in state.failed_leads().items():
+        source, _, value = lead.partition(" for ")
+        text = f"{LABELS.get(source, source)}: no answer for {value}"
+        items.append(text + (f" ({reason})" if reason else ""))
     if items:
         items.append("No answer does not mean that there is nothing. Scan again later.")
     return items
 
 
 def _confidence_summary(findings: list[Finding]) -> str:
-    """Confidence-qualified basis for the score — what an analyst needs to judge
+    """Confidence-qualified basis for the score - what an analyst needs to judge
     how much the number is worth."""
     counts: dict[str, int] = {}
     for f in findings:
@@ -525,7 +420,7 @@ def _name_only(a: Account) -> bool:
 def _clues(a: Account) -> str:
     profile = a.payload.get("profile") or {}
     clues = [
-        f"{label} {str(profile[key])[:80]}"
+        f"{label} {_quoted(profile[key])}"
         for key, label in _CLUES
         if not _NO_CLUE.fullmatch(str(profile.get(key) or "").strip())
         and "is on Facebook" not in str(profile[key])
@@ -539,6 +434,11 @@ def _clues(a: Account) -> str:
     shown = " and ".join(filter(None, (", ".join(clues[:-1]), clues[-1])))
     since = f" (opened in {year[0]})" if year else ""
     return f"{a.platform} shows {shown}{since}.{_why(a)} {a.url}"
+
+
+def _quoted(text: object) -> str:
+    """The words of a stranger. The marks show where they start and end."""
+    return '"' + str(text)[:80].replace('"', "'") + '"'
 
 
 def _people(accounts: list[Account]) -> list[str]:
@@ -574,7 +474,9 @@ def _candidate_groups(state: ScanState) -> list[KnownGroup]:
         KnownGroup(title="Accounts With This Username", items=_account_items(guesses)),
         KnownGroup(title="Probably Other People", items=_other_items(others)),
     ]
-    if len(people := _people(accounts + others)) > 2:
+    # a username has no space, and a name that was searched has one
+    by_username = [a for a in accounts + others if " " not in a.selector]
+    if len(people := _people(by_username)) > 2:
         groups[2].items.append(
             f"These accounts show {len(people)} different names, so several people "
             "use this username."
@@ -638,7 +540,7 @@ def _link_groups(state: ScanState) -> list[KnownGroup]:
     ]
     grouped: dict[str, list[str]] = {}
     for f in sorted(facts, key=lambda f: -confidence_rank(f.confidence)):
-        source = _SOURCE_LABELS.get(f.provenance.source, f.provenance.source)
+        source = LABELS.get(f.provenance.source, f.provenance.source)
         grouped.setdefault(f.title, []).append(f"{source}, {f.confidence.value}")
     items = [f"{title} ({'; '.join(why)})" for title, why in grouped.items()]
     if not items:
@@ -646,45 +548,60 @@ def _link_groups(state: ScanState) -> list[KnownGroup]:
     return [KnownGroup(title="Other Names and Emails", items=items[:MAX_ISSUES])]
 
 
-def _search_group(state: ScanState) -> list[KnownGroup]:
-    """Searches for the user to open: these sites do not allow a tool."""
-    name = resolve_name(state)
-    if not name:
-        return []
-    city, region = state.location_city or "", state.location_state or ""
-    place = ", ".join(x for x in (city, region) if x)
-    exact = f'"{name}"'
-    employers = dict.fromkeys(
-        job.rpartition(" at ")[2]
-        for r in area_records(state)
-        for job in r.jobs
-        if not re.search("^(property )?owner", job, re.I)
-    )
-    homes = {place_key(r): r for r in reversed(area_records(state)) if r.address}
-    streets = [r.address.split(",")[0] for r in reversed(homes.values())]
-    queries = [
-        ("Google", f"{exact} {city or region}"),
-        *((f"Google, with {e}", f'{exact} "{e}"') for e in list(employers)[:3]),
-        *((f"Google, for {plain_case(s)}", f'"{s}"') for s in streets[:2]),
-        ("LinkedIn, through Google", f"site:linkedin.com/in {exact} {city or region}"),
-        ("PDF files, through Google", f"{exact} {city or region} filetype:pdf"),
-    ]
+_STATUS = {
+    "open": "Open Leaks, the Easiest Fix First",
+    "undecided": "Is This You?",
+    "unchecked": "Not Checked This Time",
+    "done": "Changes That Wait for Proof",
+    "accepted": "Changes That You Do Not Want",
+    "closed": "Closed Leaks",
+}
+
+
+def _closing_groups(state: ScanState) -> list[KnownGroup]:
+    """The list of the leaks, with the change for each one that is open."""
+
+    def line(leak: Leak) -> str:
+        fix, link = leak.fix, leak.fix.inputs.get("form") or leak.fix.inputs.get("page")
+        parts = [leak.leak + " (it is back)" * leak.back]
+        if leak.status == "open":
+            parts += [f"Fix: {fix.title}", fix.how]
+        elif leak.status == "done":
+            parts.append(f"Look again on {leak.check_on}" * bool(leak.check_on))
+        elif leak.status == "undecided":
+            link = next((p.url for p in leak.proof if p.url), "")
+        text = ". ".join(filter(None, parts))
+        return f"{text}: {link}" if link and leak.status != "closed" else text
+
+    groups = {
+        title: [line(x) for x in state.leaks if x.status == s]
+        for s, title in _STATUS.items()
+    }
+    groups["Your Private Facts"] = list(filter(None, [no_way(state)]))
+    return [KnownGroup(title=t, items=items) for t, items in groups.items() if items]
+
+
+def _missing_group(state: ScanState) -> list[KnownGroup]:
+    """The identifiers that this scan did not have."""
+    given = {c.type for c in state.classifications}
     items = [
+        "Add your email address (--email). Without it, we cannot find leaked passwords."
+    ] * ("email" not in given) + [
+        "Add your name and state (--name, --state). Without them, we can miss public "
+        "records and people-search sites."
+    ] * (
+        not given & {"name", "org"}
+    )
+    return [KnownGroup(title="Add What Is Missing", items=items)] * bool(items)
+
+
+def _search_group(state: ScanState) -> list[KnownGroup]:
+    links = [f"{label}: {url}" for label, url in places_to_look(state).items()]
+    intro = (
         "Open these links to see what a stranger can find about you. The sites do not "
         "allow an automatic search."
-    ] + [
-        f"{label}: https://www.google.com/search?{urlencode({'q': q.strip()})}"
-        for label, q in queries
-    ]
-    slug = "-".join(re.findall(r"[a-z0-9]+", name.lower()))
-    near = urlencode({"name": name} | ({"citystatezip": place} if place else {}))
-    items += [
-        f"TruePeopleSearch: https://www.truepeoplesearch.com/results?{near}",
-        f"FastPeopleSearch: https://www.fastpeoplesearch.com/name/{slug}",
-        f"Whitepages: https://www.whitepages.com/name/{quote(name.replace(' ', '-'))}",
-        f"Spokeo: https://www.spokeo.com/{quote(name.replace(' ', '-'))}",
-    ]
-    return [KnownGroup(title="Look for Yourself", items=items)]
+    )
+    return [KnownGroup(title="Look for Yourself", items=[intro, *links])] * bool(links)
 
 
 _FACTS_HINT = [
@@ -899,7 +816,7 @@ def _staff_groups(state: ScanState) -> list[KnownGroup]:
             ]
             items.append(" ".join(x for x in facts if x))
         if breaches := sorted({f.breach for f in leaks if f.breach}):
-            items.append(f"In {_count(len(breaches), 'breach', 'breaches')}: ")
+            items.append(f"In {counted(len(breaches), 'breach', 'breaches')}: ")
             items[-1] += ", ".join(_first(breaches, 10, "{} more"))
         if scan := scans.get(login):
             score = f"{scan.risk_score}/100 {scan.risk_level}".strip()
@@ -935,10 +852,6 @@ def _scope_group(state: ScanState) -> list[KnownGroup]:
         "Then add to the same command: --scope scope.toml",
     ]
     return [KnownGroup(title="Test Your Own Hosts", items=items)]
-
-
-def _count(number: int, one: str, many: str = "") -> str:
-    return f"{number} {one if number == 1 else many or one + 's'}"
 
 
 def _weak_points(state: ScanState) -> list[KnownGroup]:
@@ -1039,17 +952,21 @@ def _asset_groups(state: ScanState) -> list[KnownGroup]:
     ]
 
 
+def _in_order(results: dict[str, SourceResult]) -> list[tuple[str, SourceResult]]:
+    """The results in the order of the registry; other sources come last."""
+    names = [n for n in LABELS if n in results]
+    names += sorted(n for n in results if n not in LABELS)
+    return [(n, results[n]) for n in names]
+
+
 def _build_coverage(state: ScanState, findings: list[Finding]) -> Coverage | None:
     """Where we looked: one row per ran source, from the SourceResult envelopes
     plus finding-level detail lines. Skipped sources are listed explicitly so
     a missing key never reads as "checked, nothing found"."""
     rows: list[CoverageRow] = []
     skipped: list[CoverageRow] = []
-    order = [n for n in _SOURCE_ORDER if n in state.results]
-    order += sorted(n for n in state.results if n not in _SOURCE_ORDER)
-    for name in order:
-        sr = state.results[name]
-        label = _SOURCE_LABELS.get(name, name)
+    for name, sr in _in_order(state.results):
+        label = LABELS.get(name, name)
         if sr.status == "skipped":
             skipped.append(
                 CoverageRow(label=label, summary=str(sr.detail or "not checked"))
@@ -1085,6 +1002,14 @@ def _broker_line(b: BrokerExposure) -> str:
     return f"{b.broker}{note}: {' | '.join(people) or ', '.join(b.data_points)}{ties}"
 
 
+def _linked(text: str, url: str) -> str:
+    return f"[{text}]({url})" if url else text
+
+
+def _joined(*parts: str) -> str:
+    return ", ".join(filter(None, parts))
+
+
 def _coverage_subitems(name: str, findings: list[Finding]) -> list[str]:
     """Detail lines under a coverage row, from findings."""
     if name == "paste":
@@ -1092,14 +1017,13 @@ def _coverage_subitems(name: str, findings: list[Finding]) -> list[str]:
         for f in findings:
             if not isinstance(f, Paste):
                 continue
-            count_note = (
-                f" — {f.credential_count} addresses" if f.credential_count else ""
-            )
-            out.append(f"[{f.paste_id}]({f.url}) ({f.date}){count_note}")
+            shown = _linked(f.title, f.url) + (f": {f.paste_id}" * (not f.url))
+            count = f", with {f.email_count} email addresses" if f.email_count else ""
+            out.append(f"{shown} ({f.date or 'no date'}){count}")
         return out
     if name == "stealer":
         return [
-            f"{f.malware_family} on `{f.computer_name}` ({f.date_compromised}) — "
+            f"{f.malware_family} on `{f.computer_name}` ({f.date_compromised}) - "
             f"{f.credential_count} credentials stolen"
             for f in findings
             if isinstance(f, InfostealerLog)
@@ -1123,11 +1047,14 @@ def _coverage_subitems(name: str, findings: list[Finding]) -> list[str]:
         ]
         out = []
         out += [
-            f"{c.case_name} — {c.court}, filed {c.date_filed} " f"[{c.nature_of_suit}]"
+            f"{_linked(c.case_name, c.url)}: {_joined(c.court, c.docket_number)}, "
+            f"filed {c.date_filed or 'on an unknown date'}"
             for c in courts
         ][:3]
         out += [
-            f"{r.role.title()} at **{r.company_name}** ({r.jurisdiction}, {r.status})"
+            f"{_joined(str(r.payload.get('person') or ''), r.role or 'officer')} at "
+            f"{_linked(r.company_name, r.url)} "
+            f"({_joined(r.jurisdiction, r.status)})"
             for r in corps
         ][:3]
         return out
@@ -1136,12 +1063,12 @@ def _coverage_subitems(name: str, findings: list[Finding]) -> list[str]:
 
 def _confidence_note(name: str, findings: list[Finding]) -> list[str]:
     """Data-driven caveat: if every finding a source produced is UNVERIFIED, say
-    so once, here — derived from Finding.confidence rather than hardcoded per
+    so once, here - derived from Finding.confidence rather than hardcoded per
     source, so a new source inherits the honesty automatically."""
     mine = [f for f in findings if f.provenance.source == name]
     if mine and all(f.confidence == Confidence.UNVERIFIED for f in mine):
         return [
-            "_unverified — same name/handle is not the same person; "
+            "_unverified - same name/handle is not the same person; "
             "excluded from the risk score_"
         ]
     return []
@@ -1149,7 +1076,7 @@ def _confidence_note(name: str, findings: list[Finding]) -> list[str]:
 
 def _follow_up_lines(state: ScanState) -> list[str]:
     """Correlation pivot summaries, from the typed CorrelationRun records
-    (run-level facts — the pivots' findings already live in state.findings)."""
+    (run-level facts - the pivots' findings already live in state.findings)."""
     kind_labels = {
         "username": "Username",
         "name": "Name",
@@ -1162,65 +1089,37 @@ def _follow_up_lines(state: ScanState) -> list[str]:
         if run.status != "ok" or not run.summary:
             continue
         label = kind_labels.get(run.pivot_type, run.pivot_type.title())
-        out.append(f"**{label} `{run.value}` ({run.source})** — {run.summary}")
+        out.append(f"{label} `{run.value}` ({run.source}): {run.summary}")
     return out
 
 
-def _load_egress_profile() -> dict:
-    """Static per-source egress exposure profile (OPSEC.5)."""
-    try:
-        profile = load_data("egress_profile.json")
-        return profile if isinstance(profile, dict) else {}
-    except Exception:
-        return {}
-
-
 def _build_appendix(state: ScanState) -> ReportAppendix | None:
-    """Evidence + egress + run-health appendix (EVIDENCE.2 / OPSEC.5 /
-    RESILIENCE.4). Operator reference only — derived from the stamped
-    Provenance on each ran SourceResult, never from raw results."""
+    """The proof, the network use and the status of each source."""
     evidence: list[EvidenceRow] = []
-    egress_rows: list[EgressRow] = []
-    profile = _load_egress_profile()
     counts = {"ok": 0, "skipped": 0, "error": 0}
     times: list[datetime] = []
 
-    order = [n for n in _SOURCE_ORDER if n in state.results]
-    order += sorted(n for n in state.results if n not in _SOURCE_ORDER)
-
-    for name in order:
-        sr = state.results[name]
+    for name, sr in _in_order(state.results):
         counts[sr.status] = counts.get(sr.status, 0) + 1
         ev = sr.evidence
         if ev is None:
             continue
         if ev.retrieved_at is not None:
             times.append(ev.retrieved_at)
-        p = profile.get(sr.name, {})
-        third_party = bool(p.get("third_party", True))
         # a tool with its own network code does not report its hosts
-        unknown = third_party and sr.status != "skipped"
+        unknown = "" if sr.status == "skipped" else "hosts not recorded"
         evidence.append(
             EvidenceRow(
                 source=name,
                 tool_version=ev.tool_version,
-                source_host=ev.source_host or ("hosts not recorded" if unknown else ""),
+                source_host=ev.source_host or unknown,
                 latency_ms=ev.latency_ms,
                 response_sha256=ev.response_sha256,
                 egress_proxied=ev.egress_proxied,
             )
         )
-        egress_rows.append(
-            EgressRow(
-                source=name,
-                logs_api_key=bool(p.get("logs_api_key", True)),
-                logs_source_ip=bool(p.get("logs_source_ip", True)),
-                third_party=third_party,
-                proxied=ev.egress_proxied,
-            )
-        )
 
-    if not evidence and not egress_rows:
+    if not evidence:
         return None
 
     wall_ms = 0
@@ -1234,7 +1133,6 @@ def _build_appendix(state: ScanState) -> ReportAppendix | None:
     )
     return ReportAppendix(
         evidence=evidence,
-        egress=egress_rows,
         selectors=_build_selectors(state, list(state.findings)),
         run_health=health,
     )
@@ -1243,50 +1141,49 @@ def _build_appendix(state: ScanState) -> ReportAppendix | None:
 # ── The model builder ─────────────────────────────────────────────────────────
 
 
-def build_report_model(state: ScanState, *, results_json_path: str = "") -> ReportModel:
+def _titled(groups: WhatIsKnown) -> list[tuple[str, list[str]]]:
+    """The title and the items of each group that has items."""
+    return [
+        (field.title or name, getattr(groups, name))
+        for name, field in type(groups).model_fields.items()
+        if getattr(groups, name)
+    ]
+
+
+def build_report_model(state: ScanState) -> ReportModel:
     """Derive the full report content from one scan state."""
-    # analysis_result can be AnalysisResult model or dict (backward compat)
-    ar = state.analysis_result
-    if ar is None:
-        analysis = {}
-    elif isinstance(ar, dict):
-        analysis = ar
-    else:
-        analysis = ar.model_dump()
-    known: dict[str, list[str]] = analysis.get("what_is_known", {}) or {}
-    remediation: dict[str, list[str]] = analysis.get("remediation", {}) or {}
+    analysis = state.analysis_result
     findings = list(state.findings)
 
     primary = state.classifications[0] if state.classifications else None
     model = ReportModel(
         header=ReportHeader(
+            warning=state.warning,
             generated=f"{datetime.now():%B %-d, %Y}",
             run_id=state.run_id,
             target=primary.value if primary else "unknown",
             confidence_summary=_confidence_summary(findings),
-            score_basis=_score_basis(state, analysis.get("overall_risk_score")),
+            score_basis=_score_basis(state, analysis.overall_risk_score),
             score_warning=_score_warning(state),
             authorized_by=state.authorization.operator if state.authorization else "",
             authorization_reason=(
                 state.authorization.reason if state.authorization else ""
             ),
-            risk_score=analysis.get("overall_risk_score"),
-            risk_level=str(analysis.get("overall_risk_level", "")).upper(),
-            results_json_path=results_json_path,
+            risk_score=analysis.overall_risk_score,
+            risk_level=analysis.overall_risk_level.upper(),
         ),
         locked=_build_locked(state),
-        summary_narrative=str(analysis.get("identity_summary", "")),
+        summary=analysis.identity_summary,
         known_groups=[
             KnownGroup(
                 title=title,
                 items=(
-                    [", ".join(known[key])]
-                    if key == "platforms_with_accounts"
-                    else _first(known[key], 25, "{} more. The results file has all")
+                    [", ".join(items)]
+                    if items is analysis.what_is_known.platforms_with_accounts
+                    else _first(items, 25, "{} more. The results file has all")
                 ),
             )
-            for key, title in _KNOWN_GROUPS
-            if known.get(key)
+            for title, items in _titled(analysis.what_is_known)
         ]
         + _link_groups(state)
         + _record_groups(state)
@@ -1295,34 +1192,22 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
         + _candidate_groups(state)
         + _org_groups(state),
         unanswered=_unanswered(state),
-        next_scan=_decide_group(state) + _search_group(state),
+        closing=_closing_groups(state),
+        next_scan=(_decide_group(state) + _missing_group(state) + _search_group(state)),
         dossier=_build_dossier(findings),
-        top_risks=[str(r) for r in (analysis.get("top_risks") or [])],
+        top_risks=analysis.top_risks,
         threat=_build_threat(state),
         training_pile=_build_training_pile(state),
-        actions=_build_actions(analysis),
-        remediation_groups=[
-            RemediationGroup(
-                title=title, items=[_rem_item(i) for i in (remediation.get(key) or [])]
-            )
-            for key, title in _REMEDIATION_GROUPS
-            if remediation.get(key)
-        ],
-        bazzell=_build_bazzell(findings),
-        no_action_items=[
-            _rem_item(i) for i in (remediation.get("no_action_available") or [])
-        ],
         changes=_build_changes(state),
         coverage=_build_coverage(state, findings),
         appendix=_build_appendix(state),
     )
-    if model.summary_narrative and model.remediation_groups:
-        first = model.remediation_groups[0].title
-        model.summary_narrative += f' The first thing to do: see "{first}" below.'
+    if model.summary and state.leaks and state.leaks[0].status == "open":
+        model.summary += f" The first thing to do: {state.leaks[0].fix.title}."
     if primary and primary.type == "scope":
         model.header.title = "Host Exposure Report"
         model.known_title = "Hosts and Possible Vulnerabilities"
-        model.summary_narrative = f"{_traffic(state)} {HOSTS_INTRO}"
+        model.summary = f"{_traffic(state)} {HOSTS_INTRO}"
         model.next_scan = []
         model.known_groups = _host_groups(state)
     if primary and primary.type == "company":
@@ -1330,17 +1215,17 @@ def build_report_model(state: ScanState, *, results_json_path: str = "") -> Repo
             a.kind for a in state.assets if a.owner == "company" and a.state == "active"
         )
         counts = [
-            _count(kinds["domain"], "domain"),
-            _count(kinds["name"], "host name"),
-            _count(kinds["address"], "address", "addresses"),
+            counted(kinds["domain"], "domain"),
+            counted(kinds["name"], "host name"),
+            counted(kinds["address"], "address", "addresses"),
         ]
         points = _weak_points(state)
         leaked = {f.login for f in state.findings_of(StaffLeak)}
         model.header.title = "Company Exposure Report"
         model.known_title = "What You Have Online"
-        model.summary_narrative = (
+        model.summary = (
             f"{primary.value} has {counts[0]}, {counts[1]} and {counts[2]} online, "
-            f"with {_count(len(points), 'type')} of weak point. "
+            f"with {counted(len(points), 'type')} of weak point. "
             + (f"The leaked data has {len(leaked)} of your staff. " if leaked else "")
             + f"{_traffic(state)} "
             f"{HOSTS_INTRO}"

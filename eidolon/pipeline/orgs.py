@@ -12,10 +12,11 @@ import ipaddress
 import logging
 import re
 import socket
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Literal
 
 from eidolon import config
+from eidolon.core.cancel import Pool
+from eidolon.core.domains import DOMAIN_RE, domain_of
 from eidolon.core.egress import resolve_policy
 from eidolon.core.findings import (
     Account,
@@ -24,18 +25,16 @@ from eidolon.core.findings import (
     Finding,
     Vulnerability,
     confidence_rank,
-    merge_findings,
 )
-from eidolon.core.state import OrgLead, ScanState, SourceResult
+from eidolon.core.merge import merge_findings
+from eidolon.core.state import Found, OrgLead, ScanState, SourceResult
 from eidolon.pipeline.cves import look_up_cves, skipped
 from eidolon.sources.base import collect
-from eidolon.sources.crtsh import Crtsh, CrtshInput
-from eidolon.sources.ny_corporations import (
-    NyCorporations,
-    NyCorporationsInput,
-)
-from eidolon.sources.shodan import Shodan, ShodanInput
-from eidolon.sources.whoxy import Whoxy, WhoxyInput
+from eidolon.sources.crtsh import Crtsh
+from eidolon.sources.inputs import CompanyInput, DomainInput, IpInput
+from eidolon.sources.ny_corporations import NyCorporations, NyCorporationsInput
+from eidolon.sources.shodan import Shodan
+from eidolon.sources.whoxy import Whoxy
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +46,6 @@ MAX_NAMES = 20
 MAX_HOSTS = 10
 MAX_PRODUCTS = 5
 
-DOMAIN_RE = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]+")
 _HIDDEN_OWNER = re.compile(
     r"privacy|private|proxy|redacted|whoisguard|withheld|not disclosed|^n/?a$", re.I
 )
@@ -57,13 +55,6 @@ _MAILBOX_PROVIDERS = set(
     "gmx.com gmx.net mail.com zoho.com fastmail.com hey.com yandex.com tuta.com "
     "tutanota.com qq.com 163.com comcast.net verizon.net att.net".split()
 )
-
-
-def domain_of(url: str) -> str:
-    """The domain of a URL or a bare domain, else ""."""
-    host = re.sub(r"^https?://", "", url.strip().lower())
-    host = re.split(r"[/:?#]", host)[0].removeprefix("www.")
-    return host if DOMAIN_RE.fullmatch(host) else ""
 
 
 def _profile_sites(state: ScanState) -> list[tuple[str, str]]:
@@ -98,7 +89,7 @@ def find_leads(state: ScanState) -> list[OrgLead]:
             kind: Kind = "domain" if DOMAIN_RE.fullmatch(c.value) else "company"
             add(kind, c.value, "you confirmed it with --org", strong=True)
     for f in state.generic_findings("registered_domain"):
-        if f.payload.get("active"):
+        if f.payload.get("active") is not False:
             link = "its registration shows your email"
             add("domain", f.title.lower(), link, strong=True)
         company = str(f.payload.get("company") or "")
@@ -113,7 +104,7 @@ def find_leads(state: ScanState) -> list[OrgLead]:
     for r in state.findings_of(CorporateRecord):
         area = " in the same area" if r.confidence != "unverified" else ""
         facts = f"{r.role or 'officer'} ({r.jurisdiction}), name match only{area}"
-        parts = [facts, r.address, str(r.payload.get("url") or "")]
+        parts = [facts, r.address, r.url]
         add("company", r.company_name, ", ".join(filter(None, parts)))
     return sorted(leads.values(), key=lambda lead: not lead.strong)
 
@@ -128,14 +119,14 @@ def _look_up_company(lead: OrgLead) -> tuple[dict[str, SourceResult], list[OrgLe
         if isinstance(f, CorporateRecord):
             facts = [f.role, str(f.payload.get("person") or ""), f.address]
             lead.facts.append(f"New York register: {', '.join(filter(None, facts))}")
-    whois = collect(Whoxy(), WhoxyInput(company=lead.value))
+    whois = collect(Whoxy(), CompanyInput(company=lead.value))
     results[f"Whoxy: {lead.value}"] = whois
     link = f"WHOIS shows the company name {lead.value}"
     domains: list[Any] = whois.findings
     more = [
         OrgLead(kind="domain", value=f.title.lower(), link=link)
         for f in domains
-        if f.payload.get("active")
+        if f.payload.get("active") is not False
     ]
     return results, more
 
@@ -150,7 +141,7 @@ def _addresses(names: list[str]) -> dict[str, list[str]]:
             return ""
 
     out: dict[str, list[str]] = {}
-    with ThreadPoolExecutor(10) as pool:
+    with Pool(10) as pool:
         for name, ip in zip(names, pool.map(resolve, names)):
             if ip and ipaddress.ip_address(ip).is_global:
                 out.setdefault(ip, []).append(name)
@@ -163,8 +154,8 @@ def _look_up_domains(
     """Certificate logs, DNS, Shodan and the CVE lookup for each domain."""
     results: dict[str, SourceResult] = {}
     findings: list[Finding] = []
-    with ThreadPoolExecutor(MAX_DOMAINS) as pool:
-        logs = pool.map(lambda x: collect(Crtsh(), CrtshInput(domain=x.value)), leads)
+    with Pool(MAX_DOMAINS) as pool:
+        logs = pool.map(lambda x: collect(Crtsh(), DomainInput(domain=x.value)), leads)
         certificates = dict(zip([lead.value for lead in leads], logs))
     names_of: dict[str, list[str]] = {}
     for lead in leads:
@@ -194,7 +185,7 @@ def _look_up_domains(
             detail = f"not checked - the limit is {MAX_HOSTS} hosts in one scan"
             results[label] = skipped(label, detail)
             continue
-        results[label] = collect(Shodan(), ShodanInput(ip=ip))
+        results[label] = collect(Shodan(), IpInput(ip=ip))
         for f in results[label].findings:
             if isinstance(f, ExposedHost):
                 f.title = f"{f.title} ({', '.join(names)})"
@@ -241,10 +232,13 @@ def org_node(state: ScanState) -> ScanState:
             lead.looked_up = True
         found, findings = _look_up_domains(domains)
         results |= found
+    raw = state.found or Found()
+    raw = raw.model_copy(update={"findings": merge_findings(raw.findings, findings)})
     return state.model_copy(
         update={
             "results": results,
             "findings": merge_findings(state.findings, findings),
+            "found": raw,
             "org_leads": leads,
         }
     )

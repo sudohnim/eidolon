@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from eidolon.core.findings import Account, Confidence, Finding, Severity
 from eidolon.sources.base import Tool
+from eidolon.sources.inputs import EmailInput
 
 #: names that a capital first letter does not correct
 _NAMES = {
@@ -38,10 +39,6 @@ _NAMES = {
 MAX_SECONDS = 10
 
 
-class HoleheInput(BaseModel):
-    email: str
-
-
 class HoleheMatch(BaseModel):
     platform: str
     exists: bool
@@ -53,21 +50,14 @@ class HoleheMatch(BaseModel):
 
 
 class HoleheOutput(BaseModel):
-    email: str = ""
-    platforms_checked: int = 0
     platforms_found: list[HoleheMatch] = []
-    found_count: int = 0
 
 
-class Holehe(Tool[HoleheInput, HoleheOutput]):
+class Holehe(Tool[EmailInput, HoleheOutput]):
     name = "holehe"
-    input_schema = HoleheInput
     output_schema = HoleheOutput
-    #: no single vendor — probes ~121 platforms' password-reset flows
+    #: no single vendor - probes ~121 platforms' password-reset flows
     vendor = ""
-
-    def _input_value(self, inp: HoleheInput) -> str:
-        return inp.email
 
     def to_findings(self, out: HoleheOutput) -> list[Finding]:
         """One Account per confirmed registration (password-reset probing is
@@ -80,16 +70,18 @@ class Holehe(Tool[HoleheInput, HoleheOutput]):
                 confidence=(Confidence.CONFIRMED if m.proven else Confidence.PROBABLE),
                 platform=name,
                 active=True,
+                payload={"recovery": hints} if hints else {},
             )
             for m in out.platforms_found
             if m.platform and m.exists
             for name in [_NAMES.get(m.platform, m.platform.capitalize())]
+            for hints in [[h for h in (m.email_recovery, m.phone_number) if h]]
         ]
 
     def run_summary(self, out: HoleheOutput) -> str:
-        return f"{out.found_count} registrations found"
+        return f"{len(out.platforms_found)} registrations found"
 
-    def _run(self, inp: HoleheInput, log: structlog.stdlib.BoundLogger) -> HoleheOutput:
+    def _run(self, inp: EmailInput, log: structlog.stdlib.BoundLogger) -> HoleheOutput:
         results, failed = trio.run(_run_async, inp.email)
         matches = [
             HoleheMatch(
@@ -107,12 +99,7 @@ class Holehe(Tool[HoleheInput, HoleheOutput]):
         if silent:
             self.incomplete = f"{silent} platforms blocked or failed the check"
         log.info("ok", checked=len(matches), found=len(found))
-        return HoleheOutput(
-            email=inp.email,
-            platforms_checked=len(matches),
-            platforms_found=found,
-            found_count=len(found),
-        )
+        return HoleheOutput(platforms_found=found)
 
 
 async def _run_async(email: str) -> tuple[list[dict], int]:
@@ -122,9 +109,6 @@ async def _run_async(email: str) -> tuple[list[dict], int]:
     modules = import_submodules(holehe.modules)
     functions = get_functions(modules)
 
-    # OPSEC.3: build the client through the shared egress-aware helper so the
-    # active policy (proxy, UA, timeouts, trust_env=False) applies to every one
-    # of the ~121 platform probes instead of a bare client.
     from eidolon.sources._http import async_client
 
     # a site that also knows a random address says yes to everything

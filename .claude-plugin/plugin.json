@@ -1,0 +1,16 @@
+{
+  "name": "eidolon",
+  "version": "0.1.0",
+  "description": "Find what strangers can see about you, and remove it one leak at a time.",
+  "author": { "name": "Sudohnim LLC" },
+  "repository": "https://github.com/sudohnim/eidolon",
+  "license": "AGPL-3.0",
+  "keywords": ["privacy", "osint", "data-brokers", "breaches"],
+  "skills": ["./eidolon/skills/"],
+  "mcpServers": {
+    "eidolon": {
+      "command": "uvx",
+      "args": ["--from", "${CLAUDE_PLUGIN_ROOT}", "eidolon-mcp"]
+    }
+  }
+}

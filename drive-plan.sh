@@ -20,7 +20,7 @@ ts() {  # timestamped log line: [ISO | +elapsed] msg
   printf '[%s | +%02d:%02d:%02d] %s\n' "$now" $((el/3600)) $((el%3600/60)) $((el%60)) "$*"
 }
 
-open_count() { grep -cE '^\- \[ \]' "$PLAN"; }
+open_count() { grep -cE '^\| [A-Z]+-[0-9]+ \| open \|' "$PLAN"; }
 
 run_turn() {  # retry same model until it lands or DEAD_AFTER
   local log fail=0 t0 dt
@@ -29,8 +29,8 @@ run_turn() {  # retry same model until it lands or DEAD_AFTER
     ts ">>> turn start (attempt $((fail+1)))"
     t0=$(date +%s)
     if pi -p --continue --provider "$PROVIDER" --model "$MODEL" --thinking high \
-         "Read $PLAN. Do FIRST unchecked [ ] task only. Follow 'How to execute'. \
-          Run verify. Flip [x] only if green. Stop after one task." 2>&1 | tee "$log"
+         "Read $PLAN. Do the FIRST row with the status open only. \
+          Follow its rules. Run verify. Set the status to done only if green. Stop after one task." 2>&1 | tee "$log"
     then
       dt=$(( $(date +%s) - t0 ))
       grep -qiE '\[504\]|Timeout Occurred|Retry failed' "$log" \

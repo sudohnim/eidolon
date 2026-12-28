@@ -7,14 +7,13 @@ os.environ.setdefault("HIBP_API_KEY", "test")
 os.environ.setdefault("APIFY_API_TOKEN", "test")
 os.environ.setdefault("APIFY_ACTOR_ID", "test")
 os.environ.setdefault("SCRAPFLY_API_KEY", "test")
-os.environ.setdefault("OLLAMA_HOST", "http://localhost:11434")
 
 from pydantic import SecretStr  # noqa: E402
 
 from eidolon.core.findings import Credential  # noqa: E402
-from eidolon.core.state import PipelineState  # noqa: E402
+from eidolon.core.state import ScanState  # noqa: E402
 from eidolon.report import dossier_lines  # noqa: E402
-from eidolon.report.model import (  # noqa: E402
+from eidolon.report.text import (  # noqa: E402
     _clean_cred_address,
     _clean_cred_hash,
     _clean_cred_username,
@@ -67,9 +66,8 @@ def test_clean_cred_hash_strips_dehashed_suffix():
 # ── dossier rendering ─────────────────────────────────────────────────────────
 
 
-def _cred_state(entries: list[dict]) -> PipelineState:
-    return PipelineState(
-        raw_input="x@example.com",
+def _cred_state(entries: list[dict]) -> ScanState:
+    return ScanState(
         findings=[
             Credential(
                 dedup_key=f"credential:{e['database_name']}:x@example.com:u:{i}",
@@ -100,4 +98,4 @@ def test_dossier_renders_real_records():
 
 
 def test_dossier_empty_when_no_credentials():
-    assert dossier_lines(PipelineState(raw_input="x@example.com")) == []
+    assert dossier_lines(ScanState()) == []

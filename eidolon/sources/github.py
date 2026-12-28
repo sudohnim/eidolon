@@ -1,20 +1,36 @@
 """GitHub - the account behind an email or username, and its commit emails.
 
 Each public commit shows the author's email. GitHub links a commit to an
-account only when its owner proved that the email is theirs. Free, no key.
+account only when its owner proved that the email is theirs. Free; a token gives
+more requests.
 """
 
 from collections import Counter
 
+import httpx
 import structlog
 from pydantic import BaseModel
 
+from eidolon import config
 from eidolon.core.findings import Account, Confidence, Finding, Severity
 from eidolon.sources._http import client
-from eidolon.sources.base import Tool
+from eidolon.sources.base import SourceLocked, Tool
 
 API = "https://api.github.com"
 PAGE = 100
+
+
+def _check_token(response: httpx.Response) -> None:
+    if response.status_code == 401:
+        raise SourceLocked({"GITHUB_TOKEN": "rejected"})
+
+
+def github_client() -> httpx.Client:
+    http = client()
+    if token := config.get("GITHUB_TOKEN"):
+        http.headers["Authorization"] = f"Bearer {token}"
+        http.event_hooks = {"response": [_check_token]}
+    return http
 
 
 class GithubInput(BaseModel):
@@ -34,7 +50,6 @@ class GithubOutput(BaseModel):
 
 class Github(Tool[GithubInput, GithubOutput]):
     name = "github"
-    input_schema = GithubInput
     output_schema = GithubOutput
     timeout_s = 45
     vendor = "api.github.com"
@@ -43,12 +58,14 @@ class Github(Tool[GithubInput, GithubOutput]):
         if not out.username:
             return []
         confidence = Confidence.CONFIRMED if out.by_email else Confidence.POSSIBLE
+        selector = "" if out.by_email else out.username
         findings: list[Finding] = [
             Account(
                 dedup_key="account:github",
                 title="GitHub",
                 severity=Severity.MEDIUM if out.emails else Severity.LOW,
                 confidence=confidence,
+                selector=selector,
                 platform="GitHub",
                 url=out.url,
                 active=out.by_email,
@@ -70,6 +87,7 @@ class Github(Tool[GithubInput, GithubOutput]):
                 dedup_key=f"github:{value}",
                 title=value,
                 confidence=confidence,
+                selector=selector,
                 payload={"element_type": kind, "value": value},
             )
             for kind, value in facts
@@ -82,7 +100,7 @@ class Github(Tool[GithubInput, GithubOutput]):
         return f"account {out.username}, {len(out.emails)} emails in its commits"
 
     def _run(self, inp: GithubInput, log: structlog.stdlib.BoundLogger) -> GithubOutput:
-        with client() as http:
+        with github_client() as http:
 
             def commits(query: str) -> dict:
                 params: dict[str, str | int] = {
@@ -97,17 +115,17 @@ class Github(Tool[GithubInput, GithubOutput]):
                 body: dict = resp.json()
                 return body
 
-            username = inp.username
+            owners: Counter[str] = Counter()
             if inp.email:
-                owners = Counter(
+                owners.update(
                     c["author"]["login"]
                     for c in commits(f"author-email:{inp.email}")["items"]
                     if c.get("author")
                 )
-                if not owners:
-                    log.info("ok", found=False)
-                    return GithubOutput()
-                username = owners.most_common(1)[0][0]
+            username = owners.most_common(1)[0][0] if owners else inp.username
+            if not username:
+                log.info("ok", found=False)
+                return GithubOutput()
 
             resp = http.get(f"{API}/users/{username}")
             if resp.status_code == 404 or resp.json().get("type") == "Organization":
@@ -145,5 +163,5 @@ class Github(Tool[GithubInput, GithubOutput]):
                 for e, _ in emails.most_common()
                 if "@" in e and not e.endswith("noreply.github.com")
             ],
-            by_email=bool(inp.email),
+            by_email=bool(owners),
         )

@@ -1,13 +1,12 @@
-import os
-from datetime import datetime, timezone
-
-os.environ.setdefault("TEST_MODE", "true")
-os.environ.setdefault("OLLAMA_HOST", "http://localhost:11434")
+import httpx
+import pytest
+import structlog
 
 from eidolon.core.findings import Account, Finding
 from eidolon.core.registry import commoncrawl_input
-from eidolon.core.state import PipelineState, ToolResult
-from eidolon.sources.base import run_to_result
+from eidolon.core.state import ScanState
+from eidolon.sources import commoncrawl
+from eidolon.sources.base import collect
 from eidolon.sources.commoncrawl import (
     CommonCrawl,
     CommonCrawlInput,
@@ -17,50 +16,24 @@ from eidolon.sources.commoncrawl import (
 )
 
 
-def _result(tool: str, data: dict, success: bool = True) -> ToolResult:
-    return ToolResult(
-        success=success,
-        tool=tool,
-        input_type="email",
-        input_value="test@example.com",
-        timestamp=datetime.now(timezone.utc),
-        data=data,
-    )
-
-
 class TestCommonCrawlTool:
-    def test_returns_tool_result(self):
-        result = run_to_result(CommonCrawl(), CommonCrawlInput(targets=["janedoe.com"]))
-        assert isinstance(result, ToolResult)
-
-    def test_success_in_test_mode(self):
-        result = run_to_result(CommonCrawl(), CommonCrawlInput(targets=["janedoe.com"]))
-        assert result.success is True
-
-    def test_tool_name(self):
-        result = run_to_result(CommonCrawl(), CommonCrawlInput(targets=["janedoe.com"]))
-        assert result.tool == "commoncrawl"
-
     def test_available_no_key(self):
-        # No API key required — always available.
+        # No API key required - always available.
         assert CommonCrawl().available() is True
 
     def test_output_schema(self):
-        result = run_to_result(CommonCrawl(), CommonCrawlInput(targets=["janedoe.com"]))
-        output = CommonCrawlOutput(**result.data)
+        output = CommonCrawl().run(CommonCrawlInput(targets=["janedoe.com"]))
         assert output.present is True
         assert output.total_captures == 31
         assert output.index_id == "CC-MAIN-2026-22"
         assert len(output.matched) == 2
 
     def test_matched_property_fields(self):
-        result = run_to_result(CommonCrawl(), CommonCrawlInput(targets=["janedoe.com"]))
-        output = CommonCrawlOutput(**result.data)
+        output = CommonCrawl().run(CommonCrawlInput(targets=["janedoe.com"]))
         first = output.matched[0]
         assert first.target == "janedoe.com"
         assert first.capture_count == 27
         assert first.sample_url == "https://janedoe.com/about"
-        assert first.sample_timestamp == "20260518094233"
 
     def test_input_value_joins_targets(self):
         tool = CommonCrawl()
@@ -75,106 +48,37 @@ class TestCommonCrawlTool:
         assert out.total_captures == 0
 
 
-class _Resp:
-    """Minimal stand-in for an httpx.Response for _query_target tests."""
-
-    def __init__(self, status_code: int, text: str = ""):
-        self.status_code = status_code
-        self.text = text
+CAPTURES = (
+    '{"url": "https://janedoe.com/", "timestamp": "20260101000000"}\n'
+    '{"url": "https://janedoe.com/about", "timestamp": "20260102000000"}\n'
+)
 
 
-class _MockClient:
-    def __init__(self, get_fn):
-        self._get = get_fn
+@pytest.mark.parametrize(
+    "status, body, expected",
+    [
+        (200, CAPTURES, "matched"),
+        (404, "", "absent"),
+        (200, "   ", "absent"),
+        (504, "", "error"),
+        (200, "<html>", "error"),
+        (None, "", "error"),
+    ],
+)
+def test_only_an_answer_says_that_a_site_is_absent(monkeypatch, status, body, expected):
+    def answer(request):
+        if status is None:
+            raise httpx.ConnectError("down")
+        return httpx.Response(status, text=body)
 
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *a):
-        return None
-
-    def get(self, *a, **k):
-        return self._get(*a, **k)
-
-
-class TestQueryTarget:
-    def test_parses_jsonlines_captures(self, monkeypatch):
-        import eidolon.sources.commoncrawl as cc
-
-        body = (
-            '{"url": "https://janedoe.com/", "timestamp": "20260101000000"}\n'
-            '{"url": "https://janedoe.com/about", "timestamp": "20260102000000"}\n'
-        )
-
-        def mock_get(*a, **k):
-            return _Resp(200, body)
-
-        monkeypatch.setattr(cc, "client", lambda *a, **k: _MockClient(mock_get))
-        log = __import__("structlog").get_logger()
-        status, prop = _query_target("https://index.example/cdx", "janedoe.com", log)
-        assert status == "matched"
-        assert prop is not None
-        assert prop.capture_count == 2
-        assert prop.sample_url == "https://janedoe.com/"
-        assert prop.sample_timestamp == "20260101000000"
-
-    def test_404_is_absent(self, monkeypatch):
-        import eidolon.sources.commoncrawl as cc
-
-        def mock_get(*a, **k):
-            return _Resp(404, "")
-
-        monkeypatch.setattr(cc, "client", lambda *a, **k: _MockClient(mock_get))
-        log = __import__("structlog").get_logger()
-        assert _query_target("https://index.example/cdx", "nope.com", log) == (
-            "absent",
-            None,
-        )
-
-    def test_empty_body_is_absent(self, monkeypatch):
-        import eidolon.sources.commoncrawl as cc
-
-        def mock_get(*a, **k):
-            return _Resp(200, "   ")
-
-        monkeypatch.setattr(cc, "client", lambda *a, **k: _MockClient(mock_get))
-        log = __import__("structlog").get_logger()
-        assert _query_target("https://index.example/cdx", "nope.com", log) == (
-            "absent",
-            None,
-        )
-
-    def test_network_error_is_error_not_absent(self, monkeypatch):
-        import eidolon.sources.commoncrawl as cc
-
-        monkeypatch.setattr(cc.time, "sleep", lambda *a, **k: None)
-
-        def _raise(*a, **k):
-            raise cc.httpx.RequestError("boom")
-
-        monkeypatch.setattr(cc, "client", lambda *a, **k: _MockClient(_raise))
-        log = __import__("structlog").get_logger()
-        # A network failure is "error" (could-not-check), never "absent".
-        assert _query_target("https://index.example/cdx", "x.com", log) == (
-            "error",
-            None,
-        )
-
-    def test_transient_504_retries_then_errors(self, monkeypatch):
-        import eidolon.sources.commoncrawl as cc
-
-        monkeypatch.setattr(cc.time, "sleep", lambda *a, **k: None)
-        calls = {"n": 0}
-
-        def _504(*a, **k):
-            calls["n"] += 1
-            return _Resp(504, "")
-
-        monkeypatch.setattr(cc, "client", lambda *a, **k: _MockClient(_504))
-        log = __import__("structlog").get_logger()
-        status, prop = _query_target("https://index.example/cdx", "x.com", log)
-        assert status == "error" and prop is None
-        assert calls["n"] == cc._MAX_ATTEMPTS  # retried, not given up on first 504
+    transport = httpx.MockTransport(answer)
+    monkeypatch.setattr(
+        commoncrawl, "client", lambda **_: httpx.Client(transport=transport)
+    )
+    log = structlog.get_logger()
+    got, prop = _query_target("https://index.example/cdx", "janedoe.com", log)
+    assert got == expected
+    assert (prop and prop.capture_count) == (2 if expected == "matched" else None)
 
 
 class TestTargetDerivation:
@@ -183,7 +87,7 @@ class TestTargetDerivation:
         return list(inp.targets) if inp is not None else []
 
     def test_no_candidates_returns_empty(self):
-        state = PipelineState(raw_input="test@example.com")
+        state = ScanState()
         assert self._targets(state) == []
 
     def _domain_finding(self, domain: str) -> Finding:
@@ -195,8 +99,7 @@ class TestTargetDerivation:
         )
 
     def test_whoxy_domains_first(self):
-        state = PipelineState(
-            raw_input="test@example.com",
+        state = ScanState(
             findings=[
                 self._domain_finding("janedoe.com"),
                 self._domain_finding("jd.io"),
@@ -206,8 +109,7 @@ class TestTargetDerivation:
         assert targets[:2] == ["janedoe.com", "jd.io"]
 
     def test_maigret_profile_urls_included(self):
-        state = PipelineState(
-            raw_input="test@example.com",
+        state = ScanState(
             findings=[
                 Account(
                     confidence="confirmed",
@@ -221,8 +123,7 @@ class TestTargetDerivation:
 
     def test_blackbird_probe_urls_filtered(self):
         # Internal API probe URLs (api., /lookup, ?email=) are dropped by _clean_url.
-        state = PipelineState(
-            raw_input="test@example.com",
+        state = ScanState(
             findings=[
                 Account(
                     confidence="confirmed",
@@ -243,8 +144,7 @@ class TestTargetDerivation:
         assert all("lookup" not in x for x in targets)
 
     def test_dedupe_and_cap_at_five(self):
-        state = PipelineState(
-            raw_input="test@example.com",
+        state = ScanState(
             findings=[self._domain_finding(f"site{i}.com") for i in range(8)]
             + [self._domain_finding("SITE0.com")],  # case-insensitive dup
         )
@@ -256,15 +156,14 @@ class TestTargetDerivation:
 
 class TestCommonCrawlNode:
     def test_skips_when_no_targets(self):
-        state = PipelineState(raw_input="test@example.com")
+        state = ScanState()
         inp = commoncrawl_input(state)
         assert inp is None  # not applicable -> absent from coverage
 
     def test_runs_and_stores_result_in_test_mode(self):
         # With a candidate target, the node runs the tool (TEST_MODE fixture) and
-        # stores a successful ToolResult.
-        state = PipelineState(
-            raw_input="test@example.com",
+        # stores its result.
+        state = ScanState(
             findings=[
                 Finding(
                     kind="registered_domain",
@@ -288,3 +187,21 @@ def test_matched_property_model_defaults():
     m = MatchedProperty(target="x.com")
     assert m.capture_count == 0
     assert m.sample_url == ""
+
+
+@pytest.mark.parametrize("broken", ["collinfo", "/cdx"])
+def test_an_index_without_an_answer_is_an_error(broken, monkeypatch):
+    monkeypatch.setenv("TEST_MODE", "false")
+
+    def answer(request):
+        if broken in str(request.url):
+            raise httpx.ConnectError("down")
+        index = {"id": "CC-1", "cdx-api": "https://index.example/cdx"}
+        return httpx.Response(200, json=[index])
+
+    transport = httpx.MockTransport(answer)
+    monkeypatch.setattr(
+        commoncrawl, "client", lambda **_: httpx.Client(transport=transport)
+    )
+    result = collect(CommonCrawl(), CommonCrawlInput(targets=["a.com"]))
+    assert (result.status, result.findings) == ("error", [])

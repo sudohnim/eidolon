@@ -11,9 +11,8 @@ from eidolon.core.findings import (
     Credential,
     PersonRecord,
 )
-from eidolon.core.runner import build_raw_input
-from eidolon.core.state import ScanState
-from eidolon.pipeline.classify import intake_node
+from eidolon.core.request import ScanRequest
+from eidolon.pipeline.intake import intake
 from eidolon.pipeline.matching import match_node
 from eidolon.pipeline.people import _home, namesakes
 from eidolon.report.builders import build_report_model
@@ -28,7 +27,7 @@ HOME = "12 Oak St, Albany, NY 12207"
 
 
 def resolve(*findings, **target):
-    state = intake_node(ScanState(raw_input=build_raw_input(**target)))
+    state = intake(ScanRequest(**target))
     return match_node(state.model_copy(update={"findings": list(findings)}))
 
 
@@ -97,6 +96,16 @@ def test_the_address_in_an_own_leak_proves_a_register_entry(email, level):
     assert levels(state)[1] == level
 
 
+@pytest.mark.parametrize(
+    "name, level",
+    [("", "probable"), ("DOE, JANE", "probable"), ("Rob Roe", "possible")],
+)
+def test_a_leak_with_another_name_proves_nothing(name, level):
+    leak = Credential(dedup_key="c", email="jane@a.com", address=HOME, name=name)
+    state = resolve(record(), leak, name="Jane Doe", state="NY", email="jane@a.com")
+    assert levels(state)[0] == level
+
+
 def test_the_facts_of_a_proven_profile_prove_the_next_one():
     facts = {"location": "Austin, TX", "company": "Acme Rockets"}
     own = account(site="Gravatar", **facts).model_copy(
@@ -106,6 +115,14 @@ def test_the_facts_of_a_proven_profile_prove_the_next_one():
         own, account(**facts), account("Pat Roe", "X", **facts), email="j@b.com"
     )
     assert levels(state) == ["confirmed", "probable", "unverified"]
+
+
+def test_a_register_can_write_the_last_name_first():
+    mine = record(person="DOE, JANE", confidence="confirmed", jobs=["Cook at Zyx Bar"])
+    other = record("9 Elm St, Troy, NY 12180", "DOE, JANE", "o", confidence="possible")
+    other.jobs = mine.jobs
+    state = resolve(mine, other, name="Jane Doe", state="NY")
+    assert levels(state) == ["confirmed", "probable"]
 
 
 def test_a_parent_at_the_same_address_is_another_person():

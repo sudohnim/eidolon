@@ -11,15 +11,14 @@ from eidolon.core.findings import (
     BrokerRecord,
     PersonRecord,
 )
+from eidolon.core.places import places_in
 from eidolon.core.registry import REGISTRY
-from eidolon.core.runner import build_raw_input
+from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
-from eidolon.pipeline.classify import intake_node
 from eidolon.pipeline.decisions import decision_node
+from eidolon.pipeline.intake import intake
 from eidolon.pipeline.matching import match_node
 from eidolon.report.builders import build_report_model
-from eidolon.sources.broker_scan import _STATE_ABBREVS
-from eidolon.sources.places import places_in
 
 
 @pytest.fixture(autouse=True)
@@ -41,7 +40,7 @@ def account(site="Site", confidence="unverified", **profile) -> Account:
 
 def match(*accounts, **facts) -> ScanState:
     target = {"name": "Jane Doe", "city": "Queens", "state": "NY", **facts}
-    state = intake_node(ScanState(raw_input=build_raw_input(**target)))
+    state = intake(ScanRequest(**target))
     return match_node(state.model_copy(update={"findings": list(accounts)}))
 
 
@@ -94,10 +93,10 @@ def test_the_first_place_on_a_page_decides(text, other):
 
 
 def test_a_city_or_a_country_alone_counts_in_a_location_field_only():
-    find = [w for _, w, _ in places_in("Hanoi, Vietnam", _STATE_ABBREVS, alone=True)]
+    find = [w for _, w, _ in places_in("Hanoi, Vietnam", alone=True)]
     assert find == ["Hanoi", "Vietnam"]
-    assert places_in("Hanoi, Vietnam", _STATE_ABBREVS) == []
-    west = places_in("West Virginia", _STATE_ABBREVS)
+    assert places_in("Hanoi, Vietnam") == []
+    west = places_in("West Virginia")
     assert [code for *_, code in west] == ["wv"]
 
 
@@ -180,21 +179,14 @@ def test_a_person_of_another_age_leaves_the_broker_page():
     assert broker_pages(match(other, birth_year=born)) == []
 
 
-def test_the_facts_are_remembered_and_go_to_no_source(output, tmp_path):
+def test_the_facts_are_remembered_and_go_to_no_source():
     first = match(employers=["Acme Rockets"], birth_year="1990")
-    (tmp_path / f"x_{first.run_id}.json").write_text(first.model_dump_json())
-    again = match(birth_year="1991").known
-    assert (again.employers, again.birth_year) == (["Acme Rockets"], 1991)
+    again = match(middle_name="Ann").known
+    assert (again.employers, again.birth_year) == (["Acme Rockets"], 1990)
     assert [c.type for c in first.classifications] == ["name"]
     for spec in REGISTRY:
-        sent = spec.input_for(first) if spec.input_for else None
+        sent = spec.input_for(first)
         assert "Acme" not in str(sent) and "1990" not in str(sent)
-
-
-def test_the_facts_do_not_reach_the_model():
-    from eidolon.analysis.digest import _build_analysis_digest
-
-    assert "Acme" not in _build_analysis_digest(match(employers=["Acme Rockets"]))
 
 
 @pytest.mark.parametrize(
@@ -202,7 +194,7 @@ def test_the_facts_do_not_reach_the_model():
 )
 def test_a_bad_fact_is_refused(bad):
     with pytest.raises(ValueError):
-        build_raw_input(name="Jane Doe", **bad)
+        ScanRequest(name="Jane Doe", state="NY", **bad)
 
 
 def test_a_username_alone_is_not_a_name_match():

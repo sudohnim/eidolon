@@ -8,7 +8,7 @@ from eidolon.pipeline.orgs import find_leads
 from eidolon.report.builders import _coverage_subitems
 from eidolon.sources import sec
 from eidolon.sources.base import collect
-from eidolon.sources.fec import FecInput
+from eidolon.sources.inputs import NameInput
 
 
 def _filing(form, date, *filers):
@@ -51,7 +51,7 @@ def result(monkeypatch):
     transport = httpx.MockTransport(answer)
     monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.setattr(sec, "client", lambda: httpx.Client(transport=transport))
-    out = collect(sec.Sec(), FecInput(name="Jane B. Doe", city="Queens", state="NY"))
+    out = collect(sec.Sec(), NameInput(name="Jane B. Doe", city="Queens", state="NY"))
     assert '"jane doe" or "doe jane"' in asked[0]["q"].lower()
     assert asked[0]["forms"] == "D,3,4,5"
     return out
@@ -68,7 +68,7 @@ def test_companies_of_an_officer(result):
 
 
 def test_the_report_names_the_role_and_the_link(result):
-    acme, _ = find_leads(ScanState(raw_input="x", findings=result.findings))
+    acme, _ = find_leads(ScanState(findings=result.findings))
     assert acme.link.startswith(
         "officer, director or promoter (SEC filings 2019-2023), name match only "
         "in the same area, New York, NY, https://www.sec.gov/"

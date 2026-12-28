@@ -1,17 +1,18 @@
 """A failed source keeps its last known results."""
 
-import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from eidolon.core.findings import Credential, PersonRecord, Provenance
-from eidolon.core.state import ScanState, SourceResult
-from eidolon.pipeline.classify import intake_node
+from eidolon.core.request import ScanRequest
+from eidolon.core.state import SourceResult
 from eidolon.pipeline.earlier import carry_node
+from eidolon.pipeline.intake import intake
+from eidolon.pipeline.steps import save_node
 from eidolon.report.builders import build_report_model
 
-RAW = "name:Jane Doe\ncity:Queens\nstate:NY"
+JANE = ScanRequest(name="Jane Doe", city="Queens", state="NY")
 
 
 def came_from(source, days=1):
@@ -19,8 +20,8 @@ def came_from(source, days=1):
     return Provenance(source=source, retrieved_at=date)
 
 
-def scan(raw=RAW, status="error"):
-    state = intake_node(ScanState(raw_input=raw))
+def scan(request=JANE, status="error"):
+    state = intake(request)
     results = {"fec": SourceResult(name="fec", status=status)}
     return carry_node(state.model_copy(update={"results": results}))
 
@@ -28,15 +29,14 @@ def scan(raw=RAW, status="error"):
 @pytest.fixture(autouse=True)
 def earlier(tmp_path, monkeypatch):
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
-    old = intake_node(ScanState(raw_input=RAW))
+    old = intake(JANE)
     findings = [
         PersonRecord(dedup_key="a", address="1 Oak St", provenance=came_from("fec")),
         PersonRecord(dedup_key="b", provenance=came_from("fec", days=60)),
         PersonRecord(dedup_key="c", provenance=came_from("state_registers")),
         Credential(dedup_key="d", provenance=came_from("fec")),
     ]
-    data = old.model_copy(update={"findings": findings}).model_dump(mode="json")
-    (tmp_path / f"x_{old.run_id}.json").write_text(json.dumps(data))
+    save_node(old.model_copy(update={"findings": findings}))
 
 
 def test_a_failed_source_keeps_its_recent_results():
@@ -49,4 +49,4 @@ def test_a_failed_source_keeps_its_recent_results():
 
 def test_a_source_that_ran_and_another_person_get_nothing():
     assert scan(status="ok").findings == []
-    assert scan(raw=RAW.replace("Queens", "Buffalo")).findings == []
+    assert scan(JANE.model_copy(update={"city": "Buffalo"})).findings == []

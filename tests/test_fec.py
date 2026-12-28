@@ -3,12 +3,13 @@
 import httpx
 import pytest
 
-from eidolon.analysis.narrative import _postprocess_analysis
+from eidolon.analysis.summary import analyze
+from eidolon.core.places import in_area
 from eidolon.core.state import ScanState
 from eidolon.report.builders import build_report_model
 from eidolon.sources import fec
 from eidolon.sources.base import collect
-from eidolon.sources.places import in_area
+from eidolon.sources.inputs import NameInput
 
 
 def row(name, street, city, zip_code, date, job="ENGINEER", employer="ACME"):
@@ -47,7 +48,7 @@ def scan(monkeypatch):
 
         transport = httpx.MockTransport(answer)
         monkeypatch.setattr(fec, "client", lambda: httpx.Client(transport=transport))
-        inp = fec.FecInput(name="Jane B Doe", city="Queens", state="New York")
+        inp = NameInput(name="Jane B Doe", city="Queens", state="New York")
         return collect(fec.Fec(), inp)
 
     return run
@@ -66,10 +67,9 @@ def test_a_cut_list_is_incomplete(scan):
 
 
 def test_the_report_leads_with_the_address(scan):
-    state = ScanState(raw_input="x", findings=scan().findings)
-    analysis = _postprocess_analysis(state, {})
-    assert "12-34 99th St 7" in analysis["top_risks"][0]
-    assert analysis["remediation"]["credit_freeze"]
+    state = ScanState(findings=scan().findings)
+    analysis = analyze(state)
+    assert "12-34 99th St 7" in analysis.top_risks[0]
     model = build_report_model(state.model_copy(update={"analysis_result": analysis}))
     group = model.known_groups[0]
     assert "Engineer at Acme" in group.items[0] and "BUFFALO" not in str(
@@ -82,6 +82,9 @@ def test_the_report_leads_with_the_address(scan):
     [
         ("Astoria", "11102", "Queens", "", True),
         ("New York", "10001", "Queens", "", False),
+        ("Long Island City", "11102", "New York", "", True),
+        ("Queens", "", "New York City", "", True),
+        ("Mineola", "11501", "New York", "", False),
         ("Reno", "89501", "reno", "", True),
         ("Sparks", "89431-01", "Reno", "89431", True),
         ("Reno", "89501", "", "", False),
@@ -99,7 +102,7 @@ def test_a_used_up_limit_gives_the_real_wait_time(monkeypatch, key):
         lambda _: httpx.Response(429, headers={"retry-after": "8879"})
     )
     monkeypatch.setattr(fec, "client", lambda: httpx.Client(transport=transport))
-    detail = collect(fec.Fec(), fec.FecInput(name="Jane Doe", state="NY")).detail
+    detail = collect(fec.Fec(), NameInput(name="Jane Doe", state="NY")).detail
     assert "no requests left for 148 minutes" in detail
     # the advice does not help a user who has a key
     assert ("signup" in detail) is not bool(key)

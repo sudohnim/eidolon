@@ -1,133 +1,27 @@
-"""The programmatic scan core — one function behind every interface.
+"""Run a scan and give its short result.
 
-``run_scan(...)`` validates inputs, runs the LangGraph pipeline, and returns a
-small typed ``ScanResult`` (scan_id + headline risk + report paths). The CLI
-(``main.py``) and the MCP server both call it; neither rebuilds the graph or
-reaches into pipeline internals.
-
-Input normalization lives here (single source of truth) so the CLI and MCP agree
-on what a valid email/phone/name is. The argparse layer in ``main.py`` wraps the
-``normalize_*`` functions for its own error type.
+The CLI and the MCP server call these functions, and no other part of the scan.
 """
 
 from __future__ import annotations
 
 import logging
-import re
 import uuid
-from datetime import date
+from collections.abc import Collection
 from typing import Any
 
 from pydantic import BaseModel
 
+from eidolon.core import repository, subjects
 from eidolon.core.assets import new_assets
 from eidolon.core.authorization import Authorization
 from eidolon.core.findings import HostIssue, Severity, StaffLeak, Vulnerability
+from eidolon.core.pages import SeenPage, with_pages
+from eidolon.core.request import ScanRequest, normalize_domain, normalize_fact
 from eidolon.core.scope import Scope
-from eidolon.core.state import ScanState
+from eidolon.core.state import InputClassification, ScanState
 
 logger = logging.getLogger(__name__)
-
-_EMAIL_RE = re.compile(r"^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$")
-
-
-def is_email(value: str) -> bool:
-    return bool(_EMAIL_RE.match(value))
-
-
-def normalize_email(value: str) -> str:
-    v = (value or "").strip().lower()
-    if not is_email(v):
-        raise ValueError(f"invalid email address: {value!r}")
-    return v
-
-
-def normalize_phone(value: str) -> str:
-    digits = re.sub(r"[^\d+]", "", (value or "").strip())
-    if len(re.sub(r"\D", "", digits)) < 7:
-        raise ValueError(f"phone number too short: {value!r}")
-    if not digits.startswith("+"):
-        digits = f"+1{digits}" if len(digits) == 10 else f"+{digits}"
-    return digits
-
-
-def normalize_name(value: str) -> str:
-    v = " ".join((value or "").strip().split())
-    v = re.sub(r"[^\w\s\-']", "", v)
-    if len(v) < 2:
-        raise ValueError(f"name too short: {value!r}")
-    return v
-
-
-def normalize_decision(value: str) -> str:
-    """A profile link or an address, as a report shows it."""
-    v = (value or "").strip()
-    if not v or len(v) > 300 or "\n" in v or "\r" in v:
-        raise ValueError(f"invalid profile link or address: {value!r}")
-    return v
-
-
-def normalize_fact(value: str) -> str:
-    """An employer, a school or a place."""
-    v = " ".join((value or "").split())
-    if not 2 <= len(v) <= 100:
-        raise ValueError(f"employer, school or place not valid: {value!r}")
-    return v
-
-
-def normalize_middle(value: str) -> str:
-    """A middle name, or its first letter."""
-    v = re.sub(r"[^\w\s\-']", "", " ".join((value or "").split()))
-    if not v:
-        raise ValueError(f"middle name not valid: {value!r}")
-    return v
-
-
-def normalize_birth_year(value: int | str) -> int:
-    v = str(value).strip()
-    if not re.fullmatch(r"(19|20)\d\d", v) or int(v) > date.today().year:
-        raise ValueError(f"birth year must have 4 digits: {value!r}")
-    return int(v)
-
-
-def normalize_username(value: str) -> str:
-    v = (value or "").strip().lstrip("@")
-    if not re.fullmatch(r"[\w.\-]{2,64}", v):
-        raise ValueError(f"invalid username: {value!r}")
-    return v
-
-
-def normalize_org(value: str) -> str:
-    """A domain (also from a URL), or a company name."""
-    from eidolon.pipeline.orgs import domain_of
-
-    v = " ".join((value or "").split())
-    v = domain_of(v) or re.sub(r"[^\w\s\-'.,&]", "", v).strip()
-    if len(v) < 2:
-        raise ValueError(f"company or website too short: {value!r}")
-    return v
-
-
-def normalize_city(value: str) -> str:
-    v = " ".join((value or "").strip().split())
-    v = re.sub(r"[^\w\s\-']", "", v)
-    if not v:
-        raise ValueError("city cannot be empty")
-    return v
-
-
-def normalize_state(value: str) -> str:
-    v = (value or "").strip()
-    if not v:
-        raise ValueError("state cannot be empty")
-    return v
-
-
-def normalize_zip(value: str) -> str:
-    v = re.sub(r"\D", "", (value or "").strip())
-    if len(v) not in (5, 9):
-        raise ValueError(f"zip code must be 5 or 9 digits: {value!r}")
-    return v[:5]
 
 
 class ScanResult(BaseModel):
@@ -135,141 +29,129 @@ class ScanResult(BaseModel):
     identifier: str
     risk_score: int | None = None
     risk_level: str | None = None
+    #: the data is not real
+    warning: str = ""
     summary: str = ""
     top_risks: list[str] = []
     #: company scan: the assets and the serious risks that the last scan did not have
     alerts: list[str] = []
     skipped_sources: list[str] = []
     failed_sources: list[str] = []
-    report_json: str | None = None
-    report_md: str | None = None
-    report_pdf: str | None = None
+    #: the JSON file of the scan
+    path: str = ""
 
 
-def build_raw_input(
-    *,
-    email: str | None = None,
-    phone: str | None = None,
-    name: str | None = None,
-    city: str | None = None,
-    state: str | None = None,
-    zip_code: str | None = None,
-    orgs: list[str] | None = None,
-    username: str | None = None,
-    mine: list[str] | None = None,
-    not_mine: list[str] | None = None,
-    employers: list[str] | None = None,
-    schools: list[str] | None = None,
-    past_places: list[str] | None = None,
-    middle_name: str | None = None,
-    birth_year: int | str | None = None,
-) -> str:
-    """Normalize inputs into the ``type:value`` line format intake_node parses."""
-    parts: list[str] = []
-    if email:
-        parts.append(f"email:{normalize_email(email)}")
-    if phone:
-        parts.append(f"phone:{normalize_phone(phone)}")
-    if name:
-        parts.append(f"name:{normalize_name(name)}")
-    if username:
-        parts.append(f"username:{normalize_username(username)}")
-    if city:
-        parts.append(f"city:{normalize_city(city)}")
-    if state:
-        parts.append(f"state:{normalize_state(state)}")
-    if zip_code:
-        parts.append(f"zip:{normalize_zip(zip_code)}")
-    parts += [f"org:{normalize_org(org)}" for org in orgs or []]
-    parts += [f"mine:{normalize_decision(x)}" for x in mine or []]
-    parts += [f"not-mine:{normalize_decision(x)}" for x in not_mine or []]
-    parts += [f"employer:{normalize_fact(x)}" for x in employers or []]
-    parts += [f"school:{normalize_fact(x)}" for x in schools or []]
-    parts += [f"past-place:{normalize_fact(x)}" for x in past_places or []]
-    if middle_name:
-        parts.append(f"middle:{normalize_middle(middle_name)}")
-    if birth_year:
-        parts.append(f"born:{normalize_birth_year(birth_year)}")
-    if not any([email, phone, name, username]):
-        raise ValueError("at least one of email, phone, name or username is required")
-    return "\n".join(parts)
-
-
-def run_scan(
-    *,
-    email: str | None = None,
-    phone: str | None = None,
-    name: str | None = None,
-    city: str | None = None,
-    state: str | None = None,
-    zip_code: str | None = None,
-    orgs: list[str] | None = None,
-    username: str | None = None,
-    mine: list[str] | None = None,
-    not_mine: list[str] | None = None,
-    employers: list[str] | None = None,
-    schools: list[str] | None = None,
-    past_places: list[str] | None = None,
-    middle_name: str | None = None,
-    birth_year: int | str | None = None,
-    run_id: str | None = None,
+def scan_person(
+    request: ScanRequest,
     authorization: Authorization | None = None,
-) -> ScanResult:
-    """Run a full scan and return its headline result + report paths.
+    run_id: str | None = None,
+) -> ScanState:
+    """Scan a person, and wait until the scan is finished.
 
-    ``run_id`` may be supplied so a caller (e.g. the async MCP job) knows the
-    scan_id before the scan finishes; intake reuses it instead of minting one.
-
-    ``authorization`` is the operator's rules-of-engagement attestation. The
-    human-facing surfaces (CLI, MCP) require it; when a library/test caller omits
-    it the scan is recorded as ``unattested`` with a warning rather than running
-    off the books. Either way the attestation is written to the append-only audit
-    log before results are produced.
-
-    Blocks until the pipeline finishes (a real scan can take several
-    minutes). Artifacts are written by report_node; the
-    repository locates them by ``scan_id``.
+    A call from code can leave out the authorization: the audit log then says
+    "unattested".
     """
     from eidolon.core.authorization import record_authorization
-    from eidolon.pipeline.graph import build_graph
-
-    raw_input = build_raw_input(
-        email=email,
-        phone=phone,
-        name=name,
-        city=city,
-        state=state,
-        zip_code=zip_code,
-        orgs=orgs,
-        username=username,
-        mine=mine,
-        not_mine=not_mine,
-        employers=employers,
-        schools=schools,
-        past_places=past_places,
-        middle_name=middle_name,
-        birth_year=birth_year,
-    )
+    from eidolon.pipeline.intake import intake
+    from eidolon.pipeline.steps import run_steps
 
     auth = authorization or Authorization.unattested()
     if not auth.is_attested:
-        logger.warning(
-            "scan running WITHOUT an authorization attestation (recorded as "
-            "'unattested'); the CLI/MCP surfaces require one"
-        )
-
+        logger.warning("scan without an authorization, recorded as 'unattested'")
     run_id = run_id or uuid.uuid4().hex[:8]
-    record_authorization(
-        auth, scan_id=run_id, target=email or phone or name or username or "unknown"
-    )
-    graph = build_graph()
-    final = graph.invoke(
-        ScanState(raw_input=raw_input, run_id=run_id, authorization=auth)
-    )
-    scan_state = (
-        final if isinstance(final, ScanState) else ScanState.model_validate(final)
-    )
-    return result_of(scan_state)
+    record_authorization(auth, scan_id=run_id, target=request.label)
+    return run_steps(intake(request, run_id, auth))
+
+
+def run_scan(
+    request: ScanRequest,
+    authorization: Authorization | None = None,
+    run_id: str | None = None,
+) -> ScanResult:
+    return result_of(scan_person(request, authorization, run_id))
+
+
+def verify_scan(
+    scan_id: str, authorization: Authorization, run_id: str | None = None
+) -> ScanResult:
+    """Scan the same person again, to prove which leaks are closed."""
+    state = plan_of(scan_id)
+    return run_scan(ScanRequest.of(state), authorization, run_id)
+
+
+def decide(state: ScanState, mine: list[str], not_mine: list[str]) -> ScanState:
+    """Apply the decisions of the user to a finished scan, with no new search."""
+    from eidolon.pipeline.steps import judge_again
+
+    if ids := {x.id for x in state.leaks} & {*mine, *not_mine}:
+        raise ValueError(f"{ids.pop()} is a leak: give its values, not its id")
+    with subjects.edit(state) as subject:
+        subject.add(subjects.Subject(mine=mine, not_mine=not_mine))
+    said = {"mine": subject.mine, "not_mine": subject.not_mine}
+    return replan(judge_again(state.model_copy(update=said)))
+
+
+def answer(state: ScanState, leak_ids: list[str], status: str) -> ScanState:
+    """Record that the user did a change, does not want it, or opens it again."""
+    if wrong := set(leak_ids) - {x.id for x in state.leaks}:
+        raise ValueError(f"no leak {', '.join(sorted(wrong))} in this scan")
+    for leak in state.leaks:
+        if leak.id in leak_ids and leak.status in ("undecided", "closed"):
+            raise ValueError(
+                f"{leak.id} is {leak.status}. An undecided leak takes only mine or "
+                "not_mine"
+            )
+    leaks = [x.answered(status) if x.id in leak_ids else x for x in state.leaks]
+    said = [x for x in leaks if x.id in leak_ids]
+    with subjects.edit(state) as subject:
+        subject.add(subjects.Subject(leaks=said))
+    return replan(state.model_copy(update={"leaks": leaks}))
+
+
+def plan_of(scan_id: str) -> ScanState:
+    """A finished personal scan with its list of leaks."""
+    state = repository.load(scan_id)
+    if not is_personal(state.classifications):
+        raise ValueError("this is not a scan of a person: read its report")
+    # a scan of an older version has no list
+    return state if state.leaks else replan(state)
+
+
+def is_personal(given: list[InputClassification]) -> bool:
+    return not {c.type for c in given} & {"scope", "company"}
+
+
+def add_page(state: ScanState, page: SeenPage, from_user: bool) -> ScanState:
+    """Record what a page showed in the browser. Raises ValueError for a page of an
+    unknown site, unless the user gave the link."""
+    from eidolon.pipeline.steps import judge_again
+
+    if not (page.site or from_user):
+        raise ValueError(
+            "this site is not in the list of people-search sites: ask the user for "
+            "the link of the page"
+        )
+    if not (page.gone or page.name):
+        raise ValueError("give the name that the page shows, or say that it is gone")
+    with subjects.edit(state) as subject:
+        subject.add(subjects.Subject(pages=[page]))
+    state, looked = with_pages(state, [page])
+    return replan(judge_again(state), looked)
+
+
+def replan(state: ScanState, looked: Collection[str] = ()) -> ScanState:
+    """Make the list again, and save it. ``looked`` has the results that the user
+    looked at now."""
+    from eidolon.pipeline.closing import close
+
+    state = close(state, state.paths, state.leaks, scanned=False, looked=looked)
+    repository.save(state)
+    with subjects.edit(state) as subject:
+        if state.run_id == max(
+            subject.scans, key=lambda x: subject.scans[x], default=""
+        ):
+            subject.leaks = state.leaks
+    return state
 
 
 def run_scope_scan(
@@ -284,16 +166,6 @@ def run_scope_scan(
     target = f"{scope.name}: {', '.join(scope.hosts)}{active}"
     record_authorization(authorization, scan_id=run_id, target=target)
     return result_of(scan_hosts(scope, authorization, run_id))
-
-
-def normalize_domain(value: str) -> str:
-    """The registered domain of a domain name or a URL."""
-    from eidolon.pipeline.orgs import domain_of
-    from eidolon.sources.domains import registrable
-
-    if not (domain := registrable(domain_of(value or ""))):
-        raise ValueError(f"invalid domain: {value!r}")
-    return domain
 
 
 def run_company_scan(
@@ -353,23 +225,20 @@ def _alerts(state: ScanState) -> list[str]:
 
 def result_of(scan_state: ScanState) -> ScanResult:
     """The headline result of a finished scan."""
-    from eidolon.core.repository import report_paths
 
-    analysis = scan_state.analysis_result or {}
-    paths = report_paths(scan_state.run_id)
+    analysis = scan_state.analysis_result
     return ScanResult(
         scan_id=scan_state.run_id,
         identifier=_identifier(scan_state),
-        risk_score=analysis.get("overall_risk_score"),
-        risk_level=analysis.get("overall_risk_level"),
-        summary=analysis.get("identity_summary", ""),
-        top_risks=analysis.get("top_risks") or [],
+        risk_score=analysis.overall_risk_score,
+        risk_level=analysis.overall_risk_level or None,
+        warning=scan_state.warning,
+        summary=analysis.identity_summary,
+        top_risks=analysis.top_risks,
         alerts=_alerts(scan_state),
         skipped_sources=scan_state.skipped_sources(),
         failed_sources=scan_state.failed_sources(),
-        report_json=paths.get("json"),
-        report_md=paths.get("md"),
-        report_pdf=paths.get("pdf"),
+        path=str(repository.scan_path(scan_state.run_id) or ""),
     )
 
 

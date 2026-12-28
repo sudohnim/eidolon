@@ -12,25 +12,26 @@ from __future__ import annotations
 import ipaddress
 import logging
 import re
+import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, cast
 
-from eidolon.core.assets import Asset, continue_inventory, previous_assets
+from eidolon.core import subjects
+from eidolon.core.assets import Asset, continue_inventory
 from eidolon.core.authorization import Authorization
+from eidolon.core.cancel import Pool
+from eidolon.core.domains import registrable
 from eidolon.core.egress import resolve_policy
 from eidolon.core.findings import (
     Confidence,
     ExposedHost,
     Finding,
-    HostIssue,
-    Severity,
     StaffLeak,
-    Vulnerability,
 )
 from eidolon.core.scope import Scope
 from eidolon.core.state import (
+    AnalysisResult,
     InputClassification,
     ScanState,
     Selector,
@@ -39,18 +40,18 @@ from eidolon.core.state import (
 )
 from eidolon.pipeline import exposures
 from eidolon.pipeline.cves import look_up_cves, skipped
-from eidolon.pipeline.graph import monitoring_node, report_node
 from eidolon.pipeline.hosts import active_scan
 from eidolon.pipeline.staff import scan_people, staff_leaks
+from eidolon.pipeline.steps import monitoring_node, save_node
 from eidolon.sources.base import Tool, collect
 from eidolon.sources.certspotter import CertSpotter
-from eidolon.sources.crtsh import Crtsh, CrtshInput, CrtshOrg, CrtshOrgInput
+from eidolon.sources.crtsh import Crtsh, CrtshOrg
 from eidolon.sources.dns_records import DnsInput, DnsRecords
-from eidolon.sources.domains import registrable
 from eidolon.sources.hostsearch import HostSearch
-from eidolon.sources.rdap import Rdap, RdapInput
-from eidolon.sources.shodan import Shodan, ShodanInput
-from eidolon.sources.whoxy import Whoxy, WhoxyInput
+from eidolon.sources.inputs import CompanyInput, DomainInput, IpInput
+from eidolon.sources.rdap import Rdap
+from eidolon.sources.shodan import Shodan
+from eidolon.sources.whoxy import Whoxy
 
 logger = logging.getLogger(__name__)
 
@@ -130,6 +131,8 @@ class _Scan:
     def __init__(self, company: str, given: list[str], rejected: set[str]) -> None:
         self.company = company
         self.rejected = rejected
+        #: held to change the fields below, not during a request
+        self.lock = threading.RLock()
         self.results: dict[str, SourceResult] = {}
         self.domains = {
             d: Asset(kind="domain", value=d, owner="company", evidence=["you gave it"])
@@ -169,18 +172,19 @@ class _Scan:
         used. All the domains that are left out share one row in the report."""
         label = f"{source} {domain}"
         if source not in self.over_limit:
-            found = self.run(label, tool, tool.input_schema(domain=domain))
+            found = self.run(label, tool, DomainInput(domain=domain))
             if not _FREE_LIMIT.search(self.results[label].detail or ""):
                 return found
-            del self.results[label]
-        left_out = self.over_limit.setdefault(source, set())
-        left_out.add(domain)
-        detail = (
-            f"not checked for {', '.join(sorted(left_out))} - the free limit is used, "
-            "so scan again later"
-        )
-        # the name of the tool tells the comparison that this source did not finish
-        self.results[source] = skipped(tool.name, detail)
+        with self.lock:
+            self.results.pop(label, None)
+            left_out = self.over_limit.setdefault(source, set())
+            left_out.add(domain)
+            detail = (
+                f"not checked for {', '.join(sorted(left_out))} - the free limit is "
+                "used, so scan again later"
+            )
+            # its name tells the comparison that this source did not finish
+            self.results[source] = skipped(tool.name, detail)
         return []
 
     def owned(self) -> set[str]:
@@ -196,30 +200,40 @@ class _Scan:
         for f in self.run(
             f"crt.sh company {self.company}",
             CrtshOrg(),
-            CrtshOrgInput(company=self.company),
+            CompanyInput(company=self.company),
         ):
             text = f"a certificate authority issued its certificate to {self.company}"
             self.add_sign(f.title, "certificate name", text)
         for f in self.run(
-            f"Whoxy {self.company}", Whoxy(), WhoxyInput(company=self.company)
+            f"Whoxy {self.company}", Whoxy(), CompanyInput(company=self.company)
         ):
             company = str(f.payload.get("company") or "")
-            if f.payload.get("active") and same_company(self.company, company):
+            if f.payload.get("active") is not False and same_company(
+                self.company, company
+            ):
                 text = f"its registration names {company}"
                 self.add_sign(registrable(f.title), "registration", text)
 
     def read_certificates(self, domain: str) -> None:
-        with ThreadPoolExecutor(3) as pool:
+        with Pool(3) as pool:
             old = pool.submit(
-                self.run, f"crt.sh {domain}", Crtsh(), CrtshInput(domain=domain)
+                self.run, f"crt.sh {domain}", Crtsh(), DomainInput(domain=domain)
             )
             valid = pool.submit(self.valid_certificates, domain)
             listed = pool.submit(self.run_free, "Host search", HostSearch(), domain)
-        expiry = {f.title: str(f.payload["last_expiry"]) for f in old.result()}
         found, complete = valid.result()
+        with self.lock:
+            self.add_certificates(
+                domain, old.result(), found, complete, listed.result()
+            )
+
+    def add_certificates(
+        self, domain: str, old: list, found: list, complete: bool, listed: list
+    ) -> None:
+        expiry = {f.title: str(f.payload["last_expiry"]) for f in old}
         current = {f.title for f in found if f.kind == "subdomain"}
         self.names.setdefault(domain, set()).update(
-            expiry, current, (f.title for f in listed.result())
+            expiry, current, (f.title for f in listed)
         )
         self.certified |= {*expiry, *current}
         self.valid |= current
@@ -250,7 +264,11 @@ class _Scan:
         inp = DnsInput(domain=domain, hosts=[*sorted(names), *sorted(guesses)])
         label = f"DNS {domain}"
         found = self.run(label, DnsRecords(), inp)
-        if self.results[label].status != "ok":
+        with self.lock:
+            self.add_dns(domain, names, found, self.results[label].status == "ok")
+
+    def add_dns(self, domain: str, names: set[str], found: list, ok: bool) -> None:
+        if not ok:
             self.unknown |= {domain, *names}
             self.domains[domain].state = "unknown"
         for f in found:
@@ -270,7 +288,7 @@ class _Scan:
         """The candidates that now have two signs."""
         waiting = [d for d in self.signs if d not in self.domains]
         new = [d for d in waiting if d not in self.apex][:MAX_CANDIDATES]
-        with ThreadPoolExecutor(5) as pool:
+        with Pool(5) as pool:
             found = pool.map(
                 lambda d: list(collect(DnsRecords(), DnsInput(domain=d)).findings), new
             )
@@ -302,7 +320,7 @@ class _Scan:
     def find_domains(self, todo: list[str]) -> None:
         while todo:
             logger.info("company: %d domains to read", len(todo))
-            with ThreadPoolExecutor(4) as pool:
+            with Pool(4) as pool:
                 list(pool.map(self.read_certificates, todo))
                 list(pool.map(self.read_dns, todo))
             todo = self.adopt()
@@ -372,7 +390,7 @@ class _Scan:
                 label = f"Shodan {ip}"
                 detail = f"not checked - the limit is {MAX_ADDRESSES} addresses"
                 self.results[label] = skipped(label, detail)
-        with ThreadPoolExecutor(4) as pool:
+        with Pool(4) as pool:
             found = list(pool.map(self.check_address, to_check))
         hosts = [h for h in found if h]
         hosts += self.read_networks(addresses)
@@ -385,9 +403,9 @@ class _Scan:
         """Decide who runs an address, and return its open ports if it can be
         the company."""
         ip = asset.value
-        register = self.run(f"IP register {ip}", Rdap(), RdapInput(ip=ip))
+        register = self.run(f"IP register {ip}", Rdap(), IpInput(ip=ip))
         owner = register[0].payload["owner"] if register else ""
-        found = self.run(f"Shodan {ip}", Shodan(), ShodanInput(ip=ip))
+        found = self.run(f"Shodan {ip}", Shodan(), IpInput(ip=ip))
         host = next((f for f in found if f.ip == ip), None)
         seen = {d for h in (host.hostnames if host else []) if (d := registrable(h))}
         # a candidate is no stranger: a certificate already ties it to the company
@@ -414,7 +432,7 @@ class _Scan:
 
     def look_up_neighbor(self, ip: str) -> SourceResult:
         if ip not in self.neighbors:
-            self.neighbors[ip] = collect(Shodan(), ShodanInput(ip=ip))
+            self.neighbors[ip] = collect(Shodan(), IpInput(ip=ip))
         return self.neighbors[ip]
 
     def read_networks(self, addresses: dict[str, Asset]) -> list[ExposedHost]:
@@ -435,7 +453,7 @@ class _Scan:
                 self.results[label] = skipped(label, detail)
                 continue
             ips = [str(ip) for ip in network if str(ip) not in addresses]
-            with ThreadPoolExecutor(4) as pool:
+            with Pool(4) as pool:
                 lookups = list(pool.map(self.look_up_neighbor, ips))
             failed = [sr for sr in lookups if sr.status != "ok"]
             by_ip = {
@@ -480,32 +498,6 @@ def _stolen_logins(findings: list[Finding], owned: set[str]) -> list[str]:
     ]
 
 
-def _top_risks(findings: list[Finding], names: dict[str, list[str]]) -> list[str]:
-    """The exposures that need work first, then the CVEs that attackers use."""
-    issues = [
-        f
-        for f in findings
-        if isinstance(f, HostIssue) and f.severity in (Severity.CRITICAL, Severity.HIGH)
-    ]
-    issues.sort(key=lambda f: f.severity != Severity.CRITICAL)
-    risks = [
-        f"{', '.join([f.ip, *names.get(f.ip, [])[:1]])}: {f.title}. {f.solution}"
-        for f in issues
-    ]
-    exploited: dict[tuple[str, str], list[str]] = {}
-    for f in findings:
-        if isinstance(f, Vulnerability) and f.exploited:
-            for ip in f.hosts:
-                exploited.setdefault((ip, f.product), []).append(f.cve_id)
-    return risks + [
-        f"{', '.join([ip, *names.get(ip, [])[:1]])}: attackers use "
-        f"{'a flaw' if len(cves) == 1 else f'{len(cves)} flaws'} in "
-        f"{product or 'its software'} now ({', '.join(cves[:5])}). Confirm the "
-        "version, then update."
-        for (ip, product), cves in exploited.items()
-    ]
-
-
 def scan_company(
     company: str,
     domains: list[str],
@@ -516,12 +508,23 @@ def scan_company(
 ) -> ScanState:
     if resolve_policy("dns").proxy:
         raise ValueError("a company scan needs DNS, and DNS does not use the proxy")
+    state = ScanState(
+        run_id=run_id,
+        authorization=authorization,
+        classifications=[InputClassification(type="company", value=company)],
+        mine=domains,
+        not_mine=not_mine,
+    )
+    with subjects.edit(state) as subject:
+        subject.add(subjects.Subject.of(state))
+    state.not_mine = subject.not_mine
+    rejected = set(subject.not_mine)
     before = [
         a
-        for a in previous_assets(company, run_id)
-        if not {a.value, registrable(a.value)} & set(not_mine)
+        for a in map(Asset.model_validate, subjects.last_scan(state).get("assets", []))
+        if not {a.value, registrable(a.value)} & rejected
     ]
-    scan = _Scan(company, domains, set(not_mine))
+    scan = _Scan(company, domains, rejected)
     for asset in before:
         # a proven domain stays proven when a source does not answer today
         if asset.kind == "domain" and asset.owner == "company":
@@ -599,28 +602,22 @@ def scan_company(
         scan.unknown |= {a.value for a in before if not a.names}
     current = [*scan.domains.values(), *scan.candidates(), *names, *addresses]
     now = datetime.now(timezone.utc)
-    state = ScanState(
-        raw_input=f"{company}: {', '.join(domains)}",
-        run_id=run_id,
-        authorization=authorization,
-        classifications=[InputClassification(type="company", value=company, raw="")],
-        selectors=[
-            Selector(
-                kind="ip",
-                value=a.value,
-                derivation=", ".join(a.names),
-                confidence=Confidence.PROBABLE,
-            )
-            for a in addresses
-            if a.owner != "provider"
-        ],
-        findings=findings,
-        results=scan.results | cve_results,
-        assets=continue_inventory(before, current, scan.unknown, now),
-        analysis_result={
-            "top_risks": _stolen_logins(findings, scan.owned())
-            + _top_risks(findings, {a.value: a.names for a in addresses})
-        },
-        staff=staff,
+    state.selectors = [
+        Selector(
+            kind="ip",
+            value=a.value,
+            derivation=", ".join(a.names),
+            confidence=Confidence.PROBABLE,
+        )
+        for a in addresses
+        if a.owner != "provider"
+    ]
+    state.findings = cast(list, findings)
+    state.results = scan.results | cve_results
+    state.assets = continue_inventory(before, current, scan.unknown, now)
+    state.analysis_result = AnalysisResult(
+        top_risks=_stolen_logins(findings, scan.owned())
+        + exposures.top_risks(findings, {a.value: a.names for a in addresses})
     )
-    return report_node(monitoring_node(state))
+    state.staff = staff
+    return save_node(monitoring_node(state))

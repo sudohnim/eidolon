@@ -10,10 +10,11 @@ from eidolon.core import batch
 from eidolon.core.authorization import Authorization
 from eidolon.core.findings import StaffLeak
 from eidolon.core.scope import Scope
-from eidolon.core.state import InputClassification, ScanState
+from eidolon.core.state import AnalysisResult, InputClassification, ScanState
 from eidolon.pipeline import staff
 from eidolon.sources import staff_leaks
-from eidolon.sources.base import run_to_result
+from eidolon.sources.base import ask
+from eidolon.sources.inputs import DomainInput
 from tests.test_company import OWN, scan, text, world  # noqa: F401
 
 AUTH = Authorization(operator="op", reason="test")
@@ -31,20 +32,17 @@ def leaks(world, monkeypatch):  # noqa: F811
     world.logins, world.breaches, world.scanned = [LOGINS], {}, []
 
     def run_batch(targets, authorization):
-        world.scanned += [t["email"] for t in targets]
+        world.scanned += [t.email for t in targets]
         assert authorization.reason == "test"
         return [
             ScanState(
-                raw_input="x",
                 run_id="abc123",
-                classifications=[
-                    InputClassification(type="email", value=t["email"], raw="")
-                ],
-                analysis_result={
-                    "overall_risk_score": 70,
-                    "overall_risk_level": "high",
-                    "top_risks": ["A password is public"],
-                },
+                classifications=[InputClassification(type="email", value=t.email)],
+                analysis_result=AnalysisResult(
+                    overall_risk_score=70,
+                    overall_risk_level="high",
+                    top_risks=["A password is public"],
+                ),
             )
             for t in targets
         ]
@@ -179,7 +177,7 @@ def test_hudson_rock_reads_all_pages_and_keeps_no_password(answers):
 )
 def test_hibp_needs_a_domain_that_the_user_controls(answers, status, people, error):
     answers(lambda request: httpx.Response(status, json={"Jane": ["Adobe"]}))
-    inp = staff_leaks.StaffBreachesInput(domain="example.com")
-    result = run_to_result(staff_leaks.StaffBreaches(), inp)
-    assert error in (result.error or "")
-    assert len((result.data or {}).get("breaches", {})) == people
+    inp = DomainInput(domain="example.com")
+    result = ask(staff_leaks.StaffBreaches(), inp)
+    assert error in (result.detail or "")
+    assert len(result.output.breaches if result.output else {}) == people

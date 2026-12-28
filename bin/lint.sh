@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# bin/lint.sh — run black, isort, flake8, and mypy
+# bin/lint.sh - run black, isort, flake8, and mypy
 # Usage:
 #   ./bin/lint.sh          # check only (no changes)
 #   ./bin/lint.sh --fix    # auto-fix black + isort, then check
@@ -43,7 +43,7 @@ fi
 run_check "black"  uv run black --check .
 run_check "isort"  uv run isort --check-only .
 run_check "flake8" uv run flake8 eidolon/
-run_check "mypy"   uv run --with mypy mypy eidolon/
+run_check "mypy"   uv run mypy eidolon/
 
 echo ""
 if [[ $FAILED -eq 0 ]]; then

@@ -9,13 +9,14 @@ from __future__ import annotations
 import logging
 import time
 from concurrent.futures import FIRST_COMPLETED, Future, wait
-from copy import deepcopy
 from dataclasses import dataclass
 
 from pydantic import BaseModel
 
 from eidolon.core import progress
-from eidolon.core.findings import Finding, merge_findings
+from eidolon.core.cancel import check
+from eidolon.core.logging import keep_private
+from eidolon.core.merge import merge_findings
 from eidolon.core.registry import REGISTRY, SourceSpec
 from eidolon.core.state import (
     CorrelationRun,
@@ -60,7 +61,7 @@ class _Schedule:
         if key in self.inputs:
             return
         self.inputs.add(key)
-        tool = spec.factory()
+        tool = spec.tool()
         limit = tool.limit_s()
         self.searched.add(tool._input_value(inp).lower())
         progress.started(self.state.run_id, spec.name)
@@ -75,7 +76,7 @@ class _Schedule:
             if pending.intersection(spec.after) and spec.early_kind not in kinds:
                 continue
             self.waiting.remove(spec)
-            inp = spec.input_for(self.state) if spec.input_for else None
+            inp = spec.input_for(self.state)
             if inp is not None:
                 self._start(spec, inp)
 
@@ -86,6 +87,7 @@ class _Schedule:
             return
         leads = [pivot_selector(pivot) for pivot in pivots]
         self.leads += leads
+        keep_private(*(s.value for s in leads))
         selectors = [*self.state.selectors, *leads]
         self.state = self.state.model_copy(update={"selectors": selectors})
         for pivot in pivots:
@@ -93,16 +95,17 @@ class _Schedule:
                 update={"classifications": [pivot], "findings": []}
             )
             for spec in REGISTRY:
-                if pivot.type in spec.input_kinds and spec.input_for:
-                    inp = spec.input_for(target)
-                    if inp is not None:
-                        self._start(spec, inp, pivot)
+                inp = spec.input_for(target)
+                if inp is not None:
+                    self._start(spec, inp, pivot)
 
     def wait(self) -> None:
+        check()
         first = min(c.deadline for c in self.running.values())
         wait(
             self.running,
-            timeout=max(0, first - time.monotonic()),
+            # often enough to see that the user cancelled the scan
+            timeout=min(1, max(0, first - time.monotonic())),
             return_when=FIRST_COMPLETED,
         )
         now = time.monotonic()
@@ -132,10 +135,8 @@ class _Schedule:
 
 
 def _apply(state: ScanState, call: _Call, result: SourceResult) -> ScanState:
-    # the rules change the findings, and each result is applied two times
-    copies: list[Finding] = deepcopy(result.findings)
     # cap before the merge, so that a guess cannot replace a proven result
-    fresh, derived = _apply_selector_confidence(state, copies)
+    fresh, derived = _apply_selector_confidence(state, result.findings)
     result = result.model_copy(update={"findings": fresh})
     update: dict = {
         "findings": sorted(
@@ -151,6 +152,7 @@ def _apply(state: ScanState, call: _Call, result: SourceResult) -> ScanState:
             source=call.name,
             status=result.status,
             summary=f"{len(result.findings)} findings",
+            detail=result.detail or "",
         )
         update["correlation_runs"] = [*state.correlation_runs, run]
     else:

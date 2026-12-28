@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import re
-from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 import structlog
 from pydantic import BaseModel
 
+from eidolon.core.cancel import Pool, check
 from eidolon.core.findings import Finding
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
@@ -46,8 +46,6 @@ def _to_match(cve_id: str, record: dict) -> CveMatch:
 
 class CveOrg(Tool[CveOrgInput, CveOrgOutput]):
     name = "cve_org"
-    input_type = "org"
-    input_schema = CveOrgInput
     output_schema = CveOrgOutput
     vendor = "cveawg.mitre.org"
 
@@ -63,9 +61,10 @@ class CveOrg(Tool[CveOrgInput, CveOrgOutput]):
 
     def _run(self, inp: CveOrgInput, log: structlog.stdlib.BoundLogger) -> CveOrgOutput:
         ids = [i for i in dict.fromkeys(inp.cve_ids) if _CVE_RE.fullmatch(i)]
-        with client() as http, ThreadPoolExecutor(8) as pool:
+        with client() as http, Pool(8) as pool:
 
             def fetch(cve_id: str) -> dict | None:
+                check()
                 try:
                     resp = http.get(CVE_URL + cve_id)
                     resp.raise_for_status()

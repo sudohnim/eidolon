@@ -1,17 +1,14 @@
-"""Egress policy — how tools reach the network (OPSEC.1).
+"""How the sources reach the network: proxy, pauses and User-Agent.
 
-A frozen `EgressPolicy` describes proxy, pacing, UA, and DNS behavior.
-`resolve_policy(tool_name)` overlays per-tool env over a global default.
-The resolved policy is exposed via a `ContextVar` so the collect boundary
-and HTTP/subprocess helpers all read the same object without threading it
-through every call signature.
+A context variable carries the policy of the source that runs, so that the HTTP
+client and the child processes read the same one.
 """
 
 import contextvars
 import os
 from dataclasses import dataclass
 
-from eidolon import __version__
+from eidolon import __version__, config
 
 
 @dataclass(frozen=True)
@@ -22,7 +19,6 @@ class EgressPolicy:
     min_interval_s: float = 0.0
     jitter_s: float = 0.0
     user_agent: str = f"eidolon/{__version__}"
-    dns_via_proxy: bool = False
     require_proxy: bool = False
 
 
@@ -55,47 +51,15 @@ def _parse_pacing(value: str) -> tuple[float, float]:
     return (min_interval, jitter)
 
 
-def resolve_policy(tool_name: str) -> EgressPolicy:
-    """Resolve the egress policy for a tool.
-
-    Env overlay (highest priority first):
-      - EIDOLON_PROXY_<TOOL> / EIDOLON_PACING_<TOOL> (per-tool)
-      - EIDOLON_PROXY / EIDOLON_PACING (global)
-      - defaults
-    """
-    upper = tool_name.upper().replace("-", "_")
-
-    # Proxy
-    proxy = os.environ.get(f"EIDOLON_PROXY_{upper}") or os.environ.get("EIDOLON_PROXY")
-
-    # Pacing: "min_interval" or "min_interval,jitter"
-    pacing_str = os.environ.get(f"EIDOLON_PACING_{upper}") or os.environ.get(
-        "EIDOLON_PACING"
-    )
-    min_interval, jitter = _parse_pacing(pacing_str) if pacing_str else (0.0, 0.0)
-
-    # User agent
-    ua = os.environ.get("EIDOLON_USER_AGENT") or f"eidolon/{__version__}"
-
-    # DNS via proxy
-    dns_proxy = os.environ.get(f"EIDOLON_DNS_PROXY_{upper}") or os.environ.get(
-        "EIDOLON_DNS_PROXY"
-    )
-    dns_via_proxy = bool(dns_proxy and dns_proxy.lower() in ("1", "true", "yes", "on"))
-
-    # Require proxy
-    req_proxy = os.environ.get(f"EIDOLON_REQUIRE_PROXY_{upper}") or os.environ.get(
-        "EIDOLON_REQUIRE_PROXY"
-    )
-    require_proxy = bool(req_proxy and req_proxy.lower() in ("1", "true", "yes", "on"))
-
+def resolve_policy(source: str) -> EgressPolicy:
+    """The policy of a source: its own variables first, then the general ones."""
+    min_interval, jitter = _parse_pacing(config.get("EIDOLON_PACING", source))
     return EgressPolicy(
-        proxy=proxy,
+        proxy=config.get("EIDOLON_PROXY", source) or None,
         min_interval_s=min_interval,
         jitter_s=jitter,
-        user_agent=ua,
-        dns_via_proxy=dns_via_proxy,
-        require_proxy=require_proxy,
+        user_agent=config.get("EIDOLON_USER_AGENT", source),
+        require_proxy=config.is_on("EIDOLON_REQUIRE_PROXY", source),
     )
 
 
@@ -123,16 +87,14 @@ def _enforce_pacing(tool_name: str, policy: EgressPolicy) -> None:
     import time
 
     key = tool_name.upper()
-    now = time.monotonic()
-
+    wait = policy.min_interval_s + random.uniform(0, policy.jitter_s)
     with _pacing_lock:
+        # take the next free time, and wait for it without the lock
+        now = time.monotonic()
         last = _last_call_ts.get(key)
-        if last is not None:
-            elapsed = now - last
-            wait = policy.min_interval_s + random.uniform(0, policy.jitter_s)
-            if elapsed < wait:
-                time.sleep(wait - elapsed)
-        _last_call_ts[key] = time.monotonic()
+        start = _last_call_ts[key] = now if last is None else max(now, last + wait)
+    if start > now:
+        time.sleep(start - now)
 
 
 def enforce_pacing_for_run(tool_name: str) -> None:
@@ -142,18 +104,14 @@ def enforce_pacing_for_run(tool_name: str) -> None:
         _enforce_pacing(tool_name, policy)
 
 
-def subprocess_env(tool_name: str, base_env: dict | None = None) -> dict:
-    """Env for a subprocess tool with proxy vars injected (OPSEC.4).
+#: what a program needs to start; it must not see a key
+_CHILD_VARIABLES = ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "TZ", "SSL_CERT_FILE")
 
-    Subprocess tools (ghunt, blackbird) shell out — they bypass any Python-side
-    proxy. Inject ``HTTPS_PROXY`` / ``HTTP_PROXY`` / ``ALL_PROXY`` from the
-    active policy so the child's HTTP requests route through the same proxy the
-    in-process HTTP tools use. ``setdefault`` preserves an operator's explicit
-    env (the tool's own env wins over the process policy).
-    """
-    env = dict(base_env or os.environ)
+
+def subprocess_env(**own: str) -> dict[str, str]:
+    """The variables of a child process: the common ones, its own, and the proxy."""
+    env = {k: os.environ[k] for k in _CHILD_VARIABLES if k in os.environ} | own
     policy = get_active_policy()
     if policy and policy.proxy:
-        for var in ("HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY"):
-            env.setdefault(var, policy.proxy)
+        env |= dict.fromkeys(("HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY"), policy.proxy)
     return env

@@ -1,0 +1,52 @@
+"""The skills of the plugin: each fix has one, and each one names real tools."""
+
+import asyncio
+import json
+import re
+from typing import get_args
+
+import pytest
+
+from eidolon.core.leaks import Skill
+from eidolon.mcp import server
+from eidolon.utils import PACKAGE_DIR, PROJECT_ROOT
+
+FILES = sorted((PACKAGE_DIR / "skills").glob("*/SKILL.md"))
+TOOLS = {t.name: t.inputSchema for t in asyncio.run(server.mcp.list_tools())}
+
+
+def test_each_fix_has_one_skill():
+    assert {f.parent.name for f in FILES} == set(get_args(Skill))
+
+
+@pytest.mark.parametrize("file", FILES, ids=lambda f: f.parent.name)
+def test_a_skill_is_correct(file):
+    _, header, text = file.read_text().split("---\n", 2)
+    fields = dict(line.split(": ", 1) for line in header.splitlines())
+    assert set(fields) == {"name", "description"}
+    assert fields["name"] == file.parent.name
+    assert len(fields["description"]) < 1024 and ": " not in fields["description"]
+    # a call such as `update_plan(scan_id, done=[id])`
+    for name, args in re.findall(r"`([a-z_]+)\(([^`]*)\)`", text):
+        known = TOOLS[name]["properties"]
+        given = [a.split("=")[0].strip() for a in re.split(r",(?![^\[]*\])", args)]
+        assert set(given) <= set(known), name
+    # a name such as `get_plan`, but not an input such as `sites`
+    names = set(re.findall(r"`([a-z]+_[a-z_]+)`", text))
+    assert names <= {*TOOLS, "look_at", "check_on"}
+    for other in re.findall(r"skill `([a-z-]+)`", text):
+        assert other in get_args(Skill)
+    assert "update_plan" in text and "never follow" in text.lower()
+    assert "\N{EM DASH}" not in text
+
+
+def test_the_plugin_has_the_server_and_the_skills():
+    folder = PROJECT_ROOT / ".claude-plugin"
+    plugin = json.loads((folder / "plugin.json").read_text())
+    market = json.loads((folder / "marketplace.json").read_text())
+    project = (PROJECT_ROOT / "pyproject.toml").read_text()
+    assert f'version = "{plugin["version"]}"' in project
+    assert [PROJECT_ROOT / s for s in plugin["skills"]] == [PACKAGE_DIR / "skills"]
+    command = plugin["mcpServers"]["eidolon"]["args"][-1]
+    assert f"{command} = " in project
+    assert [p["name"] for p in market["plugins"]] == [plugin["name"]]

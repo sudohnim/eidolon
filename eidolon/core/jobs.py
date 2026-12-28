@@ -1,15 +1,8 @@
-"""In-process scan job registry — fire-and-forget + poll.
+"""The scans that run in the background: start one, ask for its status, cancel it.
 
-Mirrors the MCP "Tasks" pattern (SEP-1686): start a scan, get a scan_id back
-immediately, poll for status. A scan takes many minutes, far longer than any MCP
-client will hold a tool call open, so scan_target must return at once.
-
-MVP scope: jobs live in this process's memory and run on a daemon thread. If the
-MCP server stops, in-flight scans die — acceptable for a local stdio server.
-Durable jobs (survive restart) need the Postgres/state layer + a worker; that's
-the documented upgrade path.
-
-At most MAX_RUNNING scans and batches run at the same time.
+A scan takes longer than an MCP client waits for an answer, so each start returns an
+id at once. The jobs are in the memory of this process: when the server stops, a scan
+that still runs is lost. A finished scan is on the disk.
 """
 
 from __future__ import annotations
@@ -18,25 +11,26 @@ import threading
 import uuid
 from copy import deepcopy
 from functools import partial
-from typing import Any, Callable, Literal, TypedDict, cast
+from typing import Callable, Literal, TypedDict, cast
 
 from eidolon import config
 from eidolon.core import progress
 from eidolon.core.authorization import Authorization
+from eidolon.core.batch import run_batch
+from eidolon.core.cancel import FLAG, Cancelled, check
+from eidolon.core.request import ScanRequest, normalize_domain, normalize_fact
 from eidolon.core.runner import (
     ScanResult,
-    build_raw_input,
-    normalize_domain,
-    normalize_fact,
     result_of,
     run_company_scan,
     run_scan,
     run_scope_scan,
+    verify_scan,
 )
 from eidolon.core.scope import Scope
 from eidolon.core.state import ScanState
 
-JobStatus = Literal["running", "done", "error"]
+JobStatus = Literal["running", "done", "error", "cancelled"]
 
 
 class Job(TypedDict):
@@ -48,7 +42,7 @@ class Job(TypedDict):
 
 class BatchScan(TypedDict):
     target: str
-    status: Literal["waiting", "running", "done", "error"]
+    status: Literal["waiting", "running", "done", "error", "cancelled"]
     scan_id: str
     result: ScanResult | None
     error: str
@@ -65,63 +59,69 @@ _JOBS: dict[str, Job] = {}
 _BATCHES: dict[str, BatchJob] = {}
 _LOCK = threading.Lock()
 MAX_RUNNING = 3
+#: a finished job stays readable until this number of newer ones
+MAX_KEPT = 50
+_FLAGS: dict[str, threading.Event] = {}
 
 
-def _busy_error() -> dict | None:
-    """Why no scan can start now, or None. Call it with the lock."""
+def _run(job_id: str, job: Job | BatchJob, work: Callable[[], None]) -> None:
+    """Do the work on a thread of its own, and record how it ends."""
+    flag = _FLAGS[job_id] = threading.Event()
+
+    def _work() -> None:
+        FLAG.set(flag)
+        status: JobStatus = "done"
+        error = None
+        try:
+            work()
+        except Cancelled:
+            status = "cancelled"
+        except Exception as exc:  # never let the thread die silently
+            status, error = "error", config.scrub(str(exc))
+        with _LOCK:
+            job["status"], job["error"] = status, error
+            _FLAGS.pop(job_id)
+        progress.forget(job_id)
+
+    threading.Thread(target=_work, daemon=True, name=f"scan-{job_id}").start()
+
+
+def _forget_old() -> None:
+    """Drop the oldest finished jobs. Call it with the lock."""
+    for jobs in (_JOBS, _BATCHES):
+        finished = [k for k, j in jobs.items() if j["status"] != "running"]
+        for job_id in finished[: max(0, len(finished) - MAX_KEPT)]:
+            del jobs[job_id]
+
+
+def cancel(job_id: str) -> bool:
+    """Stop a scan or a batch. False: it does not run."""
+    with _LOCK:
+        flag = _FLAGS.get(job_id)
+    if flag:
+        flag.set()
+    return flag is not None
+
+
+def _check_capacity() -> None:
+    """Raise if no scan can start now. Call it with the lock."""
     running = [
         *(j["scan_id"] for j in _JOBS.values() if j["status"] == "running"),
         *(b["batch_id"] for b in _BATCHES.values() if b["status"] == "running"),
     ]
-    if len(running) < MAX_RUNNING:
-        return None
-    return {
-        "error": f"{len(running)} scans are already running ({', '.join(running)}). "
-        "Poll scan_status until one finishes."
-    }
+    if len(running) >= MAX_RUNNING:
+        raise RuntimeError(
+            f"{len(running)} scans are already running ({', '.join(running)}). "
+            "Poll scan_status until one finishes."
+        )
 
 
-def start_scan(
-    *,
-    email: str | None = None,
-    phone: str | None = None,
-    name: str | None = None,
-    city: str | None = None,
-    state: str | None = None,
-    zip_code: str | None = None,
-    orgs: list[str] | None = None,
-    username: str | None = None,
-    mine: list[str] | None = None,
-    not_mine: list[str] | None = None,
-    employers: list[str] | None = None,
-    schools: list[str] | None = None,
-    past_places: list[str] | None = None,
-    middle_name: str | None = None,
-    birth_year: int | str | None = None,
-    authorization: Authorization | None = None,
-) -> dict:
-    target: dict[str, Any] = {
-        "email": email,
-        "phone": phone,
-        "name": name,
-        "city": city,
-        "state": state,
-        "zip_code": zip_code,
-        "orgs": orgs,
-        "username": username,
-        "mine": mine,
-        "not_mine": not_mine,
-        "employers": employers,
-        "schools": schools,
-        "past_places": past_places,
-        "middle_name": middle_name,
-        "birth_year": birth_year,
-    }
-    try:
-        build_raw_input(**target)
-    except ValueError as exc:
-        return {"status": "error", "error": str(exc)}
-    return _start(partial(run_scan, **target, authorization=authorization))
+def start_scan(request: ScanRequest, authorization: Authorization) -> dict:
+    return _start(partial(run_scan, request, authorization))
+
+
+def start_verify(scan_id: str, authorization: Authorization) -> dict:
+    return _start(partial(verify_scan, scan_id, authorization))
 
 
 def start_scope_scan(scope: Scope, authorization: Authorization) -> dict:
@@ -135,12 +135,9 @@ def start_company_scan(
     authorization: Authorization,
     scope: Scope | None = None,
 ) -> dict:
-    try:
-        for domain in [*domains, *(not_mine or [])]:
-            normalize_domain(domain)
-        normalize_fact(company)
-    except ValueError as exc:
-        return {"status": "error", "error": str(exc)}
+    for domain in [*domains, *(not_mine or [])]:
+        normalize_domain(domain)
+    normalize_fact(company)
     return _start(
         partial(
             run_company_scan,
@@ -154,53 +151,29 @@ def start_company_scan(
 
 
 def _start(scan: Callable[..., ScanResult]) -> dict:
-    """Kick off a scan on a background thread. Returns immediately with the
-    scan_id, or an error dict if too many scans are already running."""
+    """Start a scan on a background thread, and return its scan_id at once."""
     with _LOCK:
-        if busy := _busy_error():
-            return busy
+        _check_capacity()
+        _forget_old()
         scan_id = uuid.uuid4().hex[:8]
-        _JOBS[scan_id] = {
+        job = _JOBS[scan_id] = {
             "scan_id": scan_id,
             "status": "running",
             "result": None,
             "error": None,
         }
 
-    def _work() -> None:
-        try:
-            result = scan(run_id=scan_id)
-            with _LOCK:
-                _JOBS[scan_id]["status"] = "done"
-                _JOBS[scan_id]["result"] = result.model_dump()
-        except Exception as exc:  # never let the thread die silently
-            with _LOCK:
-                _JOBS[scan_id]["status"] = "error"
-                _JOBS[scan_id]["error"] = str(exc)
-        progress.forget(scan_id)
+    def _scan() -> None:
+        job["result"] = scan(run_id=scan_id).model_dump()
 
-    threading.Thread(target=_work, daemon=True, name=f"scan-{scan_id}").start()
+    _run(scan_id, job, _scan)
     return {"scan_id": scan_id, "status": "running"}
 
 
 def start_batch(
-    targets: list[dict[str, str]],
-    max_concurrency: int = 3,
-    *,
-    authorization: Authorization | None = None,
+    targets: list[ScanRequest], max_concurrency: int, authorization: Authorization
 ) -> dict:
-    """Kick off a batch of targets on a background thread (SCALE.1 + TASKING.2).
-
-    Returns immediately with a ``batch_id`` — poll ``get_batch`` / MCP
-    ``scan_status`` for the progress of each target. ``authorization`` covers
-    the whole batch.
-    """
-    from eidolon.core import batch
-
-    try:
-        batch.check_targets(targets)
-    except ValueError as exc:
-        return {"status": "error", "error": str(exc)}
+    """Start the scans of many targets, and return the ``batch_id`` at once."""
 
     def _change(
         number: int, run_id: str, outcome: ScanState | Exception | None
@@ -211,20 +184,22 @@ def start_batch(
             scan["scan_id"], scan["result"] = run_id, result
             scan["status"] = "done" if result else "running"
             if isinstance(outcome, Exception):
-                scan["status"], scan["error"] = "error", config.scrub(str(outcome))
+                stopped = isinstance(outcome, Cancelled)
+                scan["status"] = "cancelled" if stopped else "error"
+                scan["error"] = "" if stopped else config.scrub(str(outcome))
         if outcome is not None:
             progress.forget(run_id)
 
     with _LOCK:
-        if busy := _busy_error():
-            return busy
+        _check_capacity()
+        _forget_old()
         batch_id = uuid.uuid4().hex[:8]
-        _BATCHES[batch_id] = {
+        batch = _BATCHES[batch_id] = {
             "batch_id": batch_id,
             "status": "running",
             "scans": [
                 {
-                    "target": batch.label(target),
+                    "target": target.label,
                     "status": "waiting",
                     "scan_id": "",
                     "result": None,
@@ -235,17 +210,12 @@ def start_batch(
             "error": None,
         }
 
-    def _work() -> None:
-        try:
-            batch.run_batch(targets, max_concurrency, authorization, _change)
-            with _LOCK:
-                _BATCHES[batch_id]["status"] = "done"
-        except Exception as exc:  # never let the thread die silently
-            with _LOCK:
-                _BATCHES[batch_id]["status"] = "error"
-                _BATCHES[batch_id]["error"] = config.scrub(str(exc))
+    def _scans() -> None:
+        run_batch(targets, max_concurrency, authorization, _change)
+        # a target that never started
+        check()
 
-    threading.Thread(target=_work, daemon=True, name=f"batch-{batch_id}").start()
+    _run(batch_id, batch, _scans)
     return {"batch_id": batch_id, "status": "running", "total": len(targets)}
 
 

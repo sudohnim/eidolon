@@ -6,5 +6,50 @@
 import os
 import tempfile
 
+import httpx
+import pytest
+
 os.environ["TEST_MODE"] = "true"
 os.environ["RESULTS_OUTPUT_PATH"] = tempfile.mkdtemp(prefix="eidolon-tests-")
+
+
+@pytest.fixture(autouse=True)
+def output_folder(tmp_path_factory, monkeypatch):
+    """A scan of one test must not be an earlier scan for the next test."""
+    folder = tmp_path_factory.mktemp("output")
+    monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(folder))
+    return folder
+
+
+@pytest.fixture
+def vendor(monkeypatch):
+    """Real mode, no keys, and ``vendor["reply"]`` answers each HTTP request.
+
+    The reply is a response, or a function that makes one from the request.
+    """
+    from eidolon import config
+
+    box = {"reply": httpx.Response(401, json={})}
+
+    def handle(self, request):
+        reply = box["reply"]
+        r = reply(request) if callable(reply) else reply
+        return httpx.Response(r.status_code, content=r.content, request=request)
+
+    monkeypatch.setenv("TEST_MODE", "false")
+    for key in config.SOURCE_KEYS:
+        monkeypatch.setenv(key, "")
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)
+    return box
+
+
+@pytest.fixture
+def dns(monkeypatch):
+    """Host name -> address, for the sources that check it. Default: a public one."""
+    names = {}
+
+    def look_up(host, *_, **__):
+        return [(0, 0, 0, "", (names.get(host, "93.184.216.34"), 0))]
+
+    monkeypatch.setattr("socket.getaddrinfo", look_up)
+    return names

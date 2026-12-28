@@ -1,15 +1,8 @@
-"""SCALE.1/.2/.3 — bounded concurrent multi-target scans.
-
-run_batch runs N targets under a max_concurrency cap, each getting its own
-run_id + report path (no shared mutable state). SCALE.3: the per-vendor OPSEC
-pacing map is process-global, so two concurrent targets hitting the same vendor
-are paced together, not independently.
-"""
+"""Scans of many targets at the same time."""
 
 import os
 import threading
 import time
-from pathlib import Path
 
 import pytest
 from pydantic import BaseModel
@@ -18,14 +11,13 @@ os.environ.setdefault("TEST_MODE", "true")
 os.environ.setdefault("HIBP_API_KEY", "test")
 os.environ.setdefault("APIFY_API_TOKEN", "test")
 os.environ.setdefault("APIFY_ACTOR_ID", "test")
-os.environ.setdefault("OLLAMA_HOST", "http://localhost:11434")
-os.environ["AI_PLATFORMS"] = "claude,chatgpt,gemini,grok"
 
 import tempfile  # noqa: E402
 
 from eidolon.core import batch  # noqa: E402
 from eidolon.core import egress  # noqa: E402
 from eidolon.core.registry import SourceSpec  # noqa: E402
+from eidolon.core.request import ScanRequest  # noqa: E402
 from eidolon.pipeline import schedule  # noqa: E402
 from eidolon.sources.base import Tool  # noqa: E402
 
@@ -42,7 +34,7 @@ class _FakeOutput(BaseModel):
 
 
 class _PacedTool(Tool[_FakeInput, _FakeOutput]):
-    """Records every call timestamp globally — used to prove cross-target pacing."""
+    """Records every call timestamp globally - used to prove cross-target pacing."""
 
     name = "paced"
     input_schema = _FakeInput
@@ -63,30 +55,40 @@ class _PacedTool(Tool[_FakeInput, _FakeOutput]):
         return self._run(inp, None)
 
 
-class TestParseTargetLine:
-    def test_simple_email(self):
-        assert batch.parse_target_line("email:test@example.com") == {
-            "email": "test@example.com"
-        }
+def test_a_line_can_have_each_field_of_a_scan():
+    line = (
+        "name:John Smith; state:CA; zip:94110; org:a.com; org:b.com; "
+        "not-mine:https://x.com/js; employer:Acme: Inc; past-place:Reno; "
+        "birth-year:1990; username:jsmith; hide:address; from:jsmith"
+    )
+    assert batch.parse_target(line) == ScanRequest(
+        name="John Smith",
+        state="CA",
+        zip_code="94110",
+        orgs=["a.com", "b.com"],
+        not_mine=["https://x.com/js"],
+        employers=["Acme: Inc"],
+        past_places=["Reno"],
+        birth_year=1990,
+        username="jsmith",
+        hide=["address"],
+        start_from=["jsmith"],
+    )
 
-    def test_name_with_spaces_and_state(self):
-        assert batch.parse_target_line("name:John Smith;state:CA") == {
-            "name": "John Smith",
-            "state": "CA",
-        }
 
-    def test_zip_alias_maps_to_zip_code(self):
-        assert batch.parse_target_line("zip:94110") == {"zip_code": "94110"}
-
-    def test_unknown_key_dropped(self):
-        assert batch.parse_target_line("email:a@b.com;frobnicate:yes") == {
-            "email": "a@b.com"
-        }
-
-    def test_empty_and_garbage_lines(self):
-        assert batch.parse_target_line("") == {}
-        assert batch.parse_target_line("   ") == {}
-        assert batch.parse_target_line(";;;") == {}
+@pytest.mark.parametrize(
+    "line, error",
+    [
+        ("email:a@b.com;frobnicate:yes", "frobnicate: Extra inputs"),
+        ("email:nobody", "email: invalid email"),
+        ("name:John Smith", "a name alone also needs"),
+        (";;;", "give an email"),
+        ("jsmith", "jsmith: Extra inputs"),
+    ],
+)
+def test_a_wrong_line_gives_an_error(line, error):
+    with pytest.raises(ValueError, match=error):
+        batch.parse_target(line)
 
 
 class TestRunBatch:
@@ -96,13 +98,13 @@ class TestRunBatch:
         yield
 
     def test_three_targets_under_concurrency_2(self):
-        from eidolon.core.repository import report_paths
+        from eidolon.core.repository import scan_path
 
         states = batch.run_batch(
             [
-                {"email": "test@example.com"},
-                {"phone": "+14155550100"},
-                {"name": "John Smith", "state": "CA"},
+                ScanRequest(email="test@example.com"),
+                ScanRequest(phone="+14155550100"),
+                ScanRequest(name="John Smith", state="CA"),
             ],
             max_concurrency=2,
         )
@@ -115,19 +117,18 @@ class TestRunBatch:
         for state in states:
             if not state.run_id:
                 raise AssertionError("batch state missing run_id")
-            paths = report_paths(state.run_id)
-            assert paths.get("md") or paths.get("json"), f"no report for {state.run_id}"
+            assert scan_path(state.run_id), f"no file for {state.run_id}"
 
     def test_batch_rejects_bad_concurrency(self):
         with pytest.raises(ValueError):
-            batch.run_batch([{"email": "a@b.com"}], max_concurrency=0)
+            batch.run_batch([ScanRequest(email="a@b.com")], max_concurrency=0)
 
     def test_empty_targets(self):
         assert batch.run_batch([]) == []
 
 
 class TestBatchPacingSharedAcrossTargets:
-    """SCALE.3 — two concurrent targets call a paced vendor no faster than
+    """Two concurrent targets call a paced vendor no faster than
     min_interval_s as ONE stream (process-global pacing map)."""
 
     @pytest.fixture(autouse=True)
@@ -137,7 +138,7 @@ class TestBatchPacingSharedAcrossTargets:
         monkeypatch.setattr(
             schedule,
             "REGISTRY",
-            (SourceSpec("paced", _PacedTool, ("email",), lambda s: _FakeInput()),),
+            (SourceSpec(_PacedTool, "paced", lambda s: _FakeInput()),),
         )
         monkeypatch.setenv("RESULTS_OUTPUT_PATH", OUT)
         yield
@@ -146,7 +147,7 @@ class TestBatchPacingSharedAcrossTargets:
 
     def test_cross_target_calls_are_spaced_together(self, monkeypatch):
         states = batch.run_batch(
-            [{"email": "a@b.com"}, {"email": "c@d.com"}], max_concurrency=2
+            [ScanRequest(email=x) for x in ("a@b.com", "c@d.com")], max_concurrency=2
         )
         stamps = sorted(_PacedTool.timestamps)
         assert len(stamps) == 2, f"expected one call per target, got {stamps}"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# bin/check.sh — verify the eidolon Docker environment is ready
+# bin/check.sh - verify the eidolon Docker environment is ready
 set -euo pipefail
 
 RED='\033[0;31m'
@@ -17,8 +17,6 @@ warn() { echo -e "  ${YELLOW}!${NC}  $1"; }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
-MODEL=$(sed -nE 's/^OLLAMA_MODEL=([^[:space:]#]+).*/\1/p' "$PROJECT_DIR/.env" 2>/dev/null || true)
-MODEL=${MODEL:-llama3.1:8b}
 
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -31,19 +29,19 @@ echo "Docker"
 if command -v docker &>/dev/null; then
   ok "docker installed ($(docker --version | awk '{print $3}' | tr -d ','))"
 else
-  fail "docker not found — install from https://docs.docker.com/get-docker/"
+  fail "docker not found - install from https://docs.docker.com/get-docker/"
 fi
 
 if docker info &>/dev/null 2>&1; then
   ok "Docker daemon running"
 else
-  fail "Docker daemon not running — start Docker Desktop or dockerd"
+  fail "Docker daemon not running - start Docker Desktop or dockerd"
 fi
 
 if command -v docker &>/dev/null && docker compose version &>/dev/null 2>&1; then
   ok "docker compose available"
 else
-  fail "docker compose not found — requires Docker Compose v2"
+  fail "docker compose not found - requires Docker Compose v2"
 fi
 
 echo ""
@@ -67,30 +65,13 @@ done
 
 echo ""
 
-# ── Services ──────────────────────────────────────────────────────────────────
-echo "Services"
-
-# Ollama
-if MODELS=$(docker compose -f "$PROJECT_DIR/docker-compose.yml" exec -T ollama ollama list 2>/dev/null); then
-  ok "Ollama is up"
-  if grep -q "$MODEL" <<<"$MODELS"; then
-    ok "$MODEL model available"
-  else
-    fail "$MODEL not pulled - run: docker compose exec ollama ollama pull $MODEL"
-  fi
-else
-  fail "Ollama is down - run: docker compose up -d ollama"
-fi
-
-echo ""
-
 # ── Docker images ─────────────────────────────────────────────────────────────
 echo "Images"
 
 if docker image inspect eidolon &>/dev/null 2>&1; then
   ok "eidolon image built"
 else
-  warn "eidolon image not built — run: docker compose build eidolon"
+  warn "eidolon image not built - run: docker compose build eidolon"
 fi
 
 echo ""
@@ -100,7 +81,7 @@ echo "Optional setup"
 COMPOSE_PROJECT=$(docker compose -f "$PROJECT_DIR/docker-compose.yml" config 2>/dev/null | sed -n 's/^name: //p' || true)
 GHUNT_VOL="${COMPOSE_PROJECT}_ghunt_login"
 GHUNT_CREDS=$(docker volume inspect "$GHUNT_VOL" &>/dev/null 2>&1 && \
-  docker run --rm -v "${GHUNT_VOL}:/creds" alpine test -f /creds/creds.m 2>/dev/null && echo "yes" || echo "no") 2>/dev/null || GHUNT_CREDS="no"
+  docker run --rm --pull never -v "${GHUNT_VOL}:/creds" --entrypoint test eidolon -f /creds/creds.m 2>/dev/null && echo "yes" || echo "no") 2>/dev/null || GHUNT_CREDS="no"
 
 LOCAL_GHUNT="$HOME/.malfrats/ghunt/creds.m"
 if [[ -f "$LOCAL_GHUNT" ]]; then
@@ -110,8 +91,8 @@ elif [[ "$GHUNT_CREDS" == "yes" ]]; then
 else
   echo ""
   echo -e "  ${YELLOW}!${NC}  GHunt not authenticated"
-  echo "     GHunt queries Google's APIs for account intel (Maps reviews, YouTube,"
-  echo "     linked services) — currently skipped on every scan."
+  echo "     GHunt asks Google about the account of an email (picture, reviews on"
+  echo "     Maps). Each scan skips it now."
   echo ""
   echo "     To enable, run this once:"
   echo ""
@@ -126,7 +107,7 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 
 if [[ $FAIL -eq 0 ]]; then
   echo -e "  ${GREEN}All checks passed${NC} ($PASS passed)"
-  echo "  Run a scan: ./bin/run.sh \"target@email.com\""
+  echo "  Run a scan: ./bin/run.sh --email you@example.com --authorized-by you --reason self"
 else
   echo -e "  ${RED}$FAIL check(s) failed${NC}, $PASS passed"
   echo "  Fix the issues above before running scans."

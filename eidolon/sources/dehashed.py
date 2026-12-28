@@ -1,7 +1,7 @@
 """DeHashed breach record tool.
 
-DeHashed returns actual breach record contents — plaintext passwords, hashed
-passwords, usernames, addresses, and phone numbers — not just metadata like HIBP.
+DeHashed returns actual breach record contents - plaintext passwords, hashed
+passwords, usernames, addresses, and phone numbers - not just metadata like HIBP.
 
 Complements HIBP:
   HIBP  → "you were in Adobe 2013, password class exposed"
@@ -10,57 +10,44 @@ Complements HIBP:
 Also surfaces physical data (addresses, phones) found inside breach dumps,
 which fills the gap when broker scanning returns nothing.
 
-Auth: API key in `Dehashed-Api-Key` header (v2 API — no longer HTTP Basic).
-Requires: DEHASHED_API_KEY in .env (DEHASHED_EMAIL no longer needed for v2).
+Auth: API key in `Dehashed-Api-Key` header (v2 API).
+Requires: DEHASHED_API_KEY in .env.
 Skips gracefully if key is missing.
 """
 
-import hashlib
+from itertools import zip_longest
 
 import httpx
 import structlog
 from pydantic import BaseModel, SecretStr
 
 from eidolon import config
-from eidolon.core.findings import Credential, Finding, Severity
+from eidolon.core.findings import Confidence, Credential, Finding, Severity
+from eidolon.core.repository import private_mark
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-
-
-class DehashedInput(BaseModel):
-    email: str
+from eidolon.sources.inputs import EmailInput
 
 
 class DehashedEntry(BaseModel):
     database_name: str = ""
     email: str = ""
     username: str = ""
-    password: str = ""  # plaintext — present in some older breaches
+    password: str = ""  # plaintext - present in some older breaches
     hashed_password: str = ""  # MD5 / SHA-1 / bcrypt etc.
-    ip_address: str = ""
     phone: str = ""
     name: str = ""
     address: str = ""
 
 
 class DehashedOutput(BaseModel):
-    query: str = ""
-    total: int = 0  # total hits reported by API
     entries: list[DehashedEntry] = []  # up to 50 records returned
-
-    # Aggregated signals surfaced to the LLM
-    plaintext_password_count: int = 0
-    hashed_password_count: int = 0
-    unique_usernames: list[str] = []  # pivot targets for Maigret
-    unique_addresses: list[str] = []  # fills physical_data gap
-    unique_phones: list[str] = []  # supplements phone pivot
-    unique_databases: list[str] = []  # breach sources (complements HIBP)
 
 
 DEHASHED_URL = "https://api.dehashed.com/v2/search"
 
 
-def _hash_type(h: str) -> str:
+def hash_type(h: str) -> str:
     """Best-guess hash algorithm from length/prefix."""
     if not h:
         return ""
@@ -78,6 +65,16 @@ def _hash_type(h: str) -> str:
     if len(h) == 128:
         return "SHA-512"
     return "unknown"
+
+
+#: each value of a list is a fact of its own, also a second password
+_FIELDS = ("username", "password", "hashed_password", "phone", "name", "address")
+
+
+def _values(hit: dict, field: str) -> list[str]:
+    """A field is a list in the answer, or one text in an older record."""
+    value = hit.get(field) or []
+    return [str(v) for v in (value if isinstance(value, list) else [value]) if v]
 
 
 def _mailbox_key(email: str) -> tuple[str, str]:
@@ -104,47 +101,45 @@ def same_mailbox(a: str, b: str) -> bool:
     return bool(a) and bool(b) and _mailbox_key(a) == _mailbox_key(b)
 
 
-class Dehashed(Tool[DehashedInput, DehashedOutput]):
+class Dehashed(Tool[EmailInput, DehashedOutput]):
     name = "dehashed"
     requires = ["DEHASHED_API_KEY"]
-    input_schema = DehashedInput
     output_schema = DehashedOutput
     vendor = "api.dehashed.com"
-
-    def available(self) -> bool:
-        return bool(config.get("DEHASHED_API_KEY"))
-
-    def _input_value(self, inp: DehashedInput) -> str:
-        return inp.email
 
     def to_findings(self, out: DehashedOutput) -> list[Finding]:
         """One Credential per leaked record, with a key that stays the same in
         later scans. Passwords and hashes are masked in every file."""
         findings: list[Finding] = []
+        used: set[str] = set()
         for e in out.entries:
             db = e.database_name or "Unknown source"
             secret_part = "nosec"
             if secret := e.password or e.hashed_password:
-                # too short to confirm a guess of the password
-                mark = hashlib.sha256(secret.encode("utf-8")).hexdigest()[:4]
-                secret_part = f"{'pw' if e.password else 'hash'}:{mark}"
+                secret_part = f"{'pw' if e.password else 'hash'}:{private_mark(secret)}"
+            key = f"credential:{db}:{e.email}:{e.username}:{secret_part}"
+            if key in used:
+                key += f":{private_mark(e.phone or e.address)}"
+            used.add(key)
             findings.append(
                 Credential(
-                    dedup_key=(f"credential:{db}:{e.email}:{e.username}:{secret_part}"),
+                    dedup_key=key,
                     title=f"Leaked record in {db}",
                     severity=(
                         Severity.CRITICAL
                         if e.password
                         else Severity.HIGH if e.hashed_password else Severity.MEDIUM
                     ),
+                    confidence=Confidence.CONFIRMED,
                     username=e.username,
                     email=e.email,
                     password=SecretStr(e.password) if e.password else None,
                     password_hash=e.hashed_password,
                     hash_algo=(
-                        _hash_type(e.hashed_password) if e.hashed_password else ""
+                        hash_type(e.hashed_password) if e.hashed_password else ""
                     ),
                     source_breach=db,
+                    name=e.name,
                     address=e.address,
                     phone=e.phone,
                 )
@@ -152,16 +147,16 @@ class Dehashed(Tool[DehashedInput, DehashedOutput]):
         return findings
 
     def run_summary(self, out: DehashedOutput) -> str:
-        if not out.total:
+        if not out.entries:
             return ""
+        plain = sum(bool(e.password) for e in out.entries)
+        hashed = sum(bool(e.hashed_password) for e in out.entries)
         return (
-            f"{out.total} records — "
-            f"{out.plaintext_password_count} plaintext, "
-            f"{out.hashed_password_count} hashed passwords"
+            f"{len(out.entries)} records - {plain} plaintext, {hashed} hashed passwords"
         )
 
     def _run(
-        self, inp: DehashedInput, log: structlog.stdlib.BoundLogger
+        self, inp: EmailInput, log: structlog.stdlib.BoundLogger
     ) -> DehashedOutput:
         email = inp.email
         dh_key = config.get("DEHASHED_API_KEY")
@@ -178,78 +173,29 @@ class Dehashed(Tool[DehashedInput, DehashedOutput]):
                 },
             )
 
-        if not resp.is_success:
-            log.error("http error", status=resp.status_code, body=resp.text[:500])
         resp.raise_for_status()
         raw = resp.json()
 
         entries: list[DehashedEntry] = []
-        plaintext_count = 0
-        hashed_count = 0
-        usernames: list[str] = []
-        addresses: list[str] = []
-        phones: list[str] = []
-        databases: list[str] = []
-
-        def _str(val: object) -> str:
-            """v2 API returns some fields as lists instead of strings."""
-            if isinstance(val, list):
-                return ", ".join(str(v) for v in val if v)
-            return str(val) if val else ""
 
         dropped = 0
         for hit in raw.get("entries") or []:
-            entry = DehashedEntry(
-                database_name=_str(hit.get("database_name")),
-                email=_str(hit.get("email")),
-                username=_str(hit.get("username")),
-                password=_str(hit.get("password")),
-                hashed_password=_str(hit.get("hashed_password")),
-                ip_address=_str(hit.get("ip_address")),
-                phone=_str(hit.get("phone")),
-                name=_str(hit.get("name")),
-                address=_str(hit.get("address")),
-            )
-
-            # DeHashed matches loosely on the local-part, so the result set
-            # mixes in OTHER mailboxes that share it (different people). Keep
-            # only records for the exact mailbox (Gmail dot/+alias aware).
-            if not same_mailbox(entry.email, email):
+            # it matches loosely on the part before the "@": another person
+            mine = [e for e in _values(hit, "email") if same_mailbox(e, email)]
+            if not mine:
                 dropped += 1
                 continue
-            entries.append(entry)
+            columns = [_values(hit, field) for field in _FIELDS]
+            for row in zip_longest(*columns, fillvalue="") if any(columns) else [()]:
+                entries.append(
+                    DehashedEntry(
+                        database_name=", ".join(_values(hit, "database_name")),
+                        email=mine[0],
+                        **dict(zip(_FIELDS, row)),
+                    )
+                )
 
-            if entry.password:
-                plaintext_count += 1
-            if entry.hashed_password:
-                hashed_count += 1
-            if entry.username and entry.username not in usernames:
-                usernames.append(entry.username)
-            if entry.address and entry.address not in addresses:
-                addresses.append(entry.address)
-            if entry.phone and entry.phone not in phones:
-                phones.append(entry.phone)
-            if entry.database_name and entry.database_name not in databases:
-                databases.append(entry.database_name)
-
-        output = DehashedOutput(
-            query=email,
-            total=len(entries),  # records for THIS mailbox (after filtering)
-            entries=entries,
-            plaintext_password_count=plaintext_count,
-            hashed_password_count=hashed_count,
-            unique_usernames=usernames,
-            unique_addresses=addresses,
-            unique_phones=phones,
-            unique_databases=databases,
-        )
-        log.info(
-            "ok",
-            total=output.total,
-            dropped_other_mailbox=dropped,
-            plaintext=output.plaintext_password_count,
-            hashed=output.hashed_password_count,
-            addresses=len(output.unique_addresses),
-            usernames=len(output.unique_usernames),
-        )
-        return output
+        read = len(raw.get("entries") or [])
+        self._note_missing(raw.get("total") or 0, read, "records")
+        log.info("ok", total=len(entries), dropped_other_mailbox=dropped)
+        return DehashedOutput(entries=entries)

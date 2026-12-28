@@ -2,10 +2,9 @@
 
 import pytest
 
+from eidolon.core.names import given_names, same_person
 from eidolon.sources.fec import _same_person
-from eidolon.sources.ny_corporations import same_person
 from eidolon.sources.state_registers import REGISTERS, _is_person, _where
-from eidolon.utils import given_names
 
 NY = REGISTERS["ny"]
 

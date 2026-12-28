@@ -12,12 +12,11 @@ import structlog
 from pydantic import BaseModel
 
 from eidolon.core.findings import Confidence, CorporateRecord, Finding
+from eidolon.core.names import fold, given_names, name_words, same_person
+from eidolon.core.places import BOROUGHS, in_area
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-from eidolon.sources.fec import FecInput
-from eidolon.sources.ny_corporations import _words, same_person
-from eidolon.sources.places import BOROUGHS, in_area
-from eidolon.utils import fold, given_names
+from eidolon.sources.inputs import NameInput
 
 SEARCH_URL = "https://efts.sec.gov/LATEST/search-index"
 MAX_COMPANIES = 20
@@ -46,14 +45,12 @@ class SecOutput(BaseModel):
 
 def _is_target(name: str, listed: str) -> bool:
     """The register writes a person as "COOK TIMOTHY D"."""
-    last, *given = _words(listed) or [""]
+    last, *given = name_words(listed) or [""]
     return same_person(name, " ".join([*given, last]))
 
 
-class Sec(Tool[FecInput, SecOutput]):
+class Sec(Tool[NameInput, SecOutput]):
     name = "sec"
-    input_type = "name"
-    input_schema = FecInput
     output_schema = SecOutput
     vendor = "efts.sec.gov"
 
@@ -70,22 +67,21 @@ class Sec(Tool[FecInput, SecOutput]):
                 jurisdiction="SEC filings "
                 + "-".join(dict.fromkeys([c.first_year, c.last_year])),
                 address=c.location,
-                payload={
-                    "url": "https://www.sec.gov/cgi-bin/browse-edgar"
-                    f"?action=getcompany&CIK={c.cik}"
-                },
+                url="https://www.sec.gov/cgi-bin/browse-edgar"
+                f"?action=getcompany&CIK={c.cik}",
             )
             for c in out.companies
         ]
+
+    def check(self, inp: NameInput) -> None:
+        inp.need_full_name()
 
     def run_summary(self, out: SecOutput) -> str:
         near = sum(c.same_area for c in out.companies)
         return f"{near} companies in the same area, {len(out.companies) - near} other"
 
-    def _run(self, inp: FecInput, log: structlog.stdlib.BoundLogger) -> SecOutput:
+    def _run(self, inp: NameInput, log: structlog.stdlib.BoundLogger) -> SecOutput:
         words = re.findall(r"[\w'-]+", fold(inp.name))
-        if len(words) < 2:
-            return SecOutput()
         first, last = words[0], words[-1]
         phrases = [
             f'"{phrase}"'

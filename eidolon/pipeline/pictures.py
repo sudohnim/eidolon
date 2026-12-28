@@ -9,6 +9,7 @@ import io
 import logging
 import re
 import warnings
+from concurrent.futures import wait
 from contextvars import copy_context
 from urllib.parse import urlsplit
 
@@ -18,6 +19,7 @@ from PIL import Image, ImageStat
 from eidolon.config import is_test_mode
 from eidolon.core.findings import Account
 from eidolon.core.state import ScanState
+from eidolon.pipeline.decisions import rejected
 from eidolon.sources._http import client
 from eidolon.utils import daemon_future
 
@@ -25,6 +27,8 @@ logger = logging.getLogger(__name__)
 
 MAX_PICTURES = 40
 MAX_BYTES = 5_000_000
+#: for all pictures together, because they load at the same time
+MAX_SECONDS = 15
 
 
 def picture_hash(data: bytes) -> int | None:
@@ -58,7 +62,8 @@ def _url(account: Account) -> str:
 def _fetch(url: str) -> int | None:
     try:
         timeout = httpx.Timeout(10.0)
-        with client(timeout=timeout) as http, http.stream("GET", url) as resp:
+        http = client(timeout=timeout, public_only=True)
+        with http, http.stream("GET", url) as resp:
             if resp.status_code != 200:
                 return None
             data = b""
@@ -75,22 +80,18 @@ def picture_node(state: ScanState) -> ScanState:
     """Add the hash of the profile picture to each account."""
     if is_test_mode():
         return state
-    others = [a for a in state.rejected if isinstance(a, Account) and _url(a)]
     accounts = [a for a in state.findings_of(Account) if _url(a)]
-    accounts = [*others, *accounts][:MAX_PICTURES]
+    accounts = sorted(accounts, key=lambda a: not rejected(state, a))[:MAX_PICTURES]
     if len(accounts) < 2:
         return state
     futures = [daemon_future(copy_context().run, _fetch, _url(a)) for a in accounts]
+    done, _ = wait(futures, timeout=MAX_SECONDS)
     # by identity: a copy of the finding can be equal
     updates = {
         id(a): a.model_copy(update={"payload": {**a.payload, "picture": f"{h:x}"}})
         for a, f in zip(accounts, futures)
-        if (h := f.result()) is not None
+        if f in done and (h := f.result()) is not None
     }
     logger.info("pictures: %d compared", len(updates))
-    return state.model_copy(
-        update={
-            "findings": [updates.get(id(f), f) for f in state.findings],
-            "rejected": [updates.get(id(f), f) for f in state.rejected],
-        }
-    )
+    findings = [updates.get(id(f), f) for f in state.findings]
+    return state.model_copy(update={"findings": findings})

@@ -1,17 +1,8 @@
-"""Authorization / rules-of-engagement gate (blindspot #1).
+"""Who permitted a scan, and why.
 
-An OSINT scan targets a real person. Before one runs, the operator must attest
-*who* authorized it and *why*, and that attestation is written to an append-only
-audit log. This is the difference between a tool and an operation: every scan is
-attributable and nothing runs unlogged.
-
-- The human-facing surfaces (CLI, MCP) REQUIRE an operator + reason and refuse
-  without them (see ``main.py`` / ``mcp/server.py``).
-- ``run_scan`` (the library primitive) accepts an optional ``Authorization`` so
-  internal/test callers still work; when absent it records an ``unattested``
-  entry with a warning rather than running silently.
-- The audit log never contains scan results or secrets — only the target
-  identifier (the same value the operator typed) plus operator/reason/timestamps.
+The CLI and the MCP server require an operator and a reason. A call from code can
+leave them out: the audit log then says "unattested". The log only grows, and it
+holds the target but never a result.
 """
 
 from __future__ import annotations
@@ -42,7 +33,7 @@ class Authorization(BaseModel):
     def _non_empty(cls, v: str) -> str:
         v = (v or "").strip()
         if not v:
-            raise ValueError("authorization requires a non-empty operator and reason")
+            raise ValueError("say who authorizes the scan, and why")
         return v
 
     @classmethod
@@ -68,21 +59,34 @@ def record_authorization(auth: Authorization, *, scan_id: str, target: str) -> N
     not accrete audit files. Best-effort: an audit-write failure is logged, it
     does not sink the scan.
     """
-    if config.is_test_mode():
-        return
     try:
-        out = Path(config.get("RESULTS_OUTPUT_PATH"))
-        out.mkdir(parents=True, exist_ok=True)
-        entry = {
-            "scan_id": scan_id,
-            "target": target,
-            "operator": auth.operator,
-            "reason": auth.reason,
-            "attested": auth.is_attested,
-            "authorized_at": auth.authorized_at.isoformat(),
-            "recorded_at": datetime.now(timezone.utc).isoformat(),
-        }
-        with (out / AUDIT_LOG_NAME).open("a", encoding="utf-8") as f:
-            f.write(json.dumps(entry) + "\n")
+        _append(
+            scan_id=scan_id,
+            target=target,
+            operator=auth.operator,
+            reason=auth.reason,
+            attested=auth.is_attested,
+            authorized_at=auth.authorized_at.isoformat(),
+        )
     except OSError as exc:  # audit is best-effort; never sink a scan on it
         logger.warning("could not write authorization audit entry: %s", exc)
+
+
+def record_reveal(auth: Authorization, *, scan_id: str) -> None:
+    """Raises OSError: without a line in the log, nobody sees the passwords."""
+    _append(
+        event="reveal_credentials",
+        scan_id=scan_id,
+        operator=auth.operator,
+        reason=auth.reason,
+    )
+
+
+def _append(**entry: str | bool) -> None:
+    if config.is_test_mode():
+        return
+    out = Path(config.get("RESULTS_OUTPUT_PATH"))
+    out.mkdir(parents=True, exist_ok=True)
+    entry["recorded_at"] = datetime.now(timezone.utc).isoformat()
+    with (out / AUDIT_LOG_NAME).open("a", encoding="utf-8") as f:
+        f.write(json.dumps(entry) + "\n")

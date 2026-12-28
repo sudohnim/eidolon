@@ -5,34 +5,15 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timedelta, timezone
 
-from eidolon.core.findings import Credential, Finding, FindingAdapter, merge_findings
+from eidolon.core.findings import Credential, Finding, FindingAdapter
+from eidolon.core.merge import merge_findings
 from eidolon.core.state import ScanState
+from eidolon.core.subjects import last_scan
 
 logger = logging.getLogger(__name__)
 
 #: an older result can be out of date
 MAX_AGE = timedelta(days=30)
-
-
-def earlier_scan(state: ScanState) -> dict:
-    """The newest earlier scan of the same person and place, or {}."""
-    from eidolon.core import repository
-
-    def place(value: object) -> str:
-        return str(value or "").lower()
-
-    target = state.classifications[0].value if state.classifications else ""
-    for ref in repository.list_scans():
-        if ref.identifier != target or ref.scan_id == state.run_id:
-            continue
-        old = repository.load_scan_state(ref.scan_id)
-        # a namesake in another city is another person
-        if all(
-            place(old.get(f)) == place(getattr(state, f))
-            for f in ("location_city", "location_state", "location_zip")
-        ):
-            return old
-    return {}
 
 
 def carry_node(state: ScanState) -> ScanState:
@@ -42,9 +23,12 @@ def carry_node(state: ScanState) -> ScanState:
     if not failed:
         return state
     try:
-        old = FindingAdapter.validate_python(earlier_scan(state).get("findings") or [])
+        last = last_scan(state)
+        # without the answers of the user: this scan applies them again
+        found = (last.get("found") or last).get("findings") or []
+        old = FindingAdapter.validate_python(found)
     except Exception as exc:
-        logger.warning("carry: could not read the earlier scan - %s", exc)
+        logger.warning("carry: no earlier scan - %s", type(exc).__name__)
         return state
     oldest = datetime.now(timezone.utc) - MAX_AGE
     kept: list[Finding] = []

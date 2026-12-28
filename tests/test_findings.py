@@ -1,18 +1,7 @@
-"""REFACTOR.1 - the Finding domain: typed facts, before anything is wired.
-
-Locks the domain invariants the pipeline will lean on:
-  * dedup_key is stable - two scans of the same fixture produce identical keys
-    (the future DB unique key / monitoring-diff identity);
-  * SecretStr redaction is a type property - no serializer ever emits the
-    plaintext password, and the reveal path is the only reader;
-  * every finding schema is default-constructible (PLAN.md rule: new fields on
-    output/finding schemas need defaults);
-  * the discriminated union round-trips a mixed list through JSON without
-    losing subtypes (what ScanState and the JSON report will ride on).
-"""
+"""The rules of the Finding types."""
 
 import os
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 
 import pytest
 
@@ -21,7 +10,6 @@ os.environ.setdefault("TEST_MODE", "true")
 from eidolon.core.findings import (  # noqa: E402
     FINDING_TYPES,
     Account,
-    AiTrainingHit,
     Breach,
     BrokerExposure,
     CorporateRecord,
@@ -43,16 +31,15 @@ from eidolon.utils import load_fixture  # noqa: E402
 
 def _hibp_findings() -> list[Breach]:
     """Map the HIBP fixture to findings - the shape Hibp.to_findings will take
-    in REFACTOR.2 (name → dedup_key, ISO date → date, spam flag)."""
+    (name to dedup_key, date, spam flag)."""
     out: list[Breach] = []
     for b in load_fixture("hibp")["breaches"]:
-        raw_date = b.get("breach_date") or ""
         out.append(
             Breach(
                 dedup_key=f"breach:{b['name']}",
                 title=b.get("title") or b["name"],
                 severity=Severity.HIGH,
-                breach_date=(date.fromisoformat(raw_date) if raw_date else None),
+                breach_date=b["breach_date"],
                 data_classes=b.get("data_classes") or [],
                 is_spam_list=bool(b.get("is_spam_list")),
             )
@@ -125,7 +112,7 @@ class TestDiscriminatedUnion:
             source="test", retrieved_at=datetime(2026, 9, 1, tzinfo=timezone.utc)
         )
         return [
-            Breach(dedup_key="breach:Adobe", provenance=provenance),
+            Breach(dedup_key="b", breach_date="2013-10-04", provenance=provenance),
             Credential(dedup_key="credential:dh:1", provenance=provenance),
             Account(dedup_key="account:github", platform="github", active=True),
             BrokerExposure(dedup_key="broker:spokeo", broker="Spokeo"),
@@ -136,7 +123,6 @@ class TestDiscriminatedUnion:
             PhoneIntel(dedup_key="phone:+15550100", phone="+15550100"),
             ExposedHost(dedup_key="host:1.2.3.4", ip="1.2.3.4"),
             Vulnerability(dedup_key="cve:CVE-2021-41773:x", cve_id="CVE-2021-41773"),
-            AiTrainingHit(dedup_key="ai:discord", platform="discord"),
             GoogleFootprint(dedup_key="google:acct", account_name="John"),
         ]
 
@@ -157,16 +143,13 @@ class TestDiscriminatedUnion:
             "phone_intel",
             "exposed_host",
             "vulnerability",
-            "ai_training_hit",
             "google_footprint",
         }
 
     def test_round_trip_preserves_typed_fields(self):
         findings = self._mixed()
         restored = FindingAdapter.validate_python(FindingAdapter.dump_python(findings))
-        assert restored[0].breach_date is None or isinstance(
-            restored[0].breach_date, date
-        )
+        assert restored[0].breach_date == "2013-10-04"
         assert restored[2].platform == "github"
         assert restored[9].ip == "1.2.3.4"
         # provenance rides along

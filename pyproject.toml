@@ -4,37 +4,29 @@ version = "0.1.0"
 description = "Local, privacy-first, MCP-native OSINT exposure scanner."
 readme = "README.md"
 license = { file = "LICENSE" }
-requires-python = ">=3.11.5,<3.14"
+requires-python = ">=3.12,<3.14"
 dependencies = [
-    "langgraph>=0.2.0",
-    "langchain>=0.3.0",
-    "langchain-ollama>=0.2.0",
     "pydantic>=2.0.0",
-    "pydantic[email]>=2.0.0",
     "python-dotenv>=1.0.0",
-    "requests>=2.31.0",
+    "httpx>=0.27.0",
+    "anyio>=4.0.0",
     "apify-client>=3.0.2",
     "holehe>=1.61",
+    "trio>=0.25.0",
     "ghunt==2.3.3",
-    "maigret>=0.6.1",
-    "aiohttp>=3.14.0",
-    "chardet>=7.4.3",
-    "reportlab>=4.5.1",
+    "maigret==0.6.1",
     "phonenumbers>=8.13.0",
     "pillow>=10.4.0",
-    "shodan>=1.31.0",
     "dnspython>=2.6.0",
     "tldextract>=5.1.0",
     "structlog>=24.1.0",
     "mcp>=1.30.0,<2",
 ]
 
-[project.optional-dependencies]
-# the browser for bin/removal.py
-removal = ["playwright>=1.44.0"]
+# `uv sync` and `uv run` install these too
+[dependency-groups]
 dev = [
     "pytest>=8.0.0",
-    "pytest-asyncio>=0.23.0",
     "hypothesis>=6.0.0",
     "black>=24.4.0",
     "flake8>=7.0.0",
@@ -42,20 +34,11 @@ dev = [
     "mypy>=1.9.0",
 ]
 
-# PEP 735 dev group — installed by default by `uv run` / `uv sync`, so the
-# verify gate (`TEST_MODE=true uv run pytest`) has pytest + pypdf (the PDF
-# half of the renderer-parity test) without extra flags.
-[dependency-groups]
-dev = [
-    "pytest>=8.0.0",
-    "pytest-asyncio>=0.23.0",
-    "hypothesis>=6.0.0",
-    "pypdf>=4.0.0",
-]
-
 [project.scripts]
 eidolon = "eidolon.main:main"
 eidolon-mcp = "eidolon.mcp.__main__:main"
+# the MCP registry starts the program with the name of the package
+eidolon-osint = "eidolon.mcp.__main__:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -63,12 +46,6 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["eidolon"]
-
-# Ship the report's soft branding assets (logo + bundled Nunito fonts) inside the
-# wheel so the PDF styling survives a packaged install. report.py also resolves
-# these from the repo root for source runs.
-[tool.hatch.build.targets.wheel.force-include]
-"assets" = "eidolon/assets"
 
 # ghunt and maigret pin versions with known advisories
 [tool.uv]
@@ -79,7 +56,7 @@ testpaths = ["tests"]
 
 [tool.black]
 line-length = 88
-target-version = ["py311"]
+target-version = ["py312"]
 exclude = '''
 /(
     \.venv
@@ -95,7 +72,7 @@ line_length = 88
 skip = [".venv", ".git", "__pycache__", "output"]
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.12"
 strict_optional = false
 disallow_any_decorated = false
 disallow_any_generics = false

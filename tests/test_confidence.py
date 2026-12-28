@@ -22,9 +22,13 @@ from eidolon.core.findings import (  # noqa: E402
     Provenance,
     Severity,
     confidence_rank,
-    merge_findings,
 )
-from eidolon.core.state import ScanState  # noqa: E402
+from eidolon.core.merge import merge_findings  # noqa: E402
+from eidolon.core.request import ScanRequest
+from eidolon.core.state import AnalysisResult, ScanState, Selector  # noqa: E402
+from eidolon.pipeline.collect import _apply_selector_confidence
+from eidolon.pipeline.intake import intake
+from eidolon.sources.inputs import EmailInput  # noqa: E402
 
 
 def _prov(source: str) -> Provenance:
@@ -47,7 +51,7 @@ def _account(platform: str, conf: Confidence, source: str, active: bool = False)
 
 class TestConfidenceRank:
     def test_accepts_enum_and_raw_value(self):
-        # str(Confidence.POSSIBLE) is "Confidence.POSSIBLE" on a str-Enum — the
+        # str(Confidence.POSSIBLE) is "Confidence.POSSIBLE" on a str-Enum - the
         # rank lookup must go through .value or everything silently ranks 0
         assert confidence_rank(Confidence.POSSIBLE) == 1
         assert confidence_rank("possible") == 1
@@ -63,7 +67,6 @@ class TestScoringGate:
     def test_unverified_findings_never_move_the_score(self):
         """A bare username claim (maigret) must not inflate the number."""
         unverified = ScanState(
-            raw_input="email:a@b.com",
             findings=[
                 _account(f"plat{i}", Confidence.UNVERIFIED, "maigret")
                 for i in range(30)
@@ -73,7 +76,6 @@ class TestScoringGate:
 
     def test_confirmed_accounts_do_score(self):
         confirmed = ScanState(
-            raw_input="email:a@b.com",
             findings=[
                 _account(f"plat{i}", Confidence.CONFIRMED, "holehe", active=True)
                 for i in range(5)
@@ -83,7 +85,6 @@ class TestScoringGate:
 
     def test_unverified_cannot_dilute_confirmed(self):
         mixed = ScanState(
-            raw_input="email:a@b.com",
             findings=[
                 _account("a", Confidence.CONFIRMED, "holehe", active=True),
                 *[
@@ -96,7 +97,12 @@ class TestScoringGate:
 
 
 class TestCorroboration:
-    def test_two_independent_sources_upgrade_possible_to_probable(self):
+    @pytest.mark.parametrize(
+        "source, level",
+        # XposedOrNot and HIBP list the same breaches
+        [("paste", Confidence.PROBABLE), ("xposedornot", Confidence.POSSIBLE)],
+    )
+    def test_two_origins_upgrade_possible_to_probable(self, source, level):
         a = Breach(
             dedup_key="breach:X",
             title="X",
@@ -107,11 +113,11 @@ class TestCorroboration:
             dedup_key="breach:X",
             title="X",
             confidence=Confidence.POSSIBLE,
-            provenance=_prov("xposedornot"),
+            provenance=_prov(source),
         )
         merged = merge_findings([a], [b])[0]
-        assert merged.confidence == Confidence.PROBABLE
-        assert set(merged.sources) == {"hibp", "xposedornot"}
+        assert merged.confidence == level
+        assert set(merged.sources) == {"hibp", source}
 
     def test_confirmation_is_never_invented(self):
         """Corroboration upgrades POSSIBLE, but never fabricates CONFIRMED."""
@@ -154,9 +160,9 @@ class TestCorroboration:
 class TestLineage:
     def test_collect_stamps_selector_and_source(self):
         from eidolon.sources.base import collect
-        from eidolon.sources.xposedornot import XposedOrNot, XposedOrNotInput
+        from eidolon.sources.xposedornot import XposedOrNot
 
-        sr = collect(XposedOrNot(), XposedOrNotInput(email="target@example.com"))
+        sr = collect(XposedOrNot(), EmailInput(email="target@example.com"))
         assert sr.findings, "fixture should yield findings"
         for f in sr.findings:
             assert f.selector == "target@example.com"  # how we got here
@@ -167,11 +173,7 @@ class TestSelectorEntityResolution:
     """A finding is never more confident than the selector that produced it."""
 
     def test_derived_selector_caps_its_findings(self):
-        from eidolon.core.state import Selector
-        from eidolon.pipeline.collect import _apply_selector_confidence
-
         state = ScanState(
-            raw_input="email:a@b.com",
             selectors=[
                 Selector(
                     kind="email",
@@ -194,10 +196,27 @@ class TestSelectorEntityResolution:
         assert derived[0].origin == "derived"
         assert derived[0].derived_from == "a@b.com"
 
-    def test_input_selectors_are_confirmed_at_intake(self):
-        from eidolon.pipeline.classify import intake_node
+    @pytest.mark.parametrize(
+        "found, origin",
+        [
+            ("hann", ""),
+            ("Johanna.Kim", "johanna.kim@example.com"),
+            ("johannakim", "Johanna Kim"),
+        ],
+    )
+    def test_a_username_names_its_real_origin(self, found, origin):
+        state = ScanState(
+            selectors=[
+                Selector(kind="email", value="johanna.kim@example.com"),
+                Selector(kind="name", value="Johanna Kim"),
+            ]
+        )
+        finding = Account(dedup_key="a", platform="X", selector=found)
+        _, [sel] = _apply_selector_confidence(state, [finding])
+        assert sel.derived_from == origin
 
-        out = intake_node(ScanState(raw_input="email:a@b.com"))
+    def test_input_selectors_are_confirmed_at_intake(self):
+        out = intake(ScanRequest(email="a@b.com"))
         assert [s.origin for s in out.selectors] == ["input"]
         assert out.selectors[0].confidence == Confidence.CONFIRMED
 
@@ -212,11 +231,10 @@ class TestSelectorEntityResolution:
     ],
 )
 def test_a_profile_that_shows_the_target_beats_the_username_cap(profile, expected):
-    from eidolon.pipeline.classify import intake_node
     from eidolon.pipeline.collect import _apply_selector_confidence
     from eidolon.sources.maigret import Maigret, MaigretOutput, MaigretProfile
 
-    state = intake_node(ScanState(raw_input="email:jane@b.com\nname:Jane Doe"))
+    state = intake(ScanRequest(email="jane@b.com", name="Jane Doe"))
     hit = MaigretProfile(platform="GitHub", url="https://x", profile=profile)
     [found] = Maigret().to_findings(MaigretOutput(profiles_found=[hit]))
     found.selector = "jane"
@@ -229,7 +247,7 @@ class TestScoreReasons:
 
         record = PersonRecord(dedup_key="r", address="1 Oak St, Reno, NV", **finding)
         maybe = _account("x", Confidence.POSSIBLE, "maigret")
-        return ScanState(raw_input="x", findings=[record, maybe])
+        return ScanState(findings=[record, maybe])
 
     def test_a_confirmed_home_address_scores_more_than_a_possible_one(self):
         possible = self._state(confidence=Confidence.POSSIBLE)
@@ -250,7 +268,7 @@ class TestScoreReasons:
             (75, ""),  # another formula made this score
         ):
             scored = state.model_copy(
-                update={"analysis_result": {"overall_risk_score": score}}
+                update={"analysis_result": AnalysisResult(overall_risk_score=score)}
             )
             assert build_report_model(scored).header.score_basis == basis
 
@@ -258,12 +276,12 @@ class TestScoreReasons:
 class TestOtherPerson:
     """A guessed username also finds the profiles of other people."""
 
-    def _groups(self, raw="name:Jane Doe\ncity:Queens\nstate:NY", **profile):
-        from eidolon.pipeline.classify import intake_node
+    def _groups(self, target=None, **profile):
         from eidolon.pipeline.collect import _apply_selector_confidence
         from eidolon.report.builders import _candidate_groups
 
-        state = intake_node(ScanState(raw_input=raw))
+        target = target or {"city": "Queens", "state": "NY"}
+        state = intake(ScanRequest(name="Jane Doe", **target))
         account = _account("site", Confidence.UNVERIFIED, "maigret")
         account.selector, account.payload = "janedoe", {"profile": profile}
         found, _ = _apply_selector_confidence(state, [account])
@@ -279,13 +297,14 @@ class TestOtherPerson:
         check = ["Accounts With This Username"]
         for name in ("Janie Doe", "Doe Jane", "Jane D", "Cool Gamer"):
             assert self._groups(fullname=name, country="United States")[0] == check
-        raw = "name:Jane Doe"
-        assert self._groups(raw, fullname="Jane Doe", country="Peru")[0] == check
+        no_place = {"phone": "+12125550100"}
+        found = self._groups(no_place, fullname="Jane Doe", country="Peru")
+        assert found[0] == check
 
     def test_a_proven_profile_stays_with_the_target(self):
-        raw = "jane@example.com\nname:Jane Doe\nstate:NY"
+        target = {"email": "jane@example.com", "state": "NY"}
         profile = {"country": "Peru", "email": "jane@example.com"}
-        assert self._groups(raw, **profile) == ([], "confirmed")
+        assert self._groups(target, **profile) == ([], "confirmed")
 
     def test_a_name_that_repeats_the_username_is_no_clue(self):
         from eidolon.report.builders import _clues
@@ -301,6 +320,6 @@ def test_a_source_that_finds_nothing_is_still_listed():
     from eidolon.report.builders import build_report_model
 
     result = SourceResult(name="public_records", status="ok")
-    state = ScanState(raw_input="x", results={"public_records": result})
+    state = ScanState(results={"public_records": result})
     coverage = build_report_model(state).coverage
     assert coverage and [r.summary for r in coverage.rows] == ["nothing found"]

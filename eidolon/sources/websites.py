@@ -7,7 +7,6 @@ an expired domain often shows advertising.
 from __future__ import annotations
 
 import html
-import ipaddress
 import re
 from concurrent.futures import Future
 from contextvars import copy_context
@@ -17,20 +16,17 @@ import structlog
 from pydantic import BaseModel
 
 from eidolon.core.findings import Account, Confidence, Finding, Severity
+from eidolon.core.names import given_names, name_words
+from eidolon.core.phones import numbers_in
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-from eidolon.sources.name_search import NameSearchInput
-from eidolon.sources.ny_corporations import _words
-from eidolon.utils import daemon_future, given_names
+from eidolon.sources.inputs import NameInput
+from eidolon.utils import daemon_future
 
 _ENDINGS = "com net org info me io dev co app xyz us".split()
 _MAX_BYTES = 3_000_000
 #: the start of a page, where a personal site introduces its owner
 _FIRST_WORDS = 100
-
-
-class WebsitesInput(NameSearchInput):
-    pass
 
 
 class Website(BaseModel):
@@ -48,7 +44,7 @@ class WebsitesOutput(BaseModel):
 
 
 def _domains(name: str) -> list[str]:
-    words = _words(name)
+    words = name_words(name)
     if len(words) < 2:
         return []
     first, last = words[0], words[-1]
@@ -57,29 +53,17 @@ def _domains(name: str) -> list[str]:
 
 
 def _shows(name: str, text: str) -> bool:
-    words = _words(name)
+    words = name_words(name)
     forms = "|".join(given_names(words[0]))
     return bool(
-        re.search(rf"\b({forms}) (\w+ )?{words[-1]}s?\b", " ".join(_words(text)))
+        re.search(rf"\b({forms}) (\w+ )?{words[-1]}s?\b", " ".join(name_words(text)))
     )
-
-
-def _public_host(request: httpx.Request) -> None:
-    """A stranger's page must not send the scan to the local network."""
-    host = request.url.host
-    try:
-        local = not ipaddress.ip_address(host).is_global
-    except ValueError:
-        local = "." not in host or host.endswith((".local", ".localhost", ".internal"))
-    if local:
-        raise httpx.RequestError("the page points to a local address", request=request)
 
 
 def _read(domain: str) -> tuple[str, str]:
     """(final address, HTML), or empty when no website answers."""
     timeout = httpx.Timeout(8.0, connect=4.0)
-    with client(timeout=timeout, follow_redirects=True) as http:
-        http.event_hooks["request"].append(_public_host)
+    with client(timeout=timeout, public_only=True) as http:
         for scheme in ("https", "http"):
             try:
                 with http.stream("GET", f"{scheme}://{domain}") as resp:
@@ -108,21 +92,18 @@ def _parse(url: str, page: str) -> Website:
     body = re.sub(r"<(script|style)\b.*?</\1>|<!--.*?-->", " ", page, flags=re.S | re.I)
     text = " ".join(html.unescape(re.sub(r"<[^>]*(>|$)", " ", body)).split())
     mails = re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", html.unescape(body))
-    phones = re.findall(r"(?<!\d)\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}(?!\d)", text)
     return Website(
         url=url,
         title=first(r"<title[^>]*>(.*?)</title>"),
         description=first(r'<meta[^>]*name="description"[^>]*content="([^"]*)"'),
         emails=list(dict.fromkeys(m.lower() for m in mails))[:5],
-        phones=list(dict.fromkeys(phones))[:5],
+        phones=list(numbers_in(text).values())[:5],
         text=text[:5000],
     )
 
 
-class Websites(Tool[WebsitesInput, WebsitesOutput]):
+class Websites(Tool[NameInput, WebsitesOutput]):
     name = "websites"
-    input_type = "name"
-    input_schema = WebsitesInput
     output_schema = WebsitesOutput
     timeout_s = 45
     #: each candidate has its own host
@@ -152,12 +133,13 @@ class Websites(Tool[WebsitesInput, WebsitesOutput]):
             )
         return findings
 
+    def check(self, inp: NameInput) -> None:
+        inp.need_full_name()
+
     def run_summary(self, out: WebsitesOutput) -> str:
         return f"{len(out.websites)} websites show this name, {out.checked} tried"
 
-    def _run(
-        self, inp: WebsitesInput, log: structlog.stdlib.BoundLogger
-    ) -> WebsitesOutput:
+    def _run(self, inp: NameInput, log: structlog.stdlib.BoundLogger) -> WebsitesOutput:
         domains = _domains(inp.name)
         futures = [daemon_future(copy_context().run, _read, d) for d in domains]
         found: dict[str, Website] = {}

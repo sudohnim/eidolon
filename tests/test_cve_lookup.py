@@ -143,6 +143,8 @@ def test_a_rejected_nvd_key_is_locked_and_a_failure_is_an_error(monkeypatch):
         ({"version": "<= 2.2.0"}, "2.1", True),
         ({"version": "2.4"}, "2.4.0", True),
         ({"version": "2.4.10", "lessThan": "*"}, "2.4.9", False),
+        ({"version": "6.8", "lessThanOrEqual": "*"}, "6.9", True),
+        ({"version": "*"}, "2.4", True),
         ({"version": "unspecified", "lessThan": "2.4"}, "2.3", None),
         ({"version": "unspecified", "lessThan": "2.4"}, "2.5", False),
         ({"version": "n/a"}, "1.0", None),

@@ -9,17 +9,14 @@ from __future__ import annotations
 import structlog
 from pydantic import BaseModel
 
+from eidolon.core.domains import registrable
 from eidolon.core.findings import Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-from eidolon.sources.domains import registrable
+from eidolon.sources.inputs import DomainInput
 
 URL = "https://api.certspotter.com/v1/issuances"
 MAX_PAGES = 3
-
-
-class CertSpotterInput(BaseModel):
-    domain: str
 
 
 class CertSpotterOutput(BaseModel):
@@ -30,15 +27,10 @@ class CertSpotterOutput(BaseModel):
     shared: dict[str, int] = {}
 
 
-class CertSpotter(Tool[CertSpotterInput, CertSpotterOutput]):
+class CertSpotter(Tool[DomainInput, CertSpotterOutput]):
     name = "certspotter"
-    input_schema = CertSpotterInput
     output_schema = CertSpotterOutput
-    input_type = "domain"
     vendor = "api.certspotter.com"
-
-    def _input_value(self, inp: CertSpotterInput) -> str:
-        return inp.domain
 
     def to_findings(self, out: CertSpotterOutput) -> list[Finding]:
         return [
@@ -65,7 +57,7 @@ class CertSpotter(Tool[CertSpotterInput, CertSpotterOutput]):
         return f"{len(out.names)} names / {out.cert_count} valid certificates"
 
     def _run(
-        self, inp: CertSpotterInput, log: structlog.stdlib.BoundLogger
+        self, inp: DomainInput, log: structlog.stdlib.BoundLogger
     ) -> CertSpotterOutput:
         domain = inp.domain.lower()
         out = CertSpotterOutput()

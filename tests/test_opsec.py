@@ -1,8 +1,12 @@
-"""Tests for OPSEC.1 — egress policy resolution and pacing."""
+"""The egress policy: proxy, pauses and User-Agent."""
 
 import os
+import re
+import threading
 import time
+from pathlib import Path
 
+import httpx
 import pytest
 
 from eidolon.core.egress import (
@@ -14,6 +18,7 @@ from eidolon.core.egress import (
     resolve_policy,
     unbind_policy,
 )
+from eidolon.sources.inputs import EmailInput
 
 
 class TestParsePacing:
@@ -52,7 +57,6 @@ class TestResolvePolicy:
         assert policy.min_interval_s == 0.0
         assert policy.jitter_s == 0.0
         assert policy.user_agent.startswith("eidolon/")
-        assert policy.dns_via_proxy is False
         assert policy.require_proxy is False
 
     def test_global_proxy(self, monkeypatch):
@@ -83,18 +87,6 @@ class TestResolvePolicy:
         monkeypatch.setenv("EIDOLON_USER_AGENT", "custom-agent/1.0")
         policy = resolve_policy("hibp")
         assert policy.user_agent == "custom-agent/1.0"
-
-    def test_dns_via_proxy_true_values(self, monkeypatch):
-        for val in ("1", "true", "yes", "on", "True", "YES"):
-            monkeypatch.setenv("EIDOLON_DNS_PROXY", val)
-            policy = resolve_policy("hibp")
-            assert policy.dns_via_proxy is True
-
-    def test_dns_via_proxy_false_values(self, monkeypatch):
-        for val in ("0", "false", "no", "off", "", "maybe"):
-            monkeypatch.setenv("EIDOLON_DNS_PROXY", val)
-            policy = resolve_policy("hibp")
-            assert policy.dns_via_proxy is False
 
     def test_require_proxy_true_values(self, monkeypatch):
         for val in ("1", "true", "yes", "on", "True", "YES"):
@@ -174,6 +166,24 @@ class TestPacingEnforcement:
             assert elapsed >= 0.13  # Allow small margin
         finally:
             unbind_policy(token)
+
+    def test_a_pause_for_one_vendor_does_not_stop_another_one(self):
+        def slow():
+            token = bind_policy(EgressPolicy(min_interval_s=0.5))
+            for _ in range(2):
+                enforce_pacing_for_run("vendor-a")
+            unbind_policy(token)
+
+        thread = threading.Thread(target=slow)
+        thread.start()
+        time.sleep(0.1)
+        token = bind_policy(EgressPolicy(min_interval_s=0.5))
+        start = time.monotonic()
+        enforce_pacing_for_run("vendor-b")
+        elapsed = time.monotonic() - start
+        unbind_policy(token)
+        thread.join()
+        assert elapsed < 0.2
 
     def test_pacing_is_per_tool(self, monkeypatch):
         monkeypatch.setenv("EIDOLON_PACING_HIBP", "0.15,0.0")
@@ -260,7 +270,7 @@ class TestPolicyEquality:
 
 
 class TestHttpClientHonorsPolicy:
-    """OPSEC.3 — every HTTP tool builds its client through the shared helper,
+    """Every HTTP tool builds its client through the shared helper,
     which reads the ContextVar policy (proxy + UA + trust_env=False)."""
 
     def _setenv(self, monkeypatch):
@@ -293,6 +303,17 @@ class TestHttpClientHonorsPolicy:
             assert c._transport.proxy is None
             assert c.trust_env is False
 
+    def test_a_client_outside_of_a_source_obeys_the_proxy(self, monkeypatch):
+        from eidolon.sources._http import client
+
+        self._setenv(monkeypatch)
+        monkeypatch.setenv("EIDOLON_REQUIRE_PROXY", "true")
+        with pytest.raises(httpx.ProxyError):
+            client()
+        monkeypatch.setenv("EIDOLON_PROXY", "http://proxy:8080")
+        with client() as c:
+            assert c._transport.proxy == "http://proxy:8080"
+
     def test_explicit_policy_overrides_context(self, monkeypatch):
         from eidolon.core.egress import bind_policy, unbind_policy
         from eidolon.sources._http import client
@@ -307,7 +328,7 @@ class TestHttpClientHonorsPolicy:
 
     def test_http_tools_import_the_shared_client_not_bare_httpx(self):
         """Locks the boundary: HTTP tools route through `_http.client`, and the
-        async ones through `_http.async_client` — never a bare httpx client."""
+        async ones through `_http.async_client` - never a bare httpx client."""
         from pathlib import Path
 
         from eidolon import sources as sources_pkg
@@ -350,7 +371,7 @@ class TestHttpClientHonorsPolicy:
                 ), f"{name} constructs a bare httpx client ({banned_frag})"
 
     def test_default_timeout_is_bounded(self, monkeypatch):
-        """RESILIENCE.3 — the shared client default can't hang past a read cap."""
+        """The shared client default can't hang past a read cap."""
         from eidolon.sources._http import client
 
         self._setenv(monkeypatch)
@@ -362,7 +383,7 @@ class TestHttpClientHonorsPolicy:
 
 
 class TestCollectBoundaryPacing:
-    """OPSEC.2 — pacing is enforced at the collect boundary, so back-to-back
+    """Pacing is enforced at the collect boundary, so back-to-back
     runs of one tool respect min_interval_s, and zero pacing adds no latency."""
 
     def _clear(self):
@@ -375,12 +396,12 @@ class TestCollectBoundaryPacing:
         monkeypatch.delenv("HIBP_API_KEY", raising=False)
 
         from eidolon.sources.base import collect
-        from eidolon.sources.hibp import Hibp, HibpInput
+        from eidolon.sources.hibp import Hibp
 
         self._clear()
         t0 = time.monotonic()
-        collect(Hibp(), HibpInput(value="a@b.com"))
-        collect(Hibp(), HibpInput(value="a@b.com"))
+        collect(Hibp(), EmailInput(email="a@b.com"))
+        collect(Hibp(), EmailInput(email="a@b.com"))
         elapsed = time.monotonic() - t0
         self._clear()
         # the second collect paces itself: at least the 0.2s minimum interval
@@ -393,19 +414,19 @@ class TestCollectBoundaryPacing:
         monkeypatch.delenv("HIBP_API_KEY", raising=False)
 
         from eidolon.sources.base import collect
-        from eidolon.sources.hibp import Hibp, HibpInput
+        from eidolon.sources.hibp import Hibp
 
         self._clear()
         t0 = time.monotonic()
-        collect(Hibp(), HibpInput(value="a@b.com"))
-        collect(Hibp(), HibpInput(value="a@b.com"))
+        collect(Hibp(), EmailInput(email="a@b.com"))
+        collect(Hibp(), EmailInput(email="a@b.com"))
         elapsed = time.monotonic() - t0
         self._clear()
         assert elapsed < 0.5, f"zero pacing still added latency: {elapsed:.3f}s"
 
 
 class TestSubprocessEgress:
-    """OPSEC.4 — subprocess tools inherit the policy proxy/env and a
+    """Subprocess tools inherit the policy proxy/env and a
     require_proxy-without-proxy policy skips them without spawning."""
 
     def test_subprocess_env_injects_proxy(self, monkeypatch):
@@ -414,11 +435,11 @@ class TestSubprocessEgress:
         monkeypatch.delenv("HTTPS_PROXY", raising=False)
         token = bind_policy(EgressPolicy(proxy="http://proxy:8080"))
         try:
-            env = subprocess_env("ghunt", {"PATH": "/bin"})
+            env = subprocess_env(PATH="/bin")
             assert env["HTTPS_PROXY"] == "http://proxy:8080"
             assert env["HTTP_PROXY"] == "http://proxy:8080"
             assert env["ALL_PROXY"] == "http://proxy:8080"
-            assert env["PATH"] == "/bin"  # base env preserved
+            assert env["PATH"] == "/bin"
         finally:
             unbind_policy(token)
 
@@ -427,20 +448,34 @@ class TestSubprocessEgress:
 
         monkeypatch.delenv("EIDOLON_PROXY", raising=False)
         monkeypatch.delenv("HTTPS_PROXY", raising=False)
-        env = subprocess_env("ghunt", {"PATH": "/bin"})
-        assert "HTTPS_PROXY" not in env
+        assert "HTTPS_PROXY" not in subprocess_env()
+
+    def test_a_child_process_gets_no_key(self, monkeypatch):
+        from eidolon.core.egress import subprocess_env
+
+        monkeypatch.setenv("HIBP_API_KEY", "s3cret")
+        monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "s3cret")
+        env = subprocess_env()
+        assert env["PATH"] == os.environ["PATH"] and "s3cret" not in env.values()
+
+    def test_each_child_process_gets_these_variables_only(self):
+        for path in Path("eidolon/sources").glob("*.py"):
+            text = path.read_text()
+            assert len(
+                re.findall(r"subprocess\.run\(|run_program\(", text)
+            ) == text.count("subprocess_env("), path
 
     def test_require_proxy_without_proxy_skips(self, monkeypatch):
-        """Boundary returns 'skipped' — never egresses in the clear, and never
+        """Boundary returns 'skipped' - never egresses in the clear, and never
         masquerades as a successful empty run."""
         monkeypatch.setenv("EIDOLON_REQUIRE_PROXY", "true")
         monkeypatch.delenv("EIDOLON_PROXY", raising=False)
 
         from eidolon.sources.base import collect
-        from eidolon.sources.ghunt import Ghunt, GHuntInput
+        from eidolon.sources.ghunt import Ghunt
 
         monkeypatch.setattr("subprocess.run", _boom)  # must not be called
-        sr = collect(Ghunt(), GHuntInput(email="a@b.com"))
+        sr = collect(Ghunt(), EmailInput(email="a@b.com"))
         assert sr.status == "skipped"
         assert "requires a proxy" in (sr.detail or "").lower()
         assert sr.findings == []
@@ -450,9 +485,9 @@ class TestSubprocessEgress:
         monkeypatch.setenv("EIDOLON_PROXY", "http://proxy:8080")
 
         from eidolon.sources.base import collect
-        from eidolon.sources.hibp import Hibp, HibpInput
+        from eidolon.sources.hibp import Hibp
 
-        sr = collect(Hibp(), HibpInput(value="a@b.com"))
+        sr = collect(Hibp(), EmailInput(email="a@b.com"))
         assert sr.status == "ok"
 
 
@@ -470,9 +505,9 @@ class TestContactedHosts:
 
         monkeypatch.setenv("TEST_MODE", "false")
         monkeypatch.setattr(
-            _http.httpx,
-            "HTTPTransport",
-            lambda **_: httpx.MockTransport(lambda _: httpx.Response(200)),
+            _http,
+            "_connections",
+            lambda _: httpx.MockTransport(lambda _: httpx.Response(200)),
         )
 
         class Empty(BaseModel):
@@ -499,13 +534,6 @@ class TestContactedHosts:
 
         evidence = collect(Both(), Empty()).evidence
         assert evidence and evidence.source_host == "a.example, b.example"
-
-    def test_each_source_has_an_exposure_profile(self):
-        from eidolon.core.registry import REGISTRY
-        from eidolon.utils import load_data
-
-        profile = load_data("egress_profile.json")
-        assert [s.name for s in REGISTRY if s.name not in profile] == []
 
 
 @pytest.mark.parametrize("wait, calls", [("3757", 1), ("0", 4)])

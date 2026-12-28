@@ -1,5 +1,6 @@
 """The scope file is the only thing that decides which hosts a scan looks at."""
 
+import re
 import socket
 import tomllib
 from datetime import date, timedelta
@@ -104,3 +105,12 @@ def test_a_forged_source_ip_needs_nmap_and_a_valid_address(load):
         load('hosts = ["www.example.com"]\nspoof_ip = "203.0.113.9"')
     with pytest.raises(ValueError, match="not an IP"):
         load('hosts = ["www.example.com"]\nactive = ["nmap"]\nspoof_ip = "nope"')
+
+
+def test_the_example_has_each_option():
+    text = (Path(__file__).parents[1] / "scope.example.toml").read_text()
+    text = re.sub(r"^# (?=\w+ = )", "", text, flags=re.M)
+    example = tomllib.loads(text)
+    assert set(example) == set(Scope.model_fields)
+    later = date.today() + timedelta(days=1)
+    Scope.model_validate(example | {"expires": later, "active": ["nmap"]})

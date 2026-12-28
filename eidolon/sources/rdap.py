@@ -8,10 +8,7 @@ from pydantic import BaseModel
 from eidolon.core.findings import Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-
-
-class RdapInput(BaseModel):
-    ip: str
+from eidolon.sources.inputs import IpInput
 
 
 class RdapOutput(BaseModel):
@@ -31,15 +28,10 @@ def _owner(entities: list[dict]) -> str:
     return ""
 
 
-class Rdap(Tool[RdapInput, RdapOutput]):
+class Rdap(Tool[IpInput, RdapOutput]):
     name = "rdap"
-    input_schema = RdapInput
     output_schema = RdapOutput
-    input_type = "org"
     vendor = "rdap.org"
-
-    def _input_value(self, inp: RdapInput) -> str:
-        return inp.ip
 
     def to_findings(self, out: RdapOutput) -> list[Finding]:
         return [
@@ -55,7 +47,7 @@ class Rdap(Tool[RdapInput, RdapOutput]):
     def run_summary(self, out: RdapOutput) -> str:
         return f"{', '.join(out.networks)} {out.owner or out.name}".strip()
 
-    def _run(self, inp: RdapInput, log: structlog.stdlib.BoundLogger) -> RdapOutput:
+    def _run(self, inp: IpInput, log: structlog.stdlib.BoundLogger) -> RdapOutput:
         # rdap.org sends the request on to the register of the region
         with client(follow_redirects=True) as http:
             resp = http.get(f"https://rdap.org/ip/{inp.ip}")

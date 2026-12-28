@@ -1,6 +1,6 @@
 """CourtListener precision: name-only full-text matches (e.g. an unrelated case
 where the name appears as an attorney) are dropped; only cases whose *case name*
-contains all the target's name tokens survive (still unverified — namesakes pass).
+contains all the target's name tokens survive (still unverified - namesakes pass).
 """
 
 import os
@@ -30,11 +30,16 @@ def test_requires_all_tokens_not_just_one():
 
 def test_empty_or_single_char_tokens():
     assert _name_in_case("", "Anything") is False
-    assert _name_in_case("A B", "a b corp") is False  # tokens too short → no match
+
+
+def test_the_name_is_in_one_party_as_full_words():
+    assert _name_in_case("Ann Lee", "Hannah Leeds v. Acme") is False
+    assert _name_in_case("Ann Lee", "Ann Smith v. Bob Lee") is False
+    assert _name_in_case("Ann Lee", "Acme v. Ann B. Lee") is True
 
 
 def test_a_state_becomes_its_federal_courts():
     # "ny" is the state's own Court of Appeals, which has no federal cases
-    assert federal_courts("NY").split()[:4] == ["nynd", "nynb", "nysd", "nysb"]
-    assert federal_courts("New Jersey") == "njd njb"
-    assert federal_courts("NE") == "ned nebraskab"
+    assert federal_courts("ny").split()[:4] == ["nynd", "nynb", "nysd", "nysb"]
+    assert federal_courts("nj") == "njd njb"
+    assert federal_courts("ne") == "ned nebraskab"

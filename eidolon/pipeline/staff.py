@@ -11,16 +11,12 @@ from eidolon import config
 from eidolon.core.authorization import Authorization
 from eidolon.core.batch import run_batch
 from eidolon.core.findings import StaffLeak
-from eidolon.core.runner import is_email
+from eidolon.core.request import ScanRequest, is_email
 from eidolon.core.state import ScanState, SourceResult, StaffScan
 from eidolon.pipeline.cves import skipped
 from eidolon.sources.base import collect
-from eidolon.sources.staff_leaks import (
-    StaffBreaches,
-    StaffBreachesInput,
-    StaffLogins,
-    StaffLoginsInput,
-)
+from eidolon.sources.inputs import DomainInput
+from eidolon.sources.staff_leaks import StaffBreaches, StaffLogins, StaffLoginsInput
 
 MAX_PEOPLE = 20
 
@@ -42,7 +38,7 @@ def staff_leaks(
         found = collect(StaffLogins(), StaffLoginsInput(domains=domains))
         results["Stolen staff logins"] = found
     for domain in domains:
-        found = collect(StaffBreaches(), StaffBreachesInput(domain=domain))
+        found = collect(StaffBreaches(), DomainInput(domain=domain))
         results[f"Staff of {domain} in breaches"] = found
     leaks = [
         f for r in results.values() for f in r.findings if isinstance(f, StaffLeak)
@@ -69,7 +65,7 @@ def scan_people(
     people = people[:MAX_PEOPLE]
     states: list[ScanState] = []
     try:
-        targets = [{"email": email} for email in people]
+        targets = [ScanRequest(email=email) for email in people]
         states = run_batch(targets, authorization=authorization)
         error = f"{len(people) - len(states)} of {len(people)} scans failed"
     except Exception as exc:  # the company report is still useful
@@ -79,14 +75,14 @@ def scan_people(
         results[label] = SourceResult(name=label, status="error", detail=error)
     scans = []
     for state in states:
-        analysis = state.analysis_result or {}
+        analysis = state.analysis_result
         scans.append(
             StaffScan(
                 email=state.classifications[0].value,
                 scan_id=state.run_id,
-                risk_score=analysis.get("overall_risk_score"),
-                risk_level=str(analysis.get("overall_risk_level") or ""),
-                top_risks=analysis.get("top_risks") or [],
+                risk_score=analysis.overall_risk_score,
+                risk_level=analysis.overall_risk_level,
+                top_risks=analysis.top_risks,
             )
         )
     return results, scans

@@ -29,7 +29,7 @@ def run(monkeypatch):
                 Path(path).write_text(json.dumps(body))
             return subprocess.CompletedProcess(command, 0, stdout=stdout, stderr="")
 
-        monkeypatch.setattr(nikto.subprocess, "run", fake)
+        monkeypatch.setattr("subprocess.run", fake)
         inp = NiktoInput(**{"ip": "192.0.2.1", "port": 443, "tls": True, **inp})
         return collect(Nikto(), inp), " ".join(calls[0])
 

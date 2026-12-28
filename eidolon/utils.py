@@ -8,11 +8,11 @@ from __future__ import annotations
 
 import json
 import threading
-import unicodedata
 from concurrent.futures import Future
-from functools import cache
+from contextvars import copy_context
 from pathlib import Path
-from typing import Any, Callable, cast
+from typing import Any, Callable
+from urllib.parse import urlsplit
 
 PACKAGE_DIR = Path(__file__).resolve().parent  # eidolon/
 PROJECT_ROOT = PACKAGE_DIR.parent  # repo root
@@ -25,24 +25,14 @@ def load_fixture(name: str) -> dict:
     return json.loads((FIXTURES_DIR / f"{name}_response.json").read_text())
 
 
-def load_data(filename: str) -> object:
-    """Load a JSON file from eidolon/data/ (e.g. ai_policies.json)."""
+def load_data(filename: str) -> Any:
+    """Load a JSON file from eidolon/data/ (e.g. privacy_urls.json)."""
     return json.loads((DATA_DIR / filename).read_text())
 
 
-def fold(text: str) -> str:
-    """The text without accents, as US registers write a name."""
-    text = text.translate(str.maketrans("đĐłŁøØ’", "dDlLoO'"))
-    parts = unicodedata.normalize("NFKD", text)
-    return "".join(c for c in parts if not unicodedata.combining(c))
-
-
-@cache
-def given_names(first: str) -> list[str]:
-    """The first name, then its short and long forms: mike, michael, mikey."""
-    first = fold(first).lower()
-    groups = [g for g in cast(list, load_data("nicknames.json")) if first in g]
-    return list(dict.fromkeys([first, *(name for g in groups for name in g)]))
+def counted(n: int, thing: str, plural: str = "") -> str:
+    """1 site, 2 sites"""
+    return f"{n} {thing if n == 1 else plural or thing + 's'}"
 
 
 def dedupe(values: list[str]) -> list[str]:
@@ -57,27 +47,28 @@ def dedupe(values: list[str]) -> list[str]:
     return out
 
 
-#: URL markers that identify internal probe endpoints (Holehe/Blackbird API
-#: URLs) — not user-facing profiles; misleading if rendered in a report.
-BOGUS_URL_MARKERS = ("api.", "/api/", "email_available", "/lookup", "/users/lookup")
-
-
 def clean_url(url: str) -> str:
-    """Drop internal probe endpoints: they are not a user-facing profile and
-    are misleading in a report."""
-    u = (url or "").strip()
-    if not u or any(m in u.lower() for m in BOGUS_URL_MARKERS):
-        return ""
-    return u
+    """The link, or nothing for an address that only a program can read."""
+    parts = urlsplit((url or "").strip())
+    host, path = parts.netloc.lower().split("."), parts.path.lower().split("/")
+    probe = (
+        "api" in host + path
+        # a person can have the username "lookup"
+        or "lookup" in path[2:]
+        or "email_available" in parts.path
+        or "email=" in parts.query
+    )
+    return "" if probe else parts.geturl()
 
 
 def daemon_future(fn: Callable[..., Any], *args: Any) -> Future:
     """Run ``fn`` on a daemon thread, so a hung vendor cannot delay the exit."""
     future: Future = Future()
+    context = copy_context()
 
     def work() -> None:
         try:
-            future.set_result(fn(*args))
+            future.set_result(context.run(fn, *args))
         except BaseException as exc:
             future.set_exception(exc)
 

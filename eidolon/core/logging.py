@@ -1,53 +1,54 @@
-"""Structured logging for the OSINT pipeline.
-
-structlog is configured to render both structlog and stdlib `logging` records
-through one pipeline, so existing ``logging.getLogger(__name__)`` calls keep
-working and automatically pick up the bound run context.
-
-Run context (run_id, scan_type, redacted target) is bound once at intake via
-``bind_run_context`` and then appears on every subsequent log line for the run.
-
-Privacy: the target identifier is NEVER bound in full. ``redact`` reduces it to
-a non-identifying hint (``r***@gmail.com``, ``***4567``) so logs stay traceable
-without spilling the PII the tool exists to protect.
-"""
+"""One log format for structlog and the standard ``logging`` module."""
 
 from __future__ import annotations
 
 import logging
+import re
 import sys
 
 import structlog
 
-
-def redact(value: str, kind: str = "") -> str:
-    """Reduce a target identifier to a non-identifying hint for logs."""
-    v = str(value or "").strip()
-    if not v:
-        return ""
-    if kind == "phone":
-        digits = "".join(c for c in v if c.isdigit())
-        return f"***{digits[-4:]}" if len(digits) >= 4 else "***"
-    if "@" in v and kind in ("email", ""):
-        local, _, domain = v.partition("@")
-        head = local[0] if local else ""
-        return f"{head}***@{domain}"
-    # name / org / fallback — keep only the first character
-    return f"{v[0]}***"
-
-
 # Processors shared by structlog-native and stdlib-routed records.
 _SHARED_PROCESSORS: list = [
-    structlog.contextvars.merge_contextvars,
     structlog.stdlib.add_log_level,
     structlog.stdlib.PositionalArgumentsFormatter(),  # interpolate %s-style calls
     structlog.processors.TimeStamper(fmt="%Y-%m-%d %H:%M:%S"),
 ]
 
 
+#: the identifiers of the people that this process scans
+_private: set[str] = set()
+
+
+def keep_private(*values: str) -> None:
+    """Never write these identifiers to a log, also not in another notation."""
+    for value in values:
+        if value.startswith("+"):  # a phone number, with or without its country
+            parts = list(value[-10:])
+        else:
+            parts = [re.escape(x) for x in re.findall(r"\w+", value)]
+        if parts:
+            _private.add(r"(?:\W|%[0-9a-f]{2}){0,3}".join(parts))
+
+
+def redact(text: str) -> str:
+    if not _private:
+        return text
+    longest_first = sorted(_private, key=len, reverse=True)
+    return re.sub(
+        rf"(?<![^\W_])(?:\+?1)?(?:{'|'.join(longest_first)})(?![^\W_])",
+        "***",
+        text,
+        flags=re.I,
+    )
+
+
+class _Formatter(structlog.stdlib.ProcessorFormatter):
+    def format(self, record: logging.LogRecord) -> str:
+        return redact(super().format(record))
+
+
 def configure_logging(level: int = logging.INFO) -> None:
-    """Configure structlog + stdlib so all log records share one renderer and
-    pick up the bound run context. Idempotent — safe to call once at startup."""
     structlog.configure(
         processors=_SHARED_PROCESSORS
         + [structlog.stdlib.ProcessorFormatter.wrap_for_formatter],
@@ -56,7 +57,7 @@ def configure_logging(level: int = logging.INFO) -> None:
         cache_logger_on_first_use=True,
     )
 
-    formatter = structlog.stdlib.ProcessorFormatter(
+    formatter = _Formatter(
         foreign_pre_chain=_SHARED_PROCESSORS,
         processors=[
             structlog.stdlib.ProcessorFormatter.remove_processors_meta,
@@ -76,12 +77,3 @@ def configure_logging(level: int = logging.INFO) -> None:
 
 def get_logger(name: str | None = None) -> structlog.stdlib.BoundLogger:
     return structlog.get_logger(name)
-
-
-def bind_run_context(**kwargs: object) -> None:
-    """Bind key/values onto the context for every subsequent log line this run."""
-    structlog.contextvars.bind_contextvars(**kwargs)
-
-
-def clear_run_context() -> None:
-    structlog.contextvars.clear_contextvars()

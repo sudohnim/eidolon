@@ -3,14 +3,15 @@
 import httpx
 import pytest
 
+from eidolon.core.merge import merge_findings
 from eidolon.core.registry import resolve_name
 from eidolon.core.state import ScanState
 from eidolon.report.builders import build_report_model
 from eidolon.sources import phone_registers
 from eidolon.sources.base import collect
+from eidolon.sources.inputs import PhoneInput
 from eidolon.sources.phone_registers import (
     PhoneEntry,
-    PhoneInput,
     PhoneRegisters,
     PhoneRegistersOutput,
     _human,
@@ -56,8 +57,8 @@ ROW = {
 
 def test_each_register_gets_its_own_format(answer):
     seen = answer([ROW, ROW], total="2")
-    out = PhoneRegisters().run(PhoneInput(phone="(212) 555-0100"))
-    assert [e.model_dump() for e in out.entries] == [
+    out = PhoneRegisters().run(PhoneInput(phone="+12125550100"))
+    assert [e.model_dump(exclude={"url"}) for e in out.entries] == [
         {
             "register_name": "New York attorneys",
             "person": "JANE DOE",
@@ -77,7 +78,7 @@ def test_a_foreign_number_and_a_failure_are_not_called_clean(answer):
     seen = answer([], status=500)
     result = collect(PhoneRegisters(), PhoneInput(phone="+442079460000"))
     assert not seen and "US numbers only" in result.detail
-    result = collect(PhoneRegisters(), PhoneInput(phone="2125550100"))
+    result = collect(PhoneRegisters(), PhoneInput(phone="+12125550100"))
     assert "New York attorneys" in result.detail
 
 
@@ -95,11 +96,22 @@ def test_only_a_person_is_a_name(listed, name):
     assert _human(listed) == name
 
 
-def _state(*people):
+def _state(*people, phone="+14155550123"):
     entries = [PhoneEntry(register_name="Reg", person=p) for p in people]
-    out = PhoneRegistersOutput(entries=entries, complaints=1, last_complaint="2024")
+    out = PhoneRegistersOutput(
+        phone=phone, entries=entries, complaints=1, last_complaint="2024"
+    )
     findings = PhoneRegisters().to_findings(out)
-    return ScanState(raw_input="phone:2125550100", findings=findings)
+    return ScanState(findings=findings)
+
+
+def test_the_complaints_about_two_numbers_are_two_results():
+    first, second = (_state(phone=p).findings for p in ("+14155550123", "+14155550199"))
+    titles = [f.title for f in merge_findings(first, second)]
+    assert titles == [
+        "1 complaint about calls from +14155550123",
+        "1 complaint about calls from +14155550199",
+    ]
 
 
 def test_the_name_goes_to_the_other_sources_only_when_it_is_the_only_one():

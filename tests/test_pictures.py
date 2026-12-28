@@ -3,17 +3,21 @@
 import hashlib
 import io
 import random
+import threading
+import time
 
 import httpx
 import pytest
 from PIL import Image
 
 from eidolon.core.findings import Account, Confidence
+from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.pipeline import pictures
-from eidolon.pipeline.classify import intake_node
 from eidolon.pipeline.collect import _apply_selector_confidence
+from eidolon.pipeline.intake import intake
 from eidolon.pipeline.matching import match_node
+from eidolon.pipeline.steps import judge_node
 from eidolon.report.builders import _clues
 
 
@@ -58,9 +62,7 @@ def link(monkeypatch):
     )
 
     def run(*accounts):
-        state = match_node(
-            pictures.picture_node(ScanState(raw_input="x", findings=accounts))
-        )
+        state = match_node(pictures.picture_node(ScanState(findings=accounts)))
         return state.findings, asked
 
     return run
@@ -97,8 +99,9 @@ def test_a_picture_of_a_rejected_person_marks_the_profile(link):
         account("B", "https://b.com/me-small.jpg", Confidence.PROBABLE),
         account("C", "https://c.com/me.png", Confidence.CONFIRMED),
     )
-    state = ScanState(raw_input="x", findings=[twin, own], rejected=[other])
-    twin, own = match_node(pictures.picture_node(state)).findings
+    other.url = "https://a.com/other"
+    state = ScanState(findings=[twin, own, other], not_mine=[other.url])
+    twin, own = judge_node(pictures.picture_node(state)).findings
     assert (twin.confidence, own.confidence) == ("unverified", "confirmed")
     assert "rejected" in twin.payload["other_person"]
 
@@ -118,8 +121,24 @@ def test_only_public_https_pictures_are_read(link):
     ]
 
 
+def test_a_slow_picture_does_not_hold_the_scan(link, monkeypatch):
+    slow = threading.Event()
+    real = pictures._fetch
+    monkeypatch.setattr(pictures, "MAX_SECONDS", 0.2)
+    monkeypatch.setattr(
+        pictures, "_fetch", lambda url: slow.wait(10) if "slow" in url else real(url)
+    )
+    started = time.monotonic()
+    found, _ = link(
+        account("A", "https://slow.com/me.png"), account("B", "https://b.com/me.png")
+    )
+    slow.set()
+    assert time.monotonic() - started < 2
+    assert ["picture" in f.payload for f in found] == [False, True]
+
+
 def test_the_gravatar_hash_of_the_email_proves_the_account():
-    state = intake_node(ScanState(raw_input="email:jane@b.com"))
+    state = intake(ScanRequest(email="jane@b.com"))
     hit = account("WordPress", "")
     hit.selector = "jane"
     hit.payload["profile"]["md5"] = hashlib.md5(b"jane@b.com").hexdigest()

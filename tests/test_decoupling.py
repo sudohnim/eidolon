@@ -1,18 +1,6 @@
-"""REFACTOR.4 — findings are the only read path (decoupling proof + grep gate).
-
-Decoupling proof: a throwaway source registered at RUNTIME (one SourceSpec
-appended to the registry, with its adapter Tool) surfaces in state.findings
-AND in the rendered report with ZERO lines changed in report/analysis/state
-— the consumers are generic over kinds and sources, so a new source needs no
-consumer edits. That is the whole point of the Finding domain: coupling
-dropped from O(sources x consumers) to O(sources).
-
-Grep gate: no live consumer reads ``ToolResult.data[`` / ``.data.get(``.
-"""
+"""A new source needs no change in the analysis or in the report."""
 
 import os
-import re
-from pathlib import Path
 
 import pytest
 
@@ -20,19 +8,16 @@ os.environ.setdefault("TEST_MODE", "true")
 os.environ.setdefault("HIBP_API_KEY", "test")
 os.environ.setdefault("APIFY_API_TOKEN", "test")
 os.environ.setdefault("APIFY_ACTOR_ID", "test")
-os.environ.setdefault("OLLAMA_HOST", "http://localhost:11434")
-os.environ["AI_PLATFORMS"] = "claude,chatgpt,gemini,grok"
 
 import structlog  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
-import eidolon.analysis.risk as risk  # noqa: E402
 import eidolon.pipeline.schedule as nodes  # noqa: E402
+from eidolon.analysis.facts import _state_what_is_known  # noqa: E402
 from eidolon.core.findings import (  # noqa: E402
     Breach,
     Finding,
     Severity,
-    merge_findings,
 )
 from eidolon.core.registry import REGISTRY, SourceSpec  # noqa: E402
 from eidolon.core.state import ScanState  # noqa: E402
@@ -59,7 +44,7 @@ class FakeCorpTool(Tool[FakeCorpInput, FakeCorpOutput]):
         return FakeCorpOutput()
 
     def run(self, inp: FakeCorpInput) -> FakeCorpOutput:
-        # no fixture — this source always runs its real (trivial) path
+        # no fixture - this source always runs its real (trivial) path
         return self._run(inp, structlog.get_logger(f"eidolon.sources.{self.name}"))
 
     def to_findings(self, out: FakeCorpOutput) -> list[Finding]:
@@ -86,7 +71,7 @@ class TestDecouplingProof:
     def _run_scan_with_throwaway_source(self, monkeypatch):
         """Register the throwaway source at runtime: ONE SourceSpec appended to
         the registry. The wave runner, state, analysis and report pick it up
-        generically — no consumer code is touched. This is the literal
+        generically - no consumer code is touched. This is the literal
         "adding a source = one SourceSpec + one adapter + one to_findings"
         gate from the plan."""
 
@@ -96,18 +81,14 @@ class TestDecouplingProof:
         monkeypatch.setattr(
             nodes,
             "REGISTRY",
-            REGISTRY
-            + (SourceSpec("fakecorp", FakeCorpTool, ("email",), fakecorp_input),),
+            REGISTRY + (SourceSpec(FakeCorpTool, "fakecorp", fakecorp_input),),
         )
 
-        from eidolon.pipeline.graph import build_graph
+        from eidolon.core.request import ScanRequest
+        from eidolon.core.runner import scan_person
 
-        graph = build_graph()
-        final = graph.invoke(
-            ScanState(raw_input="email:test@example.com\nname:John Doe\nstate:CA")
-        )
-        return (
-            final if isinstance(final, ScanState) else ScanState.model_validate(final)
+        return scan_person(
+            ScanRequest(email="test@example.com", name="John Doe", state="CA")
         )
 
     def test_throwaway_source_surfaces_in_findings_and_report(
@@ -125,59 +106,13 @@ class TestDecouplingProof:
         assert "fakecorp" in state.results
         assert state.results["fakecorp"].status == "ok"
 
-        # 3. surfaced in the RENDERED report — zero lines changed in
-        #    report/analysis/state to make this true. (In TEST_MODE the analysis
-        #    narrative comes from the fixture, so the coverage row is the
-        #    report surface here; the analysis surface is asserted below.)
-        from eidolon.report import write_report
+        # 3. surfaced in the report, without a change in the report code
+        from eidolon.report import render
 
-        md_path = write_report(state)
-        md = Path(md_path.replace(".md", "_technical.txt")).read_text()
+        md = render(state, "technical")
         assert "**fakecorp:** 1 breaches" in md  # coverage row, generic over sources
 
         # 4. the ANALYSIS consumer is generic over kinds too: what_is_known
         #    (the breach-history section of every report) derives from findings
-        known = risk._state_what_is_known(state)
-        assert any("FakeCorp" in entry for entry in known["breach_history"])
-
-
-class TestNoRawDictConsumers:
-    LIVE_CONSUMERS = [
-        "eidolon/report/model.py",
-        "eidolon/report/markdown.py",
-        "eidolon/report/pdf.py",
-        "eidolon/report/json.py",
-        "eidolon/report/__init__.py",
-        "eidolon/mcp/server.py",
-        "eidolon/core/runner.py",
-        "eidolon/core/jobs.py",
-        "eidolon/core/repository.py",
-        "eidolon/main.py",
-    ]
-
-    def test_no_consumer_reparses_toolresult_data(self):
-        root = Path(__file__).resolve().parents[1]
-        patterns = re.compile(r"\.data\.get\(|\.data\[")
-        offenders: list[str] = []
-        for rel in self.LIVE_CONSUMERS:
-            path = root / rel
-            assert path.exists(), rel
-            for i, line in enumerate(path.read_text().splitlines(), 1):
-                if patterns.search(line):
-                    offenders.append(f"{rel}:{i}: {line.strip()}")
-        assert (
-            not offenders
-        ), "raw ToolResult.data reads in live consumers:\n" + "\n".join(offenders)
-
-    def test_no_package_file_reparses_toolresult_data(self):
-        """Sweep the whole package (not just the listed consumers)."""
-        root = Path(__file__).resolve().parents[1]
-        patterns = re.compile(r"\.data\.get\(|\.data\[")
-        dirty = []
-        for path in (root / "eidolon").rglob("*.py"):
-            rel = str(path.relative_to(root))
-            if "__pycache__" in rel:
-                continue
-            if patterns.search(path.read_text()):
-                dirty.append(rel)
-        assert not dirty, f"files still reading raw dicts: {dirty}"
+        known = _state_what_is_known(state)
+        assert any("FakeCorp" in entry for entry in known.breach_history)

@@ -1,81 +1,51 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Literal, TypeVar
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from eidolon.config import SOURCE_KEYS
+from eidolon.config import SOURCE_KEYS, is_test_mode
 from eidolon.core.assets import Asset
 from eidolon.core.authorization import Authorization
 from eidolon.core.findings import Confidence, Finding, FindingUnion, Provenance
-
-InputType = Literal["email", "phone", "name", "org", "domain"]
+from eidolon.core.leaks import Leak
 
 F = TypeVar("F", bound=Finding)
-
-
-class ToolResult(BaseModel):
-    success: bool
-    tool: str
-    input_type: InputType
-    input_value: str
-    timestamp: datetime
-    data: dict
-    error: str | None = None
-    # "ok"      — ran, result in data (may legitimately be empty = nothing found)
-    # "skipped" — not configured (no API key); NOT the same as "found nothing"
-    # "error"   — ran and failed (error holds the message)
-    status: Literal["ok", "skipped", "error"] = "ok"
-    #: env var -> "missing" or "rejected"
-    locked_keys: dict[str, str] = {}
 
 
 class InputClassification(BaseModel):
     type: Literal["email", "phone", "name", "org", "scope", "username", "company"]
     value: str
-    raw: str
 
 
 class SourceResult(BaseModel):
-    """One source's contribution to a scan: the collect() envelope.
+    """What one source gave.
 
-    ``findings`` are stamped with ``Provenance`` by ``collect()`` — every
-    downstream consumer trusts that stamp. ``summary`` is the source's own
-    one-line account of its run ("3 breaches", "4 profiles / 3155 platforms")
-    — run facts that are about the check, not facts about the target, so they
-    live here rather than as findings.
+    ``skipped`` means that it did not run, for example because its key is missing.
+    That is not the same as ``ok`` without findings.
     """
 
     name: str = ""
     status: Literal["ok", "skipped", "error"] = "ok"
     findings: list[FindingUnion] = []
+    #: why it is skipped, failed or incomplete
     detail: str | None = None
+    #: its own line about the run, e.g. "3 breaches"
     summary: str = ""
     #: env var -> "missing" or "rejected"; set on "ok" when one vendor is locked
     locked_keys: dict[str, str] = {}
-    #: the run's stamped Provenance (EVIDENCE.1) — sha256/source_host/latency,
-    #: present on every ran source; None only when a source never ran.
+    #: None when the source did not run
     evidence: Provenance | None = None
-
-
-class SourceCoverage(BaseModel):
-    """One source's run status — the coverage rollup consumers render."""
-
-    name: str = ""
-    status: Literal["ok", "skipped", "error"] = "ok"
-    detail: str | None = None
+    #: the typed answer, until ``collect()`` makes the findings; it is not saved
+    output: BaseModel | None = Field(default=None, exclude=True, repr=False)
 
 
 class MitreTechnique(BaseModel):
-    """One mapped MITRE ATT&CK technique (deterministic analysis output).
-
-    Lives in core (not tools/mitre.py) so the scan state can carry techniques
-    as a typed field without an import cycle."""
+    """One MITRE ATT&CK technique that a finding makes possible."""
 
     technique_id: str = ""  # "T1555"
     name: str = ""  # "Credentials from Password Stores"
     headline: str = ""  # plain-English title for non-technical readers
     tactic: str = ""  # "Credential Access"
-    tactic_id: str = ""  # "TA0006"
     severity: Literal["critical", "high", "medium", "low"] = "medium"
     what_it_is: str = ""  # plain-English: what the technique is
     why_this_finding: str = ""  # plain-English: why our finding enables it
@@ -87,8 +57,7 @@ class CorrelationRun(BaseModel):
     """One executed correlation pivot, as a consumer-readable record.
 
     The pivot's findings already merged into ``state.findings``; this carries
-    the run-level facts (what value was pivoted on, what the re-run reported)
-    so no consumer re-parses the pivot ToolResults.
+    the run-level facts (what value was pivoted on, what the re-run reported).
     """
 
     pivot_type: str = ""
@@ -96,14 +65,15 @@ class CorrelationRun(BaseModel):
     source: str = ""
     status: Literal["ok", "skipped", "error"] = "ok"
     summary: str = ""
+    detail: str = ""
 
 
 class Selector(BaseModel):
     """One identifier the scan searched on, and how much it belongs to the target.
 
     Entity resolution starts here: an OPERATOR-SUPPLIED selector is the target by
-    definition (CONFIRMED). A DERIVED one — a username guessed from an email
-    local-part, a name lifted from a third-party profile — is a hypothesis until
+    definition (CONFIRMED). A DERIVED one - a username guessed from an email
+    local-part, a name lifted from a third-party profile - is a hypothesis until
     something verifies it, so it starts UNVERIFIED.
 
     The load-bearing rule: **a finding is never more confident than the selector
@@ -136,7 +106,7 @@ class OrgLead(BaseModel):
 class ScanDiff(BaseModel):
     """What changed since the previous scan of this target.
 
-    ``compared`` is False on a first-ever scan — distinct from "compared and
+    ``compared`` is False on a first-ever scan - distinct from "compared and
     nothing changed", which a bare empty diff could not express.
     """
 
@@ -170,6 +140,73 @@ class StaffScan(BaseModel):
     top_risks: list[str] = []
 
 
+HideKind = Literal["address", "phone", "email", "name", "employer", "relatives"]
+
+
+class PathStep(BaseModel):
+    """One page on a path, and how a stranger gets there."""
+
+    page: str
+    label: str
+    url: str = ""
+    #: "same username as your GitHub profile"
+    why: list[str] = []
+    sources: list[str] = []
+    #: the identifier that the sources searched for
+    searched: str = ""
+
+
+class LeakPath(BaseModel):
+    """How a stranger gets from a fact that they know to one that is private."""
+
+    id: str
+    start: str
+    hide: HideKind
+    #: the private fact, as the last page shows it
+    shown: str
+    steps: list[PathStep]
+    #: undecided: a page on the path can be about another person
+    status: Literal["open", "closed", "unchecked", "undecided"] = "open"
+    #: False: no change by the user can break it
+    fixable: bool = True
+    closed_on: str = ""
+    #: it was closed before
+    back: bool = False
+
+
+class WhatIsKnown(BaseModel):
+    """The facts about the target, one group of the report for each field."""
+
+    handles_and_usernames: list[str] = Field(default=[], title="Your Usernames")
+    platforms_with_accounts: list[str] = Field(default=[], title="Accounts Found")
+    recovery_hints: list[str] = Field(
+        default=[], title="What a Site Shows Before the Login"
+    )
+    physical_data: list[str] = Field(default=[], title="Addresses and Phone Numbers")
+    credentials_exposed: list[str] = Field(
+        default=[], title="Passwords That Have Leaked"
+    )
+    google_footprint: list[str] = Field(default=[], title="Your Google Account")
+    breach_history: list[str] = Field(default=[], title="Data Breaches")
+
+
+class AnalysisResult(BaseModel):
+    """What the findings mean. A company scan has only the risks."""
+
+    overall_risk_score: int | None = None
+    overall_risk_level: Literal["high", "medium", "low", ""] = ""
+    identity_summary: str = ""
+    what_is_known: WhatIsKnown = WhatIsKnown()
+    top_risks: list[str] = []
+
+
+class Found(BaseModel):
+    """What the sources gave. No answer of the user changes it."""
+
+    findings: list[FindingUnion] = []
+    selectors: list[Selector] = []
+
+
 class ScanState(BaseModel):
     """The scan's state: classifications in, the Finding domain out.
 
@@ -178,8 +215,10 @@ class ScanState(BaseModel):
     ``mitre_techniques`` is the deterministic threat-model analysis.
     """
 
-    raw_input: str
     run_id: str = ""
+    scanned_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    #: the results are the fixtures of the tests, not facts about the person
+    test_data: bool = Field(default_factory=is_test_mode)
     authorization: Authorization | None = None
     classifications: list[InputClassification] = []
     #: every identifier searched on, input vs derived (entity resolution)
@@ -190,6 +229,11 @@ class ScanState(BaseModel):
     known: KnownFacts = KnownFacts()
     #: the results that the user rejected: they describe another person
     rejected: list[FindingUnion] = []
+    #: what must stay private, and the facts that a stranger starts from
+    hide: list[HideKind] = []
+    start_from: list[str] = []
+    paths: list[LeakPath] = []
+    leaks: list[Leak] = []
     location_city: str | None = None
     location_state: str | None = None
     location_zip: str | None = None
@@ -200,14 +244,15 @@ class ScanState(BaseModel):
     #: the personal scans that a company scan started
     staff: list[StaffScan] = []
     findings: list[FindingUnion] = []
+    #: each answer of the user judges these results again
+    found: Found | None = None
     #: run-to-run monitoring result (what appeared/disappeared since last scan)
     diff: ScanDiff | None = None
     results: dict[str, SourceResult] = {}
     #: failed source -> date of the earlier results that this scan uses
     carried: dict[str, str] = {}
     mitre_techniques: list[MitreTechnique] = []
-    analysis_result: dict | None = None
-    report_path: str | None = None
+    analysis_result: AnalysisResult = AnalysisResult()
 
     # ── Finding-domain read API ──────────────────────────────────────────────
     def findings_of(self, cls: type[F]) -> list[F]:
@@ -221,27 +266,28 @@ class ScanState(BaseModel):
         # member IS a Finding; the check is for the type checker).
         return [f for f in self.findings if isinstance(f, Finding) and f.kind == kind]
 
-    def coverage(self) -> list[SourceCoverage]:
-        """Per-source run status rollup."""
-        return [
-            SourceCoverage(name=r.name, status=r.status, detail=r.detail)
-            for r in self.results.values()
-        ]
+    @property
+    def warning(self) -> str:
+        return (
+            "TEST DATA: TEST_MODE is on, so each result here is invented."
+            if self.test_data
+            else ""
+        )
 
     def locked_sources(self) -> list[tuple[str, str]]:
         """(source, how to turn it on) per missing or rejected key."""
         locked = {k: v for r in self.results.values() for k, v in r.locked_keys.items()}
         return [
             (
-                source,
+                v.opens,
                 (
                     f"SKIPPED. {key} is not set. "
                     if locked[key] == "missing"
                     else f"SKIPPED. The vendor rejected {key}: renew or replace it. "
                 )
-                + f"{plan}: {url}",
+                + f"{v.plan}: {v.url}",
             )
-            for key, (source, plan, url) in SOURCE_KEYS.items()
+            for key, v in SOURCE_KEYS.items()
             if key in locked
         ]
 
@@ -258,10 +304,27 @@ class ScanState(BaseModel):
         meaning = "The result is unknown."
         if date := self.carried.get(name):
             meaning = f"This report uses its results from {date}."
-        result = self.results[name]
-        reason = str(result.detail or "").removeprefix(f"{result.name} error: ")
-        reason = reason.partition("\n")[0][:150]
+        reason = self._reason(name, self.results[name].detail)
         return f"FAILED. {meaning}" + (f" Reason: {reason}" if reason else "")
+
+    @staticmethod
+    def _reason(name: str, detail: str | None) -> str:
+        reason = str(detail or "").removeprefix(f"{name} error: ")
+        return reason.partition("\n")[0][:150]
+
+    def failed_leads(self) -> dict[str, str]:
+        """The follow-up searches that failed, with the reason."""
+        return {
+            f"{run.source} for {run.value}": self._reason(run.source, run.detail)
+            for run in self.correlation_runs
+            if run.status == "error"
+        }
+
+    def unfinished(self) -> set[str]:
+        """The sources that did not give a full answer to each question."""
+        runs = [(r.name, r.status, r.detail) for r in self.results.values()]
+        runs += [(r.source, r.status, r.detail) for r in self.correlation_runs]
+        return {name for name, status, detail in runs if status != "ok" or detail}
 
     def failed_sources(self) -> list[str]:
         """One line per source that failed, so its result is unknown."""
@@ -269,54 +332,8 @@ class ScanState(BaseModel):
             f"{name}: {self.failure(name)}"
             for name, r in self.results.items()
             if r.status == "error"
+        ] + [
+            f"{lead}: FAILED. The result is unknown."
+            + (f" Reason: {reason}" if reason else "")
+            for lead, reason in self.failed_leads().items()
         ]
-
-
-#: Backward-compatible alias — the state was renamed to ScanState in
-#: REFACTOR.5 when the flat per-tool result fields were removed.
-PipelineState = ScanState
-
-
-class WhatIsKnown(BaseModel):
-    handles_and_usernames: list[str] = []
-    platforms_with_accounts: list[str] = []
-    physical_data: list[str] = []
-    credentials_exposed: list[str] = []
-    google_footprint: list[str] = []
-    breach_history: list[str] = []
-
-
-class Remediation(BaseModel):
-    # Infostealer: before any new password
-    malware_cleanup: list[str] = []
-    # Credentials & access
-    change_passwords: list[str] = []
-    enable_2fa: list[str] = []
-    account_hygiene: list[str] = []  # revoke OAuth, audit sessions, delete dormant
-    # Identity fraud prevention (non-obvious high-value steps)
-    credit_freeze: list[str] = []
-    public_registers: list[str] = []  # home address in a public register
-    identity_fraud_prevention: list[str] = []  # IRS PIN, SSA lock, USPS
-    sim_swap_hardening: list[str] = []
-    # Account/data reviews
-    # Legal removal paths — split by jurisdiction
-    gdpr_removals: list[str] = []  # EU/UK-HQ services only
-    ccpa_removals: list[str] = []  # US companies (CCPA)
-    # Data brokers
-    broker_optouts: list[str] = []
-    # Ongoing monitoring
-    monitoring: list[str] = []
-    # No action possible
-    no_action_available: list[str] = []
-
-
-class AnalysisResult(BaseModel):
-    overall_risk_score: int
-    overall_risk_level: Literal["high", "medium", "low"]
-    identity_summary: str
-    what_is_known: WhatIsKnown
-    top_risks: list[str]
-    remediation: Remediation
-    breach_severity: Literal["high", "medium", "low", "none"] = "none"
-    broker_exposure_severity: Literal["high", "medium", "low", "none"] = "none"
-    account_exposure_severity: Literal["high", "medium", "low", "none"] = "none"

@@ -6,27 +6,21 @@ these data. Free: without FEC_API_KEY it uses the shared, slower DEMO_KEY.
 
 from __future__ import annotations
 
+import httpx
 import structlog
 from pydantic import BaseModel
 
 from eidolon import config
 from eidolon.core.findings import Confidence, Finding, PersonRecord, Severity
+from eidolon.core.names import given_names, name_words, other_middle
+from eidolon.core.places import in_area
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-from eidolon.sources.broker_scan import state_to_abbrev
-from eidolon.sources.ny_corporations import _words, other_middle
-from eidolon.sources.places import in_area
-from eidolon.utils import given_names
+from eidolon.sources.inputs import NameInput
 
+FEC_PAGE = "https://www.fec.gov/data/receipts/individual-contributions/"
 FEC_URL = "https://api.open.fec.gov/v1/schedules/schedule_a/"
 PAGE = 100
-
-
-class FecInput(BaseModel):
-    name: str
-    city: str = ""
-    state: str = ""
-    zip_code: str = ""
 
 
 class Donor(BaseModel):
@@ -37,7 +31,6 @@ class Donor(BaseModel):
     jobs: list[str] = []
     first_year: str = ""
     last_year: str = ""
-    donations: int = 0
     same_area: bool = False
 
 
@@ -48,8 +41,8 @@ class FecOutput(BaseModel):
 def _same_person(wanted: list[str], listed: str) -> bool:
     """The register writes "LAST, FIRST MIDDLE"."""
     last, _, first = listed.partition(",")
-    return _words(last) == wanted[-1:] and bool(
-        set(_words(first)[:1]) & set(given_names(wanted[0]))
+    return name_words(last) == wanted[-1:] and bool(
+        set(name_words(first)[:1]) & set(given_names(wanted[0]))
     )
 
 
@@ -59,10 +52,8 @@ def _job(row: dict) -> str:
     return " at ".join(x for x in (job, employer) if x)
 
 
-class Fec(Tool[FecInput, FecOutput]):
+class Fec(Tool[NameInput, FecOutput]):
     name = "fec"
-    input_type = "name"
-    input_schema = FecInput
     output_schema = FecOutput
     vendor = "api.open.fec.gov"
 
@@ -81,18 +72,20 @@ class Fec(Tool[FecInput, FecOutput]):
                 address=d.address,
                 jobs=d.jobs,
                 years="-".join(dict.fromkeys([d.first_year, d.last_year])),
+                url=str(httpx.URL(FEC_PAGE, params={"contributor_name": d.name})),
             )
             for d in out.donors
         ]
+
+    def check(self, inp: NameInput) -> None:
+        inp.need_full_name()
 
     def run_summary(self, out: FecOutput) -> str:
         near = sum(d.same_area for d in out.donors)
         return f"{near} addresses in the same area, {len(out.donors) - near} for others"
 
-    def _run(self, inp: FecInput, log: structlog.stdlib.BoundLogger) -> FecOutput:
-        wanted = _words(inp.name)
-        if len(wanted) < 2:
-            return FecOutput()
+    def _run(self, inp: NameInput, log: structlog.stdlib.BoundLogger) -> FecOutput:
+        wanted = name_words(inp.name)
         wanted = [wanted[0], wanted[-1]]
         params: dict[str, str | int | list[str]] = {
             "api_key": config.get("FEC_API_KEY") or "DEMO_KEY",
@@ -103,8 +96,8 @@ class Fec(Tool[FecInput, FecOutput]):
             "sort": "-contribution_receipt_date",
             "per_page": PAGE,
         }
-        if inp.state:
-            params["contributor_state"] = state_to_abbrev(inp.state).upper()
+        if inp.us_state:
+            params["contributor_state"] = inp.us_state.upper()
         with client() as http:
             resp = http.get(FEC_URL, params=params)
         if resp.status_code == 429:
@@ -133,11 +126,10 @@ class Fec(Tool[FecInput, FecOutput]):
             address = ", ".join(p for p in (*street, city, state.strip()) if p)
             year = (row.get("contribution_receipt_date") or "")[:4]
             donor = donors.setdefault(
-                " ".join(_words(address)),
+                " ".join(name_words(address)),
                 Donor(name=name, address=address, last_year=year),
             )
             donor.first_year = year
-            donor.donations += 1
             donor.same_area = in_area(
                 city or "", zip_code or "", inp.city, inp.zip_code
             )

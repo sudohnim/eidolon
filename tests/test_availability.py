@@ -5,33 +5,18 @@ import pytest
 
 from eidolon import config
 from eidolon.core.state import ScanState
-from eidolon.report import build_report_model, render_markdown, render_pdf
-from eidolon.sources.base import collect, run_to_result
-from eidolon.sources.broker_scan import BrokerScan, BrokerScanInput
-from eidolon.sources.hibp import Hibp, HibpInput
-from eidolon.sources.phone import PhoneInput, PhoneLookup
-from eidolon.sources.public_records import PublicRecords, PublicRecordsInput
-from eidolon.sources.whoxy import Whoxy, WhoxyInput
-from eidolon.sources.xposedornot import XposedOrNot, XposedOrNotInput
+from eidolon.report import build_report_model, render_markdown
+from eidolon.sources.base import collect
+from eidolon.sources.broker_scan import BrokerScan
+from eidolon.sources.hibp import Hibp
+from eidolon.sources.inputs import EmailInput, NameInput, PhoneInput
+from eidolon.sources.phone import PhoneLookup
+from eidolon.sources.public_records import PublicRecords
+from eidolon.sources.whoxy import Whoxy
+from eidolon.sources.xposedornot import XposedOrNot
 
-HIBP = HibpInput(value="a@b.com")
-BROKER = BrokerScanInput(input_type="name", value="Jane Doe")
-
-
-@pytest.fixture
-def vendor(monkeypatch):
-    """Real mode, no keys, and every HTTP call answered by ``vendor["reply"]``."""
-    box = {"reply": httpx.Response(401, json={})}
-
-    def handle(self, request):
-        r = box["reply"]
-        return httpx.Response(r.status_code, content=r.content, request=request)
-
-    monkeypatch.setenv("TEST_MODE", "false")
-    for key in config.SOURCE_KEYS:
-        monkeypatch.setenv(key, "")
-    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)
-    return box
+HIBP = EmailInput(email="a@b.com")
+BROKER = NameInput(name="Jane Doe")
 
 
 def test_unconfigured_tool_is_skipped_not_empty(monkeypatch):
@@ -39,12 +24,11 @@ def test_unconfigured_tool_is_skipped_not_empty(monkeypatch):
     monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.delenv("HIBP_API_KEY", raising=False)
 
-    r = run_to_result(Hibp(), HibpInput(value="a@b.com"))
+    r = collect(Hibp(), EmailInput(email="a@b.com"))
 
     assert r.status == "skipped"
-    assert r.success is True  # not an error — just not run
-    assert r.data == {}
-    assert "HIBP_API_KEY" in (r.error or "")  # tells the user which key to set
+    assert r.findings == []
+    assert "HIBP_API_KEY" in (r.detail or "")  # tells the user which key to set
 
 
 def test_skip_reason_names_missing_key(monkeypatch):
@@ -58,9 +42,9 @@ def test_skip_reason_names_missing_key(monkeypatch):
 
 def test_configured_tool_runs_ok(monkeypatch):
     monkeypatch.setenv("TEST_MODE", "true")  # fixture path
-    r = run_to_result(Hibp(), HibpInput(value="a@b.com"))
+    r = collect(Hibp(), EmailInput(email="a@b.com"))
     assert r.status == "ok"
-    assert r.success is True
+    assert r.findings and r.output is None
 
 
 def test_env_template_comment_is_not_a_key(monkeypatch):
@@ -86,7 +70,7 @@ def test_rejected_key_is_skipped_and_never_shown(vendor, monkeypatch):
 
 def test_whoxy_reports_a_bad_key_inside_http_200(vendor, monkeypatch):
     monkeypatch.setenv("WHOXY_API_KEY", "s3cret")
-    inp = WhoxyInput(email="a@b.com")
+    inp = EmailInput(email="a@b.com")
 
     body = {"status": 0, "status_reason": "Incorrect API Key"}
     vendor["reply"] = httpx.Response(200, json=body)
@@ -99,7 +83,7 @@ def test_whoxy_reports_a_bad_key_inside_http_200(vendor, monkeypatch):
 
 def test_keyless_source_403_stays_an_error(vendor):
     vendor["reply"] = httpx.Response(403, json={})
-    sr = collect(XposedOrNot(), XposedOrNotInput(email="a@b.com"))
+    sr = collect(XposedOrNot(), EmailInput(email="a@b.com"))
     assert (sr.status, sr.locked_keys) == ("error", {})
 
 
@@ -113,7 +97,7 @@ def test_keyless_source_403_stays_an_error(vendor):
         ),
         (
             PublicRecords,
-            PublicRecordsInput(name="Jane Doe"),
+            NameInput(name="Jane Doe"),
             {"COURTLISTENER_API_TOKEN", "OPENCORPORATES_API_KEY"},
         ),
     ],
@@ -127,7 +111,7 @@ def test_composite_without_any_key_is_skipped(vendor, tool, inp, keys):
 def test_composite_with_one_vendor_still_names_the_locked_one(vendor, monkeypatch):
     monkeypatch.setenv("COURTLISTENER_API_TOKEN", "x")
     vendor["reply"] = httpx.Response(200, json={"results": []})
-    sr = collect(PublicRecords(), PublicRecordsInput(name="Jane Doe"))
+    sr = collect(PublicRecords(), NameInput(name="Jane Doe"))
     assert (sr.status, sr.locked_keys) == ("ok", {"OPENCORPORATES_API_KEY": "missing"})
 
 
@@ -144,17 +128,23 @@ def test_phone_runs_offline_and_names_the_numverify_key(vendor):
     assert (sr.status, sr.locked_keys) == ("ok", {"NUMVERIFY_API_KEY": "missing"})
 
 
-def test_report_opens_with_the_skipped_sources(vendor, tmp_path):
-    pypdf = pytest.importorskip("pypdf")
-    state = ScanState(raw_input="a@b.com", results={"hibp": collect(Hibp(), HIBP)})
+@pytest.mark.parametrize(
+    "code, says", [(104, "of this month are used"), (105, "does not permit HTTPS")]
+)
+def test_numverify_says_why_it_gave_no_answer(vendor, monkeypatch, code, says):
+    monkeypatch.setenv("NUMVERIFY_API_KEY", "x")
+    vendor["reply"] = httpx.Response(200, json={"error": {"code": code}})
+    sr = collect(PhoneLookup(), PhoneInput(phone="+14155552671"))
+    assert sr.status == "ok" and says in sr.detail
+
+
+def test_report_opens_with_the_skipped_sources(vendor):
+    state = ScanState(results={"hibp": collect(Hibp(), HIBP)})
     model = build_report_model(state)
 
     md = render_markdown(model)
-    assert model.section_titles()[0] == "Not Searched: These Need Your Own Account"
+    assert "## Not Searched: These Need Your Own Account" in md
     assert "THIS REPORT IS INCOMPLETE" in md
     assert "Paid subscription: https://haveibeen" in md and "HIBP_API_KEY" in md
 
-    render_pdf(model, tmp_path / "r.pdf")
-    page = pypdf.PdfReader(tmp_path / "r.pdf").pages[0].extract_text()
-    assert "HIBP_API_KEY" in page
     assert "SKIPPED. HIBP_API_KEY is not set." in state.skipped_sources()[0]

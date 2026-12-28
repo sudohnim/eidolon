@@ -1,102 +1,89 @@
-# Eidolon — Setup & Configuration
+# Setup
 
-Everything you need to run a scan. Eidolon runs locally — your data and API keys never leave your machine.
+Each key is optional.
+A source without its key is skipped, and the report lists it with the key that it needs.
 
----
+## 1. Install
 
-## 1. Local services (free, no account)
-
-### Ollama — the local LLM that writes the report's narrative
-Install from <https://ollama.com>, then:
-```bash
-ollama pull llama3.1:8b
-curl localhost:11434          # -> "Ollama is running"
-```
-
----
-
-## 2. API keys (all optional)
-
-Every key skips gracefully if unset — Eidolon uses a 3-state result envelope
-(`ok | skipped | error`), so missing keys simply skip that source without
-erroring. Add only what you want.
-
-**High-impact (start here):**
-
-| Key | Cost | Where to get it | What it unlocks |
-|---|---|---|---|
-| `HIBP_API_KEY` | Paid (low monthly fee) | <https://haveibeenpwned.com/API/Key> | Which breaches your email turns up in |
-| `HUDSONROCK_API_KEY` | Paid | <https://www.hudsonrock.com> | Company scan: the staff logins that malware stole |
-| `DEHASHED_API_KEY` + `DEHASHED_EMAIL` | Paid (~$5/mo) | dehashed.com | **Actual leaked records — plaintext and hashed passwords (the "Your Actual Leaked Data" dossier).** Highest-impact add-on. |
-| `APIFY_API_TOKEN` + `APIFY_ACTOR_ID` | Free tier | apify.com → Settings → Integrations → API tokens | Data-broker / people-search scanning |
-| `SCRAPFLY_API_KEY` | Free tier | <https://scrapfly.io> | Scraping backend for people-search sources |
-
----
-
-## 3. Additional API keys
-
-Each adds a data source. Every one **skips gracefully if unset**, so add only what you want.
-
-| Key | Cost | Where to get it | What it adds |
-|---|---|---|---|
-| `DEHASHED_API_KEY` (+ `DEHASHED_EMAIL`) | Paid (~$5/mo) | <https://dehashed.com> | **The actual leaked records — plaintext and hashed passwords (the "Your Actual Leaked Data" dossier).** Turns "you were in 18 breaches" into the real credentials. Highest-impact add-on. |
-| `NUMVERIFY_API_KEY` | Free (100/mo) | <https://numverify.com> | Phone carrier, line type, and location |
-| `SHODAN_API_KEY` | Free tier / paid | <https://shodan.io> | Exposed hosts and open ports tied to your IPs |
-| `COURTLISTENER_API_TOKEN` | Free | courtlistener.com → profile → API | Court records (name pivot) |
-| `OPENCORPORATES_API_KEY` | Free tier | <https://opencorporates.com/api_access> | Company records (name pivot) |
-| `WHOXY_API_KEY` | Paid (pay-as-you-go) | <https://whoxy.com> | Reverse WHOIS — domains registered with your email or name |
-
----
-
-## 4. Minimal vs. full setup
-
-- **Minimal (free):** no keys → XposedOrNot breaches, accounts, and a report that lists every skipped source with the key it needs.
-- **Worth buying first:** `DEHASHED_API_KEY` (~$5/mo) — it's the difference between *"you were in these breaches"* and *the actual leaked passwords*. Single biggest upgrade.
-- **Free add-ons (just sign up):** NumVerify, Shodan, CourtListener, OpenCorporates.
-
----
-
-## 5. Put it together
+Python 3.12 or later and [uv](https://docs.astral.sh/uv/) are necessary.
 
 ```bash
-cp .env.example .env     # then fill in your keys
+git clone https://github.com/sudohnim/eidolon && cd eidolon
 uv sync
+cp .env.example .env
 ```
 
-Minimum `.env`:
-```
-OLLAMA_HOST=http://localhost:11434
-HIBP_API_KEY=...
-APIFY_API_TOKEN=...
-APIFY_ACTOR_ID=...
-SCRAPFLY_API_KEY=...
-```
+`./bin/setup.sh` does the same, and also turns on the check before each commit and runs the tests.
+With the plugin or `uvx`, no clone is necessary: put the keys in `~/.eidolon/.env`.
 
----
+## 2. Keys
 
-## 6. Run
+Start with the free ones.
+
+| Key | Price | What it adds |
+|---|---|---|
+| [`GITHUB_TOKEN`](https://github.com/settings/personal-access-tokens/new) | Free, and no permission is necessary | 5,000 GitHub requests in an hour, not 60 |
+| [`FEC_API_KEY`](https://api.data.gov/signup/) | Free | US election donations |
+| [`NVD_API_KEY`](https://nvd.nist.gov/developers/request-an-api-key) | Free | A faster search for known vulnerabilities |
+| [`COURTLISTENER_API_TOKEN`](https://www.courtlistener.com) | Free account | Court records |
+| [`OPENCORPORATES_API_KEY`](https://opencorporates.com/api_access) | Free or paid plan | Company records |
+| [`NUMVERIFY_API_KEY`](https://numverify.com) | Free or paid plan | The carrier of a phone number |
+| [`SHODAN_API_KEY`](https://shodan.io) | Free or paid plan | The owner of each host |
+| [`APIFY_API_TOKEN` and `APIFY_ACTOR_ID`](https://apify.com) | Free or paid plan | Data brokers |
+| [`SCRAPFLY_API_KEY`](https://scrapfly.io) | Free or paid plan | People-search sites |
+| [`HIBP_API_KEY`](https://haveibeenpwned.com/API/Key) | Paid subscription | Breaches and pastes with your email |
+| [`DEHASHED_API_KEY`](https://dehashed.com) | Paid subscription | Your leaked passwords and records |
+| [`WHOXY_API_KEY`](https://www.whoxy.com) | Paid credits | Domains that your email registered |
+| [`HUDSONROCK_API_KEY`](https://www.hudsonrock.com) | Paid subscription | Stolen logins of the staff of a company |
+
+[OpenVAS](https://greenbone.github.io/docs/latest/22.4/container/) is free software for a scan of your own hosts.
+It uses `GVM_PASSWORD`.
+The other variables are in [`.env.example`](../.env.example), each with a comment.
+
+Without a key, the scan still searches XposedOrNot, Hudson Rock (your own email or username), Holehe, Maigret, GitHub, Gravatar, PGP keys, the public registers and Common Crawl.
+
+## 3. Google account (optional)
+
+GHunt shows what a Google account makes public.
+It needs one login, in Docker:
 
 ```bash
-# scan yourself by email
-uv run eidolon --email you@example.com
+./bin/ghunt-login.sh
+```
 
-# name + location (drives people-search / data brokers)
-uv run eidolon --name "Your Name" --state CA
+## 4. Scan
 
-# run the MCP server (for Claude Desktop / Claude Code)
+Each scan needs `--authorized-by` and `--reason`.
+Both go to the audit log on your computer.
+
+```bash
+uv run eidolon --email you@example.com --authorized-by "you" --reason "self"
+```
+
+A name needs a city, a state or a zip code.
+
+```bash
+uv run eidolon --name "Your Name" --state CA --authorized-by "you" --reason "self"
+```
+
+Go through the leaks, one at a time:
+
+```bash
+uv run eidolon fix
+```
+
+## 5. MCP server
+
+The [readme](../README.md#install) has the plugin and the configuration for each client.
+
+```bash
 uv run eidolon-mcp
-
-# tests — no network, uses fixtures
-TEST_MODE=true uv run pytest
 ```
 
-Reports land in `output/` as `.md`, `.pdf`, and `.json`.
+## 6. Tests
 
----
-
-## 7. Verify before a real run
+The tests use fixtures and send nothing.
 
 ```bash
-curl localhost:11434          # Ollama up
-uv run eidolon --help         # CLI resolves
+TEST_MODE=true uv run pytest -q
 ```

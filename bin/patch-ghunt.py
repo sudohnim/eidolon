@@ -3,8 +3,8 @@
 
 Applies two fixes for ghunt 2.3.3/2.3.4 regressions where Google changed
 their API response structure:
-  1. people.py  — missing 'container' key in cover photo metadata
-  2. gmaps.py   — data list shorter than expected (index 24 out of range)
+  1. people.py  - missing 'container' key in cover photo metadata
+  2. gmaps.py   - data list shorter than expected (index 24 out of range)
 """
 
 import sys

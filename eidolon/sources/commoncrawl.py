@@ -1,7 +1,7 @@
 """Common Crawl presence check.
 
 Common Crawl (commoncrawl.org) is a free, openly published crawl of the public
-web — billions of pages captured every month. It is NOT a model and it does NOT
+web - billions of pages captured every month. It is NOT a model and it does NOT
 "train on" anyone. It is the *raw corpus* that most large-scale LLM training
 sets (Google's C4, The Pile's web slice, and many others) are filtered and
 deduplicated FROM. So if a person's website or public profile is in Common
@@ -11,11 +11,11 @@ built out of.
 HONEST FRAMING (important): a hit here means "your public pages are in the raw
 web archive that training sets are derived from." It does NOT mean any specific
 model memorized you, was trained on you, or can reproduce your content. We never
-claim a model trained on or memorized the person — only that their content is in
+claim a model trained on or memorized the person - only that their content is in
 the corpus that training data is sourced from.
 
 How it works (no API key required):
-  1. GET https://index.commoncrawl.org/collinfo.json — a JSON array of monthly
+  1. GET https://index.commoncrawl.org/collinfo.json - a JSON array of monthly
      index collections; each entry has "id" and "cdx-api". We use the newest.
   2. For each target, GET ``<cdx-api>?url=<target>&output=json&limit=50``.
      Bare domains are queried as ``<domain>/*`` to match every captured page.
@@ -23,10 +23,10 @@ How it works (no API key required):
      404 when nothing matched.
   3. Count captures per target and keep one sample url + timestamp as evidence.
 
-Free, public, no authentication. The public CDX endpoint is often overloaded, so
-transient 5xx/429/network failures are retried; a target that still can't be
-reached is reported as "errored" (could-not-check) — never as "absent" — so the
-report never implies the person is out of the pile when the lookup merely failed.
+Free, public, no authentication. The public CDX endpoint is often overloaded. A
+target that can't be reached is reported as "errored" (could-not-check), never as
+"absent", so the report never implies the person is out of the pile when the lookup
+merely failed.
 
 Opt-out paths surfaced in the report:
   - Spawning's "Do Not Train" registry (haveibeentrained.com / spawning.ai)
@@ -53,11 +53,6 @@ from eidolon.utils import daemon_future
 COLLINFO_URL = "https://index.commoncrawl.org/collinfo.json"
 
 _PER_TARGET_LIMIT = 50
-_HTTP_TIMEOUT = 20
-
-_TRANSIENT_STATUSES = {429, 500, 502, 503, 504}
-_MAX_ATTEMPTS = 3
-_RETRY_BACKOFF = 1.0
 
 QueryStatus = Literal["matched", "absent", "error"]
 
@@ -70,7 +65,6 @@ class MatchedProperty(BaseModel):
     target: str = ""
     capture_count: int = 0
     sample_url: str = ""
-    sample_timestamp: str = ""
 
 
 class CommonCrawlOutput(BaseModel):
@@ -79,24 +73,16 @@ class CommonCrawlOutput(BaseModel):
     total_captures: int = 0
     index_id: str = ""
     checked: int = 0
-    errored_targets: list[str] = []
 
 
-def _latest_index() -> tuple[str, str] | None:
+def _latest_index() -> tuple[str, str]:
     with client(
         timeout=httpx.Timeout(connect=5.0, read=20.0, write=20.0, pool=10.0)
     ) as http:
         resp = http.get(COLLINFO_URL)
     resp.raise_for_status()
-    collections = resp.json()
-    if not collections:
-        return None
-    newest = collections[0]
-    index_id = newest.get("id") or ""
-    cdx_api = newest.get("cdx-api") or ""
-    if not cdx_api:
-        return None
-    return index_id, cdx_api
+    newest = resp.json()[0]
+    return newest["id"], newest["cdx-api"]
 
 
 def _query_target(
@@ -109,100 +95,31 @@ def _query_target(
     else:
         query = f"{target}*"
 
-    last_problem = ""
-    for attempt in range(1, _MAX_ATTEMPTS + 1):
-        try:
-            with client(
-                timeout=httpx.Timeout(connect=5.0, read=20.0, write=20.0, pool=10.0)
-            ) as http:
-                resp = http.get(
-                    cdx_api,
-                    params={
-                        "url": query,
-                        "output": "json",
-                        "limit": str(_PER_TARGET_LIMIT),
-                    },
-                )
-        except httpx.RequestError as exc:
-            last_problem = str(exc)
-            log.warning(
-                "commoncrawl: request failed",
-                target=target,
-                error=str(exc),
-                attempt=attempt,
-            )
-            if attempt < _MAX_ATTEMPTS:
-                time.sleep(_RETRY_BACKOFF * attempt)
-            continue
-
+    params = {"url": query, "output": "json", "limit": str(_PER_TARGET_LIMIT)}
+    timeout = httpx.Timeout(connect=5.0, read=20.0, write=20.0, pool=10.0)
+    try:
+        with client(timeout=timeout) as http:
+            resp = http.get(cdx_api, params=params)
         if resp.status_code == 404:
-            log.info("commoncrawl: no captures", target=target)
             return "absent", None
-        if resp.status_code in _TRANSIENT_STATUSES:
-            last_problem = f"HTTP {resp.status_code}"
-            log.warning(
-                "commoncrawl: transient status, retrying",
-                target=target,
-                status=resp.status_code,
-                attempt=attempt,
-            )
-            if attempt < _MAX_ATTEMPTS:
-                time.sleep(_RETRY_BACKOFF * attempt)
-            continue
-        if resp.status_code != 200:
-            log.warning(
-                "commoncrawl: unexpected status",
-                target=target,
-                status=resp.status_code,
-            )
-            return "error", None
-
-        text = (resp.text or "").strip()
-        if not text:
-            log.info("commoncrawl: empty response", target=target)
-            return "absent", None
-
-        captures: list[dict] = []
-        for line in text.splitlines():
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                captures.append(json.loads(line))
-            except json.JSONDecodeError:
-                continue
-
-        if not captures:
-            log.info("commoncrawl: no captures parsed", target=target)
-            return "absent", None
-
-        sample = captures[0]
-        return "matched", MatchedProperty(
-            target=target,
-            capture_count=len(captures),
-            sample_url=sample.get("url") or "",
-            sample_timestamp=sample.get("timestamp") or "",
-        )
-
-    log.warning(
-        "commoncrawl: could not check target", target=target, last_problem=last_problem
+        resp.raise_for_status()
+        captures = [json.loads(line) for line in resp.text.split("\n") if line.strip()]
+    except (httpx.HTTPError, ValueError) as exc:
+        log.warning("commoncrawl: no answer", error=type(exc).__name__)
+        return "error", None
+    if not captures:
+        return "absent", None
+    sample = captures[0].get("url") or ""
+    return "matched", MatchedProperty(
+        target=target, capture_count=len(captures), sample_url=sample
     )
-    return "error", None
 
 
 class CommonCrawl(Tool[CommonCrawlInput, CommonCrawlOutput]):
     name = "commoncrawl"
-    input_type = "name"
-    input_schema = CommonCrawlInput
     output_schema = CommonCrawlOutput
     timeout_s = 45
     vendor = "index.commoncrawl.org"
-
-    def available(self) -> bool:
-        return True
-
-    def _input_value(self, inp: CommonCrawlInput) -> str:
-        return ", ".join(inp.targets)
 
     def to_findings(self, out: CommonCrawlOutput) -> list[Finding]:
         if not out.present:
@@ -228,7 +145,7 @@ class CommonCrawl(Tool[CommonCrawlInput, CommonCrawlOutput]):
         if not out.present:
             return ""
         return (
-            f"present in the public web archive — "
+            f"present in the public web archive - "
             f"{len(out.matched)} property(ies), "
             f"{out.total_captures} page capture(s)"
         )
@@ -236,22 +153,9 @@ class CommonCrawl(Tool[CommonCrawlInput, CommonCrawlOutput]):
     def _run(
         self, inp: CommonCrawlInput, log: structlog.stdlib.BoundLogger
     ) -> CommonCrawlOutput:
-        targets = [t.strip() for t in inp.targets if t and t.strip()]
-        if not targets:
-            log.info("commoncrawl: no targets, returning empty")
-            return CommonCrawlOutput()
-
+        targets = inp.targets
         deadline = time.monotonic() + 0.9 * self.limit_s()
-        try:
-            latest = _latest_index()
-        except httpx.RequestError as exc:
-            log.warning("commoncrawl: failed to fetch index list", error=str(exc))
-            return CommonCrawlOutput()
-        if latest is None:
-            log.warning("commoncrawl: no usable index collection")
-            return CommonCrawlOutput()
-
-        index_id, cdx_api = latest
+        index_id, cdx_api = _latest_index()
         log.info("commoncrawl: querying index", index_id=index_id, targets=len(targets))
 
         matched: list[MatchedProperty] = []
@@ -271,8 +175,12 @@ class CommonCrawl(Tool[CommonCrawlInput, CommonCrawlOutput]):
             elif status == "error":
                 errored.append(target)
 
-        if errored:
-            self.incomplete = f"{len(errored)} of {len(targets)} sites not checked"
+        if len(errored) == len(targets):
+            raise RuntimeError("the index did not answer")
+        notes = [f"{len(errored)} of {len(targets)} sites not checked"] * bool(errored)
+        if any(m.capture_count == _PER_TARGET_LIMIT for m in matched):
+            notes.append(f"it counts only {_PER_TARGET_LIMIT} saved pages of a site")
+        self.incomplete = "; ".join(notes)
         total = sum(m.capture_count for m in matched)
         output = CommonCrawlOutput(
             present=bool(matched),
@@ -280,7 +188,6 @@ class CommonCrawl(Tool[CommonCrawlInput, CommonCrawlOutput]):
             total_captures=total,
             index_id=index_id,
             checked=len(targets) - len(errored),
-            errored_targets=errored,
         )
         log.info(
             "commoncrawl: ok",

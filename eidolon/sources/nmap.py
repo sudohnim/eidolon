@@ -6,12 +6,13 @@ It sends traffic to the hosts, so only a scope file can turn it on.
 from __future__ import annotations
 
 import shutil
-import subprocess
 import xml.etree.ElementTree as ET
 
 import structlog
 from pydantic import BaseModel
 
+from eidolon.core.cancel import run_program
+from eidolon.core.egress import subprocess_env
 from eidolon.core.findings import ExposedHost, Finding, Severity
 from eidolon.sources.base import Tool
 
@@ -93,8 +94,6 @@ def parse(xml: str) -> NmapOutput:
 
 class Nmap(Tool[NmapInput, NmapOutput]):
     name = "nmap"
-    input_type = "org"
-    input_schema = NmapInput
     output_schema = NmapOutput
 
     def available(self) -> bool:
@@ -102,9 +101,6 @@ class Nmap(Tool[NmapInput, NmapOutput]):
 
     def skip_reason(self) -> str:
         return "not checked - Nmap is not installed (the Docker image has it)"
-
-    def _input_value(self, inp: NmapInput) -> str:
-        return ", ".join(inp.ips)
 
     def to_findings(self, out: NmapOutput) -> list[Finding]:
         return [
@@ -153,11 +149,10 @@ class Nmap(Tool[NmapInput, NmapOutput]):
             command.append("-6")
         if not inp.spoof_ip and len(inp.ips) <= MAX_SCAN_ALL:
             command.append("-Pn")
-        proc = subprocess.run(
+        proc = run_program(
             command,
+            env=subprocess_env(),
             input="\n".join(inp.ips),
-            capture_output=True,
-            text=True,
             timeout=4 * 3600,
         )
         if proc.returncode:

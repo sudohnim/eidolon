@@ -7,13 +7,15 @@ from __future__ import annotations
 
 import json
 import shutil
-import subprocess
 import tempfile
 from pathlib import Path
+from subprocess import DEVNULL
 
 import structlog
 from pydantic import BaseModel
 
+from eidolon.core.cancel import run_program
+from eidolon.core.egress import subprocess_env
 from eidolon.core.findings import Finding, HostIssue, Severity
 from eidolon.sources.base import Tool
 
@@ -52,8 +54,6 @@ def site_url(name: str, port: int, tls: bool) -> str:
 
 class Nikto(Tool[NiktoInput, NiktoOutput]):
     name = "nikto"
-    input_type = "org"
-    input_schema = NiktoInput
     output_schema = NiktoOutput
 
     def available(self) -> bool:
@@ -61,9 +61,6 @@ class Nikto(Tool[NiktoInput, NiktoOutput]):
 
     def skip_reason(self) -> str:
         return "not checked - Nikto is not installed (the Docker image has it)"
-
-    def _input_value(self, inp: NiktoInput) -> str:
-        return inp.ip
 
     def to_findings(self, out: NiktoOutput) -> list[Finding]:
         return [
@@ -95,11 +92,10 @@ class Nikto(Tool[NiktoInput, NiktoOutput]):
             # a strict TLS server refuses about 200 of the 8000 requests
             command += ["-Option", "FAILURES=1000", "-ask", "no", "-nointeractive"]
             command += ["-Format", "json", "-output", str(report)]
-            proc = subprocess.run(
+            proc = run_program(
                 command,
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                text=True,
+                env=subprocess_env(),
+                stdin=DEVNULL,
                 errors="replace",
                 timeout=20 * 60,
             )

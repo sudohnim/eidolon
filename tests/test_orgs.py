@@ -12,10 +12,10 @@ from eidolon.core.findings import (
     Finding,
     Vulnerability,
 )
-from eidolon.core.runner import build_raw_input
+from eidolon.core.request import ScanRequest
 from eidolon.core.state import InputClassification, ScanState, SourceResult
 from eidolon.pipeline import cves, orgs
-from eidolon.pipeline.classify import intake_node
+from eidolon.pipeline.intake import intake
 from eidolon.report.builders import build_report_model
 
 IP = "93.184.216.34"
@@ -23,8 +23,8 @@ IP = "93.184.216.34"
 
 def person(*findings, email="jane@gmail.com", org=()):
     kinds = [("email", email), *(("org", o) for o in org)]
-    targets = [InputClassification(type=k, value=v, raw=v) for k, v in kinds]
-    return ScanState(raw_input="x", classifications=targets, findings=list(findings))
+    targets = [InputClassification(type=k, value=v) for k, v in kinds]
+    return ScanState(classifications=targets, findings=list(findings))
 
 
 def domain(name, company="", active=True):
@@ -153,10 +153,8 @@ def test_a_proxied_scan_does_not_resolve_names(world, monkeypatch):
 
 
 def test_the_org_input_becomes_a_domain_or_a_company():
-    raw = build_raw_input(
-        name="Jane Doe", orgs=["https://www.Jane.com/x", "Doe & Sons,\nLLC"]
-    )
-    state = intake_node(ScanState(raw_input=raw))
+    sites = ["https://www.Jane.com/x", "Doe & Sons,\nLLC"]
+    state = intake(ScanRequest(name="Jane Doe", state="NY", orgs=sites))
     assert [(c.type, c.value) for c in state.classifications] == [
         ("name", "Jane Doe"),
         ("org", "jane.com"),

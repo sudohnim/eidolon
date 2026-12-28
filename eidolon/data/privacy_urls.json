@@ -50,7 +50,9 @@
     "framework": "ccpa",
     "deletion_url": "https://www.linkedin.com/help/linkedin/answer/a1340440",
     "request_email": null,
-    "notes": "Close account or submit CCPA deletion request. Also audit: phone number visibility, profile indexing by search engines (Settings > Visibility)"
+    "notes": "Close account or submit CCPA deletion request. Also audit: phone number visibility, profile indexing by search engines (Settings > Visibility)",
+    "ai_setting": "Data for Generative AI Improvement",
+    "ai_url": "https://www.linkedin.com/mypreferences/d/settings/data-for-ai-improvement"
   },
   {
     "names": [
@@ -77,7 +79,7 @@
     "framework": "ccpa",
     "deletion_url": "https://privacy.apple.com",
     "request_email": null,
-    "notes": "Manage and delete your data at privacy.apple.com \u2014 includes account deletion, data download, and CCPA deletion request"
+    "notes": "Manage and delete your data at privacy.apple.com - includes account deletion, data download, and CCPA deletion request"
   },
   {
     "names": [
@@ -120,7 +122,7 @@
     "framework": "gdpr",
     "deletion_url": "https://support.spotify.com/article/gdpr-article-17/",
     "request_email": "privacy@spotify.com",
-    "notes": "Swedish company \u2014 GDPR Article 17 erasure right applies globally. Submit via in-app Privacy Settings or email privacy@spotify.com"
+    "notes": "Swedish company - GDPR Article 17 erasure right applies globally. Submit via in-app Privacy Settings or email privacy@spotify.com"
   },
   {
     "names": [
@@ -485,7 +487,7 @@
     "framework": "optout",
     "deletion_url": "https://isapps.acxiom.com/optout/optout.aspx",
     "request_email": null,
-    "notes": "Major marketing data broker \u2014 opt out at isapps.acxiom.com/optout/optout.aspx. Also submit data access/deletion request at https://www.acxiom.com/about-acxiom/privacy/us-products-privacy-policy/"
+    "notes": "Major marketing data broker - opt out at isapps.acxiom.com/optout/optout.aspx. Also submit data access/deletion request at https://www.acxiom.com/about-acxiom/privacy/us-products-privacy-policy/"
   },
   {
     "names": [
@@ -523,7 +525,7 @@
     "framework": "optout",
     "deletion_url": "https://www.spokeo.com/optout",
     "request_email": null,
-    "notes": "People-search broker. Opt out at spokeo.com/optout \u2014 requires email verification. EasyOptOuts covers Spokeo."
+    "notes": "People-search broker. Opt out at spokeo.com/optout - requires email verification. EasyOptOuts covers Spokeo."
   },
   {
     "names": [
@@ -584,7 +586,7 @@
     "framework": "optout",
     "deletion_url": "https://radaris.com/page/how-to-remove",
     "request_email": null,
-    "notes": "People-search broker. Opt out at radaris.com/page/how-to-remove \u2014 requires account creation"
+    "notes": "People-search broker. Opt out at radaris.com/page/how-to-remove - requires account creation"
   },
   {
     "names": [
@@ -610,7 +612,7 @@
     "framework": "optout",
     "deletion_url": "https://www.truepeoplesearch.com/removal",
     "request_email": null,
-    "notes": "People-search broker. Opt out at truepeoplesearch.com/removal \u2014 immediate free removal"
+    "notes": "People-search broker. Opt out at truepeoplesearch.com/removal - immediate free removal"
   },
   {
     "names": [
@@ -647,7 +649,7 @@
     "framework": "ccpa",
     "deletion_url": "https://www.adobe.com/privacy/privacy-contact.html",
     "request_email": "privacy@adobe.com",
-    "notes": "Submit CCPA data deletion request at adobe.com/privacy/privacy-contact.html or email privacy@adobe.com. Adobe 2013 breach data is in archives \u2014 deletion request targets active account data only"
+    "notes": "Submit CCPA data deletion request at adobe.com/privacy/privacy-contact.html or email privacy@adobe.com. Adobe 2013 breach data is in archives - deletion request targets active account data only"
   },
   {
     "names": [
@@ -699,7 +701,9 @@
     "framework": "ccpa",
     "deletion_url": "https://en.support.wordpress.com/close-account/",
     "request_email": "privacy@automattic.com",
-    "notes": "Close account at en.support.wordpress.com/close-account/ or email privacy@automattic.com for CCPA data deletion"
+    "notes": "Close account at en.support.wordpress.com/close-account/ or email privacy@automattic.com for CCPA data deletion",
+    "ai_setting": "Settings > Reading > Site Visibility > \"Prevent third-party sharing\", for each site",
+    "ai_url": "https://wordpress.com/support/privacy-settings/make-your-website-public/"
   },
   {
     "names": [
@@ -723,7 +727,7 @@
     "framework": "none",
     "deletion_url": null,
     "request_email": null,
-    "notes": "Credit bureau \u2014 cannot delete credit history. Freeze your credit at equifax.com/personal/credit-report-services/credit-freeze/ to prevent unauthorized access"
+    "notes": "Credit bureau - cannot delete credit history. Freeze your credit at equifax.com/personal/credit-report-services/credit-freeze/ to prevent unauthorized access"
   },
   {
     "names": [
@@ -735,7 +739,7 @@
     "framework": "none",
     "deletion_url": null,
     "request_email": null,
-    "notes": "Credit bureau \u2014 cannot delete credit history. Freeze your credit at experian.com/freeze/center.html to prevent unauthorized access"
+    "notes": "Credit bureau - cannot delete credit history. Freeze your credit at experian.com/freeze/center.html to prevent unauthorized access"
   },
   {
     "names": [
@@ -747,7 +751,7 @@
     "framework": "none",
     "deletion_url": null,
     "request_email": null,
-    "notes": "Credit bureau \u2014 cannot delete credit history. Freeze your credit at transunion.com/credit-freeze to prevent unauthorized access"
+    "notes": "Credit bureau - cannot delete credit history. Freeze your credit at transunion.com/credit-freeze to prevent unauthorized access"
   },
   {
     "names": [
@@ -760,7 +764,7 @@
     "framework": "ccpa",
     "deletion_url": "https://support.myfitnesspal.com/hc/en-us/articles/360032273352",
     "request_email": "privacy@myfitnesspal.com",
-    "notes": "Submit CCPA data deletion request at support.myfitnesspal.com or email privacy@myfitnesspal.com. The 2018 breach data (email, IP, password hash) is in third-party archives and cannot be removed \u2014 this request covers your active account data only."
+    "notes": "Submit CCPA data deletion request at support.myfitnesspal.com or email privacy@myfitnesspal.com. The 2018 breach data (email, IP, password hash) is in third-party archives and cannot be removed - this request covers your active account data only."
   },
   {
     "names": [
@@ -772,7 +776,7 @@
     "framework": "ccpa",
     "deletion_url": "https://www.chegg.com/privacy/ccpa",
     "request_email": "privacy@chegg.com",
-    "notes": "Submit CCPA deletion request at chegg.com/privacy/ccpa. The 2018 breach exposed names, addresses, phone numbers \u2014 this deletion request applies to your active account data."
+    "notes": "Submit CCPA deletion request at chegg.com/privacy/ccpa. The 2018 breach exposed names, addresses, phone numbers - this deletion request applies to your active account data."
   },
   {
     "names": [
@@ -785,7 +789,7 @@
     "framework": "ccpa",
     "deletion_url": null,
     "request_email": "privacy@hottopic.com",
-    "notes": "Submit CCPA deletion request by emailing privacy@hottopic.com. The 2024 breach exposed partial credit card data, DOB, and phone \u2014 contact them to request deletion of all stored data."
+    "notes": "Submit CCPA deletion request by emailing privacy@hottopic.com. The 2024 breach exposed partial credit card data, DOB, and phone - contact them to request deletion of all stored data."
   },
   {
     "names": [
@@ -798,7 +802,7 @@
     "framework": "ccpa",
     "deletion_url": "https://privacy.underarmour.com/s/",
     "request_email": null,
-    "notes": "Submit CCPA deletion request at privacy.underarmour.com \u2014 covers MyFitnessPal and MapMyRun data (all Under Armour brands)."
+    "notes": "Submit CCPA deletion request at privacy.underarmour.com - covers MyFitnessPal and MapMyRun data (all Under Armour brands)."
   },
   {
     "names": [
@@ -812,7 +816,7 @@
     "framework": "gdpr",
     "deletion_url": "https://www.luxottica.com/en/privacy-policy",
     "request_email": "privacy@luxottica.com",
-    "notes": "Italian company \u2014 GDPR Article 17 erasure right applies globally. Email privacy@luxottica.com to request deletion. The 2021 breach exposed DOB, addresses, phone numbers."
+    "notes": "Italian company - GDPR Article 17 erasure right applies globally. Email privacy@luxottica.com to request deletion. The 2021 breach exposed DOB, addresses, phone numbers."
   },
   {
     "names": [
@@ -845,12 +849,12 @@
       "Wired"
     ],
     "domain": "wired.com",
-    "display_name": "WIRED (Cond\u00e9 Nast)",
+    "display_name": "WIRED (Condé Nast)",
     "hq_country": "US",
     "framework": "ccpa",
     "deletion_url": "https://www.condenast.com/privacy-policy#your-privacy-rights",
     "request_email": "privacy@condenast.com",
-    "notes": "WIRED is published by Cond\u00e9 Nast. Submit CCPA deletion request at condenast.com/privacy-policy or email privacy@condenast.com."
+    "notes": "WIRED is published by Condé Nast. Submit CCPA deletion request at condenast.com/privacy-policy or email privacy@condenast.com."
   },
   {
     "names": [
@@ -886,7 +890,7 @@
     "framework": "none",
     "deletion_url": null,
     "request_email": null,
-    "notes": "Drizly shut down in March 2023 after acquisition by Uber. The service no longer exists \u2014 no account deletion possible. The 2020 breach data (DOB, email, password) is in third-party archives."
+    "notes": "Drizly shut down in March 2023 after acquisition by Uber. The service no longer exists - no account deletion possible. The 2020 breach data (DOB, email, password) is in third-party archives."
   },
   {
     "names": [
@@ -899,7 +903,7 @@
     "framework": "none",
     "deletion_url": null,
     "request_email": null,
-    "notes": "A credential stuffing threat intelligence dataset \u2014 not a consumer service. This data was compiled by attackers and shared in underground forums. No removal possible. It means your email + password combination was used in automated login attacks."
+    "notes": "A credential stuffing threat intelligence dataset - not a consumer service. This data was compiled by attackers and shared in underground forums. No removal possible. It means your email + password combination was used in automated login attacks."
   },
   {
     "names": [
@@ -912,7 +916,7 @@
     "framework": "none",
     "deletion_url": null,
     "request_email": null,
-    "notes": "A threat intelligence dataset aggregated by SOCRadar \u2014 not a service you signed up for. This represents data that was compiled from other sources. No removal possible. Monitor via HIBP for future breach notifications."
+    "notes": "A threat intelligence dataset aggregated by SOCRadar - not a service you signed up for. This represents data that was compiled from other sources. No removal possible. Monitor via HIBP for future breach notifications."
   },
   {
     "names": [
@@ -924,6 +928,20 @@
     "framework": "ccpa",
     "deletion_url": "https://my.plaid.com/privacy",
     "request_email": "privacy@plaid.com",
-    "notes": "Financial data connector. Revoke app access and submit CCPA deletion at my.plaid.com/privacy \u2014 this disconnects your bank accounts from all linked apps."
+    "notes": "Financial data connector. Revoke app access and submit CCPA deletion at my.plaid.com/privacy - this disconnects your bank accounts from all linked apps."
+  },
+  {
+    "names": [
+      "Tumblr"
+    ],
+    "domain": "tumblr.com",
+    "display_name": "Tumblr",
+    "hq_country": "US",
+    "framework": "ccpa",
+    "deletion_url": null,
+    "request_email": null,
+    "notes": "",
+    "ai_setting": "Blog settings > Visibility > \"Prevent third-party sharing\", for each blog",
+    "ai_url": "https://www.tumblr.com/settings/blog"
   }
 ]

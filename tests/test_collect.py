@@ -1,14 +1,7 @@
-"""REFACTOR.2 — collect(): every source emits findings, provenance stamped once.
-
-Per-source mapping tests (fixture -> expected finding count/kind), the
-provenance contract on every finding, the skipped/error envelope paths, and
-merge_findings dedup precedence. The e2e test proves the pipeline populates
-findings + results (the ScanState surface) end to end.
-"""
+"""collect(): each source makes findings with their origin."""
 
 import os
 import shutil
-from pathlib import Path
 
 import pytest
 
@@ -16,35 +9,36 @@ os.environ.setdefault("TEST_MODE", "true")
 os.environ.setdefault("HIBP_API_KEY", "test")
 os.environ.setdefault("APIFY_API_TOKEN", "test")
 os.environ.setdefault("APIFY_ACTOR_ID", "test")
-os.environ.setdefault("OLLAMA_HOST", "http://localhost:11434")
-os.environ["AI_PLATFORMS"] = "claude,chatgpt,gemini,grok"
 
 from eidolon.core.findings import (  # noqa: E402
     Severity,
-    merge_findings,
 )
-from eidolon.core.state import PipelineState, SourceResult  # noqa: E402
-from eidolon.sources.ai_audit import AiAudit, AiAuditInput  # noqa: E402
+from eidolon.core.merge import merge_findings  # noqa: E402
+from eidolon.core.state import ScanState, SourceResult  # noqa: E402
 from eidolon.sources.base import collect  # noqa: E402
-from eidolon.sources.blackbird import Blackbird, BlackbirdInput  # noqa: E402
-from eidolon.sources.broker_scan import BrokerScan, BrokerScanInput  # noqa: E402
+from eidolon.sources.blackbird import Blackbird  # noqa: E402
+from eidolon.sources.broker_scan import BrokerScan  # noqa: E402
 from eidolon.sources.commoncrawl import CommonCrawl, CommonCrawlInput  # noqa: E402
-from eidolon.sources.dehashed import Dehashed, DehashedInput  # noqa: E402
-from eidolon.sources.ghunt import Ghunt, GHuntInput  # noqa: E402
-from eidolon.sources.gravatar import Gravatar, GravatarInput  # noqa: E402
-from eidolon.sources.hibp import Hibp, HibpInput  # noqa: E402
-from eidolon.sources.holehe import Holehe, HoleheInput  # noqa: E402
-from eidolon.sources.maigret import Maigret, MaigretInput  # noqa: E402
-from eidolon.sources.paste import Paste, PasteInput  # noqa: E402
-from eidolon.sources.pgp import Pgp, PgpInput  # noqa: E402
-from eidolon.sources.phone import PhoneInput, PhoneLookup  # noqa: E402
-from eidolon.sources.public_records import (  # noqa: E402
-    PublicRecords,
-    PublicRecordsInput,
+from eidolon.sources.dehashed import Dehashed  # noqa: E402
+from eidolon.sources.ghunt import Ghunt  # noqa: E402
+from eidolon.sources.gravatar import Gravatar  # noqa: E402
+from eidolon.sources.hibp import Hibp  # noqa: E402
+from eidolon.sources.holehe import Holehe  # noqa: E402
+from eidolon.sources.inputs import (  # noqa: E402
+    EmailInput,
+    IpInput,
+    NameInput,
+    PhoneInput,
+    UsernameInput,
 )
-from eidolon.sources.shodan import Shodan, ShodanInput  # noqa: E402
-from eidolon.sources.stealer import Stealer, StealerInput  # noqa: E402
-from eidolon.sources.whoxy import Whoxy, WhoxyInput  # noqa: E402
+from eidolon.sources.maigret import Maigret  # noqa: E402
+from eidolon.sources.paste import Paste  # noqa: E402
+from eidolon.sources.pgp import Pgp  # noqa: E402
+from eidolon.sources.phone import PhoneLookup  # noqa: E402
+from eidolon.sources.public_records import PublicRecords  # noqa: E402
+from eidolon.sources.shodan import Shodan  # noqa: E402
+from eidolon.sources.stealer import Stealer  # noqa: E402
+from eidolon.sources.whoxy import Whoxy  # noqa: E402
 
 EMAIL = "test@example.com"
 
@@ -69,7 +63,7 @@ class TestPerSourceMapping:
             assert f.dedup_key
 
     def test_hibp_breaches(self):
-        sr = collect(Hibp(), HibpInput(value=EMAIL))
+        sr = collect(Hibp(), EmailInput(email=EMAIL))
         self._check_provenance(sr)
         assert len(sr.findings) == 3
         assert all(f.kind == "breach" for f in sr.findings)
@@ -79,18 +73,18 @@ class TestPerSourceMapping:
         assert "Passwords" in by_key["LinkedIn"].data_classes
 
     def test_dehashed_credentials(self):
-        sr = collect(Dehashed(), DehashedInput(email=EMAIL))
+        sr = collect(Dehashed(), EmailInput(email=EMAIL))
         self._check_provenance(sr)
         assert len(sr.findings) == 4
         assert all(f.kind == "credential" for f in sr.findings)
-        # plaintext password is SecretStr — masked even in the envelope dump
+        # plaintext password is SecretStr - masked even in the envelope dump
         plain = [f for f in sr.findings if f.password is not None]
         assert len(plain) == 1
         assert plain[0].severity == Severity.CRITICAL
         assert "hunter2" not in str(plain[0].model_dump(mode="json"))
 
     def test_whoxy_domains(self):
-        sr = collect(Whoxy(), WhoxyInput(email=EMAIL))
+        sr = collect(Whoxy(), EmailInput(email=EMAIL))
         self._check_provenance(sr)
         assert len(sr.findings) == 3
         assert all(f.kind == "registered_domain" for f in sr.findings)
@@ -98,27 +92,28 @@ class TestPerSourceMapping:
         assert len(active) == 1
 
     def test_paste(self):
-        sr = collect(Paste(), PasteInput(email=EMAIL))
+        sr = collect(Paste(), EmailInput(email=EMAIL))
         self._check_provenance(sr)
         assert len(sr.findings) == 3
         assert all(f.kind == "paste" for f in sr.findings)
-        with_creds = [f for f in sr.findings if f.credential_count]
-        assert with_creds and with_creds[0].severity == Severity.HIGH
+        # the number of addresses in a paste says nothing about a password
+        assert {f.severity for f in sr.findings} == {Severity.LOW}
+        assert sr.findings[0].email_count == 139
 
     def test_stealer_logs(self):
-        sr = collect(Stealer(), StealerInput(email=EMAIL))
+        sr = collect(Stealer(), EmailInput(email=EMAIL))
         self._check_provenance(sr)
         assert len(sr.findings) == 2
         assert all(f.kind == "infostealer_log" for f in sr.findings)
         assert all(f.severity == Severity.CRITICAL for f in sr.findings)
 
     def test_gravatar_profile_and_linked_accounts(self):
-        sr = collect(Gravatar(), GravatarInput(email=EMAIL))
+        sr = collect(Gravatar(), EmailInput(email=EMAIL))
         self._check_provenance(sr)
         assert [f.title for f in sr.findings] == ["Gravatar", "GitHub", "Test User"]
 
     def test_pgp_names_and_emails(self):
-        sr = collect(Pgp(), PgpInput(email=EMAIL))
+        sr = collect(Pgp(), EmailInput(email=EMAIL))
         self._check_provenance(sr)
         assert [f.payload["element_type"] for f in sr.findings] == [
             "HUMAN_NAME",
@@ -126,48 +121,41 @@ class TestPerSourceMapping:
         ]
 
     def test_holehe_accounts_active(self):
-        sr = collect(Holehe(), HoleheInput(email=EMAIL))
+        sr = collect(Holehe(), EmailInput(email=EMAIL))
+        hints = {f.title: f.payload.get("recovery") for f in sr.findings}
+        assert hints == {"Twitter": ["te**@example.com"], "GitHub": None}
         self._check_provenance(sr)
         assert len(sr.findings) == 2
         assert all(f.kind == "account" and f.active for f in sr.findings)
 
     def test_blackbird_accounts_active(self):
-        sr = collect(Blackbird(), BlackbirdInput(email=EMAIL))
+        sr = collect(Blackbird(), EmailInput(email=EMAIL))
         self._check_provenance(sr)
         assert len(sr.findings) == 3
         assert all(f.kind == "account" and f.active for f in sr.findings)
 
     def test_maigret_accounts_unconfirmed(self):
-        sr = collect(Maigret(), MaigretInput(username="testuser"))
+        sr = collect(Maigret(), UsernameInput(username="testuser"))
         self._check_provenance(sr)
         assert len(sr.findings) == 4
         assert all(f.kind == "account" and not f.active for f in sr.findings)
 
     def test_ghunt_footprint(self):
-        sr = collect(Ghunt(), GHuntInput(email=EMAIL))
+        sr = collect(Ghunt(), EmailInput(email=EMAIL))
         self._check_provenance(sr)
         assert len(sr.findings) == 1
         f = sr.findings[0]
         assert f.kind == "google_footprint"
         assert f.account_name == "Test User"
-        assert "YouTube" in f.services
+        assert "Youtube" in f.services
 
     def test_shodan_hosts(self):
-        sr = collect(Shodan(), ShodanInput(ip="93.184.216.34"))
+        sr = collect(Shodan(), IpInput(ip="93.184.216.34"))
         self._check_provenance(sr)
         assert len(sr.findings) == 2
         assert all(f.kind == "exposed_host" for f in sr.findings)
         vuln = [f for f in sr.findings if f.vulns]
         assert vuln and vuln[0].severity == Severity.HIGH
-
-    def test_ai_audit_hits_with_removal(self):
-        sr = collect(AiAudit(), AiAuditInput(platforms=["claude", "chatgpt"]))
-        self._check_provenance(sr)
-        assert len(sr.findings) == 4
-        assert all(f.kind == "ai_training_hit" for f in sr.findings)
-        removable = [f for f in sr.findings if f.removable]
-        assert removable
-        assert all(f.removal and f.removal.url for f in removable)
 
     def test_commoncrawl_presence(self):
         sr = collect(CommonCrawl(), CommonCrawlInput(targets=["janedoe.com"]))
@@ -178,15 +166,12 @@ class TestPerSourceMapping:
     def test_broker_scan_exposures(self):
         sr = collect(
             BrokerScan(),
-            BrokerScanInput(
-                input_type="name", value="John Doe", state="CA", zip_code="94102"
-            ),
+            NameInput(name="John Doe", state="CA", zip_code="94102"),
         )
         self._check_provenance(sr)
         assert len(sr.findings) == 4
         assert all(f.kind == "broker_exposure" for f in sr.findings)
-        # brokers are removable by construction, with the opt-out path attached
-        assert all(f.removable and f.removal and f.removal.url for f in sr.findings)
+        assert all(f.opt_out_url for f in sr.findings)
         domains = {f.domain for f in sr.findings}
         assert "spokeo.com" in domains
 
@@ -195,25 +180,25 @@ class TestPerSourceMapping:
         self._check_provenance(sr)
         assert len(sr.findings) == 1
         f = sr.findings[0]
-        assert f.kind == "phone_intel" and f.valid
+        assert (f.kind, f.line_type) == ("phone_intel", "mobile")
 
     def test_public_records(self):
-        sr = collect(PublicRecords(), PublicRecordsInput(name="John Doe", state="CA"))
+        sr = collect(PublicRecords(), NameInput(name="John Doe", state="CA"))
         self._check_provenance(sr)
         kinds = sorted(f.kind for f in sr.findings)
         assert kinds == ["corporate_record", "court_record"]
 
     def test_every_source_carries_a_summary(self):
         """The SourceResult envelope carries the source's one-line run account."""
-        sr = collect(Hibp(), HibpInput(value=EMAIL))
+        sr = collect(Hibp(), EmailInput(email=EMAIL))
         assert sr.name == "hibp"
         assert sr.summary == "3 breaches"
 
     def test_response_sha256_is_deterministic_across_runs(self):
-        """EVIDENCE.1 — the replay hash is a pure function of the typed output:
+        """The replay hash is a pure function of the typed output:
         the same fixture input yields the identical 64-hex sha256 every time."""
-        a = collect(Hibp(), HibpInput(value=EMAIL))
-        b = collect(Hibp(), HibpInput(value=EMAIL))
+        a = collect(Hibp(), EmailInput(email=EMAIL))
+        b = collect(Hibp(), EmailInput(email=EMAIL))
         assert a.evidence and b.evidence
         assert a.evidence.response_sha256
         assert a.evidence.response_sha256 == b.evidence.response_sha256
@@ -225,7 +210,7 @@ class TestCollectEnvelopePaths:
         """No key -> skipped, no findings, honest reason (never '0 found')."""
         monkeypatch.setenv("TEST_MODE", "false")
         monkeypatch.delenv("HIBP_API_KEY", raising=False)
-        sr = collect(Hibp(), HibpInput(value=EMAIL))
+        sr = collect(Hibp(), EmailInput(email=EMAIL))
         assert sr.status == "skipped"
         assert sr.findings == []
         assert sr.detail and "HIBP_API_KEY" in sr.detail
@@ -238,7 +223,7 @@ class TestCollectEnvelopePaths:
             def _run(self, inp, log):  # pragma: no cover - exercised via collect
                 raise RuntimeError("vendor 500")
 
-        sr = collect(ExplodingHibp(), HibpInput(value=EMAIL))
+        sr = collect(ExplodingHibp(), EmailInput(email=EMAIL))
         assert sr.status == "error"
         assert sr.findings == []
         assert sr.detail and "vendor 500" in sr.detail
@@ -250,7 +235,7 @@ class TestCollectEnvelopePaths:
             def to_findings(self, out):
                 raise ValueError("mapping bug")
 
-        sr = collect(BrokenMap(), HibpInput(value=EMAIL))
+        sr = collect(BrokenMap(), EmailInput(email=EMAIL))
         assert sr.status == "error"
         assert sr.findings == []
         assert sr.detail and "mapping bug" in sr.detail
@@ -289,7 +274,7 @@ class TestMergeFindings:
     def test_source_tiebreak_is_deterministic(self):
         a = self._acct("adobe", sev=Severity.MEDIUM, active=True, source="holehe")
         b = self._acct("adobe", sev=Severity.MEDIUM, active=True, source="blackbird")
-        # blackbird < holehe alphabetically — wins from either arrival order
+        # blackbird < holehe alphabetically - wins from either arrival order
         assert merge_findings([a], [b])[0].provenance.source == "blackbird"
         assert merge_findings([b], [a])[0].provenance.source == "blackbird"
 
@@ -310,15 +295,11 @@ class TestPipelinePopulation:
         shutil.rmtree(out, ignore_errors=True)
 
     def _run(self):
-        from eidolon.pipeline.graph import build_graph
+        from eidolon.core.request import ScanRequest
+        from eidolon.core.runner import scan_person
 
-        graph = build_graph()
-        raw = "email:test@example.com\nname:John Doe\nstate:CA"
-        final = graph.invoke(PipelineState(raw_input=raw))
-        return (
-            final
-            if isinstance(final, PipelineState)
-            else PipelineState.model_validate(final)
+        return scan_person(
+            ScanRequest(email="test@example.com", name="John Doe", state="CA")
         )
 
     def test_findings_and_results_populated(self):
@@ -342,7 +323,6 @@ class TestPipelinePopulation:
             "ghunt",
             "broker_scan",
             "public_records",
-            "ai_audit",
             "commoncrawl",
         }
         assert expected_sources <= set(state.results.keys())
@@ -366,13 +346,10 @@ class TestPipelinePopulation:
             "ghunt",
             "broker_scan",
             "public_records",
-            "ai_audit",
             "commoncrawl",
         }
         assert expected_sources <= set(state.results.keys())
         assert all(state.results[n].status == "ok" for n in expected_sources)
-        coverage = {c.name: c.status for c in state.coverage()}
-        assert coverage["hibp"] == "ok"
 
     def test_expected_finding_mix(self):
         state = self._run()
@@ -381,11 +358,10 @@ class TestPipelinePopulation:
             kinds[f.kind] = kinds.get(f.kind, 0) + 1
         assert kinds["breach"] == 3
         assert kinds["credential"] == 4
-        assert kinds["account"] == 13  # union across the account sources
+        assert kinds["account"] == 16  # union across the account sources
         assert kinds["broker_exposure"] == 4
         assert kinds["infostealer_log"] == 2
         assert kinds["google_footprint"] == 1
-        assert kinds["ai_training_hit"] == 4
         assert kinds["court_record"] == 1
         assert kinds["corporate_record"] == 2
         assert kinds["web_presence"] == 2
@@ -401,7 +377,8 @@ class TestPipelinePopulation:
         # blackbird vs holehe on twitter: equal severity+active, source tiebreak
         assert accounts["account:twitter"].provenance.source == "blackbird"
         # the email is registered there, but the profile can be a stranger's
-        (guess,) = (a for key, a in accounts.items() if "account:twitter:" in key)
+        second, guess = (a for key, a in accounts.items() if "account:twitter:" in key)
+        assert second.selector == "test@old.example" and second.active
         assert guess.url and not guess.active and guess.confidence == "possible"
 
     def test_findings_deterministic_across_runs(self):
@@ -418,7 +395,7 @@ class TestPipelinePopulation:
 
         state = self._run()
         dumped = json.loads(json.dumps(state.model_dump(), default=str))
-        restored = PipelineState.model_validate(dumped)
+        restored = ScanState.model_validate(dumped)
         assert len(restored.findings) == len(state.findings)
         assert [type(f) for f in restored.findings] == [type(f) for f in state.findings]
         assert set(restored.results.keys()) == set(state.results.keys())

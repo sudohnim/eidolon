@@ -6,19 +6,21 @@ from datetime import datetime, timezone
 
 import pytest
 
+from eidolon import commands
 from eidolon import main as cli
 from eidolon.core import runner
 from eidolon.core.assets import Asset
 from eidolon.core.authorization import Authorization
+from eidolon.core.domains import registrable
 from eidolon.core.findings import Vulnerability
-from eidolon.core.repository import load_scan_state
+from eidolon.core.repository import load, load_scan_state
 from eidolon.core.scope import Scope
 from eidolon.core.state import ScanDiff, ScanState, SourceResult
 from eidolon.pipeline import company, exposures
+from eidolon.report import render
 from eidolon.sources.certspotter import CertSpotter, CertSpotterOutput
 from eidolon.sources.crtsh import Crtsh, CrtshOrg, CrtshOrgOutput, CrtshOutput
 from eidolon.sources.dns_records import DnsRecords
-from eidolon.sources.domains import registrable
 from eidolon.sources.hostsearch import HostSearch, HostSearchOutput
 from eidolon.sources.rdap import Rdap, RdapOutput, _owner
 from eidolon.sources.shodan import ShodanOutput
@@ -116,18 +118,17 @@ def world(tmp_path, monkeypatch):
     return world
 
 
-def scan(*not_mine, scope=None):
+def scan(*not_mine, scope=None, domain="example.com"):
     auth = Authorization(operator="op", reason="test")
     result = runner.run_company_scan(
-        "Example Inc", ["example.com"], list(not_mine), authorization=auth, scope=scope
+        "Example Inc", [domain], list(not_mine), authorization=auth, scope=scope
     )
     assets = load_scan_state(result.scan_id)["assets"]
     return result, {a["value"]: a for a in assets}
 
 
 def text(result):
-    with open(result.report_md) as fh:
-        return fh.read()
+    return render(load(result.scan_id))
 
 
 def test_the_owner_of_an_address_needs_a_proof(world):
@@ -167,8 +168,9 @@ def test_a_domain_needs_two_signs_and_then_starts_a_new_search(world):
     assert assets["db.example.net"]["owner"] == "company"
     assert assets["stranger.org"]["owner"] == "unclear"
     assert "Is This Domain Yours?" in text(result)
-    _, assets = scan("example.net")
-    assert "example.net" not in assets and "db.example.net" not in assets
+    for not_mine in (["example.net"], []):  # the next scan remembers it
+        _, assets = scan(*not_mine)
+        assert "example.net" not in assets and "db.example.net" not in assets
 
 
 def test_the_company_name_server_is_a_sign(world):
@@ -336,6 +338,24 @@ def test_the_next_scan_continues_the_inventory(world):
     assert "Under example.com: new.example.com (NEW)" in text(result)
 
 
+def test_another_company_with_the_same_name_has_its_own_inventory(world):
+    scan()
+    world.dns["example.org"] = (OWN, "")
+    result, assets = scan(domain="example.org")
+    assert "example.com" not in assets and result.alerts == []
+    _, assets = scan()
+    assert "example.org" not in assets and "vpn.example.com" in assets
+
+
+def test_a_domain_of_another_company_leaves_the_file(world):
+    world.shared, world.issued = {"example.net": 2}, {"example.net": 1}
+    scan()
+    scan("example.net")
+    world.shared = world.issued = {}
+    _, assets = scan(domain="example.net")
+    assert "example.com" not in assets
+
+
 def test_a_source_that_is_down_removes_nothing(world):
     world.shared = {"example.net": 1, "stranger.org": 1}
     world.issued = {"example.net": 1}
@@ -385,12 +405,12 @@ def test_the_cli_runs_every_source_and_the_alert_command(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "argv", [*argv, *auth])
     cli.main()
     assert not (tmp_path / "alert").exists()
-    (dump,) = (tmp_path / "out").glob("Example_LLC_*.json")
+    (dump,) = (tmp_path / "out").glob("*.json")
     names = {r["name"] for r in json.loads(dump.read_text())["results"].values()}
     assert {"crtsh", "crtsh_org", "certspotter", "dns", "whoxy"} <= names
 
     alerts = ["New name: a.example.com"]
-    cli._alert(runner.ScanResult(scan_id="x", identifier="x", alerts=alerts))
+    commands._alert(runner.ScanResult(scan_id="x", identifier="x", alerts=alerts))
     assert (tmp_path / "alert").read_text().startswith("New name: a.example.com\n")
 
 
@@ -421,7 +441,7 @@ def test_the_exploited_flaws_of_a_product_are_one_risk():
         Vulnerability(cve_id=c, product="httpd 2.4", hosts=[OWN], exploited=True)
         for c in ("CVE-1", "CVE-2")
     ]
-    (risk,) = company._top_risks(flaws, {OWN: ["www.example.com"]})
+    (risk,) = exposures.top_risks(flaws, {OWN: ["www.example.com"]})
     assert risk.startswith(f"{OWN}, www.example.com: attackers use 2 flaws in httpd")
 
 
@@ -440,7 +460,6 @@ def test_only_the_flaws_that_attackers_use_make_an_alert():
         for n in range(9)
     ]
     state = ScanState(
-        raw_input="x",
         findings=flaws,
         diff=ScanDiff(compared=True),
         assets=[Asset(kind="domain", value="example.com", state="gone")],
@@ -483,3 +502,27 @@ def test_each_fixture_fits_its_source(tool):
     from eidolon.utils import load_fixture
 
     tool.output_schema.model_validate(load_fixture(tool.name))
+
+
+def test_many_domains_at_the_same_time_lose_nothing(world, monkeypatch):
+    many = [f"d{n}.com" for n in range(100)]
+    world.names |= {d: {f"www.{d}": LATER} for d in many}
+    world.dns |= {f"www.{d}": (OWN, "") for d in many}
+    limit = SourceResult(name="hostsearch", detail="HTTP 429")
+    collect = world.collect
+    monkeypatch.setattr(
+        company,
+        "collect",
+        lambda tool, inp: limit if tool.name == "hostsearch" else collect(tool, inp),
+    )
+    monkeypatch.setattr(company, "MAX_DOMAINS", 200)
+    before = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)
+    try:
+        search = company._Scan("Example Inc", many, set())
+        search.find_domains(many)
+    finally:
+        sys.setswitchinterval(before)
+    assert {f"www.{d}" for d in many} <= set(search.hosts)
+    [row] = [r for n, r in search.results.items() if n.startswith("Host search")]
+    assert all(f"{d}," in row.detail or f"{d} -" in row.detail for d in many)

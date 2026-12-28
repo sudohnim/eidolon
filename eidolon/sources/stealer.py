@@ -1,4 +1,4 @@
-"""Hudson Rock Cavalier — infostealer log lookup.
+"""Hudson Rock Cavalier - infostealer log lookup.
 
 Free, no API key required.
 GET https://cavalier.hudsonrock.com/api/json/v2/osint-tools/search-by-email?email=EMAIL
@@ -12,32 +12,26 @@ A hit here means an attacker may have had live session access, not just a
 password for one site.
 """
 
-import httpx
+import re
+
 import structlog
 from pydantic import BaseModel
 
 from eidolon.core.findings import Confidence, Finding, InfostealerLog, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
-
-
-class StealerInput(BaseModel):
-    email: str = ""
-    username: str = ""
+from eidolon.sources.inputs import EmailInput, UsernameInput
 
 
 class StealerLog(BaseModel):
     computer_name: str = ""
     operating_system: str = ""
-    ip: str = ""
     date_compromised: str = ""
     malware_family: str = ""
     credential_count: int = 0
-    application_count: int = 0
 
 
 class StealerOutput(BaseModel):
-    query_email: str = ""
     found: bool = False
     stealer_count: int = 0
     logs: list[StealerLog] = []
@@ -49,14 +43,10 @@ class StealerOutput(BaseModel):
 CAVALIER_URL = "https://cavalier.hudsonrock.com/api/json/v2/osint-tools/search-by-"
 
 
-class Stealer(Tool[StealerInput, StealerOutput]):
+class Stealer(Tool[EmailInput | UsernameInput, StealerOutput]):
     name = "stealer"
-    input_schema = StealerInput
     output_schema = StealerOutput
     vendor = "cavalier.hudsonrock.com"
-
-    def _input_value(self, inp: StealerInput) -> str:
-        return inp.email or inp.username
 
     def to_findings(self, out: StealerOutput) -> list[Finding]:
         if not out.found:
@@ -86,30 +76,23 @@ class Stealer(Tool[StealerInput, StealerOutput]):
             return "no hits"
         families = ", ".join(out.malware_families) or "unknown family"
         return (
-            f"{out.stealer_count} hit(s) — {families} "
+            f"{out.stealer_count} hit(s) - {families} "
             f"({out.earliest_compromise or '?'} → {out.latest_compromise or '?'})"
         )
 
     def _run(
-        self, inp: StealerInput, log: structlog.stdlib.BoundLogger
+        self, inp: EmailInput | UsernameInput, log: structlog.stdlib.BoundLogger
     ) -> StealerOutput:
-        kind = "email" if inp.email else "username"
-        value = inp.email or inp.username
+        [(kind, value)] = inp.model_dump().items()
 
-        with client(
-            timeout=httpx.Timeout(connect=5.0, read=30.0, write=30.0, pool=10.0)
-        ) as http:
-            resp = http.get(
-                CAVALIER_URL + kind,
-                params={kind: value},
-                headers={"User-Agent": "eidolon/1.0"},
-            )
+        with client() as http:
+            resp = http.get(CAVALIER_URL + kind, params={kind: value})
         resp.raise_for_status()
         raw_logs = resp.json().get("stealers") or []
 
         if not raw_logs:
             log.info("ok", found=False)
-            return StealerOutput(query_email=inp.email, found=False)
+            return StealerOutput()
 
         logs: list[StealerLog] = []
         families: list[str] = []
@@ -136,17 +119,14 @@ class Stealer(Tool[StealerInput, StealerOutput]):
                 StealerLog(
                     computer_name=raw.get("computer_name", ""),
                     operating_system=raw.get("operating_system", ""),
-                    ip=raw.get("ip", ""),
                     date_compromised=date_str,
                     malware_family=fam_name,
                     credential_count=total_creds,
-                    application_count=0,
                 )
             )
 
         dates.sort()
         output = StealerOutput(
-            query_email=inp.email,
             found=True,
             stealer_count=len(logs),
             logs=logs,
@@ -179,9 +159,12 @@ class StealerUsername(Stealer):
         ]
 
 
+#: "redline.exe" and "RedLineClient", but not "metadata"
+_FAMILY = re.compile(
+    r"(?<![a-z])(redline|vidar|raccoon|azorult|lumma|stealc|meta(?![a-z]))", re.I
+)
+
+
 def _infer_family(malware_path: str) -> str:
-    path_lower = malware_path.lower()
-    for name in ("redline", "vidar", "raccoon", "azorult", "lumma", "stealc", "meta"):
-        if name in path_lower:
-            return name.capitalize()
-    return ""
+    found = _FAMILY.search(malware_path)
+    return found[0].capitalize() if found else ""

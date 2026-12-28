@@ -9,13 +9,13 @@ NC='\033[0m'
 ok()   { echo -e "${GREEN}[OK]${NC} $1"; }
 warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 fail() { echo -e "${RED}[FAIL]${NC} $1"; }
-info() { echo -e "     $1"; }
 
 ERRORS=0
+UV_VERSION=0.7.19
 
 echo ""
 echo "================================================"
-echo "  OSINT Agent — Setup & Dependency Check"
+echo "  eidolon: setup and check"
 echo "================================================"
 echo ""
 
@@ -24,14 +24,17 @@ echo "Checking uv..."
 if command -v uv &>/dev/null; then
     ok "uv $(uv --version)"
 else
-    warn "uv not found — installing..."
-    curl -LsSf https://astral.sh/uv/install.sh | sh
-    export PATH="$HOME/.cargo/bin:$PATH"
+    warn "uv not found"
+    read -rp "     Run the installer https://astral.sh/uv/${UV_VERSION}/install.sh? [y/N] " answer || answer=""
+    if [[ "$answer" == [yY]* ]]; then
+        curl -LsSf "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh
+        export PATH="$HOME/.local/bin:$PATH"
+    fi
     if command -v uv &>/dev/null; then
         ok "uv installed"
     else
-        fail "uv install failed — install manually: https://astral.sh/uv"
-        ERRORS=$((ERRORS + 1))
+        fail "uv is necessary - install it: https://docs.astral.sh/uv"
+        exit 1
     fi
 fi
 
@@ -39,7 +42,7 @@ fi
 echo ""
 echo "Installing Python dependencies..."
 cd "$(dirname "$0")/.."
-if uv sync --extra dev 2>&1 | tail -3; then
+if uv sync 2>&1 | tail -3; then
     ok "Python dependencies installed"
 else
     fail "uv sync failed"
@@ -54,7 +57,7 @@ if [ -f ".githooks/pre-commit" ]; then
     git config core.hooksPath .githooks
     ok "pre-commit hook enabled (runs lint checks on staged files)"
 else
-    warn ".githooks/pre-commit not found — skipping hook setup"
+    warn ".githooks/pre-commit not found - skipping hook setup"
 fi
 
 mkdir -p output && chmod 700 output  # reports hold personal data
@@ -63,73 +66,31 @@ mkdir -p output && chmod 700 output  # reports hold personal data
 echo ""
 echo "Checking .env..."
 if [ ! -f ".env" ]; then
-    fail ".env not found - copy the template (every key is optional):"
-    info "cp .env.example .env"
-    ERRORS=$((ERRORS + 1))
-else
-    chmod 600 .env
-    ok ".env present"
-    for var in $(grep -oE '^[A-Z]+_(API_KEY|API_TOKEN|ACTOR_ID)' .env.example | grep -v '^NVD'); do
-        grep -qE "^${var}=[[:space:]]*[^#[:space:]]" .env ||
-            warn "SKIPPED: $var is not set. Activate its plan and add the key (links: .env.example)"
-    done
+    cp .env.example .env
+    ok ".env made from .env.example (every key is optional)"
 fi
+chmod 600 .env
+for var in $(grep -oE '^[A-Z]+_(API_KEY|API_TOKEN|ACTOR_ID)' .env.example | grep -v '^NVD'); do
+    grep -qE "^${var}=[[:space:]]*[^#[:space:]]" .env ||
+        warn "SKIPPED: $var is not set. Activate its plan and add the key (links: .env.example)"
+done
 
-# ── 4. Ollama ────────────────────────────────────────
-echo ""
-echo "Checking Ollama..."
-if ! command -v ollama &>/dev/null; then
-    warn "ollama not found — installing..."
-    curl -fsSL https://ollama.com/install.sh | sh
-fi
-
-if curl -sf http://localhost:11434 &>/dev/null; then
-    ok "Ollama is running"
-else
-    warn "Ollama is not running — starting..."
-    ollama serve &>/dev/null &
-    sleep 3
-    if curl -sf http://localhost:11434 &>/dev/null; then
-        ok "Ollama started"
-    else
-        fail "Could not start Ollama — start it manually: ollama serve"
-        ERRORS=$((ERRORS + 1))
-    fi
-fi
-
-MODEL=$(sed -nE 's/^OLLAMA_MODEL=([^[:space:]#]+).*/\1/p' ".env" 2>/dev/null || true)
-MODEL=${MODEL:-llama3.1:8b}
-echo ""
-echo "Checking $MODEL model..."
-if ollama list 2>/dev/null | grep -q "$MODEL"; then
-    ok "$MODEL model present"
-else
-    warn "$MODEL not found — pulling (this may take a few minutes)..."
-    if ollama pull $MODEL; then
-        ok "$MODEL pulled"
-    else
-        fail "Failed to pull $MODEL"
-        ERRORS=$((ERRORS + 1))
-    fi
-fi
-
-# ── 5. Docker ────────────────────────────────────────
+# ── 4. Docker ────────────────────────────────────────
 echo ""
 echo "Checking Docker..."
 if ! command -v docker &>/dev/null; then
-    fail "Docker not found — install Docker Desktop: https://www.docker.com/products/docker-desktop"
-    ERRORS=$((ERRORS + 1))
+    warn "Docker not found (https://www.docker.com/products/docker-desktop). It is necessary only for ./bin/run.sh"
 else
     ok "Docker $(docker --version | awk '{print $3}' | tr -d ',')"
 fi
 
-# ── 6. Run tests in TEST_MODE ────────────────────────
+# ── 5. Run tests in TEST_MODE ────────────────────────
 echo ""
 echo "Running test suite in TEST_MODE..."
 if TEST_MODE=true uv run pytest tests/ -q 2>&1; then
     ok "All tests pass"
 else
-    fail "Tests failed — fix before running against real endpoints"
+    fail "Tests failed - fix before running against real endpoints"
     ERRORS=$((ERRORS + 1))
 fi
 
@@ -139,7 +100,7 @@ echo "================================================"
 if [ $ERRORS -eq 0 ]; then
     echo -e "${GREEN}  All checks passed. Ready to run:${NC}"
     echo ""
-    echo '  uv run python main.py "your@email.com"'
+    echo '  uv run eidolon --email you@example.com --authorized-by you --reason self'
 else
     echo -e "${RED}  $ERRORS check(s) failed. Fix the errors above before running.${NC}"
 fi

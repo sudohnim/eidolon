@@ -7,6 +7,7 @@ from collections import Counter
 from eidolon.analysis.facts import confirmed_usernames
 from eidolon.analysis.normalize import _clean_handles
 from eidolon.core.findings import Account, Confidence, Credential
+from eidolon.core.phones import e164
 from eidolon.core.state import InputClassification, ScanState, Selector
 
 MAX_PIVOTS = 5
@@ -39,7 +40,7 @@ def new_pivots(state: ScanState, searched: set[str]) -> list[InputClassification
         if _mailbox(c.email) in mailboxes:
             found["email"].append(c.email)
             found["username"] += _clean_handles([c.username])
-            found["phone"].append(c.phone)
+            found["phone"].append(e164(c.phone))
     found["username"] += _clean_handles(confirmed_usernames(state))
     found["email"] += [
         f.title
@@ -70,9 +71,7 @@ def new_pivots(state: ScanState, searched: set[str]) -> list[InputClassification
             ):
                 seen.add(key)
                 fresh.append(
-                    InputClassification.model_validate(
-                        {"type": kind, "value": value, "raw": value}
-                    )
+                    InputClassification.model_validate({"type": kind, "value": value})
                 )
         pivots += fresh[: MAX_PIVOTS_PER_KIND - used[kind]]
     return pivots[: MAX_PIVOTS - used.total()]
@@ -89,11 +88,7 @@ def pivot_selector(pivot: InputClassification) -> Selector:
 
 
 def _valid_pivot_value(ptype: str, pvalue: str) -> bool:
-    """Validate a pivot value by type.
-
-    HARDEN.2 — a pivot must be a *real* attackable value, not private
-    infrastructure or a placeholder phone.
-    """
+    """False for a private address and for a phone number that nobody has."""
     if not pvalue:
         return False
     if ptype == "ip":
@@ -110,16 +105,8 @@ def _valid_pivot_value(ptype: str, pvalue: str) -> bool:
     if ptype in ("username", "name"):
         return len(pvalue) >= 3
     if ptype == "phone":
-        # Require at least 7 digits (like the normalize_phone function)
-        digits = re.sub(r"\D", "", pvalue)
-        if len(digits) < 7:
-            return False
-        if len(set(digits)) == 1:
-            return False  # 0000000, 1111111 — placeholder
-        # sequential runs like 0123456 / 9876543 — placeholder
-        fwd = "01234567890123456789"
-        rev = "98765432109876543210"
-        if digits in fwd or digits in rev:
-            return False
-        return True
+        # "234-567-8901" is a real number, but people type it to give none
+        runs = ("01234567890123456789", "98765432109876543210")
+        number = e164(pvalue)
+        return bool(number) and not any(number[-10:] in run for run in runs)
     return False

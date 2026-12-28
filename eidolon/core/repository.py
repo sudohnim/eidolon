@@ -1,25 +1,26 @@
-"""Report repository — the read seam between callers and stored scans.
+"""The scans on the disk, one JSON file for each scan.
 
-Today a scan's artifacts live as files in ``RESULTS_OUTPUT_PATH``
-(``{identifier}_{date}_{scan_id}.{json,md,pdf}``), written by report_node. This
-module is the *only* place that knows that. When scans move to Postgres (Phase 2),
-swap these implementations and every caller (CLI, MCP) is unchanged.
-
-``scan_id`` is the 8-char ``run_id`` minted in intake_node.
+Only this module knows where a scan is. ``scan_id`` is the ``run_id`` of the scan.
 """
 
 from __future__ import annotations
 
+import hmac
 import json
-from datetime import datetime
+import re
+import secrets
+import tempfile
+import threading
+import uuid
+from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from eidolon import config
 from eidolon.core.state import ScanState
 
-# Identifier preference, mirrors report._build_identifier (email > phone > name > org).
 _IDENTIFIER_PRIORITY = ("email", "phone", "name", "username", "org", "scope", "company")
 
 
@@ -27,66 +28,151 @@ class ScanRef(BaseModel):
     scan_id: str
     identifier: str
     date: str
-    json_path: str | None = None
-    md_path: str | None = None
-    pdf_path: str | None = None
+    path: str
 
 
 #: unmasked states of this process; the files on disk hold no plaintext password
 _live: dict[str, ScanState] = {}
 
 
-def remember(state: ScanState) -> None:
-    """Keep a finished scan in memory, for the reveal gate."""
+_KEY_LOCK = threading.Lock()
+
+#: "found" has the findings of all sources
+_COPIES = {"results": {"__all__": {"findings"}}}
+
+
+def as_dict(state: ScanState) -> dict:
+    """The scan as in its file, without what the sources gave at first."""
+    return state.model_dump(mode="json", exclude=_COPIES | {"found": True})
+
+
+def output_dir() -> Path:
+    return Path(config.get("RESULTS_OUTPUT_PATH"))
+
+
+def save(state: ScanState) -> Path:
+    """Write the scan, and keep it in memory for the reveal gate."""
+    state.run_id = state.run_id or uuid.uuid4().hex[:8]
     _live[state.run_id] = state
     while len(_live) > 20:
         _live.pop(next(iter(_live)))
+    old = scan_path(state.run_id)
+    name = f"{state.scanned_at.astimezone():%Y-%m-%d}_{state.run_id}.json"
+    data = _pack(state.model_dump(mode="json", exclude=_COPIES))
+    path = write(output_dir() / name, json.dumps(data, indent=2, ensure_ascii=False))
+    if old and old != path:
+        old.unlink()
+    return path
+
+
+def _pack(data: dict) -> dict:
+    """Of the first results, keep only what is not the same in ``findings``."""
+    if data["found"]:
+        now = {f["dedup_key"]: f for f in data["findings"]}
+        for row in data["found"]["findings"]:
+            same = now.get(row["dedup_key"], {})
+            if same.get("kind") == row["kind"]:
+                for field in same.keys() - {"dedup_key"}:
+                    if row[field] == same[field]:
+                        del row[field]
+    return data
+
+
+def _unpack(data: dict) -> dict:
+    if found := data.get("found"):
+        now = {f["dedup_key"]: f for f in data["findings"]}
+        found["findings"] = [
+            row if "kind" in row else now[row["dedup_key"]] | row
+            for row in found["findings"]
+        ]
+    return data
+
+
+def write(path: Path, text: str) -> Path:
+    """Write a whole file: a crash must not leave half of it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        "w", dir=path.parent, suffix=".tmp", delete=False
+    ) as tmp:
+        tmp.write(text)
+    return Path(tmp.name).replace(path)
+
+
+def private_mark(text: str) -> str:
+    """The same short code for the same text. Without the key on this disk, nobody
+    can use it to check a guess of the text."""
+    path = output_dir() / "local.key"
+    with _KEY_LOCK:
+        if not path.exists():
+            write(path, secrets.token_hex(32))
+        key = path.read_text().encode()
+    return hmac.new(key, text.encode(), "sha256").hexdigest()[:16]
 
 
 def live_state(scan_id: str) -> ScanState | None:
     return _live.get(scan_id)
 
 
-def _output_dir() -> Path:
-    return Path(config.get("RESULTS_OUTPUT_PATH"))
+def load(scan_id: str) -> ScanState:
+    """A finished scan. Raises an error that the user can read."""
+    if state := live_state(scan_id):
+        return state
+    try:
+        return ScanState.model_validate(load_scan_state(scan_id))
+    except ValidationError:
+        raise ValueError(
+            f"the scan {scan_id!r} is from an old version of eidolon: scan again"
+        ) from None
 
 
-def report_paths(scan_id: str) -> dict[str, str]:
-    """{ext: path} for the artifacts of a scan, by ``scan_id`` (run_id)."""
-    out = _output_dir()
-    paths: dict[str, str] = {}
-    if not scan_id or not out.exists():
-        return paths
-    for ext in ("json", "md", "pdf"):
-        matches = sorted(out.glob(f"*_{scan_id}.{ext}"))
-        if matches:
-            paths[ext] = str(matches[-1])
-    return paths
+def scan_path(scan_id: str) -> Path | None:
+    out = output_dir()
+    # "*" is a pattern, and must not give the scan of another person
+    if not re.fullmatch("[0-9a-zA-Z]+", scan_id) or not out.exists():
+        return None
+    return max(out.glob(f"*_{scan_id}.json"), default=None)
 
 
-def get_report(scan_id: str, fmt: str = "md") -> str:
-    """Return a rendered report's contents. ``fmt`` is ``md`` or ``json``.
+def files(scan_id: str) -> list[Path]:
+    """The scan, and the reports that an older version wrote next to it."""
+    path = scan_path(scan_id)
+    return sorted(path.parent.glob(f"*_{scan_id}[._]*")) if path else []
 
-    For ``pdf`` there's nothing to return as text — use ``report_paths`` for the
-    file path. Raises FileNotFoundError if the scan/format isn't present.
-    """
-    if fmt not in ("md", "json"):
-        raise ValueError(f"fmt must be 'md' or 'json', got {fmt!r}")
-    paths = report_paths(scan_id)
-    path = paths.get(fmt)
-    if not path:
-        raise FileNotFoundError(f"no {fmt} report for scan {scan_id!r}")
-    return Path(path).read_text()
+
+def delete(scan_id: str) -> None:
+    _live.pop(scan_id, None)
+    for path in files(scan_id):
+        path.unlink()
 
 
 def load_scan_state(scan_id: str) -> dict:
-    """The full persisted PipelineState dump for a scan (the ``.json``)."""
-    return json.loads(get_report(scan_id, "json"))
+    """The file of a scan, as it is on the disk."""
+    path = scan_path(scan_id)
+    if path is None:
+        raise FileNotFoundError(f"no scan {scan_id!r}")
+    return _read(path)
+
+
+@lru_cache(maxsize=4)
+def _text(path: Path, changed: int) -> str:
+    """One scan compares itself several times with the last one."""
+    return path.read_text()
+
+
+def _read(path: Path) -> dict:
+    """A scan as a dict. Raises ValueError if the file is not a scan."""
+    data = json.loads(_text(path, path.stat().st_mtime_ns))
+    if not isinstance(data, dict) or not data.get("run_id"):
+        raise ValueError(f"{path.name} is not a scan")
+    if not data.get("scanned_at"):  # a scan of version 0.1
+        runs = (data.get("results") or {}).values()
+        times = [(run.get("evidence") or {}).get("retrieved_at") for run in runs]
+        written = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
+        data["scanned_at"] = max(filter(None, times), default=written.isoformat())
+    return _unpack(data)
 
 
 def _best_identifier(classifications: list) -> str:
-    """The real (pre-sanitization) target identifier from the scan's own data,
-    same email > phone > name > org preference the filename used to encode."""
     by_type: dict[str, str] = {}
     for c in classifications:
         if isinstance(c, dict) and c.get("type") and c.get("value"):
@@ -97,42 +183,29 @@ def _best_identifier(classifications: list) -> str:
     return "unknown"
 
 
-def list_scans() -> list[ScanRef]:
-    """All scans on disk, newest first.
+@lru_cache(maxsize=10_000)
+def _listed(path: Path, changed: int) -> tuple[datetime, ScanRef]:
+    data = _read(path)
+    when = datetime.fromisoformat(data["scanned_at"]).astimezone()
+    ref = ScanRef(
+        scan_id=str(data["run_id"]),
+        identifier=_best_identifier(data.get("classifications") or []),
+        date=f"{when:%Y-%m-%d}",
+        path=str(path),
+    )
+    return when, ref
 
-    The index is derived from each artifact's JSON *content* — the persisted
-    ``run_id`` and ``classifications`` are authoritative — not parsed out of the
-    filename. So an identifier containing underscores lists correctly, and a
-    non-scan or corrupt ``.json`` sitting in the output dir is skipped, never
-    fatal. The filename is treated as an opaque handle (``report_paths`` locates
-    the siblings by ``scan_id``). Ordered by file mtime, newest first.
-    """
-    out = _output_dir()
+
+def list_scans() -> list[ScanRef]:
+    """All scans on the disk, newest first. Another JSON file is not an error."""
+    out = output_dir()
     if not out.exists():
         return []
-    dated: list[tuple[float, ScanRef]] = []
-    for jp in out.glob("*.json"):
+    dated: list[tuple[datetime, ScanRef]] = []
+    for path in out.glob("*.json"):
         try:
-            data = json.loads(jp.read_text())
-        except (json.JSONDecodeError, OSError, ValueError):
-            continue  # unreadable / not JSON — not a scan artifact
-        if not isinstance(data, dict) or not data.get("run_id"):
-            continue  # not a scan-state dump
-        scan_id = str(data["run_id"])
-        mtime = jp.stat().st_mtime
-        paths = report_paths(scan_id)
-        dated.append(
-            (
-                mtime,
-                ScanRef(
-                    scan_id=scan_id,
-                    identifier=_best_identifier(data.get("classifications") or []),
-                    date=datetime.fromtimestamp(mtime).strftime("%Y-%m-%d"),
-                    json_path=paths.get("json") or str(jp),
-                    md_path=paths.get("md"),
-                    pdf_path=paths.get("pdf"),
-                ),
-            )
-        )
+            dated.append(_listed(path, path.stat().st_mtime_ns))
+        except (OSError, ValueError):
+            continue
     dated.sort(key=lambda t: t[0], reverse=True)
     return [ref for _, ref in dated]

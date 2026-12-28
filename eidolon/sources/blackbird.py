@@ -1,32 +1,26 @@
-import glob
 import json
-import subprocess
+import re
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 import structlog
 from pydantic import BaseModel
 
+from eidolon.core.cancel import run_program
+from eidolon.core.egress import get_active_policy, subprocess_env
 from eidolon.core.findings import Account, Confidence, Finding, Severity
 from eidolon.sources.base import Tool
-
-
-class BlackbirdInput(BaseModel):
-    email: str
+from eidolon.sources.inputs import EmailInput
 
 
 class BlackbirdAccount(BaseModel):
     platform: str
-    url: str
-    category: str = ""
-    metadata: list[dict] = []
 
 
 class BlackbirdOutput(BaseModel):
-    email: str = ""
-    platforms_checked: int = 0
     accounts_found: list[BlackbirdAccount] = []
-    found_count: int = 0
 
 
 BLACKBIRD_DIR = (
@@ -36,11 +30,10 @@ BLACKBIRD_DIR = (
 )
 
 
-class Blackbird(Tool[BlackbirdInput, BlackbirdOutput]):
+class Blackbird(Tool[EmailInput, BlackbirdOutput]):
     name = "blackbird"
-    input_schema = BlackbirdInput
     output_schema = BlackbirdOutput
-    #: subprocess tool probing 600+ platforms — no single vendor host
+    #: subprocess tool probing 600+ platforms - no single vendor host
     vendor = ""
 
     def available(self) -> bool:
@@ -48,9 +41,6 @@ class Blackbird(Tool[BlackbirdInput, BlackbirdOutput]):
 
     def skip_reason(self) -> str:
         return "not checked - Blackbird is not installed (the Docker image has it)"
-
-    def _input_value(self, inp: BlackbirdInput) -> str:
-        return inp.email
 
     def to_findings(self, out: BlackbirdOutput) -> list[Finding]:
         """One Account per found registration (probed endpoints confirm the
@@ -62,7 +52,6 @@ class Blackbird(Tool[BlackbirdInput, BlackbirdOutput]):
                 severity=Severity.MEDIUM,
                 confidence=Confidence.CONFIRMED,
                 platform=a.platform,
-                url=a.url,
                 active=True,
             )
             for a in out.accounts_found
@@ -70,58 +59,46 @@ class Blackbird(Tool[BlackbirdInput, BlackbirdOutput]):
         ]
 
     def run_summary(self, out: BlackbirdOutput) -> str:
-        return f"{out.found_count} accounts found"
+        return f"{len(out.accounts_found)} accounts found"
 
     def _run(
-        self, inp: BlackbirdInput, log: structlog.stdlib.BoundLogger
+        self, inp: EmailInput, log: structlog.stdlib.BoundLogger
     ) -> BlackbirdOutput:
-        import os
-
-        # OPSEC.4: pass the active policy's proxy through the child env so this
-        # subprocess doesn't egress in the clear while HTTP tools are proxied.
-        from eidolon.core.egress import subprocess_env
-
-        base_env = {"PYTHONPATH": str(BLACKBIRD_DIR / "src")}
-        base_env.update({k: v for k, v in os.environ.items() if k not in base_env})
-        env = subprocess_env("blackbird", base_env)
-
-        proc = subprocess.run(
-            [sys.executable, "blackbird.py", "--json", "-e", inp.email, "--no-update"],
-            cwd=str(BLACKBIRD_DIR),
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=120,
-        )
+        command = [sys.executable, "blackbird.py", "--json", "--no-update", "--verbose"]
+        command += ["-e", inp.email]
+        policy = get_active_policy()
+        if policy and policy.proxy:  # it does not read its environment
+            command += ["--proxy", policy.proxy]
+        # it writes the results and a log next to its code, so it runs from a copy
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "blackbird"
+            unused = shutil.ignore_patterns("results", "logs", "assets", ".git")
+            shutil.copytree(BLACKBIRD_DIR, folder, ignore=unused)
+            proc = run_program(
+                command,
+                timeout=self.limit_s(),
+                cwd=folder,
+                # it cuts its lines at the width of the terminal
+                env=subprocess_env(PYTHONPATH=str(folder / "src"), COLUMNS="1000"),
+            )
+            files = sorted(folder.glob("results/*/*.json"))
+            found = json.loads(files[0].read_text()) if files else []
         if proc.returncode:
             raise RuntimeError(f"blackbird exited with code {proc.returncode}")
+        done = re.search(r"Check completed in .*\((\d+) sites\)", proc.stdout)
+        sites = int(done[1]) if done else 0
+        failed = proc.stdout.count("Error in Async HTTP Request")
+        if failed >= sites:
+            raise RuntimeError("no site answered")
+        if failed:
+            self.incomplete = f"{failed} of {sites} sites did not answer"
 
-        # Find the output JSON file in results/
-        pattern = str(BLACKBIRD_DIR / "results" / f"*{inp.email}*" / "*.json")
-        json_files = sorted(
-            glob.glob(pattern), key=lambda f: Path(f).stat().st_mtime, reverse=True
-        )
-
-        accounts: list[BlackbirdAccount] = []
-        platforms_checked = 16  # default from blackbird email-data.json
-
-        if json_files:
-            raw_accounts = json.loads(Path(json_files[0]).read_text())
-            for item in raw_accounts:
-                if item.get("status") == "FOUND":
-                    accounts.append(
-                        BlackbirdAccount(
-                            platform=item.get("name", ""),
-                            url=item.get("url", ""),
-                            category=item.get("category", ""),
-                            metadata=item.get("metadata") or [],
-                        )
-                    )
-
+        if not files and "No accounts were found" not in proc.stdout:
+            raise RuntimeError("blackbird wrote no results")
+        accounts = [
+            BlackbirdAccount(platform=x.get("name", ""))
+            for x in found
+            if x.get("status") == "FOUND"
+        ]
         log.info("ok", found=len(accounts))
-        return BlackbirdOutput(
-            email=inp.email,
-            platforms_checked=platforms_checked,
-            accounts_found=accounts,
-            found_count=len(accounts),
-        )
+        return BlackbirdOutput(accounts_found=accounts)

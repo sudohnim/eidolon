@@ -8,7 +8,8 @@
     "notes": "Requires email verification. Re-check after 7 days.",
     "easyoptouts_covered": true,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 7
+    "estimated_days_to_remove": 7,
+    "search": "https://www.spokeo.com/{dashed}"
   },
   {
     "name": "Whitepages",
@@ -19,7 +20,8 @@
     "notes": "Phone verification required. Also covers 411.com and other Whitepages properties.",
     "easyoptouts_covered": true,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 1
+    "estimated_days_to_remove": 1,
+    "search": "https://www.whitepages.com/name/{dashed}"
   },
   {
     "name": "BeenVerified",
@@ -30,7 +32,8 @@
     "notes": "Requires creating a free account to opt out. Check affiliates PeopleLooker and Instant Checkmate separately.",
     "easyoptouts_covered": true,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 7
+    "estimated_days_to_remove": 7,
+    "search": "https://www.google.com/search?q=site%3Abeenverified.com+{quoted}"
   },
   {
     "name": "TruthFinder",
@@ -41,7 +44,8 @@
     "notes": "Email verification required. Owned by same company as Instant Checkmate.",
     "easyoptouts_covered": true,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 14
+    "estimated_days_to_remove": 14,
+    "search": "https://www.google.com/search?q=site%3Atruthfinder.com+{quoted}"
   },
   {
     "name": "Intelius",
@@ -52,7 +56,8 @@
     "notes": "Parent of PeopleFinder, US Search, and Addresses.com. One opt-out may cover all.",
     "easyoptouts_covered": true,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 7
+    "estimated_days_to_remove": 7,
+    "search": "https://www.google.com/search?q=site%3Aintelius.com+{quoted}"
   },
   {
     "name": "PeopleFinder",
@@ -63,7 +68,8 @@
     "notes": "Intelius property. Submit opt-out independently even if Intelius opt-out was submitted.",
     "easyoptouts_covered": true,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 7
+    "estimated_days_to_remove": 7,
+    "search": "https://www.google.com/search?q=site%3Apeoplefinder.com+{quoted}"
   },
   {
     "name": "MyLife",
@@ -71,10 +77,11 @@
     "tier": 1,
     "removal_method": "phone",
     "optout_url": "https://www.mylife.com/privacy-policy/",
-    "notes": "Must call 1-888-704-1900 to request removal. Very aggressive re-aggregation — check monthly.",
+    "notes": "Must call 1-888-704-1900 to request removal. Very aggressive re-aggregation - check monthly.",
     "easyoptouts_covered": false,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 30
+    "estimated_days_to_remove": 30,
+    "search": "https://www.google.com/search?q=site%3Amylife.com+{quoted}"
   },
   {
     "name": "Radaris",
@@ -85,7 +92,8 @@
     "notes": "Account creation required to remove. Also check radaris.com/~First-Last variants.",
     "easyoptouts_covered": true,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 3
+    "estimated_days_to_remove": 3,
+    "search": "https://www.google.com/search?q=site%3Aradaris.com+{quoted}"
   },
   {
     "name": "FastPeopleSearch",
@@ -96,7 +104,8 @@
     "notes": "Simple form, no account needed. Usually processes within 24 hours.",
     "easyoptouts_covered": true,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 1
+    "estimated_days_to_remove": 1,
+    "search": "https://www.fastpeoplesearch.com/name/{slug}"
   },
   {
     "name": "TruePeopleSearch",
@@ -107,7 +116,8 @@
     "notes": "Fast removal, usually same day. No account required.",
     "easyoptouts_covered": true,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 1
+    "estimated_days_to_remove": 1,
+    "search": "https://www.truepeoplesearch.com/results?{near}"
   },
   {
     "name": "PeopleLooker",
@@ -118,7 +128,8 @@
     "notes": "BeenVerified affiliate. Submit separately from BeenVerified.",
     "easyoptouts_covered": true,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 7
+    "estimated_days_to_remove": 7,
+    "search": "https://www.google.com/search?q=site%3Apeoplelooker.com+{quoted}"
   },
   {
     "name": "Instant Checkmate",
@@ -129,7 +140,8 @@
     "notes": "BeenVerified/TruthFinder sibling. Email verification required.",
     "easyoptouts_covered": true,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 14
+    "estimated_days_to_remove": 14,
+    "search": "https://www.google.com/search?q=site%3Ainstantcheckmate.com+{quoted}"
   },
   {
     "name": "US Search",
@@ -140,7 +152,8 @@
     "notes": "Intelius property. Process independently.",
     "easyoptouts_covered": true,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 7
+    "estimated_days_to_remove": 7,
+    "search": "https://www.google.com/search?q=site%3Aussearch.com+{quoted}"
   },
   {
     "name": "CheckPeople",
@@ -151,7 +164,8 @@
     "notes": "Email verification required.",
     "easyoptouts_covered": true,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 3
+    "estimated_days_to_remove": 3,
+    "search": "https://www.google.com/search?q=site%3Acheckpeople.com+{quoted}"
   },
   {
     "name": "Pipl",
@@ -173,7 +187,8 @@
     "notes": "Intelius-affiliated. Opt-out by submitting your name and location.",
     "easyoptouts_covered": false,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 14
+    "estimated_days_to_remove": 14,
+    "search": "https://www.google.com/search?q=site%3Azabasearch.com+{quoted}"
   },
   {
     "name": "PeopleSmart",
@@ -184,7 +199,8 @@
     "notes": "BeenVerified affiliate. May be covered by BeenVerified opt-out.",
     "easyoptouts_covered": true,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 7
+    "estimated_days_to_remove": 7,
+    "search": "https://www.google.com/search?q=site%3Apeoplesmart.com+{quoted}"
   },
   {
     "name": "Addresses.com",
@@ -195,7 +211,8 @@
     "notes": "Intelius property.",
     "easyoptouts_covered": true,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 7
+    "estimated_days_to_remove": 7,
+    "search": "https://www.google.com/search?q=site%3Aaddresses.com+{quoted}"
   },
   {
     "name": "AnyWho",
@@ -206,7 +223,8 @@
     "notes": "Intelius property. Check if covered by Intelius opt-out.",
     "easyoptouts_covered": false,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 7
+    "estimated_days_to_remove": 7,
+    "search": "https://www.google.com/search?q=site%3Aanywho.com+{quoted}"
   },
   {
     "name": "YellowPages",
@@ -239,7 +257,8 @@
     "notes": "Whitepages property. May be covered under Whitepages opt-out.",
     "easyoptouts_covered": true,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 1
+    "estimated_days_to_remove": 1,
+    "search": "https://www.google.com/search?q=site%3A411.com+{quoted}"
   },
   {
     "name": "Acxiom",
@@ -269,7 +288,7 @@
     "tier": 2,
     "removal_method": "form",
     "optout_url": "https://www.equifax.com/personal/credit-report-services/",
-    "notes": "Credit bureau — freeze credit at freeze.equifax.com. Opt out of marketing data at equifax.com/privacy.",
+    "notes": "Credit bureau - freeze credit at freeze.equifax.com. Opt out of marketing data at equifax.com/privacy.",
     "easyoptouts_covered": false,
     "gdpr_applicable": false,
     "estimated_days_to_remove": 3
@@ -280,7 +299,7 @@
     "tier": 2,
     "removal_method": "form",
     "optout_url": "https://www.experian.com/privacy/opting_out.html",
-    "notes": "Credit bureau — freeze at experian.com/freeze. Opt out of marketing data separately.",
+    "notes": "Credit bureau - freeze at experian.com/freeze. Opt out of marketing data separately.",
     "easyoptouts_covered": false,
     "gdpr_applicable": false,
     "estimated_days_to_remove": 3
@@ -291,32 +310,10 @@
     "tier": 2,
     "removal_method": "form",
     "optout_url": "https://freeze.transunion.com/",
-    "notes": "Credit bureau — freeze credit at freeze.transunion.com. This is a freeze, not data removal.",
+    "notes": "Credit bureau - freeze credit at freeze.transunion.com. This is a freeze, not data removal.",
     "easyoptouts_covered": false,
     "gdpr_applicable": false,
     "estimated_days_to_remove": 1
-  },
-  {
-    "name": "Vinelink",
-    "domain": "vinelink.com",
-    "tier": 3,
-    "removal_method": "none",
-    "optout_url": "",
-    "notes": "Public government victim notification service. No removal possible — public record.",
-    "easyoptouts_covered": false,
-    "gdpr_applicable": false,
-    "estimated_days_to_remove": 0
-  },
-  {
-    "name": "CourtListener",
-    "domain": "courtlistener.com",
-    "tier": 3,
-    "removal_method": "none",
-    "optout_url": "",
-    "notes": "RECAP archive of public court records. No removal possible — public record. Contact court clerk to seal records at the source.",
-    "easyoptouts_covered": false,
-    "gdpr_applicable": false,
-    "estimated_days_to_remove": 0
   },
   {
     "name": "Nuwber",
@@ -327,7 +324,8 @@
     "notes": "Email verification required.",
     "easyoptouts_covered": false,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 7
+    "estimated_days_to_remove": 7,
+    "search": "https://www.google.com/search?q=site%3Anuwber.com+{quoted}"
   },
   {
     "name": "Xlek",
@@ -338,7 +336,8 @@
     "notes": "Smaller aggregator. Verify removal after 7 days.",
     "easyoptouts_covered": false,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 7
+    "estimated_days_to_remove": 7,
+    "search": "https://www.google.com/search?q=site%3Axlek.com+{quoted}"
   },
   {
     "name": "CyberBackgroundChecks",
@@ -349,7 +348,8 @@
     "notes": "Simple form-based removal. No account required.",
     "easyoptouts_covered": false,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 3
+    "estimated_days_to_remove": 3,
+    "search": "https://www.google.com/search?q=site%3Acyberbackgroundchecks.com+{quoted}"
   },
   {
     "name": "PrivateEye",
@@ -360,7 +360,8 @@
     "notes": "Intelius-affiliated. Submit opt-out via form.",
     "easyoptouts_covered": false,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 14
+    "estimated_days_to_remove": 14,
+    "search": "https://www.google.com/search?q=site%3Aprivateeye.com+{quoted}"
   },
   {
     "name": "RecordsFinder",
@@ -371,28 +372,7 @@
     "notes": "Email verification required. Verify removal within 14 days.",
     "easyoptouts_covered": false,
     "gdpr_applicable": false,
-    "estimated_days_to_remove": 14
-  },
-  {
-    "name": "SpecialKSpamList",
-    "domain": "spamlist.specialk.net",
-    "tier": 3,
-    "removal_method": "none",
-    "optout_url": "",
-    "notes": "Public spam archive. No removal possible.",
-    "easyoptouts_covered": false,
-    "gdpr_applicable": false,
-    "estimated_days_to_remove": 0
-  },
-  {
-    "name": "RiverCityMedia",
-    "domain": "rivercitymediaonline.com",
-    "tier": 3,
-    "removal_method": "none",
-    "optout_url": "",
-    "notes": "Public spam archive. No removal possible.",
-    "easyoptouts_covered": false,
-    "gdpr_applicable": false,
-    "estimated_days_to_remove": 0
+    "estimated_days_to_remove": 14,
+    "search": "https://www.google.com/search?q=site%3Arecordsfinder.com+{quoted}"
   }
 ]

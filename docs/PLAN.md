@@ -1,588 +1,638 @@
-# PLAN.md — eidolon backlog: finding-centric core + operator-grade capability
+# Eidolon - work plan
 
-This file holds only OPEN work. It is the single planning doc (the old `PRD.md`
-architecture overhaul is folded in below as Phase REFACTOR).
-Each task is self-contained: `file:line` evidence, the exact fix, and an exact Done-when.
-The verify gate for every task is:
+This file holds the product plan of 2026-12-27.
+One row in a task table is one task, and one task is one commit.
+The plan before this one is complete: 130 rows, in Git at `469e5d7`.
 
-```bash
-./bin/lint.sh && TEST_MODE=true uv run pytest -x -q
+## 1. The goal
+
+**Eidolon gives everyone the privacy help that today only people with money can buy.**
+
+It is a privacy agent that the user owns.
+It finds what strangers see, removes it with the accounts of the user, and proves that it is gone.
+The unit that people share is the playbook: the steps for one site, in plain text.
+A person can follow a playbook alone, and an AI client can run it.
+
+## 2. The parts
+
+| Part | Job | Where |
+|---|---|---|
+| Playbooks | The facts of each site: search, form, fields, confirmation, waiting time | Everyone. They do not need Eidolon. |
+| Eidolon | Finds the pages, remembers the answers, checks the batch, proves the removal | The computer of the user |
+| Skills | The procedure for each type of fix | The plugin, or `get_steps` |
+| AI client | Moves the browser, reads the mail, asks the user | The user connects and permits it |
+| Mailbox connector | Confirmation links and requests by email | Optional |
+| User | One approval for a batch, logins, CAPTCHAs, and the answer to "Is this you?" | - |
+
+| The user has | What works |
+|---|---|
+| Only a browser | The user follows the playbook |
+| An AI client with a browser tool | The agent does the steps, and the user approves |
+| The same, with Eidolon and a mailbox | It also finds the pages, opens the confirmations, remembers and proves |
+
+## 3. Rules
+
+| Rule | Text |
+|---|---|
+| Decision | Do not give weight to development cost. Prefer quality, then simplicity, robustness, scalability and maintainability. |
+| Order | Do the phases in the order of section 5. Start no `later` row before TRY-04. |
+| Check | `./bin/lint.sh && TEST_MODE=true uv run pytest -x -q` passes after each row. |
+| Bugs | Reproduce the bug first. Then write a test that fails, and fix the code. |
+| People | Do live runs only on a person who agreed. Never answer "Is this you?" for a person. |
+| New playbook | Read the references first. Then visit the site without personal data. Read the form, and send nothing. |
+| References | Use only facts from them, such as a link or a known problem, and check each one on the site. Copy no text, and load no skill of another project. Name the reference in the playbook. |
+| Personal data | No playbook, test or document holds data of a real person. Results stay in `output/`. |
+
+Status: `open` = not started, `done` = in a commit, `user` = the user must do it or decide, `later` = waits for TRY-04, `dropped` = not needed, with the reason.
+
+## 4. The gate
+
+The trial decides if the direction is correct.
+
+| Number | Limit | If it fails |
+|---|---|---|
+| Pages that are gone after the waiting time | At least 8 of 10 | Repair the playbooks and try again |
+| Minutes of the user for batch 1 | Less than 15 | Find the slow step. A cheap service needs no minutes at all. |
+| Wrong person in a batch | 0 | Stop. Correct the matching first. |
+| Personal data sent to a wrong place | 0 | Stop |
+
+If the trial fails two times, Eidolon stays a scanner with a good list of fixes.
+
+## 5. Phases
+
+| # | Phase | Goal | Rows |
+|---|---|---|---|
+| 1 | RECON | Test the largest risks before any code | 5 |
+| 2 | NET | Tests that make a refactoring safe | 11 |
+| 3 | SPLIT | The security scans go to their own app | 11 |
+| 4 | REF | Clean the code that the loop needs | 10 |
+| 5 | FMT | One playbook for each site, in a format that a program can check | 9 |
+| 6 | SITE, batch 1 | The first six playbooks | 6 |
+| 7 | LOOP | Search, prepare, approve, send, prove | 13 |
+| 8 | MAIL | Confirmations and requests through the mailbox of the user | 6 |
+| 9 | TRY | Decide with real numbers | 4 |
+| 10 | SAFE | Hard to misuse | 7 |
+| 11 | SITE, batches 2 to 6 | All other sites | 84 |
+| 12 | RUN | A run every 4 months, and a check of the forms each month | 6 |
+| 13 | OPEN | Anyone can use it | 9 |
+| 14 | USER | Decisions that only the user can make | 20 |
+
+## 6. Decisions
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Center of the product | The opt-out loop and the playbooks | A closed leak has more value than a longer report |
+| Skills | One skill, and one playbook for each site | An AI client loads the description of each skill in every session. A playbook loads only when its site is next. |
+| Playbook and Eidolon | A playbook works without Eidolon | Only then can anyone use it |
+| Playbooks of other projects | We write, run and prove our own. Other projects are references: `leakydata/broker-remove`, `k7cfo/remove-your-data` and the Big-Ass Data Broker Opt-Out List | We control the quality and the safety, and we do not start from zero |
+| Head of a playbook | TOML between two lines of `+++` | Python reads it without a new package |
+| What a playbook describes | The fields and the result, not the buttons | A moved button breaks nothing |
+| Proof | Only a new search closes a leak | A site can say "removed" and keep the page |
+| Approval | One batch, with each site, page, field and receiver (USER-16) | A wrong match gives a broker new data |
+| CAPTCHA and bot protection | The user does them. The agent stops. | No bypass |
+| Mail | The skill names a capability, not a product | It works with each mailbox, and without one |
+| Security scans | Their own app | Another user, another permission and another result |
+| New sources | Only if the source finds a leak that a person can close, or proves that one is closed | More results are not more privacy |
+| Order | Recon, then tests, then the split, then the refactoring, then new functions | Each step makes the next one safer and smaller |
+| Refactoring | Only with a test that shows the need, or in a module that the loop changes | Clean code is not a goal by itself |
+| Browser | A local tool. Playwright MCP is the first candidate, and RECON-02 decides | It can type a value from a local file by its name |
+| Browser in a cloud | No | Another company gets the personal data |
+| Shared library | None now | Two apps with one copy each are simpler than three packages |
+
+## 7. Results of the recon
+
+The numbers come from a run on commit `469e5d7`.
+
+| Question | Result of 2026-12-27 | Rows |
+|---|---|---|
+| Structure | The layers are clear, but `core.registry` and `core.runner` import the layers above them | REF-01 |
+| Import cycles | 2: the broker sources, and `batch`, `staff`, `company`, `runner` | REF-02, SPLIT |
+| Size | `report.builders` has 1,237 lines, `pipeline.leaks` 827, `pipeline.company` 623, `pipeline.closing` 485 | SPLIT, REF-03 to REF-05 |
+| Changes | In the last 40 commits of `main` and on this branch, `report.builders` changed most: 37 times | REF-05 |
+| Complex functions | 2 above the limit of flake8: `render_markdown` 28, `render_technical` 18 | NET-09, REF-06 |
+| Lines that the tests run | 95.6%. The weak ones are sources: `truepeoplesearch` 57%, `paste` 66%, `xposedornot` 74%, `username_apis` 77% | NET-11, USER-03 |
+| Errors that the tests find | 58 of 72 small errors, 81%. `leaks` 3 of 6, `closing` 4 of 6, `paths` 4 of 6. `people`, `matching`, `subjects`, `mcp.server` 6 of 6 | NET-07, NET-08 |
+| Type check | It passes in a copy without the 18 security modules, and that copy does not start | NET-04, NET-05 |
+| Links to the security modules | 13 imports in 7 modules. Most of them need only `Scope` or `Asset` | SPLIT |
+| Tests of the security modules | 10 test files with 86 tests belong to them. `test_orgs.py`, `test_collect.py` and `test_jobs.py` use them too, and stay | SPLIT-01, SPLIT-11 |
+
+The lines run by the tests are many, but that number hides the weak place: the list of leaks.
+That is also the code that the loop changes most.
+The sample is small, 6 errors for each module, so the numbers show a direction and not an exact share.
+
+The 14 errors that no test found, with the line numbers of commit `469e5d7`.
+A newer test finds the error in line 270 of `paths.py`.
+
+| Module | Line | Error | Code |
+|---|---|---|---|
+| `pipeline/leaks.py` | 187 | The condition is never true | `if any(c.password for c in leaked):` |
+| `pipeline/leaks.py` | 660 | `and` and `or` change places | `shows = plain_case(f.shows) or f.person` |
+| `pipeline/leaks.py` | 387 | The comparison is the opposite | `shown = {a.platform for a in accounts if a not in plain and a not in unsure}` |
+| `pipeline/closing.py` | 399 | The comparison is the opposite | `if any(x.paths and set(leak.pages) <= set(x.pages) for x in now):` |
+| `pipeline/closing.py` | 295 | The condition is never true | `if stale and path.status == "open":` |
+| `pipeline/paths.py` | 268 | The condition is never true | `if isinstance(f, Account):` |
+| `pipeline/paths.py` | 270 | The comparison is the opposite | `if f.kind == "registered_domain" and f.payload.get("active") is not False:` |
+| `core/merge.py` | 86 | The condition is never true | `if ca != cb:` |
+| `core/merge.py` | 72 | The condition is never true | `if isinstance(winner, Account) and isinstance(other, Account) and not winner.url:` |
+| `core/runner.py` | 183 | The condition is never true | `if scope and scope.active:` |
+| `core/pages.py` | 138 | The condition is never true | `if len(left) < len(f.records):` |
+| `report/builders.py` | 499 | The comparison is the opposite | `rest.sort(key=lambda p: p not in _WELL_KNOWN)` |
+| `pipeline/schedule.py` | 173 | `and` and `or` change places | `logger.log(level, "%s: %s", call.name, result.summary or result.detail or "ok")` |
+| `pipeline/schedule.py` | 86 | The condition is never true | `if not pivots:` |
+
+## 8. Tests that decide
+
+A refactoring starts with a question, and a test answers it.
+
+| Question | Test | Decision |
+|---|---|---|
+| Is the split safe? | NET-01 before and after | No difference for a person: continue. Any other difference: stop and explain it. |
+| Does `builders` need more modules? | Lines after SPLIT | Below 700, and no function above the limit: leave it |
+| Does `leaks` need more modules? | Before REF-04, try the change of LOOP-08 in a copy | It touches more than one type of leak: do REF-04 now. If not, do it after LOOP. |
+| Can a function go? | Put an error into it (NET-08) | No test fails, and no user sees a difference: remove it |
+| Is a source worth its code? | The number of leaks that a person can close with it, in the trial | None: remove it (OPEN-09) |
+| Does the model see the personal data? | RECON-03 | Yes: say it to the user before each run. No: make it the default. |
+| Is the browser good enough? | RECON-01 and RECON-02 | 3 or more of 6 sites refuse each tool: guided steps, not automatic ones |
+
+## 9. Browser tools
+
+The facts come from the documents of each project on 2026-12-27.
+Nobody tried a tool yet.
+A local browser does not make the model local: the page still goes to the model provider.
+
+| Tool | License | What matters | Decision |
+|---|---|---|---|
+| Browser of the AI client | - | Nothing to install. The model sees each value that it types. | Default |
+| Playwright MCP | Apache-2.0 | Types a value from a local file by its name, and hides that value in its text replies. Its documents call this a convenience, not a security function. | First candidate |
+| agent-browser | Apache-2.0 | Blocks requests to other domains, and can ask before an action. The domain list does not work with a saved profile. | Second candidate |
+| Stagehand, `browse --local` | MIT | No model key for local use. It uses the cloud when `BROWSERBASE_API_KEY` is set. | Reserve |
+| Chrome DevTools MCP | BSD-3-Clause | Sends use statistics to Google, unless a flag stops it | No |
+| browser-use | MIT | Needs its own model. Sends use statistics by default. It advertises hidden browsers and CAPTCHA solving. | No |
+| Skyvern | AGPL-3.0 | Can use a local model with Ollama. It needs a server and a database, and sends use statistics by default. | Only for OPEN-05 |
+| Firecrawl Local | AGPL-3.0 | Reads pages on this computer. It is not for forms. | Possible for RUN-05 |
+
+## 10. RECON - test the largest risks
+
+These rows need no change of the code.
+They answer the questions that can stop the product.
+
+| ID | Status | Where | Task | Done when |
+|---|---|---|---|---|
+| RECON-01 | open | the sites of batch 1 | Open the search and the form of each site without personal data. Note the fields, the CAPTCHA, the confirmation, and if the site refuses the browser | Each of the 6 sites has a level, and SITE-01 to SITE-06 can start |
+| RECON-02 | open | the browser tools of section 9 | Open the same 6 sites with the browser of the AI client, with Playwright MCP and with agent-browser. Ask the user before each install | A table shows which tool each site accepts |
+| RECON-03 | open | a form on localhost | Let the agent type a value by its name from a local file. Then search all replies and pictures of the tool for the value | We know if the model can see the personal data |
+| RECON-04 | user | one real site | Do one opt-out with the agent and the draft of a playbook, before any code. The user watches and approves | We know the minutes of the user, and if the site confirms |
+| RECON-05 | open | `docs/PLAN.md` | Decide with the results. If 3 or more of the 6 sites refuse each tool, change the product to guided steps before LOOP starts | The decision is in section 6 |
+
+## 11. NET - tests before the refactoring
+
+Do this phase before SPLIT and REF.
+The tests must first show that the present result stays the same.
+
+| ID | Status | Where | Task | Done when |
+|---|---|---|---|---|
+| NET-01 | open | new `tests/test_snapshots.py` | Keep the full output of the scans in test mode: the leaks, `get_plan` and the report. A person, a name without an email, and a second scan | A refactoring that changes one word shows a diff |
+| NET-02 | open | the same | Keep the names, the inputs and the descriptions of all MCP tools | A change of a tool is always deliberate |
+| NET-03 | open | `tests/fixtures/scans/` | Keep one saved scan of each old format, with invented people | Each one loads, or gives a clear message |
+| NET-04 | open | `tests/test_packaging.py` | Import each module of the package | A deleted module makes a test fail. Today mypy passes with 18 deleted modules. |
+| NET-05 | open | `pyproject.toml`, `mypy` | Allow missing types only for the libraries that have none. Turn on `strict_optional` | mypy finds a deleted module. The trial shows 7 untyped imports and no other error. |
+| NET-06 | open | new `tests/test_layers.py` | A test for the layers: `core` imports nothing above it, a source imports only `core`, and there is no import cycle | The test has a list of the present exceptions, and REF empties the list |
+| NET-07 | open | `tests/` | Write a test for each error that the tests did not find: the list is in section 7 | Each of the 14 errors makes a test fail, or the code is not necessary and goes |
+| NET-08 | open | new `bin/mutate.py` | Keep the script that puts small errors into a copy of the code. Run it by hand before and after a refactoring | `leaks`, `closing` and `paths` find 9 of 10 errors |
+| NET-09 | open | `setup.cfg` | Turn on the limit for complex functions in flake8, with the value 15 | Only `render_markdown` and `render_technical` are above it, until REF corrects them |
+| NET-10 | open | 23 test files | They set `TEST_MODE` to `true` again, and 12 files set invented keys. Do both in `conftest.py` only | One place has the settings |
+| NET-11 | open | `paste`, `xposedornot`, `username_apis` | Test the real answer of the vendor with a local reply. The tests run only 66% to 77% of these modules | Each one is above 90% |
+
+## 12. SPLIT - the security app
+
+SPLIT comes after NET.
+The 18 modules are 2,945 of 19,751 lines, and 7 other modules use them (commit `469e5d7`).
+
+| ID | Status | Where | Task | Done when |
+|---|---|---|---|---|
+| SPLIT-01 | open | new repository | Copy the 18 modules of section 23 with their tests, and the parts that they need, such as `_http.py` and `base.py`. Make no shared library. Needs USER-12 | The new program scans a scope file and a company in test mode |
+| SPLIT-02 | open | `eidolon/pipeline/orgs.py` | Keep the lookup of a domain that shows the name or the address of the person. Remove the port and CVE checks | The module imports no module of section 23 |
+| SPLIT-03 | open | `eidolon/core/state.py` | Remove the fields of company and host scans. An old scan of a company gives a clear message | An old scan of a person still loads |
+| SPLIT-04 | open | `eidolon/report/builders.py` | Remove the parts for hosts, CVEs and assets | The report of a person does not change |
+| SPLIT-05 | open | `eidolon/mcp/server.py` | Remove `scan_scope` and `scan_company` | The two tools are gone, and the readme agrees |
+| SPLIT-06 | open | `eidolon/commands.py`, `eidolon/main.py` | Remove `--scope`, `--company`, `--domain`, `--every` | `--help` shows only the scan of a person |
+| SPLIT-07 | open | `eidolon/core/runner.py`, `eidolon/core/jobs.py` | Remove the entry points of the two scans | No import of a module of section 23 is left |
+| SPLIT-08 | open | `eidolon/config.py`, `.env.example` | Remove the variables of the moved sources: `HUDSONROCK_API_KEY`, `NVD_API_KEY`, `SHODAN_API_KEY`, `GVM_*`, `EIDOLON_ALERT_COMMAND`. Keep one that the lookup of a personal domain still needs | The test of the example passes |
+| SPLIT-09 | open | `Dockerfile`, `bin/run.sh` | Remove Nmap, Nikto and OpenVAS. Then decide if the image is still necessary for Blackbird | The image is smaller, or it is gone |
+| SPLIT-10 | open | `README.md`, `CLAUDE.md`, `docs/SETUP_CHECKLIST.md`, `server.json`, `scope.example.toml` | Remove the text about the security scans | No document names them |
+| SPLIT-11 | open | the 18 modules | Delete them here, after the new repository passes its tests | NET-01, NET-04 and the full test suite pass |
+
+## 13. REF - the refactoring
+
+Do this phase after SPLIT, so that nobody cleans code that leaves.
+If RECON-05 changes the product, read this list again first.
+
+| ID | Status | Where | Task | Done when |
+|---|---|---|---|---|
+| REF-01 | open | new `eidolon/app/` | Move `registry`, `runner`, `jobs` and `batch` out of `core`. They start the scans, so they are above the sources and the pipeline | `core` imports nothing above it |
+| REF-02 | open | `eidolon/sources/broker_scan.py` | Move the shared models of the brokers to their own module. Today 4 modules import each other in a circle | The list of cycles in NET-06 is empty. SPLIT removes the second one. |
+| REF-03 | open | `eidolon/pipeline/closing.py` | Write the change of the state of a leak as one table. Today `_compare`, `_merge` and `_gone` share it. LOOP-01 adds the states of section 20 to this table | One test reads the table and tries each pair of states |
+| REF-04 | open | `eidolon/pipeline/leaks.py` | 827 lines. Make one module for each type of leak, with one common start | A new type of leak changes one file |
+| REF-05 | open | `eidolon/report/builders.py` | 1,237 lines, and the module that changed most. First SPLIT removes the hosts, the assets and the staff. Then apply the test of section 8 | No function is above the limit |
+| REF-06 | open | `eidolon/report/markdown.py` | Split `render_markdown`, and remove `render_technical` if USER-19 says so | The limit has no exception |
+| REF-07 | open | `eidolon/analysis/threat.py`, `facts.py` | Remove MITRE and the score, if USER-20 says so | No field is left that no one reads |
+| REF-08 | open | `eidolon/core/state.py` | After SPLIT, remove each field that only a company scan sets | NET-03 still passes |
+| REF-09 | open | `eidolon/pipeline/closing.py` | Remove `path_line`. Only a test uses it | The function is gone |
+| REF-10 | open | tests of the modules above | About 200 places in the tests use a private name, and about 120 replace a part of the program. When a row above touches one, test the public result | The number is lower after each row |
+
+## 14. FMT - playbook format
+
+A playbook has the facts of one site.
+The skill has the procedure, which is the same for all sites.
+
+| ID | Status | Where | Task | Done when |
+|---|---|---|---|---|
+| FMT-01 | open | `eidolon/skills/broker-optout/sites/` | Define the playbook format of section 19, with a model that checks it | A wrong or missing field makes a test fail |
+| FMT-02 | open | new `eidolon/core/playbooks.py` | Load the playbooks. Read the head with `tomllib`, so that no new package is necessary | One function gives the playbook of a domain, also for a clone |
+| FMT-03 | open | `eidolon/data/bazzell_brokers.json` | Write each entry as a playbook with the level `unknown`, then delete the file. Five of the 32 entries belong to SITE-01, and `recordsfinder.com` belongs to SITE-02 | The four users of the file read the playbooks: `core/pages.py`, `pipeline/look.py`, `pipeline/paths.py`, `analysis/sites.py` |
+| FMT-04 | open | the same | Drop the field `easyoptouts_covered`. No code reads it, and it is wrong for PeopleConnect, Nuwber and others | The field is gone |
+| FMT-05 | open | `tests/test_skills.py` | Check each playbook: the links use `https` and the domain of the site or a named partner, and no field asks for a forbidden value | A changed domain makes the test fail |
+| FMT-06 | open | `eidolon/mcp/server.py` | New tool `get_playbook(site)` for clients without the skill files | The text is equal to the file |
+| FMT-07 | open | `SKILL.md` of `broker-optout` | Say that the steps of one site are in its playbook. Load only the playbook of the next site | The skill names no site |
+| FMT-08 | open | `eidolon/skills/broker-optout/sites/README.md` | Explain to a person without AI how to use a playbook, and how to repair one | A person can do one opt-out with only the file |
+| FMT-09 | open | new `eidolon/skills/update-playbook` | One skill that writes, checks and repairs a playbook, with the table of section 21. Use it for batch 1 | It finds each change in local test pages, which LOOP-13 uses later, and never changes the goal of a playbook |
+
+## 15. LOOP - the opt-out loop
+
+The loop is one skill, `broker-optout`.
+Eidolon remembers and checks, and the AI client moves the browser.
+Eidolon cannot see what the browser does, so the approval in code protects only the record, not the click.
+
+| ID | Status | Where | Task | Done when |
+|---|---|---|---|---|
+| LOOP-01 | open | `eidolon/core/subjects.py` | Keep the state of each site for each person: status, dates, the page, and the version of the playbook. The states are in section 20 | The state is there after a restart, and `eidolon delete --person` deletes it |
+| LOOP-02 | open | `eidolon/mcp/server.py` | New tool `get_run(scan_id)`: the next sites, with what to do for each one. It gives a few sites at a time | A run that stops continues at the same site |
+| LOOP-03 | open | the same | New tool `update_run(...)`: records found, not found, sent, confirmed, gone, broken | A wrong order of states gives an error |
+| LOOP-04 | open | the same | New tool `approve_batch(...)`: keeps the sites, the pages, the names of the fields and the receivers that the user approved | A site outside the batch cannot get the status `sent` |
+| LOOP-05 | open | `SKILL.md` of `broker-optout` | Write the loop: search, prepare, show one batch, send, confirm, check again. Needs USER-16 | The user gives one OK for the batch, not one for each site |
+| LOOP-06 | open | the same | The check before a form, with the table of section 21 | Each case of the table is in the skill |
+| LOOP-07 | open | the same | The check after a form: a click is not a proof. Look for the confirmation of the playbook | The skill records `sent` only with it |
+| LOOP-08 | open | `eidolon/pipeline/leaks.py` | A leak on a broker site closes only after a new search does not find the page | A test with a page that stays keeps the leak open |
+| LOOP-09 | open | `SKILL.md` of `broker-optout` | Do the sites that need the user last, one after the other | The user does all CAPTCHAs in one block |
+| LOOP-10 | open | `eidolon/fix.py` | The same loop on the command line, with links in place of a browser tool | It works without a model |
+| LOOP-11 | open | `eidolon/skills/confirm-identity` | Before the batch, show the pages that can be another person | A page without an answer is never in a batch |
+| LOOP-12 | open | `docs/SETUP_CHECKLIST.md` | Explain the browser tool that RECON-02 chose, and the local file with the personal values | The model gets the names of the values, not the values |
+| LOOP-13 | open | `tests/` | A test site on localhost: a form, a confirmation, a changed field, a changed domain and an error page | The tests use no real broker |
+
+## 16. MAIL - the mailbox
+
+MCP servers do not call each other.
+The AI client calls each one, and the skill gives the order.
+Eidolon never holds the login of a mailbox.
+
+| ID | Status | Where | Task | Done when |
+|---|---|---|---|---|
+| MAIL-01 | open | Gmail connector of Google | Find out which tools it has. The registry shows search, drafts and forward, but only a part of the list | The plan says if it can send a new message |
+| MAIL-02 | open | `SKILL.md` of `broker-optout` | Name the capability (read a message, write a draft), not the product. Without a mailbox, the user opens the link | The skill works with Gmail, Fastmail and no mailbox |
+| MAIL-03 | open | the same | Search only for messages from the domain in the playbook, after the date of the request | The skill never lists the inbox |
+| MAIL-04 | open | `eidolon/mcp/server.py` | New tool `check_link(site, url)`: says if the domain of a confirmation link is in the playbook | A link to another domain gives `no`, also with a redirect in its query |
+| MAIL-05 | open | playbooks with the way `email` | The text of the request, and one receiver. The law comes from the place of the user | The text has only names of fields, no personal data |
+| MAIL-06 | open | `docs/SETUP_CHECKLIST.md` | Explain a separate mailbox for opt-outs, and which tools of the connector to forbid: delete, filter, forward | A new user can do it in ten minutes |
+
+## 17. TRY - the trial
+
+This is the gate.
+Do not start a row with the status `later` before TRY-04.
+
+| ID | Status | Where | Task | Done when |
+|---|---|---|---|---|
+| TRY-01 | user | the user | Do one full run with the sites of batch 1. Write down the minutes of the user for each site | Each site has a result |
+| TRY-02 | user | 2 or 3 volunteers | Do the same with people who agreed. A person who already uses an opt-out service has few pages, so one person proves little | At least 10 pages were found and requested |
+| TRY-03 | user | the same people | Search again after the waiting time of each playbook | Each page is gone, still there or unknown |
+| TRY-04 | user | `docs/PLAN.md` | Compare with the limits of section 4, and decide | The rows with the status `later` are `open`, or the direction changes |
+
+## 18. SAFE - protection against misuse
+
+Finish this phase before the first public release.
+The tool that finds your address also finds the address of another person.
+
+| ID | Status | Where | Task | Done when |
+|---|---|---|---|---|
+| SAFE-01 | open | docs | Write down who can misuse the tool, how, and what stops it. Start with a violent ex-partner | The list has a measure or an honest "nothing" for each case |
+| SAFE-02 | open | `eidolon/core/authorization.py` | Before a report shows a home address, ask for a proof of control of an email or a phone of the person. Without it, show only that a site has an address. Needs USER-17 | A scan of a name alone shows no street |
+| SAFE-03 | open | the same | Say in the document that a person can change open code, so this check only makes misuse harder | The limit is in the readme |
+| SAFE-04 | open | `eidolon/core/subjects.py` | A helper can work for several people. Each person has their own consent, folder and deletion | The data of two people never mix in a batch |
+| SAFE-05 | open | playbooks | A change of a domain, a link, a receiver or a field needs the review of two people | The rule is in the repository, and CI marks such a change |
+| SAFE-06 | open | `eidolon/core/playbooks.py` | A list of values that no playbook can ask for: full ID number, Social Security number, bank data, password | A playbook with one of them does not load |
+| SAFE-07 | open | `SKILL.md` of each skill | The dangerous facts come first, because a weak client can ignore the rest | The first section has the limits |
+
+## 19. The playbook
+
+The example shows the format, not a real site.
+
+```
++++
+site = "example.com"
+name = "Example People Search"
+covers = ["clone-of-example.com"]
+level = "confirm"
+harm = "address"
+way = "form"
+search = "https://example.com/{dashed}"
+optout = "https://example.com/optout"
+domains = ["example.com"]
+needs = ["page link", "email"]
+goal = "The page of the person is gone, and a new search does not find it"
+confirmation = "The page says: check your email"
+confirm_by = "email link"
+days = 7
+checked = 2026-12-27
+worked = ""
+references = ["https://github.com/example/playbooks"]
++++
+
+Never give: an ID, a birth date.
+
+1. Open the search link, and find the page of the person.
+2. Copy its link into the opt-out form.
+3. Open the link in the email.
 ```
 
-Called "verify" below. Currently 357 tests; new tasks add tests, so the number only rises.
-
-## 0. Decision principle (read first)
-
-When a technical choice arises, **do not optimize for development cost.** Prefer, in order:
-**correctness → simplicity → robustness → scalability → long-term maintainability.**
-"It's more work" is not a valid objection to anything in this document.
-
-## Framing
-
-Eidolon is a working POC (v0.1.0, shipped as an MCP) that produces privacy-exposure
-reports with good bones: a typed `Tool[In,Out]` contract, a never-raise result envelope,
-deterministic-first analysis, a 3-state availability model, an MCP boundary, 177 tests.
-**Keep those.** Two problem sets remain:
-
-1. **Structural** (Phase REFACTOR): the pipeline is tool-centric and untyped at the seams.
-   `nodes.py` (2248 LOC) + `report.py` (1452 LOC) are god modules; every tool emits typed
-   output that `run_to_result` immediately `.model_dump()`s to a raw `dict`, and every
-   consumer re-parses that dict **by string key**. Coupling is O(sources × consumers).
-2. **Capability** (Phases OPSEC / EVIDENCE / RESILIENCE / SCALE / HARDEN / TASKING): for a
-   defense cyber-ops reader (Twenty / twenty.io) this reads as a recon engine, and the gaps
-   that decide whether it reads as *operator* code are egress/OPSEC control, an evidence
-   chain, partial-failure isolation under adversarial input, and scale beyond one target.
-
-Phase REFACTOR is the substrate; the `Finding` domain it introduces is where provenance,
-evidence, and later persistence all attach. Do it first — see the sequencing note at the end.
-
-## How to execute (read first, every agent)
-
-1. One task per turn.
-2. Use the exact `file:line` in the task; do not invent unrelated work.
-3. `[x]` only after "Done when" is met AND verify is green.
-4. `[~]` = code-complete pending a real-endpoint check that TEST_MODE can't cover.
-5. `[ ]` = not started.
-6. Never `git commit` / `git add`. Working-tree changes only; the human commits.
-7. Keep the deterministic-core invariant: the LLM writes narrative only. No task may route
-   scan control, remediation, or pivot *values* through the model.
-8. Output schemas stay default-constructible (base `run()` returns `output_schema()` when a
-   tool is unavailable). Any new field on an output/finding schema needs a default.
-9. Testing is **end-to-end first** — exercise the real pipeline in TEST_MODE (fixtures, no
-   network). Unit tests only for cheap, load-bearing invariants.
-
----
-
-## Phase REFACTOR — finding-centric core (foundational; do first)
-
-**In one sentence:** introduce a canonical typed domain (`Finding`); make tools adapters
-that emit `Finding`s; make every consumer read `Finding`s. Coupling drops to
-O(sources + consumers). This same `Finding` is later the Postgres row and the unit of
-monitoring diffs — build it now, in memory, as the domain model.
-
-Target dataflow:
-
-```
-inputs ─▶ classify ─▶ [SourceAdapter…]        # each source → list[Finding]
-                           ▼
-                     ScanState.findings: list[Finding]      # single source of truth
-        ┌──────────────────┼───────────────────┬─────────────────┐
-        ▼                  ▼                    ▼                 ▼
-   analysis(findings)  report_model(findings)  mitre(findings)  persistence(findings)
-                           ▼
-                    md(model) / pdf(model) / json(model)     # dumb renderers, one source
-```
-
-Target module layout (no module owns >1 responsibility; target **no module > ~400 LOC**):
-
-```
-eidolon/
-  core/ findings.py  state.py  registry.py  runner.py  jobs.py
-  sources/            # was tools/ — each is a Tool + to_findings
-  pipeline/ classify.py  collect.py  correlate.py
-  analysis/ risk.py  narrative.py     # deterministic risk + LLM narrative, separated
-  report/ model.py  markdown.py  pdf.py  json.py
-  mcp/  config.py  ...
-```
-
-### Decision record (settled) — the `Finding` domain (`eidolon/core/findings.py`)
-
-```python
-class Severity(str, Enum):
-    CRITICAL="critical"; HIGH="high"; MEDIUM="medium"; LOW="low"; INFO="info"
-
-class RemovalHint(BaseModel):
-    mechanism: str; url: str = ""            # deterministic removal path
-
-class Provenance(BaseModel):
-    """Unified provenance — folds in the old PRD Provenance + the evidence-chain fields
-    the EVIDENCE phase needs. Lives on every Finding; stamped once in collect()."""
-    source: str                              # adapter name, e.g. "dehashed"
-    retrieved_at: datetime
-    status: Literal["ok","skipped","error"]
-    detail: str | None = None                # skip reason / error message
-    tool_version: str = ""                   # eidolon.__version__ at scan time
-    source_host: str = ""                    # vendor host (NOT full URL — no target value leak)
-    latency_ms: int = 0
-    response_sha256: str = ""                # hash of the source's typed output — replayable
-    egress_proxied: bool = False             # was the OPSEC proxy in effect
-
-class Finding(BaseModel):
-    """One normalized, deduplicated fact about the target. Base for all kinds."""
-    kind: str                                # discriminator; set by each subtype
-    dedup_key: str                           # stable identity, e.g. "breach:Adobe"
-    title: str
-    severity: Severity
-    provenance: Provenance
-    removable: bool = False
-    removal: RemovalHint | None = None
-
-class Breach(Finding):        kind: Literal["breach"]="breach";        breach_date: date|None=None; data_classes: list[str]=[]
-class Credential(Finding):    kind: Literal["credential"]="credential"; username:str=""; password: SecretStr|None=None; password_hash:str=""; hash_algo:str=""; source_breach:str=""
-class Account(Finding):       kind: Literal["account"]="account";       platform:str=""; url:str=""; active:bool=False
-class BrokerExposure(Finding):kind: Literal["broker_exposure"]="broker_exposure"; broker:str=""; opt_out_url:str=""; data_points:list[str]=[]
-# …Paste, InfostealerLog, CourtRecord, CorporateRecord, PhoneIntel, ExposedHost,
-#   AiTrainingHit, GoogleFootprint — one class per concept a consumer actually renders.
-```
-
-Rules:
-- `SecretStr` for plaintext passwords → **redacted by default in every renderer**; the
-  reveal path is the only caller of `.get_secret_value()`. Redact-by-default becomes a
-  **type property**, not renderer discipline.
-- `dedup_key` is deterministic + stable across scans → also the future DB unique key and
-  the monitoring-diff identity. Same breach in two scans = one key.
-- `Provenance` is stamped once, in `collect()` — every downstream consumer trusts it.
-  This is the single home for the evidence-chain fields (see Phase EVIDENCE), so there is
-  no competing `Provenance` on `ToolResult`.
-
-Tools stay `Tool[TIn,TOut]`; add one method + a collect envelope:
-
-```python
-class Tool(ABC, Generic[TIn,TOut]):
-    def to_findings(self, out: TOut) -> list[Finding]: return []   # override per tool
-
-@dataclass
-class SourceResult:
-    name: str; status: Literal["ok","skipped","error"]
-    findings: list[Finding]; detail: str | None = None
-
-class ScanState(BaseModel):
-    raw_input: str; run_id: str = ""; classifications: list[InputClassification] = []
-    results: dict[str, SourceResult] = {}     # by source name
-    findings: list[Finding] = []              # single source of truth
-    analysis: "Analysis | None" = None
-    def findings_of(self, cls): return [f for f in self.findings if isinstance(f, cls)]
-    def coverage(self): return [SourceCoverage(r.name, r.status, r.detail) for r in self.results.values()]
-
-@dataclass(frozen=True)
-class SourceSpec:
-    name:str; factory:Callable[[],Tool]; wave:int; input_kinds:tuple[str,...]
-REGISTRY: tuple[SourceSpec,...] = (SourceSpec("hibp",Hibp,1,("email",)), ...)  # graph built from this
-```
-
-**Acceptance gates for the whole phase** (hard — REFACTOR isn't "done" until both pass):
-- **Decoupling proof:** register a throwaway source returning one `Breach("breach:FakeCorp")`
-  at runtime; `run_scan` surfaces it in `state.findings` AND in the rendered report, with
-  **zero lines changed** in report/analysis/state. Failing = the refactor didn't decouple.
-- **Skipped-honesty:** a source with no key reports `coverage()[src]=="skipped"`, emits no
-  findings, renders "not checked" (never "0 found"), and leaves `analysis.risk_score`
-  unchanged (skipped ≠ clean).
-
-- [x] **REFACTOR.1 [AGENT] No Finding domain exists.** There is no canonical typed fact;
-  consumers read `ToolResult.data` dicts by key. Add `eidolon/core/findings.py` with the
-  types above (types only, no behavior change). Verify: unit test — `Finding.dedup_key`
-  stable + identical across two scans of the same fixture; `SecretStr` never serializes
-  plaintext via `model_dump(mode="json")`.
-  Done when: domain types land, nothing wired yet, verify green.
-
-- [x] **REFACTOR.2 [AGENT] Tools don't emit findings.** `eidolon/tools/base.py:93`
-  `run_to_result` returns only the dict envelope. Add `to_findings(out)` to `Tool`
-  (`base.py`), implement it per tool in `eidolon/tools/*.py`, and add `collect(source,inp)
-  -> SourceResult` that runs the tool, maps to findings, and **stamps `Provenance`**
-  (source, retrieved_at, status incl. skip reason, tool_version, source_host, latency_ms,
-  response_sha256, egress_proxied). Dual-write: populate `ScanState.findings` alongside the
-  legacy `*_result` fields so nothing breaks yet. Verify: per-source unit test maps a
-  fixture → expected finding count/kinds; every finding has non-empty `provenance.source`.
-  Done when: every source emits findings via `collect`; legacy fields still populated.
-
-- [x] **REFACTOR.3 [AGENT] Two renderers drift (md/pdf).** `eidolon/agent/report.py` (1452
-  LOC) hand-maintains markdown + PDF in parallel (already drifted: dossier heading desync,
-  MITRE section md-only). Add `eidolon/report/model.py` (`ReportModel` built from findings +
-  analysis) and `markdown.py`/`pdf.py`/`json.py` that only lay out the model. Keep the old
-  renderer until parity proven. Verify: renderer-parity e2e — `section_titles(md) ==
-  section_titles(pdf)` from one model; transitional snapshot test asserts new report is
-  content-equivalent to the old for a fixture (same breaches/accounts/actions).
-  Done when: content defined once (the model); md/pdf provably can't drift.
-
-- [x] **REFACTOR.4 [AGENT] Consumers re-parse raw dicts.** analysis, MITRE, dossier read
-  `state.<tool>_result.data.get(...)` by string key (e.g. `report.py` HIBP path). Point them
-  at `state.findings_of(...)`; delete raw-dict access. Verify: decoupling-proof e2e (above)
-  passes; grep shows no consumer reads `ToolResult.data[` / `.data.get(`.
-  Done when: no consumer touches raw dicts; findings are the only read path.
-
-- [x] **REFACTOR.5 [AGENT] 17 flat state fields + hand-wired waves.**
-  `eidolon/core/models.py:29` `PipelineState` declares 17 `Optional[ToolResult]` fields for
-  26 tools; `eidolon/agent/graph.py` + `nodes.py:1118/1149` hand-wire wave1/wave2. Replace
-  with `ScanState` (`results`/`findings`) + build the graph from `REGISTRY`
-  (`eidolon/core/registry.py`), concurrency derived from `SourceSpec.wave`. Delete the
-  dual-write from REFACTOR.2. Verify: adding a source = one `SourceSpec` + one adapter +
-  one `to_findings`, provably (decoupling gate); wave hand-wiring gone.
-  Done when: state + graph are registry-driven; 17 fields removed.
-
-- [x] **REFACTOR.6 [AGENT] God modules remain.** After 1–5, `nodes.py` (2248) and
-  `report.py` (1452) still hold orchestration+LLM+analysis+two renderers. Split into the
-  target layout (`pipeline/`, `analysis/risk.py`+`narrative.py`, `report/`); remove the
-  legacy renderer. Verify: no module > ~400 LOC; `nodes.py` and monolithic `report.py`
-  gone; full suite + MCP handshake/async flow green.
-  Done when: layout matches §Target; both god modules deleted; verify green.
-
----
-
-## Phase OPSEC — egress control + attribution safety (highest capability signal)
-
-Every tool hits third-party APIs straight from the operator's host IP with no proxy, no
-pacing, no record of what each vendor logs. For a cyber-ops audience this absence is
-disqualifying. The `collect()` boundary (post-REFACTOR; `run_to_result` pre-REFACTOR) is
-the one place to add it once for all vendors.
-
-### Decision record (settled)
-- Egress config is **per-tool over a global default**, resolved at the collect boundary —
-  not sprinkled into `_run`. A tool reads the resolved `EgressPolicy` from a ContextVar so
-  `httpx`/`requests`/subprocess vendors all obey it.
-- Policy: `proxy` (SOCKS5/HTTP or None), `min_interval_s`+`jitter_s` (per-vendor pacing),
-  `user_agent`, `dns_via_proxy`, `require_proxy`. Defense-in-depth, not obscurity: the
-  honest guarantee is "no tool egresses except through the configured policy," at one seam.
-- No new crypto, no telemetry. Config from `.env`/`config.py` only.
-
-- [x] **OPSEC.1 [AGENT] No egress policy object.** Nothing describes how a tool reaches the
-  network. Add `eidolon/core/egress.py`: frozen `EgressPolicy` (`proxy:str|None`,
-  `min_interval_s:float=0`, `jitter_s:float=0`, `user_agent:str`, `dns_via_proxy:bool=False`,
-  `require_proxy:bool=False`) + `resolve_policy(tool_name)` overlaying per-tool env
-  (`EIDOLON_PROXY`, `EIDOLON_PROXY_<TOOL>`, `EIDOLON_PACING_<TOOL>`) over a global default,
-  exposed via a `contextvars.ContextVar`. Verify: `resolve_policy("shodan")` picks
-  `EIDOLON_PROXY_SHODAN` over the global; env parsing tested.
-  Done when: module + tests land; nothing wired (OPSEC.2/3 wire it).
-
-- [x] **OPSEC.2 [AGENT] Collect boundary sets no egress.** The collect/`run_to_result`
-  boundary runs tools with zero network governance. Fix: resolve the policy for the source,
-  bind it to the ContextVar for the run, and enforce per-vendor pacing (`min_interval_s` +
-  random `jitter_s`) via a process-wide per-vendor last-call map under a lock; record
-  `egress_proxied` into `Provenance` (EVIDENCE path). Verify: two back-to-back runs of one
-  tool with `min_interval_s=0.2` measure ≥0.2s spacing; `min_interval_s=0` adds no latency
-  (TEST_MODE stays fast).
-  Done when: pacing enforced at the boundary; TEST_MODE runtime unchanged.
-
-- [x] **OPSEC.3 [AGENT] HTTP tools ignore the proxy.** `hibp/dehashed/whoxy/shodan/numverify/
-  courtlistener/opencorporates/spiderfoot` build clients with no `proxy=`. Add
-  `eidolon/tools/_http.py` `client(policy)` returning a configured `httpx.Client` (proxy,
-  UA, `trust_env=False` so ambient env can't silently redirect egress) and route every HTTP
-  tool through it, reading the ContextVar policy. Do NOT change any URL or parsing. Verify:
-  each HTTP tool constructs its client with the ContextVar proxy (monkeypatched); tool tests
-  pass with policy unset (direct).
-  Done when: no HTTP tool builds a bare client; proxy honored end-to-end in test.
-
-- [x] **OPSEC.4 [AGENT] Subprocess tools leak host IP.** `eidolon/tools/ghunt.py` +
-  `blackbird.py` shell out, bypassing any Python proxy. Pass proxy env (`HTTPS_PROXY`/
-  `ALL_PROXY`) into subprocess `env=`; when `require_proxy` is set and a tool can't comply,
-  the boundary returns `status="skipped"` ("egress policy requires proxy; tool cannot
-  comply") rather than egressing in the clear. Verify: under `require_proxy` a non-complying
-  tool is `skipped`, not `ok`/`error`, and no subprocess spawns.
-  Done when: no subprocess egresses in the clear under `require_proxy`; skip path tested.
-
-- [x] **OPSEC.5 [AGENT] No burn/exposure profile in report.** The report never says which
-  vendors saw the API key or source IP. Add static `eidolon/data/egress_profile.json` (per
-  tool: `logs_api_key`, `logs_source_ip`, `third_party`) + an "Egress exposure" report
-  footer listing, per ran tool, what it exposed and whether a proxy was in effect. Data
-  only. Verify: report test asserts the footer lists a ran tool with its profile + proxy
-  state.
-  Done when: report shows a per-run egress-exposure summary from ran tools.
-
----
-
-## Phase EVIDENCE — populate + surface the evidence chain
-
-The evidence fields live on `Provenance` (defined in REFACTOR's Finding domain). This phase
-**stamps and surfaces** them; it no longer defines a competing `Provenance` on `ToolResult`.
-
-- [x] **EVIDENCE.1 [AGENT] collect() doesn't stamp the evidence fields.** REFACTOR.2 adds
-  `Provenance` but may leave the evidence fields empty. Fix: in `collect()`, capture
-  `latency_ms` around the tool run, set `response_sha256 = sha256(out.model_dump_json())`,
-  `tool_version = eidolon.__version__` (else ""), `source_host` from a `vendor: ClassVar`
-  on `Tool` (default "" fine), and `egress_proxied` from the resolved policy (OPSEC.2). On
-  ok AND error paths. Verify: `latency_ms>=0`, `response_sha256` is 64 hex on ok, identical
-  output hashes twice (determinism).
-  Done when: every finding's provenance carries stable evidence fields.
-
-- [x] **EVIDENCE.2 [AGENT] Report has no evidence appendix.** `eidolon/report/` (post-
-  REFACTOR) renders findings but no per-source evidence. Add an "Evidence" appendix listing,
-  per ran source, `tool_version · source_host · latency · sha256 · proxied?` from
-  `Provenance`. Appendix only (operator reference), not narrative; omit skipped sources'
-  hashes. Verify: report test asserts the appendix shows sha256+source for a ran source and
-  omits skipped ones.
-  Done when: report includes a replayable evidence appendix bound to real findings.
-
-- [x] **EVIDENCE.3 [AGENT] Provenance not queryable over MCP.** The evidence appendix lives
-  only in the file report. Add a `get_evidence(scan_id)` MCP tool returning structured
-  provenance rows (source, source_host, sha256, latency, proxied) as JSON so a caller
-  verifies a claim without parsing markdown. Verify: TEST_MODE MCP test pulls evidence for a
-  completed scan and asserts a known source's sha256/host present.
-  Done when: provenance is queryable over MCP, not just readable in the .md.
-
----
-
-## Phase RESILIENCE — partial-failure isolation + per-tool timeouts
-
-"Enterprise-grade under real-world conflict conditions" = one hung/500-ing vendor can't
-sink a scan. The wave runner catches exceptions but has **no timeout**, and a raised tool
-leaves *no* result in state (silent hole, not a visible failure). (Pre-REFACTOR anchors
-below; post-REFACTOR the equivalent lives in `pipeline/collect.py` + the registry runner —
-apply to whichever exists when the task runs.)
-
-- [x] **RESILIENCE.1 [AGENT] Wave runner has no per-tool timeout.**
-  `eidolon/agent/nodes.py:1092-1115` `_run_concurrent` iterates `as_completed(futures)` with
-  no timeout, so one wedged tool stalls the whole wave (a hung subprocess has no cap). Add
-  `per_tool_timeout_s` (config default ~120) and `as_completed(futures, timeout=...)`; on
-  `TimeoutError` record a synthetic error result (`status="error"`, "timeout") into that
-  tool's slot so it's visible, not missing. Note: ThreadPool can't kill the thread —
-  document that the timeout unblocks the wave while the orphan finishes; the hard cap is the
-  tool's own client timeout (RESILIENCE.3). Verify: a sleeping fake node — wave returns
-  within timeout, slow tool's slot holds an error/timeout result.
-  Done when: a slow tool no longer blocks the wave; its slot shows a visible error.
-
-- [x] **RESILIENCE.2 [AGENT] A raised tool leaves no result.** `nodes.py:1112`
-  `except Exception` logs and continues but writes nothing, so a crashed tool looks like
-  "never ran." Map each node fn → its slot and write an error result on exception (guards
-  the rare node-level raise since `run_to_result` already never raises). Verify: a fake node
-  that raises leaves an error result in its slot; digest/report render it failed, not absent.
-  Done when: every wave tool ends with a result — ok, skipped, or error.
-
-- [x] **RESILIENCE.3 [AGENT] HTTP tools have no explicit timeout.** HTTP tools build clients
-  with no `timeout=`, so a black-holed vendor hangs to the OS TCP timeout. Set
-  `httpx.Timeout(connect=5, read=<tool-appropriate>)` in the shared `_http.client()`
-  (OPSEC.3); each tool passes its read cap. This is the hard cap behind RESILIENCE.1's soft
-  wave timeout. Verify: a slow transport in one HTTP tool test raises a timeout inside the
-  tool (surfaced as `status="error"`), not an indefinite hang.
-  Done when: no HTTP tool can hang past its configured read timeout.
-
-- [x] **RESILIENCE.4 [AGENT] Run health isn't surfaced.** No at-a-glance "what ran/skipped/
-  errored/timed out." Add a report footer "Run health" counting sources by status (from
-  `coverage()` post-REFACTOR) + total wall time (earliest→latest provenance timestamp).
-  Data only. Verify: report test with a mixed set (ok+skipped+error) asserts counts render.
-  Done when: report carries a status rollup an operator scans in one glance.
-
----
-
-## Phase SCALE — batch / queue beyond a single target
-
-The pitch is 100X; the pipeline is single-identity (`raw_input` is one string, graph runs
-once). Show bounded concurrent multi-target execution without changing the per-target path.
-
-- [x] **SCALE.1 [AGENT] No batch entrypoint.** `eidolon/main.py` runs one target per
-  invocation. Add `eidolon/core/batch.py` `run_batch(targets, max_concurrency) ->
-  list[ScanState]` running the compiled graph per target under a bounded pool (pick the
-  simpler robust option per §0 and justify in the docstring). Each target: own `run_id`, own
-  report, no shared mutable state. Verify: TEST_MODE test runs 3 fixture targets at
-  `max_concurrency=2` → 3 independent states, 3 distinct `run_id`s, 3 report paths.
-  Done when: N targets scan concurrently under a cap; per-target isolation proven.
-
-- [x] **SCALE.2 [AGENT] No CLI batch surface.** Add `--targets-file PATH` (one per line,
-  `#` comments skipped) + `--max-concurrency N` (default 3) to `eidolon/main.py`; dispatch
-  to `run_batch`. Single-target flags unchanged. Verify: CLI test with a 2-line file in
-  TEST_MODE → 2 reports; single-target CLI tests pass.
-  Done when: `--targets-file` drives a bounded batch; single-target path untouched.
-
-- [x] **SCALE.3 [AGENT] Global rate limits ignored across concurrent targets.** Two targets
-  can hammer one vendor at once, blowing quotas + raising attribution signal. Make OPSEC.2's
-  per-vendor pacing map process-global (keyed by tool name, module-level lock) and note in
-  `batch.py` that pacing is shared. Verify: 2 concurrent targets + a paced fake tool — total
-  vendor calls spaced by `min_interval_s` across both, not per-target.
-  Done when: vendor pacing holds across the whole batch.
-
----
-
-## Phase HARDEN — adversarial-input resilience (tested contract)
-
-OSINT results are attacker-controllable (poisoned profiles, booby JSON, values designed to
-steer a pivot). The instincts exist (`_is_real_value`, `_parse_json_tolerant`, placeholder
-filters) — make them a *proven* contract. `hypothesis` is not yet a dependency.
-
-- [x] **HARDEN.1 [AGENT] `_parse_json_tolerant` isn't fuzzed.** `eidolon/agent/nodes.py:35`
-  repairs model output and feeds the pipeline. Add `hypothesis` to dev deps
-  (`pyproject.toml`) + a property test asserting it **never raises and never hangs** on
-  arbitrary text — returns a dict/list or a defined empty/fallback. Verify: hypothesis test
-  over random unicode + JSON-ish strings passes; return-type-on-garbage contract asserted.
-  Done when: parser proven total (no raise/hang) over fuzzed input.
-
-- [x] **HARDEN.2 [AGENT] `_is_real_value` pivot filter isn't property-tested.**
-  `eidolon/agent/nodes.py:1293` rejects fake phones/private IPs/placeholder names, ad-hoc
-  cases only. Add hypothesis strategies (phones; IPv4 incl. RFC1918/loopback/link-local;
-  names); assert every private/reserved IP and sequential/all-same phone is rejected and no
-  accepted pivot is a private IP — the guard that stops hostile scan data from steering a
-  follow-up pivot at the operator's own network. Verify: property test passes; add a
-  regression case for any gap found.
-  Done when: pivot validator proven never to admit a reserved IP or placeholder.
-
-- [x] **HARDEN.3 [AGENT] LLM narrative can inject unvetted strings into the report.** Report
-  rendering shouldn't trust field contents blindly. Assert (test) the renderer escapes/
-  neutralizes control chars / markdown-breaking sequences in findings' titles + `top_risks`
-  so a poisoned string (`"](http://evil)"`, CRLF, null) can't forge report structure; if the
-  renderer already escapes, lock it with the test, else add minimal sanitization at the
-  render boundary only. Verify: report test feeds a malicious string through and asserts the
-  rendered markdown isn't structurally corrupted.
-  Done when: hostile finding text can't break out of its report cell; locked by test.
-
----
-
-## Phase TASKING — MCP as the operator control plane
-
-Operators think in tasking, not CLI flags. `eidolon/mcp/server.py` (163 LOC) is the real
-interface (published to the registry) but thinly tested. Exposes `scan_target/scan_status/
-list_scans/get_report/reveal_credentials`.
-
-- [x] **TASKING.1 [AGENT] MCP tools lack a schema contract test.** `tests/test_mcp.py`
-  (~2.6KB) doesn't pin tool input/output shapes users depend on. Add contract tests
-  asserting each MCP tool's declared schema (arg names/types) + that `scan_status`/
-  `get_report` return the documented 3-state shape (running/done/error) for a known scan id
-  in TEST_MODE. Verify: contract test passes; a shape change breaks it loudly.
-  Done when: MCP tool surface is pinned by a contract test.
-
-- [x] **TASKING.2 [AGENT] Batch tasking isn't exposed over MCP.** Once SCALE.1 lands, add a
-  `scan_batch(targets, max_concurrency=3)` MCP tool enqueuing via the same async job path
-  `scan_target` uses, returning one batch id whose `scan_status` aggregates child states.
-  Do NOT block the MCP call on completion. Verify: TEST_MODE MCP test submits 2 targets,
-  polls the batch id, sees aggregate progress → done with 2 reports.
-  Done when: an operator can submit + poll a batch through MCP alone.
-
----
-
-## What NOT to do (durable context)
-
-- Do not route scan control, pivot values, or remediation through the LLM. The
-  deterministic-core / LLM-narrative-only split is load-bearing (CLAUDE.md "Analysis Node").
-- Do not create a second `Provenance` on `ToolResult` — evidence fields live on
-  `Finding.Provenance` (REFACTOR). Pre-REFACTOR tasks may stage on `ToolResult` only if they
-  migrate onto `Finding` when REFACTOR.2 lands.
-- Do not over-model findings — a subtype only for a concept a consumer actually renders;
-  everything else stays a base `Finding` with a payload.
-- Do not rename `state.sherlock_result` while it exists (holds the maigret result; tests +
-  digest depend on the legacy name). It goes away with REFACTOR.5, not before.
-- Do not break output-schema / finding default-constructibility — every new field needs a default.
-- Do not send the full state to Ollama; the `_build_analysis_digest` 2-3KB path exists
-  because the local 8B model hangs on the raw dump.
-- Do not add facial recognition (PimEyes/FaceCheck) — excluded by charter, doubly wrong for
-  an attribution-safe posture.
-- Do not weaken "results never logged" while adding provenance: hash + host go into
-  evidence, raw result contents do not go into logs.
-- Do not add telemetry/analytics/error-reporting egress. Egress stays limited to the defined
-  tool endpoints (now optionally via the OPSEC proxy).
-- **Out of scope here** (designed-for, not built): Postgres persistence, monitoring/diff,
-  billing/gateway. The `Finding` (= DB row = diff unit) is built so these drop in later.
-- No new data sources or new report content in REFACTOR — it is a structural refactor;
-  output parity (REFACTOR.3 snapshot) is required.
-
----
-
-## Sequencing note
-
-**Phase REFACTOR first** — it introduces `Finding`/`Provenance`/`ScanState`/registry that
-the capability phases attach to. Strict order inside it: REFACTOR.1 → .2 → (.3, .4) → .5 → .6.
-
-Cross-phase seams:
-- EVIDENCE hangs entirely off REFACTOR (Provenance is defined there, stamped in
-  REFACTOR.2/EVIDENCE.1). Do REFACTOR.1–2 before EVIDENCE.
-- OPSEC.2 (bind policy at collect) + EVIDENCE.1 (stamp evidence) share the collect boundary
-  and the `Provenance.egress_proxied` field — do OPSEC.1 and REFACTOR.2 before OPSEC.2 writes
-  into provenance.
-- OPSEC.3 (`_http.client`) is the shared helper RESILIENCE.3 extends — OPSEC.3 before
-  RESILIENCE.3.
-- SCALE.1 precedes SCALE.2/.3 and TASKING.2.
-- RESILIENCE, HARDEN, SCALE, TASKING are otherwise independent of REFACTOR but land cleaner
-  after it (they target `collect`/registry rather than the god modules).
-
----
-
-## Phase REVIEW — external code-critique response (assessed 2026-09-17)
-
-Four points from an external reviewer, each verified against the tree before accepting.
-Two are valuable, one is a trivial cleanup, one is stale (already fixed). Only the
-valuable/cleanup ones are tasks; the stale one is recorded so the reasoning survives.
-
-- [ ] **REVIEW.1 [AGENT] No checkpointer — a partial scan cannot resume.** — BLOCKED, do not implement as written.
-  `eidolon/pipeline/graph.py:67` `builder.compile()` takes no checkpointer, and the graph
-  is a straight line (intake → waves → mitre → correlate → analysis → report → END) with no
-  conditional edges. A scan runs ~20 network tools over minutes; if the process dies at
-  wave 2, wave 1's completed work is lost and the next run starts from zero. Fix: compile
-  with a **durable** checkpointer (`langgraph.checkpoint.sqlite.SqliteSaver` persisted under
-  the output dir — NOT `MemorySaver`, which dies with the process and buys nothing for
-  crash-resume), and pass `config={"configurable": {"thread_id": state.run_id}}` from
-  `eidolon/core/runner.py:130` and `eidolon/core/batch.py:83`. Re-invoking with the same
-  `run_id` then resumes from the last completed node. Keep the honest positioning: LangGraph
-  earns its place via the typed state object + this resume seam + room for future branching
-  — do not claim dynamic routing the graph doesn't have. Verify: a test that runs the graph,
-  kills it after wave 1 (monkeypatch a wave-2 node to raise), then re-invokes with the same
-  `run_id` and asserts wave-1 results are present without re-running wave-1 tools (spy that
-  the wave-1 tool is not called the second time).
-  Done when: a same-`run_id` re-invoke resumes from the last completed wave; verify green.
-  BLOCKED (do not implement as written; verified 2026-09-17): durable resume needs a
-  persisted checkpointer (`MemorySaver` dies with the process and buys no crash-resume).
-  The only durable option, `SqliteSaver`, checkpoints the **full `ScanState`** through
-  langgraph's serde — and that serde stores `Credential.password` (a pydantic `SecretStr`)
-  as **plaintext**: `JsonPlusSerializer().dumps_typed(model_with_SecretStr)` yields msgpack
-  bytes containing the cleartext secret. A checkpoint DB would therefore reintroduce the
-  exact plaintext-credential-at-rest leak the redaction fix closed (and worse: the `.json`
-  artifact masks SecretStr via `model_dump`+`default=str`; the checkpoint would not).
-  Smallest-blast-radius says no second plaintext-secret store for an unproven resume need.
-  To unblock, a resume design must keep secrets out of the persisted checkpoint — e.g.
-  resume at the wave level off the idempotent `Finding.dedup_key` / already-written
-  artifacts, or a custom serde that never persists `SecretStr` (and reloads creds from the
-  masked source on resume). Revisit as a SCALE-phase design task, not a drop-in checkpointer.
-
-- [x] **REVIEW.2 [AGENT] Scan index is parsed out of the filename, not the data.**
-  `eidolon/core/repository.py:75` `list_scans()` does `stem.rsplit("_", 2)` to recover
-  `(identifier, date, scan_id)` from `{identifier}_{date}_{scan_id}.json`. It happens to
-  survive underscores in the identifier (date/scan_id never contain `_`) and guards on
-  `len(parts) != 3`, so the reviewer's specific corruption case mostly doesn't fire — but
-  the filename is being used as a schema, and the persisted JSON already holds the
-  authoritative `run_id`, `classifications` (the real, pre-sanitization identifier) and a
-  timestamp. Fix (single source of truth): read each scan's index fields from the JSON
-  **content** and treat the filename as an opaque handle; skip a file whose JSON is missing
-  or unparseable rather than crashing the listing. This is exactly the "messy source data
-  must not break the pipeline" property the product is about. Verify: a scan whose
-  identifier contains underscores lists with its real identifier from JSON; a truncated/
-  corrupt `.json` in the output dir is skipped, not fatal; existing `list_scans` consumers
-  (MCP `list_scans`, `get_report`) unchanged.
-  Done when: the index is derived from JSON content; filename parsing is gone; a corrupt
-  artifact is skipped gracefully.
-
-- [x] **REVIEW.3 [AGENT] Dead duplicate graph module (+ the function-level import smell).**
-  `eidolon/agent/graph.py` has **zero importers** — every consumer (`core/runner.py`,
-  `core/batch.py`, all tests) imports `eidolon.pipeline.graph`. It is a leftover from the
-  REFACTOR module move and carries the one remaining function-level `import logging`
-  (`agent/graph.py:25`) the reviewer flagged. Fix: delete `eidolon/agent/graph.py`; remove
-  `eidolon/agent/` entirely if nothing else lives there (check `agent/__init__.py`).
-  Verify: `grep -rn "agent.graph\|agent import" eidolon tests` returns nothing; suite green.
-  Done when: the dead module is gone; no function-level `import logging` remains in source.
-
-### Assessed, not actioned
-
-- **REVIEW-NA.1 — "still synchronous/serial, requests + time.sleep."** Stale, from older
-  code. Waves run concurrently via `ThreadPoolExecutor` (`eidolon/pipeline/collect.py`
-  `_run_concurrent`, now with a per-tool timeout — RESILIENCE.1). No tool imports
-  `requests`; all 15 HTTP sources go through `_http.client()` (httpx) with explicit
-  connect/read timeouts. The residual `time.sleep` (hibp/commoncrawl/paste/spiderfoot) is
-  poll/pacing that blocks only its worker thread, which is correct under a thread pool. No
-  task; the only defensible note is to not overclaim async in interviews (it is threaded,
-  not asyncio). If a future need arises, an asyncio collect path is a SCALE-phase concern,
-  not a fix.
-
----
-
-## Phase BLINDSPOTS — EM code-review response (done 2026-09-18)
-
-Eight blindspots from an operator-EM read of the finished codebase. Verified each
-against the tree; implemented or confirmed-already-covered.
-
-- [x] **BLIND.1 Authorization / rules-of-engagement gate.** `core/authorization.py`:
-  operator + reason required at CLI (`--authorized-by`/`--reason`) and MCP
-  (`scan_target`/`scan_batch` refuse empty); append-only `audit.log.jsonl` (target +
-  operator + reason + timestamps, never results/secrets; no-op in TEST_MODE). Stamped into
-  `ScanState.authorization` and the report header. `tests/test_authorization.py`.
-- [x] **BLIND.2 Fixture↔schema drift canary.** `tests/test_fixture_schema.py` validates
-  every registered source's fixture against its `output_schema` (registry-driven). Guards
-  the fixture↔schema half; vendor↔fixture (recorded cassettes) remains a future item.
-- [x] **BLIND.3 HTTP retry/backoff.** `_http` retry transports (sync + async): retry
-  429/5xx with exponential backoff + jitter, honor `Retry-After`, never retry 4xx≠429.
-  `tests/test_http_retry.py`.
-- [~] **BLIND.4 MCP authz.** The BLIND.1 ROE gate covers attribution for local stdio; a
-  bearer-token for a hosted/multi-user tier is deferred (no such transport yet).
-- [x] **BLIND.5 Secret-at-rest invariant.** `tests/test_secret_at_rest.py` — a full scan's
-  `.json`/`.md`/`.pdf` and the stdout print never carry the known plaintext password; only
-  the MCP reveal gate exposes it. Locks the redaction fix as an invariant.
-- [x] **BLIND.6 Supply-chain pin.** `Dockerfile` pins the Blackbird clone to a commit SHA
-  (`ARG BLACKBIRD_REF`) instead of a moving `--depth 1` HEAD; Python deps are pinned by
-  `uv.lock`.
-- [x] **BLIND.7 Input validation.** Already handled — `runner.normalize_*` validate + raise
-  at the one entry (`build_raw_input`) both CLI and MCP use; subprocess calls are list-form
-  (no shell injection). No change needed.
-- [x] **BLIND.8 Observability rollup.** Already present — `RunHealth` (sources by status +
-  wall time) and the per-source evidence appendix (latency/sha256/proxied) in the report.
+| Level | Meaning |
+|---|---|
+| `auto` | The agent does all of it after the approval |
+| `confirm` | The agent also opens a link from the mailbox |
+| `assist` | The user does a CAPTCHA, a phone check or a login |
+| `broken` | The site does not work now. Try again in the next run. |
+| `unknown` | Nobody visited the site yet. The agent only shows the link. |
+
+## 20. The states of a site
+
+Each person has one state for each site.
+
+| State | Meaning | Next step |
+|---|---|---|
+| not searched | No search yet, or the search failed | Search |
+| not found | The search worked and shows no page of the person | Search again in 4 months |
+| undecided | A page can be about another person | Ask the user |
+| found | The page is about the person | Prepare the batch |
+| approved | The user approved the batch | Send |
+| sent | The site showed its confirmation | Open the confirmation link, if there is one |
+| confirmed | The request is complete | Search again after the waiting time |
+| gone | A new search does not find the page | Search again in 4 months |
+| back | The page was gone, and it is there again | Prepare the batch |
+| refused | The site said no | Show the reason. Offer a request by email with the law. |
+| broken | The form or the search does not work | Try again in the next run |
+
+## 21. The check of a form
+
+The agent compares the page with the playbook before it types personal data.
+
+| The page shows | The agent does |
+|---|---|
+| Same fields, new layout | Continue, and note the new layout |
+| A new harmless field, such as a state | Stop, and show it in the batch |
+| A new sensitive field, such as an ID, a birth date or a payment | Stop. Never fill it without an answer of the user. |
+| Another domain | Stop. It can be a new owner or a false site. |
+| No form, or an error | Set the state `broken`. Look for the new link on the privacy page of the same site. |
+
+### The update of a playbook
+
+The steps can change, but the goal stays the same.
+A visit without personal data shows only that the form is there.
+Only a real opt-out and a new search prove the goal, and then the skill sets the date in `worked`.
+
+| The skill looks at | If it changed |
+|---|---|
+| The search link | Find the new search on the same site |
+| The opt-out link and its domain | Find the new link on the privacy page. Another domain needs the OK of the user. |
+| The fields | Update the list. A sensitive field needs the OK of the user. |
+| CAPTCHA, login, phone or payment | Change the level. Add no step that gets around it. |
+| The confirmation and the waiting time | Update both |
+| The owner and the clones | Update `covers`, and check one clone |
+| The references | Read what they changed, and check it on the site |
+| The goal | If no way leads to it, set the level `broken`. Never accept a smaller goal, such as an account that only hides the page. |
+
+## 22. The clones of Infotracer
+
+The report of EasyOptOuts says that these 115 sites use the data of `infotracer.com`.
+One opt-out there covers all of them.
+SITE-02 checks this with three examples.
+
+- `affordablebackgroundchecks.com`, `arrestwarrant.org`, `courtcasefinder.com`, `courtrecords.us`, `govwarrantsearch.org`, `recordsfinder.com`, `reversephonecheck.com`, `searchquarry.com`, `staterecords.org`, `texasarrestwarrants.org`, `texaswarrantroundup.org`, `usrecords.net`, `uswarrants.org`, `verifypublicrecords.com`, `verifyrecords.com`, `dewarrants.org`
+- `oregonarrest.org`
+- `<name>arrests.org` for: alabama, alaska, arizona, arkansas, california, colorado, ct, dc, fl, georgia, hawaii, idaho, illinois, indiana, iowa, kansas, kentucky, louisiana, ma, maine, maryland, michigan, minnesota, missouri, montana, ms, nc, nd, nebraska, nh, nj, nm, ny, ohio, oklahoma, pennsylvania, ri, sc, sd, tennessee, texas, utah, virginia, vt, washington, wisconsin, wv, wyoming
+- `<name>courtrecords.us` for: alabama, alaska, arizona, arkansas, california, colorado, connecticut, delaware, florida, georgia, hawaii, idaho, illinois, indiana, iowa, kansas, kentucky, louisiana, maine, maryland, massachusetts, michigan, minnesota, mississippi, missouri, montana, nebraska, nevada, newhampshire, newjersey, newmexico, newyork, northcarolina, northdakota, ohio, oklahoma, oregon, pennsylvania, rhodeisland, southcarolina, southdakota, tennessee, texas, utah, vermont, virginia, washington, westvirginia, wisconsin, wyoming
+
+## 23. The modules of the security app
+
+| Folder | Modules |
+|---|---|
+| `eidolon/sources/` | `nmap`, `nikto`, `openvas`, `nvd`, `cve_org`, `shodan`, `certspotter`, `crtsh`, `hostsearch`, `dns_records`, `staff_leaks` |
+| `eidolon/pipeline/` | `company`, `hosts`, `cves`, `staff`, `exposures` |
+| `eidolon/core/` | `scope`, `assets` |
+| They are used by | `commands`, `core.jobs`, `core.runner`, `core.state`, `mcp.server`, `pipeline.orgs`, `report.builders` |
+
+## 24. SITE - the playbooks
+
+The list joins the sites of EasyOptOuts from September 2026 with our own data.
+It has 90 playbooks.
+A row is done when the playbook has a level, each field of the form and the date of the visit.
+
+### Batch 1: the trial
+
+| ID | Status | Site | In our data | Note |
+|---|---|---|---|---|
+| SITE-01 | open | `peopleconnect.us` | yes | One request for 5 sites in our data: instantcheckmate.com, intelius.com, peoplefinder.com, truthfinder.com, ussearch.com. EasyOptOuts does not support it, so the level is probably `assist`. |
+| SITE-02 | open | `infotracer.com` | no | Covers all its clones: see section 22. Our data has one of them: `recordsfinder.com`. |
+| SITE-03 | open | `everyjoe.com` | no | The name does not look like a people-search site: check that first. |
+| SITE-04 | open | `spokeo.com` | yes | - |
+| SITE-05 | open | `whitepages.com` | yes | - |
+| SITE-06 | open | `beenverified.com` | yes | Covers `bumper.com`. |
+
+### Batch 2: the large sites
+
+| ID | Status | Site | In our data | Note |
+|---|---|---|---|---|
+| SITE-07 | later | `411.com` | yes | - |
+| SITE-08 | later | `advancedbackgroundchecks.com` | no | - |
+| SITE-09 | later | `cyberbackgroundchecks.com` | yes | - |
+| SITE-10 | later | `familytreenow.com` | no | - |
+| SITE-11 | later | `fastpeoplesearch.com` | yes | - |
+| SITE-12 | later | `mylife.com` | yes | - |
+| SITE-13 | later | `nationalpublicdata.com` | no | - |
+| SITE-14 | later | `neighborwho.com` | no | - |
+| SITE-15 | later | `nuwber.com` | yes | - |
+| SITE-16 | later | `ownerly.com` | no | - |
+| SITE-17 | later | `peoplefinders.com` | no | - |
+| SITE-18 | later | `peoplelooker.com` | yes | - |
+| SITE-19 | later | `searchpeoplefree.com` | no | - |
+| SITE-20 | later | `smartbackgroundchecks.com` | no | - |
+| SITE-21 | later | `spydialer.com` | no | - |
+| SITE-22 | later | `thatsthem.com` | no | - |
+| SITE-23 | later | `truepeoplesearch.com` | yes | - |
+| SITE-24 | later | `usphonebook.com` | no | - |
+| SITE-25 | later | `radaris.com` | yes | - |
+
+### Batch 3: the other sites with a search
+
+| ID | Status | Site | In our data | Note |
+|---|---|---|---|---|
+| SITE-26 | later | `americaphonebook.com` | no | - |
+| SITE-27 | later | `backgroundcheckers.net` | no | - |
+| SITE-28 | later | `checksecrets.com` | no | - |
+| SITE-29 | later | `clustal.org` | no | The name does not look like a people-search site: check that first. |
+| SITE-30 | later | `fastbackgroundcheck.com` | no | - |
+| SITE-31 | later | `floridaresidentsdirectory.com` | no | - |
+| SITE-32 | later | `freepeopledirectory.com` | no | - |
+| SITE-33 | later | `inmatessearcher.com` | no | - |
+| SITE-34 | later | `kidslivesafe.com` | no | - |
+| SITE-35 | later | `menstoppingviolence.org` | no | The name does not look like a people-search site: check that first. |
+| SITE-36 | later | `moneybot5000.com` | no | The name does not look like a people-search site: check that first. |
+| SITE-37 | later | `mugshotlook.com` | no | - |
+| SITE-38 | later | `numberguru.com` | no | - |
+| SITE-39 | later | `peoplebyname.com` | no | - |
+| SITE-40 | later | `peoplesearch123.com` | no | - |
+| SITE-41 | later | `peoplesearcher.com` | no | - |
+| SITE-42 | later | `peoplesearchnow.com` | no | - |
+| SITE-43 | later | `peoplesearchusa.org` | no | - |
+| SITE-44 | later | `peoplesmart.com` | yes | - |
+| SITE-45 | later | `peoplewin.com` | no | - |
+| SITE-46 | later | `personsearchers.com` | no | - |
+| SITE-47 | later | `privaterecords.net` | no | - |
+| SITE-48 | later | `privatereports.com` | no | - |
+| SITE-49 | later | `profile.systems` | no | - |
+| SITE-50 | later | `publicdatacheck.com` | no | - |
+| SITE-51 | later | `publicinfoservices.com` | no | - |
+| SITE-52 | later | `publicrecordreports.com` | no | - |
+| SITE-53 | later | `publicsearcher.com` | no | - |
+| SITE-54 | later | `quickpeopletrace.com` | no | - |
+| SITE-55 | later | `quickpublicrecords.com` | no | - |
+| SITE-56 | later | `reunion.com` | no | - |
+| SITE-57 | later | `reversephone.com` | no | - |
+| SITE-58 | later | `sealedrecords.net` | no | - |
+| SITE-59 | later | `searchpublicrecords.com` | no | - |
+| SITE-60 | later | `secretinfo.org` | no | - |
+| SITE-61 | later | `spyfly.com` | no | - |
+| SITE-62 | later | `truthrecord.org` | no | - |
+| SITE-63 | later | `unitedstatesphonebook.com` | no | - |
+| SITE-64 | later | `usa-people-search.com` | no | - |
+| SITE-65 | later | `usatrace.com` | no | - |
+| SITE-66 | later | `weinform.org` | no | - |
+| SITE-67 | later | `yellowbook.com` | no | - |
+
+### Batch 4: sites that nobody can search
+
+| ID | Status | Site | In our data | Note |
+|---|---|---|---|---|
+| SITE-68 | later | `acxiom.com` | yes | Nobody can search it. Send the opt-out in each run. |
+| SITE-69 | later | `archives.com` | no | Nobody can search it. Send the opt-out in each run. |
+| SITE-70 | later | `lexisnexis.com` | yes | Nobody can search it. Send the opt-out in each run. |
+| SITE-71 | later | `pipl.com` | yes | Nobody can search it. Send the opt-out in each run. |
+| SITE-72 | later | `thomsonreuters.com` | no | Nobody can search it. Send the opt-out in each run. |
+
+### Batch 5: sites that were broken
+
+| ID | Status | Site | In our data | Note |
+|---|---|---|---|---|
+| SITE-73 | later | `checkpeople.com` | yes | The search or the opt-out was broken in September 2026. |
+| SITE-74 | later | `freepeoplesearch.com` | no | The search or the opt-out was broken in September 2026. |
+| SITE-75 | later | `information.com` | no | The search or the opt-out was broken in September 2026. |
+| SITE-76 | later | `northcarolinaresidentdatabase.com` | no | The search or the opt-out was broken in September 2026. |
+| SITE-77 | later | `ohioresidentdatabase.com` | no | The search or the opt-out was broken in September 2026. |
+| SITE-78 | later | `publicrecord.com` | no | The search or the opt-out was broken in September 2026. |
+| SITE-79 | later | `unmask.com` | no | The search or the opt-out was broken in September 2026. |
+| SITE-80 | later | `veripages.com` | no | The search or the opt-out was broken in September 2026. |
+
+### Batch 6: sites that only our data has
+
+| ID | Status | Site | In our data | Note |
+|---|---|---|---|---|
+| SITE-81 | later | `zabasearch.com` | yes | Not on the list of EasyOptOuts. Check that the site still exists. |
+| SITE-82 | later | `addresses.com` | yes | Not on the list of EasyOptOuts. Check that the site still exists. |
+| SITE-83 | later | `anywho.com` | yes | Not on the list of EasyOptOuts. Check that the site still exists. |
+| SITE-84 | later | `yellowpages.com` | yes | Not on the list of EasyOptOuts. Check that the site still exists. |
+| SITE-85 | later | `superpages.com` | yes | Not on the list of EasyOptOuts. Check that the site still exists. |
+| SITE-86 | later | `equifax.com` | yes | Credit bureau: a freeze, not an opt-out. Move it to its own skill. |
+| SITE-87 | later | `experian.com` | yes | Credit bureau: a freeze, not an opt-out. Move it to its own skill. |
+| SITE-88 | later | `transunion.com` | yes | Credit bureau: a freeze, not an opt-out. Move it to its own skill. |
+| SITE-89 | later | `xlek.com` | yes | Not on the list of EasyOptOuts. Check that the site still exists. |
+| SITE-90 | later | `privateeye.com` | yes | Not on the list of EasyOptOuts. Check that the site still exists. |
+
+## 25. RUN - the schedule
+
+Most runs find nothing, and that is the normal result.
+
+| ID | Status | Where | Task | Done when |
+|---|---|---|---|---|
+| RUN-01 | later | `eidolon/fix.py` | A command that says which sites are due: 4 months after the last search, or after the waiting time of a request | It ends without a scan when nothing is due |
+| RUN-02 | later | docs | How to start a run each 4 months: a scheduled task of the AI client, or a reminder | The guide names what must be on: the computer, the browser and the login |
+| RUN-03 | later | `SKILL.md` of `broker-optout` | A run without the user only searches and prepares. It sends nothing | The batch waits for the user |
+| RUN-04 | later | `eidolon/core/monitoring.py` | Say what came back, and on which site | A page that returns has the state `back` |
+| RUN-05 | later | `eidolon/skills/update-playbook` | Each month, run the skill on each playbook without personal data, and send nothing | The result is a list of sites that changed |
+| RUN-06 | later | playbooks | Apply the repairs of the skill. The date, the layout notes and the level need no question. A change of a link, a domain, a receiver or a field needs the OK of the user | Git shows each change |
+
+## 26. OPEN - access for everyone
+
+The test for each row: can a person with no money, no technical skill and a real threat use it?
+
+| ID | Status | Where | Task | Done when |
+|---|---|---|---|---|
+| OPEN-01 | later | new repository | Move the playbooks to a public repository, when the format did not change during a full run | Eidolon and the plugin take a fixed version of it |
+| OPEN-02 | later | the same | Make a small website from the playbooks, without tracking, that also prints well | A person without an AI client can do an opt-out |
+| OPEN-03 | later | playbooks | Order the sites by harm: a home address first | The first ten minutes remove the worst pages |
+| OPEN-04 | later | other AI clients | Do the same three playbooks with other clients, and write down the results | A table shows which client can do which level |
+| OPEN-05 | later | a local model | Do the same with a model on the computer, for people who cannot send data to a company | The guide says which model works, or that none does |
+| OPEN-06 | later | the free path | A test that the whole loop works without one paid key | It passes with an empty `.env` |
+| OPEN-07 | later | docs | Translate the guide and the most important playbooks into Spanish. A native speaker checks them | Both languages have the same version |
+| OPEN-08 | later | `eidolon/fix.py` | Make a file with the results of each site and no personal data, which the user can send to a journalist or a regulator. The program never sends it | The file has only sites, dates and results |
+| OPEN-09 | later | `eidolon/core/registry.py` | Check each source against the rule: it finds a leak that a person can close, or it proves that one is closed | Each source has a reason, or it is gone |
+
+## 27. USER - decisions of the user
+
+USER-01 to USER-11 come from the plan before this one.
+
+| ID | Status | Topic | Question | Recommendation |
+|---|---|---|---|---|
+| USER-01 | user | `sources/nmap.py:134`, `spoof_ip` | The Nmap option sends packets with a false source address. Does it stay? | Remove it. No fix for a leak needs it, and it can harm the owner of the false address. It moves to the security app with SPLIT-01. |
+| USER-02 | user | `pipeline/staff.py` | A company scan can scan up to 20 people of the staff. Must each person agree first? | Yes. Ask for a list of people who agreed. It moves to the security app with SPLIT-01. |
+| USER-03 | user | `sources/fastpeoplesearch.py`, `sources/truepeoplesearch.py` | Scrapfly gets around the bot protection of two sites. Does it stay? | Remove both when the browser search works |
+| USER-04 | user | `APIFY_SEND_SCRAPFLY_KEY` | The option gives your Scrapfly key to the author of the Apify actor. Does it stay? | Remove it with USER-03 |
+| USER-05 | user | `pipeline/people.py`, `namesakes` | The match uses one fixed share for each first name. A list of the US government has real numbers. May I download it? | Yes. It makes a rare first name count more. |
+| USER-06 | user | Fixtures | Recorded answers of paid vendors need calls with your keys. May I do them? | Yes, for your own email address only |
+| USER-07 | user | Resume of a scan (REVIEW.1) | The old plan wants a stopped scan to continue | Drop it. A scan takes about 25 seconds. |
+| USER-08 | user | Token for a hosted server (BLIND.4) | The old plan wants a login for a server in a cloud | Wait until you want a hosted version |
+| USER-09 | user | Version and release | The version is still 0.1.0. When do you publish? | 0.2.0 after your review of this branch |
+| USER-10 | user | GitHub "apply" | Only a test copy of GitHub was used. A real test changes your profile. | Try it with one field on your account |
+| USER-11 | user | California DROP | One request to the state of California removes a person from each registered broker. It is for residents only. | Add it to `broker-optout` as the first step for people in California |
+| USER-12 | user | Name of the security app | Which name and which repository does the new app get? | A new private repository first |
+| USER-13 | user | License of the playbooks | Which license do the playbooks get? | CC0. Then each project can use them and send repairs back. |
+| USER-14 | user | Mailbox | Do you make a separate Gmail account for the opt-outs? | Yes. The main inbox has password resets and mail of the bank. |
+| USER-15 | user | Volunteers | Who are the 2 or 3 people for the trial? | People who agree in writing and never used an opt-out service |
+| USER-16 | user | Approval | Is one OK for a whole batch sufficient? | Yes, if the batch shows each site, page, field and receiver |
+| USER-17 | user | Proof of control | Is a proof necessary before the report shows an address (SAFE-02)? | Yes, before the tool is public |
+| USER-18 | user | Money | Who pays for the maintenance? | Decide after the trial. The playbooks and the local tool stay free. |
+| USER-19 | user | Technical report | Is it still necessary? The JSON file has the same data | No. Keep Markdown and JSON. |
+| USER-20 | user | MITRE and the risk score | Do they help a person to close a leak? | Move both to the security app. The list of leaks already has an order. |
+
+## 28. Risks
+
+| Risk | Now | Measure |
+|---|---|---|
+| The model provider reads what the AI client reads | True for each cloud model | RECON-03 can hide the values that the agent types, but not the page. Say it in the readme. Test a local model (OPEN-05). |
+| The refactoring changes a result and nobody sees it | Likely today: the tests miss 3 of 6 errors in `leaks` | NET before SPLIT and REF |
+| A site refuses the browser of an agent | Unknown before RECON-02 | The level `assist`: the user opens the page |
+| A bad change in a public playbook sends data to an attacker | Serious | SAFE-05, SAFE-06, FMT-05 |
+| Nobody repairs the playbooks | Likely after the first year | RUN-05 finds what is broken. USER-18 pays for the work. |
+| A person uses the tool against another person | Serious | SAFE-01 to SAFE-04 |
+| A cheap service is easier | True today | The gate has a limit for the minutes of the user |
+| Opt-outs put the work on the person who is harmed | True | DROP (USER-11), and OPEN-08 for regulators |
+
+## 29. What not to do
+
+- Do not let a model choose the sources, the values of a follow-up search, or the fix.
+- Do not take a link or a receiver for a fix from the text of a stranger.
+- Do not log results, and do not add telemetry or error reports.
+- Do not add face recognition.
+- Do not get around a CAPTCHA or a bot protection.
+- Do not add a field without a default to an output or a finding.
+- Do not add a type of finding that no consumer shows.
+- Do not make a second type for the origin of a finding: `Provenance` holds it.
+- Do not add a database, payment or a hosted service in this plan.
+- Do not send test traffic to a host: the security app does that.
+- Do not write a playbook from memory or only from a reference. Visit the site.

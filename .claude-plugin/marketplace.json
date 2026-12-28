@@ -1,0 +1,12 @@
+{
+  "name": "eidolon",
+  "owner": { "name": "Sudohnim LLC" },
+  "description": "The privacy tools of eidolon",
+  "plugins": [
+    {
+      "name": "eidolon",
+      "source": "./",
+      "description": "Find what strangers can see about you, and remove it one leak at a time."
+    }
+  ]
+}

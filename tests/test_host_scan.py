@@ -6,8 +6,10 @@ import sys
 import pytest
 
 from eidolon import main as cli
-from eidolon.core.state import SourceResult
-from eidolon.pipeline import cves, hosts
+from eidolon.core.findings import Severity
+from eidolon.core.state import ScanState, SourceResult
+from eidolon.pipeline import cves, exposures, hosts
+from eidolon.report import render
 
 IP = "93.184.216.34"
 
@@ -24,10 +26,9 @@ def scan(tmp_path, monkeypatch):
         argv = ["eidolon", "--scope", str(scope), *auth, *extra]
         monkeypatch.setattr(sys, "argv", argv)
         cli.main()
-        out = tmp_path / "out"
-        (md,) = out.glob("Example_LLC_*.md")
-        (technical,) = out.glob("*_technical.txt")
-        return md.read_text() + technical.read_text()
+        (path,) = (tmp_path / "out").glob("*.json")
+        state = ScanState.model_validate_json(path.read_text())
+        return render(state) + render(state, "technical")
 
     return _scan
 
@@ -40,13 +41,12 @@ def test_the_report_shows_hosts_cves_and_what_was_not_checked(scan, tmp_path, ca
     assert "canonical ubuntu_linux: NOT CHECKED, the version is unknown" in md
     assert "CVE-2021-40438 (9.0 critical, **attackers use it now**)" in md
     assert "CVE-2021-44228 (not scored)" in md
-    assert f"CVE-2021-40438 apache http_server 2.4.7 on {IP}" in md
+    assert f"{IP}: attackers use a flaw in apache http_server 2.4.7 now" in md
     assert "No data for: 10.0.0.5" in md
     assert "Passive lookup: this scan sent no traffic" in md
     assert f"- `{IP}` (input" in md
     assert "Risk score" not in md
     assert "10.0.0.5: a private address" in capsys.readouterr().out
-    assert list((tmp_path / "out").glob("*.pdf"))
 
 
 def test_only_host_sources_run(scan, tmp_path):
@@ -85,6 +85,16 @@ def test_openvas_issues_come_first(scan):
     first, second = md.index("Weak SSH key exchange"), md.index("backup file found")
     assert first < second
     assert "(7.5 high, 2222/tcp, CVE-2020-0001) Solution: Disable the" in md
+    risks = md[md.index("Top Risks") : md.index("### Host ")]
+    assert "Weak SSH key exchange" in risks
+
+
+def test_an_open_service_is_a_risk(scan, monkeypatch):
+    risk = ("a test database", Severity.HIGH, "Close it.")
+    monkeypatch.setattr(exposures, "RISKY_PORTS", {8080: risk, 80: risk})
+    md = scan(body=NMAP)
+    assert f"{IP}: Port 8080 is open to the internet" in md
+    assert "10.0.0.5: Port 80" not in md
 
 
 def test_an_active_tool_does_not_go_around_the_proxy(scan, monkeypatch):

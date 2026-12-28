@@ -1,11 +1,13 @@
 """Public registers that hold phone numbers: licenses, and complaints about calls.
 
-Each entry in REGISTERS is one public Socrata dataset. No key is necessary.
+``data/registers.json`` has the columns of each register and who holds it. No key
+is necessary.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from contextvars import copy_context
 from dataclasses import dataclass
 
@@ -15,9 +17,9 @@ from pydantic import BaseModel
 
 from eidolon.core.findings import Confidence, Finding, Severity
 from eidolon.sources._http import client
-from eidolon.sources.base import Tool
-from eidolon.sources.libphonenumber import PhoneInput, normalize_phone
-from eidolon.utils import daemon_future
+from eidolon.sources.base import NotSearched, Tool
+from eidolon.sources.inputs import PhoneInput
+from eidolon.utils import counted, daemon_future, load_data
 
 PAGE = 100
 COMPLAINTS = "https://opendata.fcc.gov/resource/3xyp-aqkj.json"
@@ -30,131 +32,20 @@ class PhoneRegister:
     url: str
     phone: str
     #: the columns with the name of a person
-    person: tuple[str, ...] = ()
+    person: Sequence[str] = ()
     business: str = ""
     #: the street columns, then the city, the state and the zip code
-    place: tuple[str, ...] = ()
+    place: Sequence[str] = ()
     date: str = ""
     #: the phone column holds a number and not a text
     numeric: bool = False
 
 
-_NY = "https://data.ny.gov/resource/"
-_NYC = "https://data.cityofnewyork.us/resource/"
-
-REGISTERS = (
-    PhoneRegister(
-        "New York attorneys",
-        _NY + "eqw2-r5nb.json",
-        "phone_number",
-        ("first_name", "last_name"),
-        "company_name",
-        ("street_1", "street_2", "city", "state", "zip"),
-        "year_admitted",
-    ),
-    PhoneRegister(
-        "New York contractors",
-        _NY + "i4jv-zkey.json",
-        "phone",
-        (),
-        "business_name",
-        ("address", "city", "state", "zip_code"),
-        "issued_date",
-        numeric=True,
-    ),
-    PhoneRegister(
-        "New York child care programs",
-        _NY + "cb42-qumz.json",
-        "phone_number",
-        ("provider_name",),
-        "facility_name",
-        ("city", "state", "zip_code"),
-        "license_issue_date",
-    ),
-    PhoneRegister(
-        "New York City building permits",
-        _NYC + "ipu4-2q9a.json",
-        "permittee_s_phone__",
-        ("permittee_s_first_name", "permittee_s_last_name"),
-        "permittee_s_business_name",
-        (),
-        "issuance_date",
-    ),
-    PhoneRegister(
-        "New York City building licenses",
-        _NYC + "t8hj-ruu2.json",
-        "business_phone_number",
-        ("first_name", "last_name"),
-        "business_name",
-        (
-            "business_house_number",
-            "business_street_name",
-            "license_business_city",
-            "business_state",
-            "business_zip_code",
-        ),
-    ),
-    PhoneRegister(
-        "New York City business licenses",
-        _NYC + "w7w3-xahh.json",
-        "contact_phone",
-        (),
-        "business_name",
-        (
-            "address_building",
-            "address_street_name",
-            "address_city",
-            "address_state",
-            "address_zip",
-        ),
-        "license_creation_date",
-    ),
-    PhoneRegister(
-        "Missouri alcohol licenses",
-        "https://data.mo.gov/resource/yyhn-562y.json",
-        "phone_number",
-        (),
-        "licensee",
-        ("street_number", "street", "city", "state", "zipcode"),
-    ),
-    PhoneRegister(
-        "Washington State contractors",
-        "https://data.wa.gov/resource/m8qx-ubtq.json",
-        "phonenumber",
-        ("primaryprincipalname",),
-        "businessname",
-        ("address1", "city", "state", "zip"),
-        "licenseeffectivedate",
-        numeric=True,
-    ),
-    PhoneRegister(
-        "Seattle businesses",
-        "https://cos-data.seattle.gov/resource/wnbq-64tb.json",
-        "business_phone",
-        (),
-        "business_legal_name",
-        ("street_address", "city", "state", "zip"),
-        "license_start_date",
-    ),
-    PhoneRegister(
-        "Orlando businesses",
-        "https://data.cityoforlando.net/resource/7388-4re5.json",
-        "phone",
-        ("business_owner_name",),
-        "business_name",
-        ("business_address",),
-        "business_open_date",
-    ),
-    PhoneRegister(
-        "New Orleans businesses",
-        "https://data.nola.gov/resource/hjcd-grvu.json",
-        "phonenumber",
-        ("ownername",),
-        "businessname",
-        ("address", "city", "state", "zip"),
-        "businessstartdate",
-    ),
-)
+REGISTERS = [
+    PhoneRegister(entry["label"], entry["url"], **entry["by_phone"])
+    for entry in load_data("registers.json")["registers"]
+    if "by_phone" in entry
+]
 
 
 _COMPANY = re.compile(
@@ -171,9 +62,11 @@ class PhoneEntry(BaseModel):
     business: str = ""
     address: str = ""
     year: str = ""
+    url: str = ""
 
 
 class PhoneRegistersOutput(BaseModel):
+    phone: str = ""
     entries: list[PhoneEntry] = []
     complaints: int = 0
     last_complaint: str = ""
@@ -211,8 +104,9 @@ def _get(url: str, params: dict[str, str | int]) -> list[dict]:
 def _read(reg: PhoneRegister, phone: str) -> list[PhoneEntry]:
     forms = phone[-10:] if reg.numeric else _formats(phone)
     where = f"{reg.phone} in({forms})"
+    params: dict[str, str | int] = {"$where": where, "$limit": PAGE}
     entries: dict[tuple[str, str, str], PhoneEntry] = {}
-    for row in _get(reg.url, {"$where": where, "$limit": PAGE}):
+    for row in _get(reg.url, params):
         text = {k: re.sub(r"\s+", " ", str(v)).strip() for k, v in row.items()}
         *street, city, state, zip_code = [
             *("" for _ in range(3 - len(reg.place))),
@@ -226,6 +120,7 @@ def _read(reg: PhoneRegister, phone: str) -> list[PhoneEntry]:
             business=text.get(reg.business, ""),
             address=", ".join(p.strip() for p in parts if p.strip()),
             year=dated[0] if dated else "",
+            url=str(httpx.URL(reg.url, params=params)),
         )
         key = (entry.person.lower(), entry.business.lower(), entry.address.lower())
         if key not in entries or entry.year > entries[key].year:
@@ -244,15 +139,10 @@ def _complaints(phone: str) -> tuple[int, str]:
 
 class PhoneRegisters(Tool[PhoneInput, PhoneRegistersOutput]):
     name = "phone_registers"
-    input_type = "phone"
-    input_schema = PhoneInput
     output_schema = PhoneRegistersOutput
     timeout_s = 45
     #: one open-data host per state or city
     vendor = ""
-
-    def _input_value(self, inp: PhoneInput) -> str:
-        return inp.phone
 
     def to_findings(self, out: PhoneRegistersOutput) -> list[Finding]:
         findings = [
@@ -284,18 +174,22 @@ class PhoneRegisters(Tool[PhoneInput, PhoneRegistersOutput]):
             for name in names
             if len(names) == 1
         ]
-        if out.complaints:
+        if n := out.complaints:
             findings.append(
                 Finding(
                     kind="phone_complaints",
-                    dedup_key="phone_complaints",
-                    title=f"{out.complaints} complaints about calls from this number",
+                    dedup_key=f"phone_complaints:{out.phone}",
+                    title=f"{counted(n, 'complaint')} about calls from {out.phone}",
                     severity=Severity.MEDIUM,
                     confidence=Confidence.CONFIRMED,
-                    payload={"count": out.complaints, "last": out.last_complaint},
+                    payload={"count": n, "last": out.last_complaint},
                 )
             )
         return findings
+
+    def check(self, inp: PhoneInput) -> None:
+        if not inp.phone.startswith("+1"):
+            raise NotSearched("the registers hold US numbers only")
 
     def run_summary(self, out: PhoneRegistersOutput) -> str:
         return (
@@ -306,17 +200,14 @@ class PhoneRegisters(Tool[PhoneInput, PhoneRegistersOutput]):
     def _run(
         self, inp: PhoneInput, log: structlog.stdlib.BoundLogger
     ) -> PhoneRegistersOutput:
-        phone = normalize_phone(inp.phone)
-        if not re.fullmatch(r"\+1\d{10}", phone):
-            self.incomplete = "the registers hold US numbers only"
-            return PhoneRegistersOutput()
+        phone = inp.phone
         futures = [
             (r.label, daemon_future(copy_context().run, _read, r, phone))
             for r in REGISTERS
         ]
         calls = daemon_future(copy_context().run, _complaints, phone)
         self._settle([calls, *(f for _, f in futures)])
-        out, failed = PhoneRegistersOutput(), []
+        out, failed = PhoneRegistersOutput(phone=phone), []
         for label, future in futures:
             try:
                 out.entries += future.result(timeout=0)
