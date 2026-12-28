@@ -38,7 +38,7 @@ def page_node(state: ScanState) -> ScanState:
 
 
 def monitoring_node(state: ScanState) -> ScanState:
-    """Compare this scan with the last one of the same person or company."""
+    """Compare this scan with the last one of the same person."""
     try:
         old = subjects.last_scan(state)
     except Exception as exc:

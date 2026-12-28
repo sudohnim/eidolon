@@ -117,14 +117,25 @@ def load(scan_id: str) -> ScanState:
     """A finished scan. Raises an error that the user can read."""
     if state := live_state(scan_id):
         return state
+    data = load_scan_state(scan_id)
+    if not is_personal(data):
+        raise ValueError(
+            f"the scan {scan_id!r} is about a company or its hosts, and eidolon now "
+            "scans only people"
+        )
     try:
-        data = load_scan_state(scan_id)
         data["findings"]  # the first format has no list of results
         return ScanState.model_validate(data)
     except (KeyError, ValidationError):
         raise ValueError(
             f"the scan {scan_id!r} is from an old version of eidolon: scan again"
         ) from None
+
+
+def is_personal(data: dict) -> bool:
+    """False for a scan of a company or of hosts, which an old version made."""
+    given = data.get("classifications") or []
+    return not any(c.get("type") in ("scope", "company") for c in given)
 
 
 def scan_path(scan_id: str) -> Path | None:

@@ -54,11 +54,6 @@ from eidolon.pipeline.people import Person, of_account
 NO_LEAK = {
     "footprint_element": "the page that shows it gives the leak, except a PGP key",
     "phone_intel": "it says what type of number you gave, not who has it",
-    "subdomain": "each certificate of a website is public",
-    "exposed_host": "a company scan has its own report",
-    "vulnerability": "a company scan has its own report",
-    "host_issue": "a company scan has its own report",
-    "staff_leak": "a company scan has its own report",
 }
 FACETS = {
     "name": "your real name",

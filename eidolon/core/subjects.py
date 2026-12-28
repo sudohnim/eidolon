@@ -1,4 +1,4 @@
-"""One file for each person or company, over all its scans.
+"""One file for each person, over all their scans.
 
 A scan is one moment. This file keeps the rest: who it is, what the user said,
 and the list of the scans.
@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 
 #: the fields that an old scan and this version have in common
 _KEPT = {
-    *("scanned_at", "classifications", "assets", "leaks", "known", "hide"),
+    *("scanned_at", "classifications", "leaks", "known", "hide"),
     *("mine", "not_mine", "start_from"),
     *("location_city", "location_state", "location_zip"),
 }
@@ -80,10 +80,7 @@ class Subject(BaseModel):
             left = [x for x in old if decision_key(x) not in against]
             return list(dict.fromkeys([*left, *new]))
 
-        others = {f"domain:{x}" for x in newer.not_mine}
-        self.signs = [
-            x for x in keep(self.signs, set(), newer.signs) if x not in others
-        ]
+        self.signs = keep(self.signs, set(), newer.signs)
         self.mine = keep(self.mine, said, newer.mine)
         self.not_mine = keep(self.not_mine, said, newer.not_mine)
         self.orgs = keep(self.orgs, no, newer.orgs)
@@ -97,7 +94,7 @@ class Subject(BaseModel):
 
 
 def signs(state: ScanState) -> set[str]:
-    """What tells this person or company from another one."""
+    """What tells this person from another one."""
     city = (state.location_city or "").strip().lower()
     city = "new york" if city in WHOLE_CITY else city
     region = (state.location_state or "").strip().lower()
@@ -106,7 +103,7 @@ def signs(state: ScanState) -> set[str]:
     places = [p for p in places if p] or [region] * bool(region)
     out = set()
     for given in state.classifications:
-        if given.type in ("email", "phone", "username", "scope"):
+        if given.type in ("email", "phone", "username"):
             out.add(f"{given.type}:{given.value.lower()}")
         elif given.type == "name":
             name = " ".join(name_words(given.value))
@@ -122,7 +119,7 @@ def _apart(a: KnownFacts, b: KnownFacts) -> bool:
 
 
 def _same(one: Subject, every: list[Subject]) -> list[Subject]:
-    """The files about the same person or company, the oldest first."""
+    """The files about the same person, the oldest first."""
     exact, near = [], []
     for subject in sorted(every, key=lambda s: s.changed_at, reverse=True):
         shared = set(one.signs) & set(subject.signs)
@@ -186,7 +183,7 @@ def everyone() -> list[Subject]:
 
 @contextmanager
 def edit(state: ScanState) -> Iterator[Subject]:
-    """The file of the person or company of this scan. It is saved at the end."""
+    """The file of the person of this scan. It is saved at the end."""
     with _LOCK:
         same = _same(Subject.of(state), _every())
         subject = _join(same)
@@ -198,7 +195,7 @@ def edit(state: ScanState) -> Iterator[Subject]:
 
 
 def last_scan(state: ScanState) -> dict:
-    """The last scan of the same person or company before this one, or {}."""
+    """The last scan of the same person before this one, or {}."""
     with _LOCK:
         scans = _join(_same(Subject.of(state), _every())).scans
     for scan_id in sorted(scans, key=lambda x: scans[x], reverse=True):
@@ -223,7 +220,7 @@ def not_searched(old: dict, state: ScanState) -> set[str]:
 
 
 def scans_of(scan_id: str) -> set[str]:
-    """All scans of the person or company of this scan, and those of its staff."""
+    """All scans of the person of this scan. An old company scan also has its staff."""
     everyone()
     same = {scan_id}
     for path in repository.output_dir().glob("*subjects/*.json"):

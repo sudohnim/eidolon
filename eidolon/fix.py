@@ -17,7 +17,7 @@ from typing import Literal
 from eidolon.core import repository, runner, subjects
 from eidolon.core.authorization import Authorization
 from eidolon.core.leaks import Leak
-from eidolon.core.state import InputClassification, ScanState
+from eidolon.core.state import ScanState
 from eidolon.pipeline.closing import due, safe_link
 from eidolon.report.sanitize import sanitize_inline
 from eidolon.utils import counted
@@ -219,8 +219,7 @@ def _newest() -> str:
     newest: dict[str, repository.ScanRef] = {}
     owners = {x: s.id for s in subjects.everyone() for x in s.scans}
     for ref in repository.list_scans():
-        given = repository.load_scan_state(ref.scan_id).get("classifications") or []
-        if runner.is_personal([InputClassification(**c) for c in given]):
+        if repository.is_personal(repository.load_scan_state(ref.scan_id)):
             newest.setdefault(owners.get(ref.scan_id, ref.identifier), ref)
     if not newest:
         sys.exit("Error: there is no scan of a person.")
@@ -235,12 +234,15 @@ def _newest() -> str:
 def _report(scan_id: str | None, fmt: Literal["md", "technical", "json"]) -> None:
     from eidolon.report import render
 
-    scans = repository.list_scans()
-    if not scan_id and not scans:
+    for ref in [] if scan_id else repository.list_scans():
+        if repository.is_personal(repository.load_scan_state(ref.scan_id)):
+            scan_id = ref.scan_id
+            break
+    if not scan_id:
         sys.exit("Error: there is no scan.")
     try:
-        state = repository.load(scan_id or scans[0].scan_id)
-    except FileNotFoundError as e:
+        state = repository.load(scan_id)
+    except (FileNotFoundError, ValueError) as e:
         sys.exit(f"Error: {e}")
     print(state.model_dump_json(indent=2) if fmt == "json" else render(state, fmt))
 
@@ -297,7 +299,7 @@ def build_parser() -> argparse.ArgumentParser:
     delete.add_argument(
         "--person",
         action="store_true",
-        help="Delete all scans of this person or company, and what you said about it",
+        help="Delete all scans of this person, and what you said about them",
     )
     delete.add_argument("--yes", action="store_true", help="Do not ask")
     for flag in ("--authorized-by", "--reason"):

@@ -15,7 +15,7 @@ from eidolon.core import repository, subjects
 from eidolon.core.authorization import Authorization
 from eidolon.core.pages import SeenPage, with_pages
 from eidolon.core.request import ScanRequest
-from eidolon.core.state import InputClassification, ScanState
+from eidolon.core.state import ScanState
 
 logger = logging.getLogger(__name__)
 
@@ -105,14 +105,8 @@ def answer(state: ScanState, leak_ids: list[str], status: str) -> ScanState:
 def plan_of(scan_id: str) -> ScanState:
     """A finished personal scan with its list of leaks."""
     state = repository.load(scan_id)
-    if not is_personal(state.classifications):
-        raise ValueError("this is not a scan of a person: read its report")
     # a scan of an older version has no list
     return state if state.leaks else replan(state)
-
-
-def is_personal(given: list[InputClassification]) -> bool:
-    return not {c.type for c in given} & {"scope", "company"}
 
 
 def add_page(state: ScanState, page: SeenPage, from_user: bool) -> ScanState:

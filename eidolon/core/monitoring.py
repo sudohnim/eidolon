@@ -6,7 +6,7 @@ stable identity of a fact across scans, and this module is what finally uses it:
 match the current findings against the previous scan's by key, carry ``first_seen``
 forward, and report what appeared and what disappeared.
 
-The last scan is the last one of the same person or company (``core/subjects.py``).
+The last scan is the last one of the same person (``core/subjects.py``).
 """
 
 from __future__ import annotations

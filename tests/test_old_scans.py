@@ -1,9 +1,11 @@
 """A scan of an older version still opens. Each file comes from that version."""
 
+import json
 from pathlib import Path
 
 import pytest
 
+from eidolon import fix
 from eidolon.core import repository, runner
 from eidolon.core.authorization import Authorization
 from eidolon.mcp import server
@@ -44,3 +46,22 @@ def test_a_new_scan_compares_itself_with_an_old_one(old):
     new = runner.verify_scan(old, Authorization.unattested()).scan_id
     diff = repository.load(new).diff
     assert diff and diff.compared
+
+
+def test_an_old_scan_of_a_company_says_so_and_can_be_deleted(output_folder, capsys):
+    scan_id = _copy("2026-12-26", output_folder)
+    (path,) = output_folder.glob("*.json")
+    data = json.loads(path.read_text())
+    staff = _copy("2026-12-25", output_folder)
+    data |= {
+        "classifications": [{"type": "company", "value": "Example LLC"}],
+        "staff": [{"email": "jane@example.com", "scan_id": staff}],
+    }
+    path.write_text(json.dumps(data))
+    for read in (server.get_plan, server.get_report):
+        with pytest.raises(ValueError, match="eidolon now scans only people"):
+            read(scan_id)
+    fix.main(["report"])
+    assert "testuser@example.com" in capsys.readouterr().out
+    fix.main(["delete", scan_id, "--person", "--yes"])
+    assert repository.list_scans() == []

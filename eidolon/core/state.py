@@ -12,7 +12,7 @@ F = TypeVar("F", bound=Finding)
 
 
 class InputClassification(BaseModel):
-    type: Literal["email", "phone", "name", "org", "scope", "username", "company"]
+    type: Literal["email", "phone", "name", "org", "username"]
     value: str
 
 
@@ -129,16 +129,6 @@ class KnownFacts(BaseModel):
     birth_year: int | None = None
 
 
-class StaffScan(BaseModel):
-    """The result of the personal scan of one person at the company."""
-
-    email: str
-    scan_id: str
-    risk_score: int | None = None
-    risk_level: str = ""
-    top_risks: list[str] = []
-
-
 HideKind = Literal["address", "phone", "email", "name", "employer", "relatives"]
 
 
@@ -190,7 +180,7 @@ class WhatIsKnown(BaseModel):
 
 
 class AnalysisResult(BaseModel):
-    """What the findings mean. A company scan has only the risks."""
+    """What the findings mean."""
 
     overall_risk_score: int | None = None
     overall_risk_level: Literal["high", "medium", "low", ""] = ""
@@ -238,8 +228,6 @@ class ScanState(BaseModel):
     location_zip: str | None = None
     correlation_runs: list[CorrelationRun] = []
     org_leads: list[OrgLead] = []
-    #: the personal scans that a company scan started
-    staff: list[StaffScan] = []
     findings: list[FindingUnion] = []
     #: each answer of the user judges these results again
     found: Found | None = None

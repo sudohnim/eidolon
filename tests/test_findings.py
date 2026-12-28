@@ -12,7 +12,6 @@ from eidolon.core.findings import (
     CorporateRecord,
     CourtRecord,
     Credential,
-    ExposedHost,
     Finding,
     FindingAdapter,
     GoogleFootprint,
@@ -21,7 +20,6 @@ from eidolon.core.findings import (
     PhoneIntel,
     Provenance,
     Severity,
-    Vulnerability,
 )
 from eidolon.utils import load_fixture
 
@@ -118,8 +116,6 @@ class TestDiscriminatedUnion:
             CourtRecord(dedup_key="court:1:23", case_name="Doe v. Roe"),
             CorporateRecord(dedup_key="corp:acme", company_name="Acme"),
             PhoneIntel(dedup_key="phone:+15550100", phone="+15550100"),
-            ExposedHost(dedup_key="host:1.2.3.4", ip="1.2.3.4"),
-            Vulnerability(dedup_key="cve:CVE-2021-41773:x", cve_id="CVE-2021-41773"),
             GoogleFootprint(dedup_key="google:acct", account_name="John"),
         ]
 
@@ -138,8 +134,6 @@ class TestDiscriminatedUnion:
             "court_record",
             "corporate_record",
             "phone_intel",
-            "exposed_host",
-            "vulnerability",
             "google_footprint",
         }
 
@@ -148,7 +142,7 @@ class TestDiscriminatedUnion:
         restored = FindingAdapter.validate_python(FindingAdapter.dump_python(findings))
         assert restored[0].breach_date == "2013-10-04"
         assert restored[2].platform == "github"
-        assert restored[9].ip == "1.2.3.4"
+        assert restored[9].account_name == "John"
         # provenance rides along
         assert restored[0].provenance.source == "test"
 

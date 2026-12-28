@@ -289,66 +289,6 @@ class PhoneIntel(Finding):
     country_code: str = ""
 
 
-class ExposedHost(Finding):
-    """An internet-exposed host tied to the target (Shodan InternetDB)."""
-
-    kind: Literal["exposed_host"] = "exposed_host"
-    ip: str = ""
-    ports: list[int] = Field(default_factory=list)
-    hostnames: list[str] = Field(default_factory=list)
-    #: CVE ids open on the host
-    vulns: list[str] = Field(default_factory=list)
-    #: what Nmap saw on each port, e.g. "443/tcp http over TLS nginx 1.25.3"
-    services: list[str] = Field(default_factory=list)
-    #: the ports with a web server, and whether they use TLS
-    web_ports: dict[int, bool] = Field(default_factory=dict)
-    #: products on the host, as CPE 2.2 URIs
-    cpes: list[str] = Field(default_factory=list)
-    org: str = ""
-    country: str = ""
-
-
-class Vulnerability(Finding):
-    """A CVE that the version of a product suggests (NVD, CVE.org)."""
-
-    kind: Literal["vulnerability"] = "vulnerability"
-    cve_id: str = ""
-    product: str = ""
-    hosts: list[str] = Field(default_factory=list)
-    cvss: float | None = None
-    #: in CISA's list of vulnerabilities that attackers use now
-    exploited: bool = False
-    summary: str = ""
-
-
-class HostIssue(Finding):
-    """A problem that a scanner saw on a host in a scope file."""
-
-    kind: Literal["host_issue"] = "host_issue"
-    ip: str = ""
-    port: str = ""
-    #: the URL or the service that has the problem
-    location: str = ""
-    cvss: float | None = None
-    cve_ids: list[str] = Field(default_factory=list)
-    solution: str = ""
-    references: list[str] = Field(default_factory=list)
-
-
-class StaffLeak(Finding):
-    """A stolen login of a person at the company, or a breach that has the person."""
-
-    kind: Literal["staff_leak"] = "staff_leak"
-    login: str = ""
-    #: the name of the breach, "" for a login that malware stole
-    breach: str = ""
-    computer_name: str = ""
-    malware_family: str = ""
-    date: str = ""
-    #: the hosts that the stolen login is for
-    sites: list[str] = Field(default_factory=list)
-
-
 class GoogleFootprint(Finding):
     """What a Google account shows to everybody (GHunt)."""
 
@@ -377,10 +317,6 @@ FINDING_TYPES: tuple[type[Finding], ...] = (
     CorporateRecord,
     PersonRecord,
     PhoneIntel,
-    ExposedHost,
-    Vulnerability,
-    HostIssue,
-    StaffLeak,
     GoogleFootprint,
 )
 

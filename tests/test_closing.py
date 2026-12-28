@@ -676,14 +676,6 @@ def test_the_plan_has_only_what_a_client_needs():
     assert second["fix"]["skill"] == "broker-optout"
 
 
-def test_a_company_scan_has_no_plan():
-    state = scan(username="nightowl")
-    given = [state.classifications[0].model_copy(update={"type": "company"})]
-    repository.save(state.model_copy(update={"classifications": given}))
-    with pytest.raises(ValueError, match="not a scan of a person"):
-        server.get_plan("abcd1234")
-
-
 def test_each_answer_can_change():
     runner.replan(scan(account("GitHub", **NAMED), broker()))
     first = server.get_plan("abcd1234")["leaks"][0]["id"]
