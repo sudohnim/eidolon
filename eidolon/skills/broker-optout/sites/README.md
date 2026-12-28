@@ -35,6 +35,7 @@ Correct the file, and send the change to the project.
 3. If no way leads to the `goal`, set the `level` to `broken`. Never change the `goal`.
 4. Set `checked` to the day of your visit. Set `worked` only after a new search did not find your page.
 5. Write no data of a person in the file.
+6. Ask for no ID, payment or password. If the site can ask for one, end the sentence with `: stop, and ask the user.` Eidolon does not load a file that asks for it.
 
 ## The fields
 

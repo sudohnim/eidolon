@@ -425,7 +425,7 @@ The tool that finds your address also finds the address of another person.
 | SAFE-03 | open | the same | Say in the document that a person can change open code, so this check only makes misuse harder | The limit is in the readme |
 | SAFE-04 | open | `eidolon/core/subjects.py` | A helper can work for several people. Each person has their own consent, folder and deletion | The data of two people never mix in a batch |
 | SAFE-05 | open | playbooks | A change of a domain, a link, a receiver or a field needs the review of two people | The rule is in the repository, and CI marks such a change |
-| SAFE-06 | open | `eidolon/core/playbooks.py` | A list of values that no playbook can ask for: full ID number, Social Security number, bank data, password | A playbook with one of them does not load |
+| SAFE-06 | done | `eidolon/core/playbooks.py` | A list of values that no playbook can ask for: full ID number, Social Security number, bank data, password | A playbook with one of them does not load |
 | SAFE-07 | open | `SKILL.md` of each skill | The dangerous facts come first, because a weak client can ignore the rest | The first section has the limits |
 
 ## 19. The playbook
@@ -456,7 +456,7 @@ worked = ""
 references = ["https://github.com/example/playbooks"]
 +++
 
-Never give: an ID, a birth date.
+The site can ask for an ID: stop, and ask the user.
 
 1. Open the search link, and find the page of the person.
 2. Copy its link into the opt-out form.

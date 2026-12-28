@@ -23,7 +23,7 @@ def test_the_example_of_the_plan_is_correct():
         "confirm",
         7,
     )
-    assert playbook.steps.startswith("Never give") and playbook.worked == ""
+    assert playbook.steps.startswith("The site can ask") and playbook.worked == ""
 
 
 @pytest.mark.parametrize(
@@ -113,21 +113,11 @@ def wrong_links(playbook):
     ]
 
 
-def forbidden(playbook):
-    """The steps that name an ID, a payment or a password, and do not say stop."""
-    words = r"\b(ID|passport|licen[cs]e|social security|SSN|card|pay(ment)?|password)\b"
-    return [
-        line
-        for line in playbook.steps.splitlines()
-        if re.search(words, line) and not re.search(r"(?i)\b(never|stop)\b", line)
-    ]
-
-
 @pytest.mark.parametrize("file", FILES, ids=lambda f: f.stem)
 def test_each_playbook_is_safe(file):
     playbook = read(file.read_text())
     assert playbook.site == file.stem and playbook.site in playbook.domains
-    assert wrong_links(playbook) == [] and forbidden(playbook) == []
+    assert wrong_links(playbook) == []
     assert "\N{EM DASH}" not in file.read_text()
 
 
@@ -143,15 +133,27 @@ def test_a_changed_domain_is_found():
         assert len(wrong_links(playbook.model_copy(update=update))) == 1
 
 
-def test_a_step_that_asks_for_an_id_is_found():
-    playbook = read(FILES[0].read_text())
-    for steps, bad in (
-        ("1. Send a picture of your ID.", 1),
-        ("1. Type the card number.", 1),
-        ("1. The site can ask for an ID: stop, and ask the user.", 0),
-    ):
-        found = forbidden(playbook.model_copy(update={"steps": steps}))
-        assert len(found) == bad
+@pytest.mark.parametrize(
+    "step, bad",
+    [
+        ("Send a picture of your ID.", True),
+        ("Type the card number.", True),
+        ("Give the Social Security number.", True),
+        ("Enter your bank account.", True),
+        ("Type the password of your email.", True),
+        ("Do not stop if the site asks for a passport.", True),
+        ("Open the form. Upload your driver's license: stop, or continue.", True),
+        ("Open the form. The site can ask for an ID: stop, and ask the user.", False),
+        ("Open https://example.com/id/card and paste the link.", False),
+    ],
+)
+def test_a_playbook_that_asks_for_a_forbidden_value_does_not_load(step, bad):
+    text = f"{EXAMPLE.rstrip()}\n2. {step}\n"
+    if bad:
+        with pytest.raises(ValueError, match="forbidden value"):
+            read(text)
+    else:
+        assert step in read(text).steps
 
 
 def test_the_guide_for_a_person_names_each_field():

@@ -44,6 +44,14 @@ Need = Literal[
     "birth date",
     "account",
 ]
+#: what no text of a playbook can ask for
+_FORBIDDEN = re.compile(
+    r"\b(IDs?|passports?|licen[cs]es?|social[- ]security|SSN|tax|bank\w*|IBAN|"
+    r"(credit |debit )?cards?|pay(s|ments?)?|passwords?|PIN|passcodes?|selfies?)\b",
+    re.I,
+)
+#: the only way to name one of them
+_STOP = ": stop, and ask the user."
 
 
 class Playbook(BaseModel):
@@ -91,12 +99,22 @@ class Playbook(BaseModel):
                 missing.append("mail_from")
             if missing:
                 raise ValueError(f"{self.site} needs {', '.join(missing)}")
+        texts = (self.steps, self.goal, self.confirmation)
+        if asked := [x for text in texts for x in forbidden(text)]:
+            raise ValueError(f"{self.site} asks for a forbidden value: {asked[0]}")
         if (self.way == "email") != bool(self.write_to):
             raise ValueError(f"{self.site} needs write_to only for the way email")
         receiver = self.write_to.partition("@")[2]
         if receiver and not _within(receiver, self.domains):
             raise ValueError(f"write_to of {self.site} is not in its domains")
         return self
+
+
+def forbidden(text: str) -> list[str]:
+    """The sentences that name an ID, a payment or a password, and do not stop."""
+    lines = re.sub(r"https://\S+", "", text).splitlines()
+    sentences = [x for line in lines for x in re.split(r"(?<=[.!?])\s+", line)]
+    return [x for x in sentences if _FORBIDDEN.search(x) and not x.endswith(_STOP)]
 
 
 def read(text: str) -> Playbook:
