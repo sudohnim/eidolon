@@ -5,7 +5,7 @@ level = "unknown"
 harm = "marketing"
 way = "form"
 optout = "https://isapps.acxiom.com/optout/optout.aspx"
-domains = ["acxiom.com"]
+domains = ["acxiom.com", "optoutprescreen.com"]
 goal = "The site confirms that it does not sell the data of the person for advertising"
 days = 30
 +++

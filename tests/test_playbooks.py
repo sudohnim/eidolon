@@ -1,6 +1,7 @@
 """The playbooks of the sites, and the format that each one must have."""
 
 import re
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -86,3 +87,65 @@ def test_a_site_has_one_playbook_with_its_name(sites):
     (sites / "example.com.md").write_text(EXAMPLE)
     with pytest.raises(ValueError, match="two playbooks have clone-of-example.com"):
         playbook_of("example.com")
+
+
+FILES = sorted(p for p in playbooks.SITES.glob("*.md") if p.name != "README.md")
+#: a search through Google finds the pages of a site that has no search link
+SEARCH = "www.google.com"
+
+
+def wrong_links(playbook):
+    """The links that leave the site and its named partners."""
+    links = [x.rstrip(".") for x in re.findall(r"\w+://[^\s`)]+", playbook.steps)]
+    if urlsplit(playbook.search).hostname != SEARCH:
+        links += filter(None, [playbook.search])
+    hosts = {x: "." + (urlsplit(x).hostname or "") for x in [playbook.optout, *links]}
+    hosts |= {x: "." + x for x in playbook.mail_from}
+    known = tuple(f".{x}" for x in playbook.domains)
+    wrong = ("http", "ftp", "javascript", "data")
+    return [
+        x
+        for x, host in hosts.items()
+        if urlsplit(x).scheme in wrong or not host.endswith(known)
+    ]
+
+
+def forbidden(playbook):
+    """The steps that name an ID, a payment or a password, and do not say stop."""
+    words = r"\b(ID|passport|licen[cs]e|social security|SSN|card|pay(ment)?|password)\b"
+    return [
+        line
+        for line in playbook.steps.splitlines()
+        if re.search(words, line) and not re.search(r"(?i)\b(never|stop)\b", line)
+    ]
+
+
+@pytest.mark.parametrize("file", FILES, ids=lambda f: f.stem)
+def test_each_playbook_is_safe(file):
+    playbook = read(file.read_text())
+    assert playbook.site == file.stem and playbook.site in playbook.domains
+    assert wrong_links(playbook) == [] and forbidden(playbook) == []
+    assert "\N{EM DASH}" not in file.read_text()
+
+
+def test_a_changed_domain_is_found():
+    playbook = read(FILES[0].read_text())
+    for update in (
+        {"optout": f"https://{playbook.site}.evil.test/optout"},
+        {"steps": "1. Open https://evil.test/form."},
+        {"steps": f"1. Open http://{playbook.site}/form."},
+        {"search": "https://evil.test/{quoted}"},
+        {"mail_from": ["evil.test"]},
+    ):
+        assert len(wrong_links(playbook.model_copy(update=update))) == 1
+
+
+def test_a_step_that_asks_for_an_id_is_found():
+    playbook = read(FILES[0].read_text())
+    for steps, bad in (
+        ("1. Send a picture of your ID.", 1),
+        ("1. Type the card number.", 1),
+        ("1. The site can ask for an ID: stop, and ask the user.", 0),
+    ):
+        found = forbidden(playbook.model_copy(update={"steps": steps}))
+        assert len(found) == bad
