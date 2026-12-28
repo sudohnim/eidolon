@@ -381,7 +381,7 @@ A sender can be false, so MAIL-04 checks each link too.
 | ID | Status | Where | Task | Done when |
 |---|---|---|---|---|
 | MAIL-01 | done | Gmail connector of Google | Find out which tools it has. The registry shows search, drafts and forward, but only a part of the list | The plan says if it can send a new message |
-| MAIL-02 | open | `SKILL.md` of `broker-optout` | Name the capability (read a message, write a draft), not the product. Without a mailbox, the user opens the link | The skill works with Gmail, Fastmail and no mailbox |
+| MAIL-02 | done | `SKILL.md` of `broker-optout` | Name the capability (read a message, write a draft), not the product. Without a mailbox, the user opens the link | The skill works with Gmail, Fastmail and no mailbox |
 | MAIL-03 | open | the same | Search the sandbox only for messages from the `mail_from` of the playbook, after the date of the request | The skill never lists the inbox |
 | MAIL-04 | done | `eidolon/mcp/server.py` | New tool `check_link(site, url)`: says if the domain of a confirmation link is in the playbook | A link to another domain gives `no`, also with a redirect in its query. The link of a mail service, such as `pstmrk.it`, gives `yes` only if its target is in the playbook |
 | MAIL-05 | open | playbooks with the way `email` | The text of the request, and one receiver. The law comes from the place of the user | The text has only names of fields, no personal data |

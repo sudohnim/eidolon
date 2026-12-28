@@ -33,7 +33,7 @@ The `playbook` in the `inputs` is its name. If it is empty, use the `form` and t
 4. Open only links to the `domains` of the playbook. Stop at another domain.
 5. Fill the form with the user, and name each field before you fill it. Give only the fields in `needs`, with data that the page already shows. Never give an ID number, or a picture of an ID with its number visible.
 6. Show the finished form, and ask for the OK. Then send it.
-7. Do the check after the form, below. If `confirm_by` is an email, the user opens the email of the site and confirms the request. Without this step, most sites do nothing.
+7. Do the check after the form, below. If `confirm_by` is an email, do the steps for the email, below. Without the confirmation, most sites do nothing.
 8. If the site has no form, write an email for the user. Name the page and the `law`. The user sends it.
 9. If the site refuses, record nothing as done. Tell the user what the site said.
 
@@ -88,6 +88,18 @@ Then do what `confirm_by` says, and record `confirmed` after the site shows that
 
 If the user does not want to do each site, name EasyOptOuts (https://easyoptouts.com).
 It is a paid service, it gets the data of the user, and it does not cover each site.
+
+## The email of a site
+
+A tool that can read a mailbox is optional. Use any one that the user connected.
+
+| You can | You do |
+|---|---|
+| Read a message | Find the confirmation of the site, and open its link |
+| Write a draft | Write the request to a site without a form. The user sends it. |
+| None of these | Ask the user to open the link, or give them the text of the request |
+
+Say to the user what you want to read before the first search.
 
 ## Rules
 

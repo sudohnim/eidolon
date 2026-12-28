@@ -80,6 +80,11 @@ def test_only_the_confirmation_of_the_playbook_records_sent():
     ]
 
 
+def test_the_skill_names_no_mailbox():
+    text = (PACKAGE_DIR / "skills/broker-optout/SKILL.md").read_text().lower()
+    assert not re.search("gmail|fastmail|outlook|proton", text)
+
+
 def test_the_goal_of_a_playbook_never_changes():
     """A new playbook adds its goal: UPDATE_SNAPSHOTS=1 uv run pytest."""
     goals = {p.site: p.goal for p in playbooks().values()}
