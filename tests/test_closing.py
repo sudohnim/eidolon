@@ -26,6 +26,7 @@ from eidolon.core.findings import (
 from eidolon.core.leaks import NEXT, next_status
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import SourceResult
+from eidolon.core.streets import label
 from eidolon.mcp import server
 from eidolon.pipeline import paths as search
 from eidolon.pipeline.closing import close, due
@@ -799,7 +800,7 @@ def test_the_plan_has_only_what_a_client_needs():
             {"text": "GitHub (your username)", "url": "https://github.com/nightowl"},
             {
                 "text": "Spokeo (same name as GitHub, same city as GitHub) shows your "
-                f"home address: {HOME}"
+                f"home address: {label(HOME)}"
             },
         ],
         "is_it_you": "confirmed",

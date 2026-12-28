@@ -12,6 +12,7 @@ from eidolon.core.optout import Approval, SiteStatus
 from eidolon.core.pages import SeenPage
 from eidolon.core.playbooks import playbook_of
 from eidolon.core.state import ScanState
+from eidolon.core.streets import hider
 from eidolon.pipeline.closing import safe_link
 from eidolon.report.sanitize import sanitize_inline
 from eidolon.sources.registry import resolve_name
@@ -44,7 +45,11 @@ def run(state: ScanState, ask: Ask) -> None:
     later: set[str] = set()
     while True:
         now = optouts.next_step(state, later)
-        step, rows = now["step"], now["sites"]
+        step, hide = now["step"], hider(state)
+        # the page itself is the name of the row
+        rows = [
+            hide(r) | {"page": r["page"], "link": hide(r["page"])} for r in now["sites"]
+        ]
         if step == "wait":
             break
         left = ", ".join(f"{name}: {count}" for name, count in now["left"].items())
@@ -82,7 +87,7 @@ def run(state: ScanState, ask: Ask) -> None:
 
 
 def _site(step: str, row: Row, ask: Ask) -> str:
-    print(f"\n{row['name']}  {sanitize_inline(row['page'] or row['site'])}")
+    print(f"\n{row['name']}  {sanitize_inline(row['link'] or row['site'])}")
     link = row.get("search") or row["form"]
     if step == "send" and (playbook := playbook_of(row["site"])):
         print("\n".join(f"  {line}" for line in playbook.steps.splitlines()))
@@ -149,7 +154,7 @@ def _decide(state: ScanState, value: str, mine: bool) -> ScanState:
 
 def _shows(row: Row) -> str:
     shows = row.get("shows") or {}
-    facts = [row["page"], shows.get("name"), shows.get("age")]
+    facts = [row["link"], shows.get("name"), shows.get("age")]
     facts += [*shows.get("addresses", [])[:3], *shows.get("relatives", [])[:3]]
     return sanitize_inline(", ".join(filter(None, facts)))
 
@@ -174,6 +179,6 @@ def _batch(rows: list[Row], ask: Ask) -> list[Approval]:
 
 def _write(row: Row) -> None:
     print(f"\n{row['name']} refused: {sanitize_inline(row['reason']) or 'no reason'}.")
-    print(f"  You can write to the site, and name {sanitize_inline(row['page'])}.")
+    print(f"  You can write to the site, and name {sanitize_inline(row['link'])}.")
     print(f"  {row['law']}.\n")
     print(textwrap.indent(row["request"], "  | ", lambda _: True))

@@ -17,6 +17,7 @@ from eidolon.core.pages import SOURCE, SeenPage
 from eidolon.core.playbooks import Playbook, playbook_of, version
 from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
+from eidolon.core.streets import hider
 from eidolon.pipeline.leaks.brokers import deletion_request, deletion_right
 from eidolon.pipeline.look import site_links
 
@@ -228,7 +229,7 @@ def record(
     past = subjects.person_of(state).optouts
     here = [p for p in pages_of(state, past) if p.site == playbook.site]
     if page:
-        was = _page(here, page)
+        was = _page(state, here, page)
         new = was.to(status, playbook.days, reason=reason)
         if status == "sent" and was.playbook != version(playbook.site):
             raise ValueError(
@@ -250,7 +251,7 @@ def record(
 def approve(state: ScanState, batch: list[Approval]) -> ScanState:
     """Keep what the user approved: all of the batch, or nothing."""
     pages = pages_of(state, subjects.person_of(state).optouts)
-    return _save(state, [_approved(_page(pages, x.page), x) for x in batch], [])
+    return _save(state, [_approved(_page(state, pages, x.page), x) for x in batch], [])
 
 
 def _approved(page: OptOut, said: Approval) -> OptOut:
@@ -272,10 +273,13 @@ def _approved(page: OptOut, said: Approval) -> OptOut:
     )
 
 
-def _page(pages: list[OptOut], page: str) -> OptOut:
-    key = decision_key(page)
+def _page(state: ScanState, pages: list[OptOut], page: str) -> OptOut:
+    key, hide = decision_key(page), hider(state)
     if found := next((p for p in pages if decision_key(p.page) == key), None):
         return found
+    # the link of a page can have a street, and then the user saw only its site
+    if len(same := [p for p in pages if decision_key(hide(p.page)) == key]) == 1:
+        return same[0]
     raise ValueError(f"{page} is not in this run: record it with add_page first")
 
 

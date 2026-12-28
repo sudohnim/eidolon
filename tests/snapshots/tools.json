@@ -228,7 +228,7 @@
   },
   {
     "name": "get_plan",
-    "description": "The leaks of one person: the critical ones first, then the easiest fix.\n\nEach leak has its proof, its status and one fix. The fix names the skill, its\ninputs and who does it. For an ``undecided`` leak, ask the USER which of the\n``values`` are about them, then call update_plan. ``check_on`` is the first day\non which a new scan can prove the change. ``no_way`` has the facts of ``hide``\nthat no page leads to.\n\n``look_at`` has a search link for each site that refuses a program. If you have a\nbrowser, open them with the USER, and record each page about them with add_page.",
+    "description": "The leaks of one person: the critical ones first, then the easiest fix.\n\nEach leak has its proof, its status and one fix. The fix names the skill, its\ninputs and who does it. For an ``undecided`` leak, ask the USER which of the\n``values`` are about them, then call update_plan. No tool shows a street: a value\nsuch as \"Reno, NV (address 3f9c2a)\" names one. If the user cannot tell, they can\ntype their own street, and update_plan takes it only if it matches. ``check_on`` is\nthe first day on which a new scan can prove the change. ``no_way`` has the facts of\n``hide`` that no page leads to.\n\n``look_at`` has a search link for each site that refuses a program. If you have a\nbrowser, open them with the USER, and record each page about them with add_page.",
     "inputSchema": {
       "properties": {
         "scan_id": {
@@ -1034,7 +1034,7 @@
   },
   {
     "name": "get_report",
-    "description": "Return a scan's report. ``fmt`` is 'md' (default) or 'json'.\n\nEach one leaves out the leaked-credentials details; call\nreveal_credentials(scan_id) to see those. The JSON has no empty fields and\nno proof data; call get_evidence(scan_id) for that.",
+    "description": "Return a scan's report. ``fmt`` is 'md' (default) or 'json'.\n\nA street shows as its city, its state and a mark. Each format leaves out the\nleaked-credentials details; call\nreveal_credentials(scan_id) to see those. The JSON has no empty fields and\nno proof data; call get_evidence(scan_id) for that.",
     "inputSchema": {
       "properties": {
         "scan_id": {

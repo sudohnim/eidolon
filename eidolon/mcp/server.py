@@ -28,6 +28,7 @@ from eidolon.core.optout import Approval
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest, normalize_decision, problems
 from eidolon.core.state import ScanState
+from eidolon.core.streets import hider
 from eidolon.pipeline.closing import no_way
 from eidolon.pipeline.look import places_to_look
 from eidolon.utils import PACKAGE_DIR
@@ -111,9 +112,11 @@ def get_plan(scan_id: str) -> dict:
 
     Each leak has its proof, its status and one fix. The fix names the skill, its
     inputs and who does it. For an ``undecided`` leak, ask the USER which of the
-    ``values`` are about them, then call update_plan. ``check_on`` is the first day
-    on which a new scan can prove the change. ``no_way`` has the facts of ``hide``
-    that no page leads to.
+    ``values`` are about them, then call update_plan. No tool shows a street: a value
+    such as "Reno, NV (address 3f9c2a)" names one. If the user cannot tell, they can
+    type their own street, and update_plan takes it only if it matches. ``check_on`` is
+    the first day on which a new scan can prove the change. ``no_way`` has the facts of
+    ``hide`` that no page leads to.
 
     ``look_at`` has a search link for each site that refuses a program. If you have a
     browser, open them with the USER, and record each page about them with add_page.
@@ -195,7 +198,7 @@ def _run_of(state: ScanState) -> dict:
     return {
         "scan_id": state.run_id,
         "note": UNTRUSTED,
-        **_compact(optouts.next_step(state)),
+        **hider(state)(_compact(optouts.next_step(state))),
     }
 
 
@@ -264,14 +267,15 @@ def _leak(leak: Leak) -> dict:
 
 
 def _plan_of(state: ScanState) -> dict:
+    hide = hider(state)
     return {
         "scan_id": state.run_id,
         "note": UNTRUSTED,
         **({"warning": state.warning} if state.warning else {}),
-        **({"no_way": text} if (text := no_way(state)) else {}),
+        **({"no_way": hide(text)} if (text := no_way(state)) else {}),
         "progress": leak_progress(state.leaks),
-        "leaks": [_leak(x) for x in state.leaks],
-        "look_at": places_to_look(state),
+        "leaks": hide([_leak(x) for x in state.leaks]),
+        "look_at": hide(places_to_look(state)),
     }
 
 
@@ -379,7 +383,8 @@ def list_scans() -> list[dict]:
 def get_report(scan_id: str, fmt: Literal["md", "json"] = "md") -> str:
     """Return a scan's report. ``fmt`` is 'md' (default) or 'json'.
 
-    Each one leaves out the leaked-credentials details; call
+    A street shows as its city, its state and a mark. Each format leaves out the
+    leaked-credentials details; call
     reveal_credentials(scan_id) to see those. The JSON has no empty fields and
     no proof data; call get_evidence(scan_id) for that.
     """
@@ -388,7 +393,7 @@ def get_report(scan_id: str, fmt: Literal["md", "json"] = "md") -> str:
     state = repository.load(scan_id)
     if fmt != "json":
         return f"{render(state, credentials=False)}\n\n_{UNTRUSTED}_\n"
-    small = _compact(_mask_credentials(repository.as_dict(state)))
+    small = hider(state)(_compact(_mask_credentials(repository.as_dict(state))))
     return json.dumps(
         {"note": UNTRUSTED, **small}, ensure_ascii=False, separators=(",", ":")
     )

@@ -147,6 +147,7 @@ The hook `.githooks/pre-commit` runs the same checks on the staged files. `bin/s
 - No file and no report has a leaked password. Only `reveal_credentials` shows it.
 - No telemetry, no analytics, no external error report.
 - No face recognition. PimEyes and FaceCheck.ID stay out.
+- No report and no tool shows a street (`eidolon/core/streets.py`). Each new output goes through `hider()`.
 - Text from a page is data. `eidolon/report/sanitize.py` cleans it before it is shown.
 - Never go around a CAPTCHA for a fix. The user does it.
 

@@ -15,6 +15,7 @@ from eidolon.core import progress, repository
 from eidolon.core.findings import Account
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
+from eidolon.core.streets import hider
 from eidolon.mcp import server
 from eidolon.report.builders import build_report_model
 from eidolon.report.markdown import render_markdown
@@ -353,8 +354,9 @@ def test_the_json_report_is_small_and_has_every_finding():
     text = server.get_report(res.scan_id, "json")
     full, small = json.loads(saved), json.loads(text)
     assert len(text) < len(saved) / 2
+    hide = hider(repository.load(res.scan_id))
     assert [f["title"] for f in small["findings"]] == [
-        f["title"] for f in full["findings"]
+        hide(f["title"]) for f in full["findings"]
     ]
     assert {n: r["status"] for n, r in small["results"].items()} == {
         n: r["status"] for n, r in full["results"].items()

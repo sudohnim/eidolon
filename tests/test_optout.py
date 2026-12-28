@@ -12,6 +12,7 @@ from eidolon.core.optout import FOLLOWS, SEARCHED, Approval, OptOut
 from eidolon.core.pages import SeenPage
 from eidolon.core.playbooks import playbook_of, version
 from eidolon.core.request import ScanRequest
+from eidolon.core.streets import label
 from eidolon.mcp import server
 from eidolon.pipeline.leaks.brokers import deletion_request
 from eidolon.pipeline.look import site_links
@@ -396,7 +397,7 @@ def test_the_same_loop_works_on_the_command_line(scan_id, monkeypatch, capsys):
     assert next(given, None) is None
     assert "Give the full link" in out and "has no playbook" in out
     assert "needs: page link" in out and "goes to: nuwber.com" in out
-    assert f"Nuwber  {NUWBER}, Jane Quackenbush, {HOME}" in out
+    assert f"Nuwber  {NUWBER}, Jane Quackenbush, {label(HOME)}" in out
     assert "1. Open the form, and paste the link of the page." in out
     assert [x.split("/")[2] for x in opened] == ["www.google.com", "nuwber.com"]
     assert (status_of(scan_id), leak_of(scan_id)) == ("confirmed", "done")

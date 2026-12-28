@@ -88,7 +88,7 @@ def test_many_namesakes_give_no_single_address_as_the_risk():
     assert "24 addresses" in _state_top_risks(many)[0]
 
 
-def test_one_home_in_two_registers_is_one_line_and_one_search():
+def test_one_home_in_two_registers_is_one_line():
     def entry(register: str, address: str, job: str) -> PersonRecord:
         return PersonRecord(
             dedup_key=register,
@@ -115,7 +115,7 @@ def test_one_home_in_two_registers_is_one_line_and_one_search():
     )
     searches = " ".join(groups["Look for Yourself"])
     assert "Acme" in searches and "Property" not in searches
-    assert searches.count("Google, for 7 Elm") == 1
+    assert "7+Elm" not in searches
 
 
 def test_homes_on_two_numbered_streets_stay_apart():

@@ -19,7 +19,7 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 - Someone could try your password from EatStreet on your other accounts. It is public in plain text.
 - Someone could crack your password from Adobe, LinkedIn. A scrambled copy of it is public.
 - Someone could try your password from Dropbox on your other accounts. This site lost the passwords of its users.
-- Someone could look up your name in US election donations and get 12-34 31st Ave Apt 2, Astoria, NY 11101, if this record is yours.
+- Someone could look up your name in US election donations and get Astoria, NY (address 74b43a), if this record is yours.
 
 ---
 
@@ -46,7 +46,7 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 - Chess shows your real name (Test User). A stranger can join these facts with other pages, and learn more about you. Fix: Remove your real name from Chess: https://www.chess.com/member/testuser
 - Twitter shows te**@example.com to each person who types testuser@example.com in its form for a lost password. A stranger learns that you have this account, and a part of your other email or phone number. Fix: Turn off the hint of Twitter, or delete the account. Look in the security settings for the protection of the password reset: https://help.twitter.com/en/managing-your-account/how-to-deactivate-twitter-account
 - Twitter shows te**@example.com to each person who types test@old.example in its form for a lost password. A stranger learns that you have this account, and a part of your other email or phone number. Fix: Turn off the hint of Twitter, or delete the account. Look in the security settings for the protection of the password reset: https://help.twitter.com/en/managing-your-account/how-to-deactivate-twitter-account
-- US election donations shows DOE, JOHN P: 12-34 31st Ave Apt 2, Astoria, NY 11101. Anybody can see where you live. Fix: Prevent the next entry in US election donations. Ask the campaign or the holder to correct an error in the address.: https://www.fec.gov/
+- US election donations shows DOE, JOHN P: Astoria, NY (address 74b43a). Anybody can see where you live. Fix: Prevent the next entry in US election donations. Ask the campaign or the holder to correct an error in the address.: https://www.fec.gov/
 - Your old domain oldblog-testuser.net ended. Another person can register it, and get the email that people still send to it. Fix: Remove the email addresses of oldblog-testuser.net from each account. Or register the domain again
 - Your old domain tuser-dev.io ended. Another person can register it, and get the email that people still send to it. Fix: Remove the email addresses of tuser-dev.io from each account. Or register the domain again
 - A server for PGP keys shows Test User and test.user@example.org next to your email. A stranger who has your email can learn your name and your other addresses. Fix: Make the next PGP key without your name. This server keeps each key. The server keys.openpgp.org shows an address only after your OK: https://keyserver.ubuntu.com
@@ -58,7 +58,7 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 - Spokeo sells a page that can be about you with your name, age, address, phone, relatives and email
 - TruthFinder sells a page that can be about you with your name
 - Whitepages sells a page that can be about you with your name, address and phone
-- New York attorneys shows your phone number with Test User, 1 Example St, New York, NY 10001. It can be about you
+- New York attorneys shows your phone number with Test User, New York, NY (address 60c1cf). It can be about you
 - A company register shows your name as officer, director or promoter at Example Robotics, Inc. It can be about you: https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001999999
 
 ### Changes That Wait for Proof
@@ -85,9 +85,9 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 
 ### Addresses and Phone Numbers
 
-- 123 Main St, San Francisco CA 94102
-- 456 Oak Ave, Oakland, CA, 94601, US
-- 123 Main St, San Francisco, CA, 94102, US
+- San Francisco, CA (address afc37e)
+- Oakland, CA (address 039fd1)
+- San Francisco, CA (address afc37e)
 
 ### Passwords That Have Leaked
 
@@ -115,12 +115,12 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 
 ### Public Records With Your Name, in Your Area
 
-- 12-34 31st Ave Apt 2, Astoria, NY 11101. Engineer at Example Health (US election donations, 2023-2025)
+- Astoria, NY (address 74b43a). Engineer at Example Health (US election donations, 2023-2025)
 - The name and the area match yours, but this can be another person with the same name.
 
 ### Public Records With Your Phone Number
 
-- Test User. 1 Example St, New York, NY 10001 (New York attorneys, 2010)
+- Test User. New York, NY (address 60c1cf) (New York attorneys, 2010)
 - A number can go to a new person, so these can be old owners.
 - 3 complaints about calls from +14155551234 (FCC, the last one in 2024). Callers often fake the number that they show.
 
@@ -139,12 +139,12 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 ### Website: testuserconsulting.com
 
 - Why it is here: its registration shows your email
-- Its registration shows Test User Consulting LLC, 123 Main St, San Francisco, CA, 94102, US
+- Its registration shows Test User Consulting LLC, San Francisco, CA (address afc37e)
 
 ### Company: Test User Consulting LLC
 
 - Why it is here: the registration of testuserconsulting.com
-- New York register: legal contact, JOHN P. DOE, 1 MAIN ST, FLUSHING, NY, 11354
+- New York register: legal contact, JOHN P. DOE, Flushing, NY
 
 ### Possible Companies and Websites, Not Confirmed
 
@@ -168,7 +168,7 @@ Criminals share 4 records with your email, from 4 leaks. We hide the passwords h
 
 ### EatStreet
 
-- password: ********  ·  address: 123 Main St, San Francisco CA 94102  ·  phone: +14155551234
+- password: ********  ·  address: San Francisco, CA (address afc37e)  ·  phone: +14155551234
 
 ### LinkedIn
 
@@ -234,7 +234,6 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - Open these links to see what a stranger can find about you. The sites do not allow an automatic search.
 - Google: https://www.google.com/search?q=%22Test+User%22+San+Francisco
 - Google, with Example Health: https://www.google.com/search?q=%22Test+User%22+%22Example+Health%22
-- Google, for 12-34 31st Ave Apt 2: https://www.google.com/search?q=%2212-34+31ST+AVE+APT+2%22
 - LinkedIn, through Google: https://www.google.com/search?q=site%3Alinkedin.com%2Fin+%22Test+User%22+San+Francisco
 - PDF files, through Google: https://www.google.com/search?q=%22Test+User%22+San+Francisco+filetype%3Apdf
 - 411.com: https://www.google.com/search?q=site%3A411.com+%22Test+User%22+San+Francisco

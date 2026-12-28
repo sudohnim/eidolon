@@ -18,6 +18,7 @@ from eidolon.core.findings import (
     confidence_rank,
 )
 from eidolon.core.state import OrgLead, ScanState, SourceResult
+from eidolon.core.streets import town
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import CompanyInput
 from eidolon.sources.ny_corporations import NyCorporations, NyCorporationsInput
@@ -104,7 +105,8 @@ def _look_up_company(lead: OrgLead) -> tuple[dict[str, SourceResult], list[OrgLe
     results[f"New York register: {lead.value}"] = register
     for f in register.findings:
         if isinstance(f, CorporateRecord):
-            facts = [f.role, str(f.payload.get("person") or ""), f.address]
+            facts = [f.role, str(f.payload.get("person") or "")]
+            facts.append(town(f.address) if f.address else "")
             lead.facts.append(f"New York register: {', '.join(filter(None, facts))}")
     whois = collect(Whoxy(), CompanyInput(company=lead.value))
     results[f"Whoxy: {lead.value}"] = whois

@@ -143,6 +143,7 @@ uv run eidolon delete 1a2b3c4d --person
 - The names of the files do not contain a person. Passwords in the files are masked.
 - `output/subjects/` holds what you said about each person: which results are theirs, and which changes are done. A later scan uses it.
 - `output/undo/` holds the old values of a profile before a change.
+- The files in `output/` have the full addresses. No report and no tool shows a street: you see the city, the state and a mark.
 - `output/audit.log.jsonl` records who started each scan, and why.
 - The command `delete` deletes one scan, the scans of one person, or all scans of an age.
 
@@ -157,7 +158,7 @@ This is what stops a wrong use today:
 
 | Who | What they can do | What stops them |
 |---|---|---|
-| A violent ex-partner who knows a name and a city | Find pages that show a new address | Nothing. Each scan needs a name and a reason for the log, but the log stays on their own computer. |
+| A violent ex-partner who knows a name and a city | Find pages that show a new address | No report and no tool shows a street. They can still open the pages, or read the files on their own computer. |
 | The same person, with your phone or email | Find the accounts and the usernames that you use | Nothing |
 | A thief who has your email address | See your leaked passwords | A paid key of DeHashed. With a key, nothing. |
 | A person who has your computer | Read your scans and your answers | The login and the disk encryption of your computer. `eidolon delete` removes the data. |

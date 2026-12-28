@@ -17,6 +17,7 @@ from eidolon.core.leaks import progress
 from eidolon.core.pages import SeenPage, with_pages
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
+from eidolon.core.streets import hider, resolve
 
 logger = logging.getLogger(__name__)
 
@@ -80,10 +81,25 @@ def decide(state: ScanState, mine: list[str], not_mine: list[str]) -> ScanState:
 
     if ids := {x.id for x in state.leaks} & {*mine, *not_mine}:
         raise ValueError(f"{ids.pop()} is a leak: give its values, not its id")
+    mine, not_mine = _meant(state, mine), _meant(state, not_mine)
     with subjects.edit(state) as subject:
         subject.add(subjects.Subject(mine=mine, not_mine=not_mine))
     said = {"mine": subject.mine, "not_mine": subject.not_mine}
     return replan(judge_again(state.model_copy(update=said)))
+
+
+def _meant(state: ScanState, said: list[str]) -> list[str]:
+    """The values of the results, for the values without a street that a user saw."""
+    hide, shown = hider(state), {}
+    for leak in state.leaks:
+        for value in leak.fix.inputs.get("values") or []:
+            shown[hide(value)] = value
+    out = []
+    for value in said:
+        if not (found := [shown[value]] if value in shown else resolve(state, value)):
+            raise ValueError("no result has this address")
+        out += found
+    return out
 
 
 def answer(state: ScanState, leak_ids: list[str], status: str) -> ScanState:
@@ -146,14 +162,14 @@ def replan(state: ScanState, looked: Collection[str] = ()) -> ScanState:
 def result_of(scan_state: ScanState) -> ScanResult:
     """The headline result of a finished scan."""
 
-    analysis = scan_state.analysis_result
+    analysis, hide = scan_state.analysis_result, hider(scan_state)
     return ScanResult(
         scan_id=scan_state.run_id,
         identifier=_identifier(scan_state),
         progress=progress(scan_state.leaks),
         warning=scan_state.warning,
-        summary=analysis.identity_summary,
-        top_risks=analysis.top_risks,
+        summary=hide(analysis.identity_summary),
+        top_risks=hide(analysis.top_risks),
         skipped_sources=scan_state.skipped_sources(),
         failed_sources=scan_state.failed_sources(),
         path=str(repository.scan_path(scan_state.run_id) or ""),

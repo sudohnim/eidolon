@@ -15,7 +15,7 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 
 ## Top Risks
 
-- Someone could look up your name in US election donations and get 12-34 31st Ave Apt 2, Astoria, NY 11101, if this record is yours.
+- Someone could look up your name in US election donations and get Astoria, NY (address 74b43a), if this record is yours.
 - Someone could find you on BeenVerified, Spokeo, TruthFinder and 1 more, with details such as address, age, email and 3 more.
 
 ---
@@ -24,7 +24,7 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 
 ### Open Leaks, the Easiest Fix First
 
-- US election donations shows DOE, JOHN P: 12-34 31st Ave Apt 2, Astoria, NY 11101. Anybody can see where you live. Fix: Prevent the next entry in US election donations. Ask the campaign or the holder to correct an error in the address.: https://www.fec.gov/
+- US election donations shows DOE, JOHN P: Astoria, NY (address 74b43a). Anybody can see where you live. Fix: Prevent the next entry in US election donations. Ask the campaign or the holder to correct an error in the address.: https://www.fec.gov/
 
 ### Is This You?
 
@@ -44,7 +44,7 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 
 ### Public Records With Your Name, in Your Area
 
-- 12-34 31st Ave Apt 2, Astoria, NY 11101. Engineer at Example Health (US election donations, 2023-2025)
+- Astoria, NY (address 74b43a). Engineer at Example Health (US election donations, 2023-2025)
 - The name and the area match yours, but this can be another person with the same name.
 
 ### Accounts That May Be Yours
@@ -63,7 +63,7 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 ### Possible Companies and Websites, Not Confirmed
 
 - Acme Technologies Inc: director (US/DE), name match only, https://opencorporates.com/officers/12345
-- DOE HOLDINGS LLC: legal contact (US/NY), name match only in the same area, 1 MAIN ST, FLUSHING, NY, 11354, https://data.ny.gov/resource/n9v6-gdp6.json?dos_id=5839343
+- DOE HOLDINGS LLC: legal contact (US/NY), name match only in the same area, Flushing, NY (address 991e73), https://data.ny.gov/resource/n9v6-gdp6.json?dos_id=5839343
 - Example Robotics, Inc.: officer, director or promoter (SEC filings 2021-2023), name match only in the same area, New York, NY, https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001999999
 - These can belong to someone else, so the scan did not look them up. To look up a company, scan again with --org "NAME".
 
@@ -102,7 +102,6 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 - Open these links to see what a stranger can find about you. The sites do not allow an automatic search.
 - Google: https://www.google.com/search?q=%22Test+User%22+New+York
 - Google, with Example Health: https://www.google.com/search?q=%22Test+User%22+%22Example+Health%22
-- Google, for 12-34 31st Ave Apt 2: https://www.google.com/search?q=%2212-34+31ST+AVE+APT+2%22
 - LinkedIn, through Google: https://www.google.com/search?q=site%3Alinkedin.com%2Fin+%22Test+User%22+New+York
 - PDF files, through Google: https://www.google.com/search?q=%22Test+User%22+New+York+filetype%3Apdf
 - 411.com: https://www.google.com/search?q=site%3A411.com+%22Test+User%22+New+York

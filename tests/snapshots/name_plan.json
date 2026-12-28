@@ -6,11 +6,11 @@
   "leaks": [
     {
       "id": "511c4e",
-      "leak": "US election donations shows DOE, JOHN P: 12-34 31st Ave Apt 2, Astoria, NY 11101",
+      "leak": "US election donations shows DOE, JOHN P: Astoria, NY (address 74b43a)",
       "harm": "Anybody can see where you live",
       "proof": [
         {
-          "text": "US election donations shows DOE, JOHN P: 12-34 31st Ave Apt 2, Astoria, NY 11101",
+          "text": "US election donations shows DOE, JOHN P: Astoria, NY (address 74b43a)",
           "url": "https://www.fec.gov/data/receipts/individual-contributions/?contributor_name=DOE%2C%20JOHN%20P"
         }
       ],
@@ -247,11 +247,11 @@
       "leak": "4 public records have your name, but nothing else matches",
       "proof": [
         {
-          "text": "US election donations shows DOE, JOHN: 9 Elm St, Buffalo, NY 14201",
+          "text": "US election donations shows DOE, JOHN: Buffalo, NY (address 39939d)",
           "url": "https://www.fec.gov/data/receipts/individual-contributions/?contributor_name=DOE%2C%20JOHN"
         },
         {
-          "text": "New York property tax rolls shows John Doe: 9 Elm St, Buffalo, NY 14201"
+          "text": "New York property tax rolls shows John Doe: Buffalo, NY (address 39939d)"
         },
         {
           "text": "A court record shows the case Doe v. Acme Corp",
@@ -270,7 +270,7 @@
         "title": "Say which of these are about you",
         "inputs": {
           "values": [
-            "9 Elm St, Buffalo, NY 14201",
+            "Buffalo, NY (address 39939d)",
             "https://www.courtlistener.com/docket/12345/",
             "https://opencorporates.com/officers/12345"
           ]
@@ -283,7 +283,6 @@
   "look_at": {
     "Google": "https://www.google.com/search?q=%22Test+User%22+New+York",
     "Google, with Example Health": "https://www.google.com/search?q=%22Test+User%22+%22Example+Health%22",
-    "Google, for 12-34 31st Ave Apt 2": "https://www.google.com/search?q=%2212-34+31ST+AVE+APT+2%22",
     "LinkedIn, through Google": "https://www.google.com/search?q=site%3Alinkedin.com%2Fin+%22Test+User%22+New+York",
     "PDF files, through Google": "https://www.google.com/search?q=%22Test+User%22+New+York+filetype%3Apdf",
     "411.com": "https://www.google.com/search?q=site%3A411.com+%22Test+User%22+New+York",

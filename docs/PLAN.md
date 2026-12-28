@@ -424,7 +424,7 @@ The tool that finds your address also finds the address of another person.
 | ID | Status | Where | Task | Done when |
 |---|---|---|---|---|
 | SAFE-01 | done | docs | Write down who can misuse the tool, how, and what stops it. Start with a violent ex-partner | The list has a measure or an honest "nothing" for each case |
-| SAFE-02 | open | `eidolon/report/`, `eidolon/mcp/server.py` | Never show a street: a report and a tool give only the site, the city and the state. If the user types their own street, say only if it matches (USER-17) | No report and no tool returns a street that the user did not type |
+| SAFE-02 | done | `eidolon/report/`, `eidolon/mcp/server.py` | Never show a street: a report and a tool give only the site, the city and the state. If the user types their own street, say only if it matches (USER-17) | No report and no tool returns a street that the user did not type |
 | SAFE-03 | done | the same | Say in the document that a person can change open code, so this check only makes misuse harder | The limit is in the readme |
 | SAFE-04 | done | `eidolon/core/subjects.py` | A helper can work for several people. Each person has their own consent, folder and deletion | The data of two people never mix in a batch |
 | SAFE-05 | done | playbooks | A change of a domain, a link, a receiver or a field needs the review of two people | The rule is in the repository, and CI marks such a change |

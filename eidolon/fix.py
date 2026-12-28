@@ -21,6 +21,7 @@ from eidolon.core.authorization import Authorization
 from eidolon.core.leaks import Leak, progress
 from eidolon.core.playbooks import mail_filters, playbook_of
 from eidolon.core.state import ScanState
+from eidolon.core.streets import hider
 from eidolon.pipeline.closing import due, safe_link
 from eidolon.report.sanitize import sanitize_inline
 from eidolon.utils import counted
@@ -94,6 +95,12 @@ def _github_login() -> str:
         return ""
 
 
+def _leaks(state: ScanState) -> list[Leak]:
+    """The leaks as the user sees them, without a street."""
+    hide = hider(state)
+    return [Leak.model_validate(hide(x.model_dump())) for x in state.leaks]
+
+
 def _show(leak: Leak) -> None:
     print(f"\n{sanitize_inline(leak.leak)}.")
     if leak.harm:
@@ -163,7 +170,7 @@ def _decide(state: ScanState) -> ScanState:
     """Ask about the results that can be about another person."""
     mine: list[str] = []
     others: list[str] = []
-    for leak in [x for x in state.leaks if x.status == "undecided"]:
+    for leak in [x for x in _leaks(state) if x.status == "undecided"]:
         _show(leak)
         values = list(leak.fix.inputs.get("values") or [])
         if len(values) < 2:
@@ -187,7 +194,7 @@ def _fix(state: ScanState, answered: bool = False) -> None:
     seen: set[str] = set()
     ask = {"open", "done", "accepted"} if answered else {"open"}
     while leak := next(
-        (x for x in state.leaks if x.status in ask and x.id not in seen), None
+        (x for x in _leaks(state) if x.status in ask and x.id not in seen), None
     ):
         seen.add(leak.id)
         result = _do(leak)
@@ -211,8 +218,9 @@ _TITLES = {
 def _print(state: ScanState) -> None:
     if state.warning:
         print(f"\n{state.warning}")
+    leaks = _leaks(state)
     for status, title in _TITLES.items():
-        if found := [x for x in state.leaks if x.status == status]:
+        if found := [x for x in leaks if x.status == status]:
             print(f"\n{title}: {len(found)}")
             for leak in found:
                 back = " (it is back)" * leak.back
@@ -252,7 +260,10 @@ def _report(scan_id: str | None, fmt: Literal["md", "json"]) -> None:
         state = repository.load(scan_id)
     except (FileNotFoundError, ValueError) as e:
         sys.exit(f"Error: {e}")
-    print(state.model_dump_json(indent=2) if fmt == "json" else render(state))
+    if fmt == "json":
+        shown = hider(state)(state.model_dump(mode="json"))
+        return print(json.dumps(shown, indent=2, ensure_ascii=False))
+    print(render(state))
 
 
 def _delete(args: argparse.Namespace) -> None:

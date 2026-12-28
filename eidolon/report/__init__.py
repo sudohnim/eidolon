@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from eidolon.core.state import ScanState
+from eidolon.core.streets import hider
 from eidolon.report.builders import build_report_model
 from eidolon.report.markdown import render_markdown
 from eidolon.report.sections import Dossier
@@ -30,11 +31,12 @@ def dossier_lines(state: ScanState) -> list[str]:
         "_Actual records found in breach dumps for this exact mailbox - "
         f"{records} across {sources}._"
     )
+    hide = hider(state)
     lines = ["---", "", "## Your Actual Leaked Data", "", intro, ""]
     for group in model.dossier.groups:
         lines += (
             [f"### {group.source}", ""]
-            + [f"- {rec.display(reveal=True)}" for rec in group.records]
+            + [f"- {hide(rec.display(reveal=True))}" for rec in group.records]
             + [""]
         )
     return lines
@@ -49,4 +51,4 @@ def render(
     model = build_report_model(state)
     if model.dossier and not credentials:
         model.dossier = Dossier(intro=HIDDEN_INTRO)
-    return render_markdown(model)
+    return hider(state)(render_markdown(model))

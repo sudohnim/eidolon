@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from urllib.parse import quote, quote_plus, urlencode
 
-from eidolon.analysis.facts import area_records, place_key, plain_case
+from eidolon.analysis.facts import area_records
 from eidolon.core.findings import BrokerExposure
 from eidolon.core.names import fold
 from eidolon.core.places import state_code
@@ -29,12 +29,9 @@ def places_to_look(state: ScanState) -> dict[str, str]:
         for job in r.jobs
         if not re.search("^(property )?owner", job, re.I)
     )
-    homes = {place_key(r): r for r in reversed(records) if r.address}
-    streets = [r.address.split(",")[0] for r in reversed(homes.values())]
     queries = [
         ("Google", f"{exact} {near}"),
         *((f"Google, with {e}", f'{exact} "{e}"') for e in list(employers)[:3]),
-        *((f"Google, for {plain_case(s)}", f'"{s}"') for s in streets[:2]),
         ("LinkedIn, through Google", f"site:linkedin.com/in {exact} {near}"),
         ("PDF files, through Google", f"{exact} {near} filetype:pdf"),
     ]
