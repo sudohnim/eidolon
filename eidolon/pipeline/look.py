@@ -9,7 +9,7 @@ from eidolon.analysis.facts import area_records
 from eidolon.core.findings import BrokerExposure
 from eidolon.core.names import fold
 from eidolon.core.places import state_code
-from eidolon.core.playbooks import playbook_of, playbooks
+from eidolon.core.playbooks import playbook_of, playbooks, rank
 from eidolon.core.state import ScanState
 from eidolon.sources.registry import resolve_name
 
@@ -61,5 +61,5 @@ def site_links(state: ScanState) -> dict[str, str]:
         "quoted": quote_plus(exact),
         "near": urlencode({"name": name} | ({"citystatezip": place} if place else {})),
     }
-    every = {p.site: p for p in playbooks().values() if p.search}
+    every = {p.site: p for p in sorted(playbooks().values(), key=rank) if p.search}
     return {site: p.search.format(**parts) for site, p in every.items()}

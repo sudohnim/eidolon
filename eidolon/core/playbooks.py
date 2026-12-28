@@ -11,7 +11,7 @@ import tomllib
 from collections.abc import Iterable
 from datetime import date
 from functools import lru_cache
-from typing import Annotated, Literal
+from typing import Annotated, Literal, get_args
 from urllib.parse import unquote, urlsplit
 from xml.sax.saxutils import quoteattr
 
@@ -29,7 +29,7 @@ Text = Annotated[str, Field(min_length=1)]
 #: auto: the agent does all of it after the approval; confirm: it also opens a link
 #: from the mailbox; assist: the user does a check, a call or a login;
 #: broken: the site does not work now; unknown: nobody visited the site yet
-Level = Literal["auto", "confirm", "assist", "broken", "unknown"]
+Level = Literal["auto", "confirm", "assist", "unknown", "broken"]
 #: what a form can get. An ID, a payment and a password are not in this list
 Need = Literal[
     "page link",
@@ -140,6 +140,18 @@ def playbooks() -> dict[str, Playbook]:
             if out.setdefault(domain, playbook) is not playbook:
                 raise ValueError(f"two playbooks have {domain}")
     return out
+
+
+def rank(playbook: Playbook) -> tuple[int, int, int, str]:
+    """The sites with an address first, then the ones that one request closes."""
+    fields = Playbook.model_fields
+    harms = get_args(fields["harm"].annotation)
+    return (
+        harms.index(playbook.harm),
+        get_args(Level).index(playbook.level),
+        -len(playbook.covers),
+        playbook.site,
+    )
 
 
 def playbook_of(host: str) -> Playbook | None:

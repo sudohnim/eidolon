@@ -688,7 +688,7 @@ The test for each row: can a person with no money, no technical skill and a real
 |---|---|---|---|---|
 | OPEN-01 | later | new repository | Move the playbooks to a public repository, when the format did not change during a full run | Eidolon and the plugin take a fixed version of it |
 | OPEN-02 | later | the same | Make a small website from the playbooks, without tracking, that also prints well | A person without an AI client can do an opt-out |
-| OPEN-03 | later | playbooks | Order the sites by harm: a home address first | The first ten minutes remove the worst pages |
+| OPEN-03 | done | playbooks | Order the sites by harm: a home address first | The first ten minutes remove the worst pages |
 | OPEN-04 | later | other AI clients | Do the same three playbooks with other clients, and write down the results | A table shows which client can do which level |
 | OPEN-05 | later | a local model | Do the same with a model on the computer, for people who cannot send data to a company | The guide says which model works, or that none does |
 | OPEN-06 | later | the free path | A test that the whole loop works without one paid key | It passes with an empty `.env` |

@@ -14,7 +14,7 @@ from eidolon.core import subjects
 from eidolon.core.findings import BrokerExposure, BrokerRecord, Confidence
 from eidolon.core.optout import Approval, OptOut, SiteStatus
 from eidolon.core.pages import SOURCE, SeenPage
-from eidolon.core.playbooks import Playbook, playbook_of, version
+from eidolon.core.playbooks import Playbook, playbook_of, rank, version
 from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
 from eidolon.core.streets import hider
@@ -148,22 +148,48 @@ def _group(step: str, pages: list[OptOut], books: dict[str, Playbook]) -> list[O
     return pages[: max(1, min([FEW, *(m // MINUTES for m in limits)]))]
 
 
-def next_step(state: ScanState, later: Collection[str] = ()) -> dict[str, Any]:
-    """The step that comes next, its sites, and how much is left. ``later`` has the
-    pages, and the sites to search, that the user does not want to do now."""
+def _todo(state: ScanState, later: Collection[str]) -> dict[str, list[OptOut]]:
+    """step -> its pages and searches, the worst sites first."""
     past = subjects.person_of(state).optouts
     pages = pages_of(state, past)
-    searches = _searches(state, pages, past)
-    shown = {decision_key(p.page): record for p, record, _ in _seen(state)}
-    links, place = site_links(state), state.location_state or ""
-    books = {p.site: b for p in [*pages, *searches] if (b := playbook_of(p.site))}
+    every = [*_searches(state, pages, past), *pages]
+    books = {p.site: b for p in every if (b := playbook_of(p.site))}
     todo: dict[str, list[OptOut]] = {step: [] for step in STEPS}
-    for page in [*searches, *pages]:
+    for page in sorted(every, key=lambda x: rank(books[x.site])):
         what = _step(page, books[page.site]) if page.page else "search"
         if (page.page or page.site) not in later:
             todo[what].append(page)
+    return todo
+
+
+def due(state: ScanState) -> dict[str, list[str]]:
+    """step -> the names of its sites, without the ones that wait."""
+    todo = _todo(state, ())
+    todo.pop("wait")
+    return {s: _names(pages) for s, pages in todo.items() if pages}
+
+
+def _names(pages: list[OptOut]) -> list[str]:
+    books = [b for p in pages if (b := playbook_of(p.site))]
+    return list(dict.fromkeys(b.name for b in books))
+
+
+def next_search(state: ScanState) -> str:
+    """The day of the next search, or "" if there is none."""
+    past = subjects.person_of(state).optouts
+    every = [*pages_of(state, past), *(x for x in past if not x.page)]
+    return f"{min((x.check_on for x in every if x.check_on), default='')}"
+
+
+def next_step(state: ScanState, later: Collection[str] = ()) -> dict[str, Any]:
+    """The step that comes next, its sites, and how much is left. ``later`` has the
+    pages, and the sites to search, that the user does not want to do now."""
+    todo = _todo(state, later)
     step = next((s for s in STEPS if todo[s]), "wait")
-    days = [p.check_on for p in [*pages, *(x for x in past if not x.page)]]
+    shown = {decision_key(p.page): record for p, record, _ in _seen(state)}
+    links, place = site_links(state), state.location_state or ""
+    every = [page for pages in todo.values() for page in pages]
+    books = {p.site: b for p in every if (b := playbook_of(p.site))}
     return {
         "step": step,
         "do": STEPS[step],
@@ -178,7 +204,8 @@ def next_step(state: ScanState, later: Collection[str] = ()) -> dict[str, Any]:
             for p in _group(step, todo[step], books)
         ],
         "left": {s: len(todo[s]) for s in STEPS if s != "wait" and todo[s]},
-        "next_search": f"{min((d for d in days if d), default='')}",
+        "came_back": _names([p for p in every if p.status == "back"]),
+        "next_search": next_search(state),
     }
 
 

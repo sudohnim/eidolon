@@ -10,7 +10,7 @@ from eidolon.app import optouts, runner
 from eidolon.core import repository, subjects
 from eidolon.core.optout import FOLLOWS, SEARCHED, Approval, OptOut
 from eidolon.core.pages import SeenPage
-from eidolon.core.playbooks import playbook_of, version
+from eidolon.core.playbooks import playbook_of, rank, version
 from eidolon.core.request import ScanRequest
 from eidolon.core.streets import label
 from eidolon.mcp import server
@@ -127,6 +127,17 @@ def test_a_run_starts_with_a_few_searches_and_continues_after_them(scan_id):
     last = server.get_run(scan_id)
     assert last["step"] == "wait" and "sites" not in last
     assert last["next_search"] == f"{date.today() + timedelta(days=120)}"
+
+
+def test_the_worst_sites_that_one_request_closes_come_first(scan_id):
+    links = list(site_links(repository.load(scan_id)))
+    assert links == sorted(links, key=lambda x: rank(playbook_of(x)))
+    # one request for each: 44, 15, 10, 9 and 2 or more sites
+    assert "infotracer.com" in links[:5] and "privatereports.com" in links[:5]
+    assert playbook_of(links[-1]).level == "broken"
+    spokeo = playbook_of("spokeo.com")
+    phone = spokeo.model_copy(update={"harm": "phone", "level": "auto"})
+    assert rank(spokeo) < rank(phone)
 
 
 def test_each_page_gets_the_step_of_its_status(scan_id):
