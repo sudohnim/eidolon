@@ -17,12 +17,8 @@ WRONG_LAYER = {
     "core.registry",
     "core.runner",
 }
-#: REF-01, REF-02 and SPLIT empty this list
+#: REF-02 empties this list
 IN_A_CYCLE = {
-    "core.batch",
-    "core.runner",
-    "pipeline.company",
-    "pipeline.staff",
     "sources.apify",
     "sources.broker_scan",
     "sources.fastpeoplesearch",

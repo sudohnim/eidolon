@@ -18,16 +18,13 @@ from eidolon.core import progress
 from eidolon.core.authorization import Authorization
 from eidolon.core.batch import run_batch
 from eidolon.core.cancel import FLAG, Cancelled, check
-from eidolon.core.request import ScanRequest, normalize_domain, normalize_fact
+from eidolon.core.request import ScanRequest
 from eidolon.core.runner import (
     ScanResult,
     result_of,
-    run_company_scan,
     run_scan,
-    run_scope_scan,
     verify_scan,
 )
-from eidolon.core.scope import Scope
 from eidolon.core.state import ScanState
 
 JobStatus = Literal["running", "done", "error", "cancelled"]
@@ -122,32 +119,6 @@ def start_scan(request: ScanRequest, authorization: Authorization) -> dict:
 
 def start_verify(scan_id: str, authorization: Authorization) -> dict:
     return _start(partial(verify_scan, scan_id, authorization))
-
-
-def start_scope_scan(scope: Scope, authorization: Authorization) -> dict:
-    return _start(partial(run_scope_scan, scope, authorization))
-
-
-def start_company_scan(
-    company: str,
-    domains: list[str],
-    not_mine: list[str] | None,
-    authorization: Authorization,
-    scope: Scope | None = None,
-) -> dict:
-    for domain in [*domains, *(not_mine or [])]:
-        normalize_domain(domain)
-    normalize_fact(company)
-    return _start(
-        partial(
-            run_company_scan,
-            company,
-            domains,
-            not_mine,
-            authorization=authorization,
-            scope=scope,
-        )
-    )
 
 
 def _start(scan: Callable[..., ScanResult]) -> dict:
