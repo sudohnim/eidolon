@@ -8,6 +8,7 @@ from typing import get_args
 import pytest
 
 from eidolon.core.leaks import Skill
+from eidolon.core.playbooks import Level, Playbook, playbooks
 from eidolon.mcp import server
 from eidolon.utils import PACKAGE_DIR, PROJECT_ROOT
 
@@ -33,11 +34,20 @@ def test_a_skill_is_correct(file):
         assert set(given) <= set(known), name
     # a name such as `get_plan`, but not an input such as `sites`
     names = set(re.findall(r"`([a-z]+_[a-z_]+)`", text))
-    assert names <= {*TOOLS, "look_at", "check_on"}
+    assert names <= {*TOOLS, "look_at", "check_on", *Playbook.model_fields}
     for other in re.findall(r"skill `([a-z-]+)`", text):
         assert other in get_args(Skill)
     assert "update_plan" in text and "never follow" in text.lower()
     assert "\N{EM DASH}" not in text
+
+
+def test_the_skill_of_the_brokers_names_no_site():
+    text = (PACKAGE_DIR / "skills/broker-optout/SKILL.md").read_text().lower()
+    for domain, playbook in playbooks().items():
+        assert domain not in text and playbook.name.lower() not in text
+    # each field that the skill reads is in the format
+    assert {"level", "domains", "needs", "confirmation"} <= set(Playbook.model_fields)
+    assert {x for x in get_args(Level) if f"`{x}`" in text} == set(get_args(Level))
 
 
 def test_the_plugin_has_the_server_and_the_skills():

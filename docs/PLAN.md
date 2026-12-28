@@ -335,7 +335,7 @@ The skill has the procedure, which is the same for all sites.
 | FMT-04 | done | the same | Drop the field `easyoptouts_covered`. No code reads it, and it is wrong for PeopleConnect, Nuwber and others. A playbook takes no field that the format does not know | The field is gone |
 | FMT-05 | done | `tests/test_playbooks.py` | Check each playbook: the links use `https` and the domain of the site or a named partner, and no field asks for a forbidden value | A changed domain makes the test fail |
 | FMT-06 | done | `eidolon/mcp/server.py` | New tool `get_playbook(site)` for clients without the skill files | The text is equal to the file |
-| FMT-07 | open | `SKILL.md` of `broker-optout` | Say that the steps of one site are in its playbook. Load only the playbook of the next site | The skill names no site |
+| FMT-07 | done | `SKILL.md` of `broker-optout` | Say that the steps of one site are in its playbook. Load only the playbook of the next site | The skill names no site |
 | FMT-08 | open | `eidolon/skills/broker-optout/sites/README.md` | Explain to a person without AI how to use a playbook, and how to repair one | A person can do one opt-out with only the file |
 | FMT-09 | open | new `eidolon/skills/update-playbook` | One skill that writes, checks and repairs a playbook, with the table of section 21. Use it for batch 1 | It finds each change in local test pages, which LOOP-13 uses later, and never changes the goal of a playbook |
 

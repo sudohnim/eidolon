@@ -541,8 +541,7 @@ def _broker_fix(state: ScanState, found: list[BrokerExposure]) -> LeakFix:
     place = state.location_state or ""
     sites = listed(dict.fromkeys(b.broker or b.domain for b in found))
     pages = [r.url for b in found for r in b.records if r.url]
-    books = [p for b in found if (p := playbook_of(b.domain))]
-    steps = list(dict.fromkeys(f"{p.name}: {p.steps}" for p in books))
+    playbook = playbook_of(found[0].domain)
     return LeakFix(
         skill="broker-optout",
         title=f"Ask {sites} to remove your page",
@@ -552,7 +551,7 @@ def _broker_fix(state: ScanState, found: list[BrokerExposure]) -> LeakFix:
             "site": sites,
             "pages": pages,
             "form": found[0].opt_out_url,
-            "steps": steps,
+            "playbook": playbook.site if playbook else "",
             "law": _deletion_right(place),
             # one request to all registered data brokers
             **(

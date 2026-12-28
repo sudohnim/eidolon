@@ -18,6 +18,7 @@ from eidolon.app import runner
 from eidolon.core import repository, subjects
 from eidolon.core.authorization import Authorization
 from eidolon.core.leaks import Leak
+from eidolon.core.playbooks import playbook_of
 from eidolon.core.state import ScanState
 from eidolon.pipeline.closing import due, safe_link
 from eidolon.report.sanitize import sanitize_inline
@@ -113,6 +114,8 @@ def _do(leak: Leak) -> str:
     if leak.status != "open":
         print(f"  You said: {_TITLES[leak.status].lower()}.")
         options, keys = "[r]eopen  " + options, keys + "r"
+    if playbook := playbook_of(str(fix.inputs.get("playbook"))):
+        print("\n".join(f"  {line}" for line in playbook.steps.splitlines()))
     if safe_link(page):
         print(f"  {page}")
         options, keys = "[o]pen the page  " + options, keys + "o"

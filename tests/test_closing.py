@@ -671,6 +671,15 @@ def test_nothing_changes_when_the_old_values_are_not_saved(monkeypatch, github):
     assert not fix._github(["name"]) and github["name"] == "Jane Doe"
 
 
+def test_fix_shows_the_steps_of_the_site(monkeypatch, capsys):
+    target = {"name": "Jane Quackenbush", "state": "NY", "hide": []}
+    monkeypatch.setattr("builtins.input", lambda _: "l")
+    fix._fix(scan(broker(), **target))
+    shown = capsys.readouterr().out
+    assert "  2. Give an email address.\n" in shown
+    assert "https://www.spokeo.com/optout" in shown
+
+
 def test_fix_asks_which_pages_are_about_the_user(monkeypatch, capsys):
     pages = [account(x, level="unverified") for x in ("Chess", "Reddit")]
     state = scan(*pages, hide=[], username="nightowl")
