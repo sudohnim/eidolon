@@ -6,15 +6,20 @@ The head has the facts that a program needs, and the text has the steps.
 from __future__ import annotations
 
 import hashlib
+import re
 import tomllib
+from collections.abc import Iterable
 from datetime import date
 from functools import lru_cache
 from typing import Annotated, Literal
+from urllib.parse import unquote, urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from eidolon.utils import PACKAGE_DIR
 
+#: they count the clicks, and the link has its real target in its path
+MAIL_SERVICES = ("pstmrk.it",)
 SITES = PACKAGE_DIR / "skills" / "broker-optout" / "sites"
 
 Domain = Annotated[str, Field(pattern=r"^([a-z0-9-]+\.)+[a-z]{2,}$")]
@@ -127,3 +132,45 @@ def text_of(site: str) -> str:
 def version(site: str) -> str:
     """Changes with each change of the playbook."""
     return hashlib.sha256(text_of(site).encode()).hexdigest()[:8]
+
+
+def link_problem(site: str, url: str) -> str:
+    """Why a link in an email of a site is not safe to open, or "" if it is."""
+    if not (playbook := playbook_of(site)):
+        raise ValueError(f"there is no playbook for {site!r}")
+    # a browser reads a backslash as a slash, and Python does not
+    if re.search(r"[\\\s\x00-\x1f]", url) or not url.isascii():
+        return "the link has a character that hides its target"
+    try:
+        parts = urlsplit(url)
+        host = (parts.hostname or "").rstrip(".")
+        if parts.scheme != "https" or parts.port not in (None, 443):
+            return "the link does not use https"
+    except ValueError:
+        return "the link is not correct"
+    if "@" in parts.netloc:
+        return "the link hides its domain behind a name"
+    if not _within(host, playbook.domains):
+        return f"{host} is not in the playbook"
+    own = [x for x in playbook.domains if x not in MAIL_SERVICES]
+    targets = _targets(url[len("https://") + len(parts.netloc) :])
+    if wrong := [x for x in targets if not _within(x, own)]:
+        return f"the link leads to {wrong[0]}, which is not in the playbook"
+    if _within(host, MAIL_SERVICES) and not targets:
+        return f"{host} is a mail service, and the link does not show its target"
+    return ""
+
+
+def _within(host: str, domains: Iterable[str]) -> bool:
+    return any(host == x or host.endswith(f".{x}") for x in domains)
+
+
+def _targets(rest: str) -> list[str]:
+    """The domains in the path and the query of a link."""
+    for _ in range(3):
+        rest = unquote(rest).replace("\\", "/")
+    # with a scheme anywhere, and without one where a value starts
+    named = r"(?:[a-z][a-z0-9+.-]*:)?//+(?:[^/?#&@]*@)?([^/?#&:\\]+)"
+    bare = r"[/=]((?:[a-z0-9-]+\.)+[a-z]{2,})(?=[/?#&:]|$)"
+    found = re.findall(f"{named}|{bare}", rest.lower())
+    return [a or b for a, b in found]

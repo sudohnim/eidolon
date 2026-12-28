@@ -137,6 +137,16 @@ def get_playbook(site: str) -> str:
 
 
 @mcp.tool(annotations=READS)
+def check_link(site: str, url: str) -> dict:
+    """Say if a link in an email of a people-search site leads only to the ``domains``
+    of its playbook. Call it before you open such a link, and never open one that is
+    not ``allowed``: anyone can write an email. Opens nothing.
+    """
+    problem = playbooks.link_problem(site, url)
+    return {"allowed": not problem, **({"why": problem} if problem else {})}
+
+
+@mcp.tool(annotations=READS)
 def get_run(scan_id: str) -> dict:
     """The next step of the opt-out loop on the people-search sites: search, ask,
     approve, send or confirm. ``sites`` has only a few sites at a time, those that need

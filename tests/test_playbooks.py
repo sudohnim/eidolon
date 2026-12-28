@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 import pytest
 
 from eidolon.core import playbooks
-from eidolon.core.playbooks import Level, Playbook, playbook_of, read
+from eidolon.core.playbooks import Level, Playbook, link_problem, playbook_of, read
 from eidolon.utils import PROJECT_ROOT
 
 PLAN = (PROJECT_ROOT / "docs/PLAN.md").read_text()
@@ -160,3 +160,55 @@ def test_the_guide_for_a_person_names_each_field():
         assert f"`{word}`" in guide, word
     for level in get_args(Level):
         assert f"`{level}`" in guide
+
+
+PC = "suppression.peopleconnect.us"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        f"https://{PC}/verify?token=abc",
+        f"https://{PC}:443/verify?email=jane%40example.com",
+        f"https://{PC}/verify?next=https%3A%2F%2F{PC}%2Fcontrol",
+        f"https://click.pstmrk.it/3s/{PC}%2Fverify%3Ftoken%3Dabc/x1/y2",
+    ],
+)
+def test_a_link_of_the_site_is_allowed(url):
+    assert link_problem("peopleconnect.us", url) == ""
+    assert link_problem("intelius.com", url) == ""
+
+
+@pytest.mark.parametrize(
+    "url, why",
+    [
+        ("https://evil.test/verify", "not in the playbook"),
+        ("https://peopleconnect.us.evil.test/", "not in the playbook"),
+        ("https://evilpeopleconnect.us/", "not in the playbook"),
+        (f"http://{PC}/verify", "https"),
+        (f"https://{PC}:8443/verify", "https"),
+        ("javascript:alert(1)", "https"),
+        (f"https://{PC}@evil.test/", "behind a name"),
+        (f"https://evil.test\\@{PC}/", "hides its target"),
+        (f"https://{PC}/ verify", "hides its target"),
+        ("https://p\u0435opleconnect.us/", "hides its target"),
+        ("https://[bad/", "not correct"),
+        (f"https://{PC}/go?next=https%3A%2F%2Fevil.test%2Fx", "leads to evil.test"),
+        (f"https://{PC}/go?next=https%253A%252F%252Fevil.test", "leads to evil.test"),
+        (f"https://{PC}/go?next=%2F%2Fevil.test", "leads to evil.test"),
+        (f"https://{PC}/go?next=%5C%5Cevil.test", "leads to evil.test"),
+        (f"https://{PC}/go?next=https:/evil.test", "leads to evil.test"),
+        (f"https://{PC}/go?next=evil.test/x", "leads to evil.test"),
+        (f"https://{PC}/go?next=HTTPS://{PC}@evil.test/", "leads to evil.test"),
+        ("https://click.pstmrk.it/3s/evil.test%2Fverify/x1", "leads to evil.test"),
+        ("https://click.pstmrk.it/3s/click.pstmrk.it%2F3s", "click.pstmrk.it"),
+        ("https://click.pstmrk.it/x1/y2", "does not show its target"),
+    ],
+)
+def test_a_link_to_another_domain_is_not_allowed(url, why):
+    assert why in link_problem("peopleconnect.us", url)
+
+
+def test_a_site_without_a_playbook_has_no_link():
+    with pytest.raises(ValueError, match="no playbook"):
+        link_problem("evil.test", "https://evil.test/")

@@ -309,6 +309,35 @@
     }
   },
   {
+    "name": "check_link",
+    "description": "Say if a link in an email of a people-search site leads only to the ``domains``\nof its playbook. Call it before you open such a link, and never open one that is\nnot ``allowed``: anyone can write an email. Opens nothing.",
+    "inputSchema": {
+      "properties": {
+        "site": {
+          "title": "Site",
+          "type": "string"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "site",
+        "url"
+      ],
+      "title": "check_linkArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": true,
+      "destructiveHint": null,
+      "idempotentHint": null,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "get_run",
     "description": "The next step of the opt-out loop on the people-search sites: search, ask,\napprove, send or confirm. ``sites`` has only a few sites at a time, those that need\nthe USER last, and ``left`` counts the rest. A run that stopped continues here.\n\nRead the playbook of a site with get_playbook before you use it. ``next_search`` is\nthe day of the next run, when nothing is left.",
     "inputSchema": {
