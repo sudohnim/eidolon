@@ -25,7 +25,7 @@ import structlog
 from pydantic import BaseModel
 
 from eidolon import config
-from eidolon.core.findings import Finding, Severity
+from eidolon.core.findings import Confidence, Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import SourceLocked, Tool
 from eidolon.sources.inputs import CompanyInput, EmailInput
@@ -74,6 +74,7 @@ class Whoxy(Tool[EmailInput | CompanyInput, WhoxyOutput]):
                     dedup_key=f"domain:{d.domain_name}",
                     title=d.domain_name,
                     severity=Severity.INFO if active is False else Severity.LOW,
+                    confidence=Confidence.CONFIRMED,
                     payload={
                         "domain": d.domain_name,
                         "registrar": d.registrar_name,

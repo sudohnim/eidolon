@@ -2,7 +2,6 @@
 
 import json
 import re
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -10,6 +9,7 @@ from pathlib import Path
 import structlog
 from pydantic import BaseModel
 
+from eidolon.core.cancel import run_program
 from eidolon.core.egress import subprocess_env
 from eidolon.core.findings import Confidence, Finding, GoogleFootprint, Severity
 from eidolon.sources.base import Tool
@@ -18,6 +18,7 @@ from eidolon.sources.inputs import EmailInput
 
 class GHuntOutput(BaseModel):
     found: bool = False
+    person_id: str = ""
     name: str = ""
     photo_url: str = ""
     services: list[str] = []
@@ -41,6 +42,7 @@ def _read(answer: dict) -> GHuntOutput:
     contributor = f"https://www.google.com/maps/contrib/{profile['personId']}"
     return GHuntOutput(
         found=True,
+        person_id=profile["personId"],
         name=(profile["names"].get("PROFILE") or {}).get("fullname") or "",
         photo_url="" if photo.get("isDefault") else photo.get("url") or "",
         services=(profile["inAppReachability"].get("PROFILE") or {}).get("apps") or [],
@@ -80,12 +82,12 @@ class Ghunt(Tool[EmailInput, GHuntOutput]):
             return []
         return [
             GoogleFootprint(
-                dedup_key="google:account",
+                dedup_key=f"google:{out.person_id}",
                 title=f"Google account: {out.name}" if out.name else "Google account",
                 severity=Severity.LOW,
                 confidence=Confidence.CONFIRMED,
                 account_name=out.name,
-                **out.model_dump(exclude={"found", "name"}),
+                **out.model_dump(exclude={"found", "person_id", "name"}),
             )
         ]
 
@@ -97,10 +99,8 @@ class Ghunt(Tool[EmailInput, GHuntOutput]):
             answer = Path(folder) / "answer.json"
             # ghunt has no __main__, so this runs its installed program
             program = str(Path(sys.executable).parent / "ghunt")
-            result = subprocess.run(
+            result = run_program(
                 [program, "email", "--json", str(answer), inp.email],
-                capture_output=True,
-                text=True,
                 timeout=self.limit_s(),
                 env=subprocess_env(),
             )

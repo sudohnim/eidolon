@@ -28,7 +28,7 @@ More about the scan:
 
 ## What leaves your computer
 
-- A source gets only the identifier that it searches for, such as the email or the name. The report lists the hosts that were contacted.
+- A source gets only the identifier that it searches for, such as the email or the name. The technical report lists the hosts of each source, but not the hosts of the profile pictures and not the sites that Maigret and Blackbird check.
 - **In an MCP client, the model of the client reads what the tools return.** With Claude, the leaks and the reports go to Anthropic. Leaked passwords do not: only `reveal_credentials` returns them, and only when you ask.
 - The command line sends nothing to a model.
 - Eidolon has no telemetry.
@@ -125,7 +125,9 @@ uv run eidolon verify --due   # for a daily job: scan only when a change is due
 # print the report of the newest scan
 uv run eidolon report --format technical
 uv run eidolon undo           # write the old values of your GitHub profile again
-uv run eidolon delete --person   # delete all data of this person
+
+# delete all data of the person of a scan; the id is in the name of its file
+uv run eidolon delete 1a2b3c4d --person
 ```
 
 `./bin/run.sh` runs the same scan in Docker, with Nmap, Nikto and Blackbird.
@@ -149,7 +151,7 @@ uv run eidolon delete --person   # delete all data of this person
 - `output/subjects/` holds what you said about each person: which results are theirs, and which changes are done. A later scan uses it.
 - `output/undo/` holds the old values of a profile before a change.
 - `output/audit.log.jsonl` records who started each scan, and why.
-- `uv run eidolon delete` deletes one scan, the scans of one person, or all scans of an age.
+- The command `delete` deletes one scan, the scans of one person, or all scans of an age.
 
 ## Intended use
 

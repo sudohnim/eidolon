@@ -73,6 +73,12 @@ def test_report_prints_the_newest_scan(tmp_path, monkeypatch, capsys):
         fix.main(["report", "nope"])
 
 
+def test_only_a_locked_source_asks_for_a_key(capsys):
+    commands._print_skipped(["name_search: SKIPPED. it needs a city or a state"])
+    out = capsys.readouterr().out
+    assert "THIS REPORT IS INCOMPLETE" in out and ".env" not in out
+
+
 def test_missing_targets_file_exits_nonzero(tmp_path, monkeypatch, capsys):
     out, targets, args = _fixture(tmp_path)
     args.targets_file = str(tmp_path / "nope.txt")

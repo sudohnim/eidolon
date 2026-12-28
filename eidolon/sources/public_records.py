@@ -42,6 +42,9 @@ class PublicRecords(Tool[NameInput, PublicRecordsOutput]):
     #: multi-vendor composite (courtlistener.com, opencorporates.com, data.ny.gov)
     vendor = ""
 
+    def check(self, inp: NameInput) -> None:
+        inp.need_full_name()
+
     def run(self, inp: NameInput) -> PublicRecordsOutput:
         # Composite: no single fixture - each vendor loads its own in TEST_MODE.
         log = get_logger(f"eidolon.sources.{self.name}").bind(tool=self.name)

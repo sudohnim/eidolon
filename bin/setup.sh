@@ -9,7 +9,6 @@ NC='\033[0m'
 ok()   { echo -e "${GREEN}[OK]${NC} $1"; }
 warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 fail() { echo -e "${RED}[FAIL]${NC} $1"; }
-info() { echo -e "     $1"; }
 
 ERRORS=0
 UV_VERSION=0.7.19
@@ -67,24 +66,20 @@ mkdir -p output && chmod 700 output  # reports hold personal data
 echo ""
 echo "Checking .env..."
 if [ ! -f ".env" ]; then
-    fail ".env not found - copy the template (every key is optional):"
-    info "cp .env.example .env"
-    ERRORS=$((ERRORS + 1))
-else
-    chmod 600 .env
-    ok ".env present"
-    for var in $(grep -oE '^[A-Z]+_(API_KEY|API_TOKEN|ACTOR_ID)' .env.example | grep -v '^NVD'); do
-        grep -qE "^${var}=[[:space:]]*[^#[:space:]]" .env ||
-            warn "SKIPPED: $var is not set. Activate its plan and add the key (links: .env.example)"
-    done
+    cp .env.example .env
+    ok ".env made from .env.example (every key is optional)"
 fi
+chmod 600 .env
+for var in $(grep -oE '^[A-Z]+_(API_KEY|API_TOKEN|ACTOR_ID)' .env.example | grep -v '^NVD'); do
+    grep -qE "^${var}=[[:space:]]*[^#[:space:]]" .env ||
+        warn "SKIPPED: $var is not set. Activate its plan and add the key (links: .env.example)"
+done
 
 # ── 4. Docker ────────────────────────────────────────
 echo ""
 echo "Checking Docker..."
 if ! command -v docker &>/dev/null; then
-    fail "Docker not found - install Docker Desktop: https://www.docker.com/products/docker-desktop"
-    ERRORS=$((ERRORS + 1))
+    warn "Docker not found (https://www.docker.com/products/docker-desktop). It is necessary only for ./bin/run.sh"
 else
     ok "Docker $(docker --version | awk '{print $3}' | tr -d ',')"
 fi

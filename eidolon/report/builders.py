@@ -32,6 +32,7 @@ from eidolon.core.findings import (
 from eidolon.core.leaks import Leak
 from eidolon.core.registry import LABELS
 from eidolon.core.state import ScanState, SourceResult, WhatIsKnown
+from eidolon.pipeline.closing import no_way
 from eidolon.pipeline.look import places_to_look
 from eidolon.report.sections import (
     Changes,
@@ -63,6 +64,7 @@ from eidolon.report.text import (
     _clean_cred_username,
 )
 from eidolon.sources.nvd import cpe_parts, product_label
+from eidolon.utils import counted
 
 # ── Section builders (each returns None when the section has no content) ─────
 
@@ -100,9 +102,10 @@ def _build_dossier(findings: list[Finding]) -> Dossier | None:
     n = sum(len(g.records) for g in groups)
     return Dossier(
         intro=(
-            f"Criminals share {n} record(s) with your email, from {len(groups)} "
-            "leak(s). We hide the passwords here. To see them, ask your AI assistant "
-            "to reveal the credentials of this scan."
+            f"Criminals share {counted(n, 'record')} with your email, from "
+            f"{counted(len(groups), 'leak')}. We hide the passwords here, and no file "
+            "has them. To see them, ask your AI assistant to scan, then to reveal the "
+            "credentials."
         ),
         groups=groups,
     )
@@ -144,7 +147,8 @@ def _build_training_pile(state: ScanState) -> TrainingPile | None:
     index_id = str((props[0].payload.get("index_id") if props[0].payload else "") or "")
     return TrainingPile(
         intro=TRAINING_PILE_INTRO,
-        headline=(f"{len(props)} site(s) or profile(s), {total} saved page(s):"),
+        headline=f"{counted(len(props), 'site or profile', 'sites or profiles')}, "
+        f"{counted(total, 'saved page')}:",
         index_id=index_id,
         properties=[
             WebProperty(
@@ -470,7 +474,9 @@ def _candidate_groups(state: ScanState) -> list[KnownGroup]:
         KnownGroup(title="Accounts With This Username", items=_account_items(guesses)),
         KnownGroup(title="Probably Other People", items=_other_items(others)),
     ]
-    if len(people := _people(accounts + others)) > 2:
+    # a username has no space, and a name that was searched has one
+    by_username = [a for a in accounts + others if " " not in a.selector]
+    if len(people := _people(by_username)) > 2:
         groups[2].items.append(
             f"These accounts show {len(people)} different names, so several people "
             "use this username."
@@ -567,11 +573,12 @@ def _closing_groups(state: ScanState) -> list[KnownGroup]:
         text = ". ".join(filter(None, parts))
         return f"{text}: {link}" if link and leak.status != "closed" else text
 
-    return [
-        KnownGroup(title=title, items=[line(x) for x in state.leaks if x.status == s])
+    groups = {
+        title: [line(x) for x in state.leaks if x.status == s]
         for s, title in _STATUS.items()
-        if any(x.status == s for x in state.leaks)
-    ]
+    }
+    groups["Your Private Facts"] = list(filter(None, [no_way(state)]))
+    return [KnownGroup(title=t, items=items) for t, items in groups.items() if items]
 
 
 def _missing_group(state: ScanState) -> list[KnownGroup]:
@@ -809,7 +816,7 @@ def _staff_groups(state: ScanState) -> list[KnownGroup]:
             ]
             items.append(" ".join(x for x in facts if x))
         if breaches := sorted({f.breach for f in leaks if f.breach}):
-            items.append(f"In {_count(len(breaches), 'breach', 'breaches')}: ")
+            items.append(f"In {counted(len(breaches), 'breach', 'breaches')}: ")
             items[-1] += ", ".join(_first(breaches, 10, "{} more"))
         if scan := scans.get(login):
             score = f"{scan.risk_score}/100 {scan.risk_level}".strip()
@@ -845,10 +852,6 @@ def _scope_group(state: ScanState) -> list[KnownGroup]:
         "Then add to the same command: --scope scope.toml",
     ]
     return [KnownGroup(title="Test Your Own Hosts", items=items)]
-
-
-def _count(number: int, one: str, many: str = "") -> str:
-    return f"{number} {one if number == 1 else many or one + 's'}"
 
 
 def _weak_points(state: ScanState) -> list[KnownGroup]:
@@ -1086,7 +1089,7 @@ def _follow_up_lines(state: ScanState) -> list[str]:
         if run.status != "ok" or not run.summary:
             continue
         label = kind_labels.get(run.pivot_type, run.pivot_type.title())
-        out.append(f"**{label} `{run.value}` ({run.source})** - {run.summary}")
+        out.append(f"{label} `{run.value}` ({run.source}): {run.summary}")
     return out
 
 
@@ -1212,9 +1215,9 @@ def build_report_model(state: ScanState) -> ReportModel:
             a.kind for a in state.assets if a.owner == "company" and a.state == "active"
         )
         counts = [
-            _count(kinds["domain"], "domain"),
-            _count(kinds["name"], "host name"),
-            _count(kinds["address"], "address", "addresses"),
+            counted(kinds["domain"], "domain"),
+            counted(kinds["name"], "host name"),
+            counted(kinds["address"], "address", "addresses"),
         ]
         points = _weak_points(state)
         leaked = {f.login for f in state.findings_of(StaffLeak)}
@@ -1222,7 +1225,7 @@ def build_report_model(state: ScanState) -> ReportModel:
         model.known_title = "What You Have Online"
         model.summary = (
             f"{primary.value} has {counts[0]}, {counts[1]} and {counts[2]} online, "
-            f"with {_count(len(points), 'type')} of weak point. "
+            f"with {counted(len(points), 'type')} of weak point. "
             + (f"The leaked data has {len(leaked)} of your staff. " if leaked else "")
             + f"{_traffic(state)} "
             f"{HOSTS_INTRO}"

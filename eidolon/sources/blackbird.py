@@ -1,7 +1,6 @@
 import json
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -9,7 +8,8 @@ from pathlib import Path
 import structlog
 from pydantic import BaseModel
 
-from eidolon.core.egress import subprocess_env
+from eidolon.core.cancel import run_program
+from eidolon.core.egress import get_active_policy, subprocess_env
 from eidolon.core.findings import Account, Confidence, Finding, Severity
 from eidolon.sources.base import Tool
 from eidolon.sources.inputs import EmailInput
@@ -17,7 +17,6 @@ from eidolon.sources.inputs import EmailInput
 
 class BlackbirdAccount(BaseModel):
     platform: str
-    url: str
 
 
 class BlackbirdOutput(BaseModel):
@@ -53,7 +52,6 @@ class Blackbird(Tool[EmailInput, BlackbirdOutput]):
                 severity=Severity.MEDIUM,
                 confidence=Confidence.CONFIRMED,
                 platform=a.platform,
-                url=a.url,
                 active=True,
             )
             for a in out.accounts_found
@@ -67,19 +65,21 @@ class Blackbird(Tool[EmailInput, BlackbirdOutput]):
         self, inp: EmailInput, log: structlog.stdlib.BoundLogger
     ) -> BlackbirdOutput:
         command = [sys.executable, "blackbird.py", "--json", "--no-update", "--verbose"]
+        command += ["-e", inp.email]
+        policy = get_active_policy()
+        if policy and policy.proxy:  # it does not read its environment
+            command += ["--proxy", policy.proxy]
         # it writes the results and a log next to its code, so it runs from a copy
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp) / "blackbird"
             unused = shutil.ignore_patterns("results", "logs", "assets", ".git")
             shutil.copytree(BLACKBIRD_DIR, folder, ignore=unused)
-            proc = subprocess.run(
-                [*command, "-e", inp.email],
+            proc = run_program(
+                command,
+                timeout=self.limit_s(),
                 cwd=folder,
                 # it cuts its lines at the width of the terminal
                 env=subprocess_env(PYTHONPATH=str(folder / "src"), COLUMNS="1000"),
-                capture_output=True,
-                text=True,
-                timeout=self.limit_s(),
             )
             files = sorted(folder.glob("results/*/*.json"))
             found = json.loads(files[0].read_text()) if files else []
@@ -96,7 +96,7 @@ class Blackbird(Tool[EmailInput, BlackbirdOutput]):
         if not files and "No accounts were found" not in proc.stdout:
             raise RuntimeError("blackbird wrote no results")
         accounts = [
-            BlackbirdAccount(platform=x.get("name", ""), url=x.get("url", ""))
+            BlackbirdAccount(platform=x.get("name", ""))
             for x in found
             if x.get("status") == "FOUND"
         ]

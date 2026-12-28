@@ -37,3 +37,12 @@ def test_the_report_counts_the_different_names():
     assert "different names" not in str(_items(*same))
     items = _items(*same, _profile("D", "Konrad G"), _profile("E", "Vance"), given=True)
     assert items[-1].startswith("These accounts show 3 different names")
+
+
+def test_a_search_by_name_says_nothing_about_a_username():
+    found = [
+        _profile(site, f"Jane {site} Doe").model_copy(update={"selector": "Jane Doe"})
+        for site in "ABC"
+    ]
+    items = _items(*found)
+    assert len(items) == 3 and "username" not in str(items)

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from eidolon.report.sanitize import sanitize_inline, sanitize_text, sanitize_url
 from eidolon.report.sections import KnownGroup, ReportModel
+from eidolon.utils import counted
 
 _t = sanitize_text  # paragraph slots (keep newlines)
 _i = sanitize_inline  # single-line slots (titles, bullets, items)
@@ -28,10 +29,8 @@ def render_markdown(model: ReportModel) -> str:
         "",
     ]
     if h.risk_score is not None:
-        lines.append(
-            f"**Risk score:** {h.risk_score} out of 100 ({_i(h.risk_level.lower())})"
-        )
-    lines.append("")
+        level = _i(h.risk_level.lower())
+        lines += [f"**Risk score:** {h.risk_score} out of 100 ({level})", ""]
     if h.score_basis:
         lines += [f"Why this score: {_i(h.score_basis)}.", ""]
     if h.score_warning:
@@ -119,7 +118,7 @@ def render_markdown(model: ReportModel) -> str:
         for prop in tp.properties:
             line = (
                 f"- **{_i(prop.target)}** - "
-                f"{_i(str(prop.capture_count))} saved page(s)"
+                f"{counted(prop.capture_count, 'saved page')}"
             )
             url = _u(prop.sample_url)
             if url:
@@ -196,7 +195,7 @@ def render_technical(model: ReportModel) -> str:
             for row in model.coverage.skipped:
                 lines.append(f"- **{_i(row.label)}:** {_i(row.summary)}")
         if model.coverage.follow_ups:
-            lines += ["", f"### {_i(model.coverage.follow_ups_title)}"]
+            lines += ["", f"### {_i(model.coverage.follow_ups_title)}", ""]
             for line in model.coverage.follow_ups:
                 lines.append(f"- {_i(line)}")
 
@@ -209,9 +208,8 @@ def render_technical(model: ReportModel) -> str:
             "",
             "## Evidence & Run Health",
             "",
-            "_Operator reference: what was retrieved, from where, and how "
-            "this run reached the network. Latest official copies of the data "
-            "below can be pulled via the MCP `get_evidence` tool._",
+            "_What each source sent, from which host, and if the request used the "
+            "proxy. The MCP tool `get_evidence` gives the same data._",
             "",
         ]
         if ap.evidence:
@@ -232,10 +230,11 @@ def render_technical(model: ReportModel) -> str:
         if ap.selectors:
             lines += ["### Selectors", ""]
             for sel in ap.selectors:
+                found = counted(sel.finding_count, "finding")
                 lines.append(
                     f"- `{_i(sel.value)}` ({_i(sel.origin)}"
                     + (f" via {_i(sel.derivation)}" if sel.derivation else "")
-                    + f", {_i(sel.confidence)}) - {sel.finding_count} finding(s)"
+                    + f", {_i(sel.confidence)}) - {found}"
                 )
             lines.append("")
 

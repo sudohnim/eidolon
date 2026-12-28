@@ -8,6 +8,7 @@ from urllib.parse import quote, quote_plus, urlencode
 
 from eidolon.analysis.facts import area_records, place_key, plain_case
 from eidolon.core.findings import BrokerExposure
+from eidolon.core.names import fold
 from eidolon.core.places import state_code
 from eidolon.core.registry import resolve_name
 from eidolon.core.state import ScanState
@@ -45,6 +46,7 @@ def places_to_look(state: ScanState) -> dict[str, str]:
     if region and not state_code(region):
         return out  # the sites below have only people in the US
     place = ", ".join(x for x in (city, region) if x)
+    name = fold(name)
     parts = {
         "dashed": quote(name.replace(" ", "-")),
         "slug": "-".join(re.findall(r"[a-z0-9]+", name.lower())),

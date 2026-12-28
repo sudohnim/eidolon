@@ -52,6 +52,28 @@ def test_the_script_without_arguments_shows_the_usage():
     assert done.returncode == 1 and "--authorized-by" in done.stdout
 
 
+def test_the_container_gets_the_file_of_an_option(tmp_path):
+    (tmp_path / "bin").mkdir()
+    (tmp_path / ".env").touch()
+    targets = tmp_path / "my targets.txt"
+    targets.touch()
+    docker = tmp_path / "docker"
+    docker.write_text('#!/bin/sh\nprintf "%s|" "$@"\n')
+    docker.chmod(0o755)
+    script = tmp_path / "bin" / "run.sh"
+    script.write_text((ROOT / "bin" / "run.sh").read_text())
+    done = subprocess.run(
+        ["bash", script, "--targets-file", targets.name, "--reason", "self"],
+        cwd=tmp_path,
+        env={"PATH": f"{tmp_path}:/usr/bin:/bin", "HOME": str(tmp_path)},
+        capture_output=True,
+        text=True,
+    )
+    mount = f"|-v|{tmp_path.resolve()}/{targets.name}:/app/targets-file:ro|"
+    assert mount in done.stdout, done.stderr
+    assert "|--targets-file|/app/targets-file|--reason|self|" in done.stdout
+
+
 def test_the_guides_agree_with_the_code():
     readme, setup, agents = (path.read_text() for path in GUIDES)
     for text in (readme, setup, agents):

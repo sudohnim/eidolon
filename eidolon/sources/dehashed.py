@@ -22,7 +22,7 @@ import structlog
 from pydantic import BaseModel, SecretStr
 
 from eidolon import config
-from eidolon.core.findings import Credential, Finding, Severity
+from eidolon.core.findings import Confidence, Credential, Finding, Severity
 from eidolon.core.repository import private_mark
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
@@ -130,6 +130,7 @@ class Dehashed(Tool[EmailInput, DehashedOutput]):
                         if e.password
                         else Severity.HIGH if e.hashed_password else Severity.MEDIUM
                     ),
+                    confidence=Confidence.CONFIRMED,
                     username=e.username,
                     email=e.email,
                     password=SecretStr(e.password) if e.password else None,

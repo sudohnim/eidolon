@@ -13,15 +13,16 @@ from ghunt.parsers.people import (
     PersonPhoto,
 )
 
+from eidolon.core.merge import merge_findings
 from eidolon.core.state import ScanState
 from eidolon.sources.base import collect
 from eidolon.sources.ghunt import Ghunt
 from eidolon.sources.inputs import EmailInput
 
 
-def _profile(name="Jane Doe", default_photo=False):
+def _profile(name="Jane Doe", default_photo=False, number="104"):
     person = Person()
-    person.personId = "104"
+    person.personId = number
     person.names["PROFILE"] = PersonName()
     person.names["PROFILE"].fullname = name
     person.profilePhotos["PROFILE"] = PersonPhoto()
@@ -77,6 +78,14 @@ def test_the_layout_of_the_installed_ghunt_gives_the_details(ghunt):
 def test_a_default_picture_shows_nothing(ghunt):
     [found] = ghunt(_profile(name="", default_photo=True)).findings
     assert found.title == "Google account" and not found.photo_url
+
+
+def test_two_google_accounts_are_two_results(ghunt):
+    first = ghunt(_profile()).findings
+    second = ghunt(_profile("J. D. Doe", number="205")).findings
+    names = {f.account_name for f in merge_findings(first, second)}
+    assert names == {"Jane Doe", "J. D. Doe"}
+    assert len(merge_findings(first, ghunt(_profile()).findings)) == 1
 
 
 def test_the_report_names_what_the_google_account_shows(ghunt):

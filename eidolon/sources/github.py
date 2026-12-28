@@ -58,12 +58,14 @@ class Github(Tool[GithubInput, GithubOutput]):
         if not out.username:
             return []
         confidence = Confidence.CONFIRMED if out.by_email else Confidence.POSSIBLE
+        selector = "" if out.by_email else out.username
         findings: list[Finding] = [
             Account(
                 dedup_key="account:github",
                 title="GitHub",
                 severity=Severity.MEDIUM if out.emails else Severity.LOW,
                 confidence=confidence,
+                selector=selector,
                 platform="GitHub",
                 url=out.url,
                 active=out.by_email,
@@ -85,6 +87,7 @@ class Github(Tool[GithubInput, GithubOutput]):
                 dedup_key=f"github:{value}",
                 title=value,
                 confidence=confidence,
+                selector=selector,
                 payload={"element_type": kind, "value": value},
             )
             for kind, value in facts
@@ -112,17 +115,17 @@ class Github(Tool[GithubInput, GithubOutput]):
                 body: dict = resp.json()
                 return body
 
-            username = inp.username
+            owners: Counter[str] = Counter()
             if inp.email:
-                owners = Counter(
+                owners.update(
                     c["author"]["login"]
                     for c in commits(f"author-email:{inp.email}")["items"]
                     if c.get("author")
                 )
-                if not owners:
-                    log.info("ok", found=False)
-                    return GithubOutput()
-                username = owners.most_common(1)[0][0]
+            username = owners.most_common(1)[0][0] if owners else inp.username
+            if not username:
+                log.info("ok", found=False)
+                return GithubOutput()
 
             resp = http.get(f"{API}/users/{username}")
             if resp.status_code == 404 or resp.json().get("type") == "Organization":
@@ -160,5 +163,5 @@ class Github(Tool[GithubInput, GithubOutput]):
                 for e, _ in emails.most_common()
                 if "@" in e and not e.endswith("noreply.github.com")
             ],
-            by_email=bool(inp.email),
+            by_email=bool(owners),
         )

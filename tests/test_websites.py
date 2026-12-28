@@ -61,6 +61,12 @@ def test_a_page_cannot_send_the_scan_to_the_local_network(web):
     assert not {"127.0.0.1", "x.example.com"} & set(web)
 
 
+@pytest.mark.parametrize("host", ["a..com", "x" * 64 + ".com"])
+def test_a_bad_name_is_no_address(host):
+    with client(public_only=True) as http, pytest.raises(httpx.ConnectError):
+        http.get(f"https://{host}/")
+
+
 def test_a_proxy_gets_no_local_address(monkeypatch):
     asked = []
 

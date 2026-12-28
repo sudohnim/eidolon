@@ -57,6 +57,28 @@ def test_a_site_that_finds_everybody_is_dropped(monkeypatch):
     assert checked == 4 and len(asked) == 2 and asked[1][0] != "jane"
 
 
+def test_no_username_check_goes_around_the_proxy(monkeypatch):
+    from maigret.sites import MaigretDatabase
+
+    asked = []
+
+    async def check(username, site_dict, **options):
+        asked.append((sorted(site_dict), options["proxy"]))
+        return {}
+
+    # Maigret gets the token of such a site without the proxy
+    sites = {"X": SimpleNamespace(activation={"method": "twitter"})}
+    sites["Site"] = SimpleNamespace(activation={})
+    monkeypatch.setenv("TEST_MODE", "false")
+    monkeypatch.setattr("maigret.checking.maigret", check)
+    monkeypatch.setattr(MaigretDatabase, "ranked_sites_dict", lambda *a, **k: sites)
+    collect(Maigret(), UsernameInput(username="jane"))
+    monkeypatch.setenv("EIDOLON_PROXY", "http://proxy.test:1")
+    result = collect(Maigret(), UsernameInput(username="jane"))
+    assert asked == [(["Site", "X"], None), (["Site"], "http://proxy.test:1")]
+    assert "1 of 2 sites were not checked, such as X" in result.detail
+
+
 def found(profile, **target):
     state = intake(ScanRequest(**target))
     hit = MaigretProfile(platform="Site", url="https://site.com/x", profile=profile)

@@ -469,6 +469,16 @@ def closing_node(state: ScanState) -> ScanState:
         return state
 
 
+def no_way(state: ScanState) -> str:
+    """The answer about the private facts that no page leads to."""
+    known = starts(state)
+    asked = [h for h in state.hide if any(h != _SAME.get(c.type) for c in known)]
+    found = {p.hide for p in state.paths if p.status != "closed"}
+    if not (facts := [f"your {h}" for h in asked if h not in found]):
+        return ""
+    return f"We found no way from {listed(c.value for c in known)} to {listed(facts)}"
+
+
 def path_line(path: LeakPath) -> str:
     """your username > GitHub (same username) > Spokeo (same name) > the fact"""
     steps = [f"{s.label} ({', '.join(s.why)})" for s in path.steps]

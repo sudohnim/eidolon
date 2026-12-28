@@ -70,7 +70,7 @@ class Maigret(Tool[UsernameInput, MaigretOutput]):
         profiles, checked, silent = asyncio.run(_run_async(inp))
         if silent:
             self.incomplete = (
-                f"{len(silent)} of {checked} sites refused the check, such as "
+                f"{len(silent)} of {checked} sites were not checked, such as "
                 f"{', '.join(silent[:8])}"
             )
         log.info("ok", checked=checked, found=len(profiles))
@@ -113,6 +113,11 @@ async def _run_async(inp: UsernameInput) -> tuple[list[MaigretProfile], int, lis
     site_dict = db.ranked_sites_dict(top=top, disabled=False)
 
     policy = get_active_policy()
+    proxy = policy.proxy if policy else None
+    # Maigret gets the token of these sites without the proxy
+    direct = [name for name, site in site_dict.items() if proxy and site.activation]
+    usable = {name: site_dict[name] for name in site_dict if name not in direct}
+
     # Suppress maigret's own logging
     maigret_logger = logging.getLogger("maigret")
     maigret_logger.setLevel(logging.CRITICAL)
@@ -126,7 +131,7 @@ async def _run_async(inp: UsernameInput) -> tuple[list[MaigretProfile], int, lis
             max_connections=100,
             no_progressbar=True,
             is_parsing_enabled=True,
-            proxy=policy.proxy if policy else None,
+            proxy=proxy,
         )
         return found
 
@@ -137,7 +142,7 @@ async def _run_async(inp: UsernameInput) -> tuple[list[MaigretProfile], int, lis
             if getattr(r.get("status"), "status", None) == MaigretCheckStatus.CLAIMED
         }
 
-    results = await check(inp.username, site_dict)
+    results = await check(inp.username, usable)
     # a site that also "finds" a random username says yes to everything
     nobody = "".join(secrets.choice("bcdfghjklmnpqrstvwxz") for _ in range(10))
     suspects = {site: site_dict[site] for site in claimed(results)}
@@ -180,7 +185,7 @@ async def _run_async(inp: UsernameInput) -> tuple[list[MaigretProfile], int, lis
                 )
             )
 
-    silent = [
+    silent = direct + [
         site
         for site, r in results.items()
         if getattr(r.get("status"), "status", None) == MaigretCheckStatus.UNKNOWN

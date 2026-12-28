@@ -61,9 +61,16 @@ def test_the_worst_loss_comes_first():
     assert "from the Newsletter breach" in mail
 
 
+def test_one_site_is_not_many_sites():
+    state = ScanState(findings=[_breach("Old", 2012, "Passwords", storage="plaintext")])
+    [risk] = _state_top_risks(state)
+    assert risk.endswith("This site lost the passwords of its users, in plain text.")
+
+
 def test_the_score_counts_what_was_lost():
     parts = dict(score_parts(STATE))
-    assert parts["passwords lost in 4 breaches"] == 5 + 3 + 3 + 1
+    # the hash of Dumped has its own points
+    assert parts["passwords lost in 5 breaches"] == 5 + 3 + 3 + 1
     assert parts["ID numbers lost in 1 breach"] == 15
 
 
@@ -157,7 +164,7 @@ def test_a_year_stays_a_year(year, shown):
 
 def test_the_summary_says_what_was_lost():
     assert _state_identity_summary(STATE) == (
-        "Your data is in 7 known breaches: 4 lost passwords (1 in plain text), "
+        "Your data is in 7 known breaches: 5 lost passwords (1 in plain text), "
         "1 lost ID numbers. Leaked records show your passwords: 1 scrambled."
     )
 

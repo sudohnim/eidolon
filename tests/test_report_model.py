@@ -107,11 +107,12 @@ class TestFixtureContentPinning:
             "Twitter",
         }
 
-        # each fix is in the report one time
-        fixes = [x.fix.title for x in scan_state.leaks if x.status == "open"]
+        # each leak is in the report one time, with its fix
+        leaks = [x for x in scan_state.leaks if x.status == "open"]
+        fixes = [x.fix.title for x in leaks]
         assert len(fixes) > 10
-        for title in fixes:
-            assert md.count(f"Fix: {title}") == 1
+        for x in leaks:
+            assert md.count(f"- {x.leak}. Fix: {x.fix.title}") == 1
         assert f"The first thing to do: {fixes[0]}." in md
 
         # the follow-up check surfaces with its pivot value + count

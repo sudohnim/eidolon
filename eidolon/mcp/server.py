@@ -26,6 +26,7 @@ from eidolon.core.runner import add_page as record_page
 from eidolon.core.runner import answer, decide, plan_of, result_of
 from eidolon.core.scope import Scope
 from eidolon.core.state import ScanState
+from eidolon.pipeline.closing import no_way
 from eidolon.pipeline.look import places_to_look
 from eidolon.utils import PACKAGE_DIR
 
@@ -93,8 +94,7 @@ def scan_target(authorized_by: str, reason: str, target: ScanRequest) -> dict:
     ``authorized_by`` (the operator) and ``reason`` (why this person is scanned)
     are REQUIRED: a scan is about a real person, so each one is in the audit log.
 
-    The scan runs in the background and usually takes less than a
-    minute. Poll
+    The scan runs in the background and usually takes less than a minute. Poll
     scan_status(scan_id) until it reports "done", then call get_plan(scan_id).
     At most 3 scans run at a time. Leaked credentials are never in the result:
     use reveal_credentials(scan_id) for those.
@@ -110,7 +110,8 @@ def get_plan(scan_id: str) -> dict:
     Each leak has its proof, its status and one fix. The fix names the skill, its
     inputs and who does it. For an ``undecided`` leak, ask the USER which of the
     ``values`` are about them, then call update_plan. ``check_on`` is the first day
-    on which a new scan can prove the change.
+    on which a new scan can prove the change. ``no_way`` has the facts of ``hide``
+    that no page leads to.
 
     ``look_at`` has a search link for each site that refuses a program. If you have a
     browser, open them with the USER, and record each page about them with add_page.
@@ -195,6 +196,7 @@ def _plan_of(state: ScanState) -> dict:
         "scan_id": state.run_id,
         "note": UNTRUSTED,
         **({"warning": state.warning} if state.warning else {}),
+        **({"no_way": text} if (text := no_way(state)) else {}),
         "leaks": [_leak(x) for x in state.leaks],
         "look_at": places_to_look(state),
     }
@@ -389,11 +391,12 @@ def reveal_credentials(scan_id: str) -> str:
     if not lines:
         return f"No leaked credentials on record for scan {scan_id}."
     record_reveal(state.authorization or Authorization.unattested(), scan_id=scan_id)
-    if not live:
-        lines.append(
-            "Passwords show as ******** because they are never stored on disk. "
-            "To see them, scan the target again in this session."
-        )
+    lines.append(
+        "Passwords show exactly as they leaked."
+        if live
+        else "Passwords show as ******** because they are never stored on disk. "
+        "To see them, scan the target again in this session."
+    )
     return "\n".join(lines)
 
 

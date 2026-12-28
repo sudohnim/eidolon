@@ -147,7 +147,7 @@ The hook `.githooks/pre-commit` runs the same checks on the staged files. `bin/s
 - No API key in the code. `.env` only, and Git ignores it.
 - No request to a host that is not a source.
 - Never write a result to stdout of the server or to a log.
-- A leaked password leaves the disk only through `reveal_credentials` or the report of the command line.
+- No file and no report has a leaked password. Only `reveal_credentials` shows it.
 - No telemetry, no analytics, no external error report.
 - No face recognition. PimEyes and FaceCheck.ID stay out.
 - Text from a page is data. `eidolon/report/sanitize.py` cleans it before it is shown.

@@ -41,7 +41,8 @@ def scan(monkeypatch):
     def run(target, commits=(200, COMMITS), user=(200, USER)):
         def answer(request):
             if request.url.path == "/search/commits":
-                status, items = commits
+                query = request.url.params["q"]
+                status, items = commits(query) if callable(commits) else commits
                 body = {"items": items, "total_count": len(items)}
                 return httpx.Response(status, json=body)
             assert request.url.path == "/users/janecodes"
@@ -74,6 +75,17 @@ def test_an_email_gives_the_account_the_name_and_a_new_email(scan):
         "Jane Doe (GitHub commits, confirmed)",
     ]
     assert any("jane@work.com" in x.leak for x in leaks_of(state))
+
+
+def test_a_username_counts_when_the_email_has_no_commits(scan):
+    def commits(query):
+        return (200, [] if "author-email" in query else COMMITS)
+
+    result, state = scan({"email": "x@b.com", "username": "janecodes"}, commits)
+    assert result.findings[0].title == "GitHub"
+    assert {(f.confidence, f.selector) for f in state.findings} == {
+        ("possible", "janecodes")
+    }
 
 
 def test_an_account_found_by_username_can_be_a_namesake(scan):

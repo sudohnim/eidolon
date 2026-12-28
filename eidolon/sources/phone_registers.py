@@ -19,7 +19,7 @@ from eidolon.core.findings import Confidence, Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import NotSearched, Tool
 from eidolon.sources.inputs import PhoneInput
-from eidolon.utils import daemon_future, load_data
+from eidolon.utils import counted, daemon_future, load_data
 
 PAGE = 100
 COMPLAINTS = "https://opendata.fcc.gov/resource/3xyp-aqkj.json"
@@ -66,6 +66,7 @@ class PhoneEntry(BaseModel):
 
 
 class PhoneRegistersOutput(BaseModel):
+    phone: str = ""
     entries: list[PhoneEntry] = []
     complaints: int = 0
     last_complaint: str = ""
@@ -173,15 +174,15 @@ class PhoneRegisters(Tool[PhoneInput, PhoneRegistersOutput]):
             for name in names
             if len(names) == 1
         ]
-        if out.complaints:
+        if n := out.complaints:
             findings.append(
                 Finding(
                     kind="phone_complaints",
-                    dedup_key="phone_complaints",
-                    title=f"{out.complaints} complaints about calls from this number",
+                    dedup_key=f"phone_complaints:{out.phone}",
+                    title=f"{counted(n, 'complaint')} about calls from {out.phone}",
                     severity=Severity.MEDIUM,
                     confidence=Confidence.CONFIRMED,
-                    payload={"count": out.complaints, "last": out.last_complaint},
+                    payload={"count": n, "last": out.last_complaint},
                 )
             )
         return findings
@@ -206,7 +207,7 @@ class PhoneRegisters(Tool[PhoneInput, PhoneRegistersOutput]):
         ]
         calls = daemon_future(copy_context().run, _complaints, phone)
         self._settle([calls, *(f for _, f in futures)])
-        out, failed = PhoneRegistersOutput(), []
+        out, failed = PhoneRegistersOutput(phone=phone), []
         for label, future in futures:
             try:
                 out.entries += future.result(timeout=0)

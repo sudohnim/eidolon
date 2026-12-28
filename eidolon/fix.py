@@ -20,6 +20,7 @@ from eidolon.core.leaks import Leak
 from eidolon.core.state import InputClassification, ScanState
 from eidolon.pipeline.closing import due, safe_link
 from eidolon.report.sanitize import sanitize_inline
+from eidolon.utils import counted
 
 
 def _ask(question: str, answers: str) -> str:
@@ -245,8 +246,6 @@ def _report(scan_id: str | None, fmt: Literal["md", "technical", "json"]) -> Non
 
 
 def _delete(args: argparse.Namespace) -> None:
-    if (args.scan_id is None) == (args.older_than is None):
-        sys.exit("Error: give the id of a scan, or --older-than.")
     if args.older_than is not None and args.older_than < 1:
         sys.exit("Error: --older-than needs 1 day or more.")
     if args.older_than is not None:
@@ -261,10 +260,11 @@ def _delete(args: argparse.Namespace) -> None:
     for ref in repository.list_scans():
         if ref.scan_id in gone:
             print(f"  {ref.scan_id}  {sanitize_inline(ref.identifier)}, {ref.date}")
-    question = f"Delete {len(gone)} scans for good? [y]es [n]o:"
+    scans = counted(len(gone), "scan")
+    question = f"Delete {scans} for good? [y]es [n]o:"
     if args.yes or _ask(question, "yn") == "y":
         subjects.forget(gone)
-        print(f"Deleted: {len(gone)} scans. The audit log still names the targets.")
+        print(f"Deleted: {scans}. The audit log still names the targets.")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -289,14 +289,15 @@ def build_parser() -> argparse.ArgumentParser:
         "--all", action="store_true", help="Also change the answers that you gave"
     )
     delete = commands.add_parser("delete", help="Delete the data of scans")
-    delete.add_argument("scan_id", nargs="?", help="The scan to delete")
+    which = delete.add_mutually_exclusive_group(required=True)
+    which.add_argument("scan_id", nargs="?", help="The scan to delete")
+    which.add_argument(
+        "--older-than", type=int, metavar="DAYS", help="Delete all scans of this age"
+    )
     delete.add_argument(
         "--person",
         action="store_true",
         help="Delete all scans of this person or company, and what you said about it",
-    )
-    delete.add_argument(
-        "--older-than", type=int, metavar="DAYS", help="Delete all scans of this age"
     )
     delete.add_argument("--yes", action="store_true", help="Do not ask")
     for flag in ("--authorized-by", "--reason"):

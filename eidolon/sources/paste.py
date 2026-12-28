@@ -21,7 +21,7 @@ import structlog
 from pydantic import BaseModel
 
 from eidolon import config
-from eidolon.core.findings import Finding
+from eidolon.core.findings import Confidence, Finding
 from eidolon.core.findings import Paste as PasteFinding
 from eidolon.core.findings import Severity
 from eidolon.sources._http import client
@@ -84,6 +84,7 @@ class Paste(Tool[EmailInput, PasteOutput]):
                     dedup_key=f"paste:{p.url or f'{p.source}/{p.paste_id}'}",
                     title=f"Paste on {p.source}" if p.source else "Paste",
                     severity=Severity.LOW,
+                    confidence=Confidence.CONFIRMED,
                     paste_id=p.paste_id,
                     url=p.url,
                     date=p.date,

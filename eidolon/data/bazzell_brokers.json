@@ -316,28 +316,6 @@
     "estimated_days_to_remove": 1
   },
   {
-    "name": "Vinelink",
-    "domain": "vinelink.com",
-    "tier": 3,
-    "removal_method": "none",
-    "optout_url": "",
-    "notes": "Public government victim notification service. No removal possible - public record.",
-    "easyoptouts_covered": false,
-    "gdpr_applicable": false,
-    "estimated_days_to_remove": 0
-  },
-  {
-    "name": "CourtListener",
-    "domain": "courtlistener.com",
-    "tier": 3,
-    "removal_method": "none",
-    "optout_url": "",
-    "notes": "RECAP archive of public court records. No removal possible - public record. Contact court clerk to seal records at the source.",
-    "easyoptouts_covered": false,
-    "gdpr_applicable": false,
-    "estimated_days_to_remove": 0
-  },
-  {
     "name": "Nuwber",
     "domain": "nuwber.com",
     "tier": 3,
@@ -396,27 +374,5 @@
     "gdpr_applicable": false,
     "estimated_days_to_remove": 14,
     "search": "https://www.google.com/search?q=site%3Arecordsfinder.com+{quoted}"
-  },
-  {
-    "name": "SpecialKSpamList",
-    "domain": "spamlist.specialk.net",
-    "tier": 3,
-    "removal_method": "none",
-    "optout_url": "",
-    "notes": "Public spam archive. No removal possible.",
-    "easyoptouts_covered": false,
-    "gdpr_applicable": false,
-    "estimated_days_to_remove": 0
-  },
-  {
-    "name": "RiverCityMedia",
-    "domain": "rivercitymediaonline.com",
-    "tier": 3,
-    "removal_method": "none",
-    "optout_url": "",
-    "notes": "Public spam archive. No removal possible.",
-    "easyoptouts_covered": false,
-    "gdpr_applicable": false,
-    "estimated_days_to_remove": 0
   }
 ]

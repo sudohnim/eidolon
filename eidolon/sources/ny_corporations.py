@@ -11,13 +11,14 @@ import structlog
 from pydantic import BaseModel
 
 from eidolon.core.findings import Confidence, CorporateRecord, Finding
-from eidolon.core.names import given_names, name_words, same_person
+from eidolon.core.names import fold, given_names, name_words, same_person
 from eidolon.core.places import WHOLE_CITY
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.inputs import NameInput
 
 NY_URL = "https://data.ny.gov/resource/n9v6-gdp6.json"
+MAX_ROWS = 1000
 MAX_RECORDS = 20
 
 _ROLES = {
@@ -108,7 +109,7 @@ class NyCorporations(Tool[NyCorporationsInput, NyCorporationsOutput]):
     ) -> NyCorporationsOutput:
         words = name_words(inp.name)
         # O'Neil is "neil" here, because the register can have it with the mark
-        used = re.findall(r"[a-z0-9]+", inp.name.lower())
+        used = re.findall(r"[a-z0-9]+", fold(inp.name).lower())
         used = used if inp.company else [used[0], used[-1]]
         firsts = [used[0]] if inp.company else given_names(used[0])
         patterns = [
@@ -120,15 +121,16 @@ class NyCorporations(Tool[NyCorporationsInput, NyCorporationsOutput]):
             f"upper({f}_name) like '{pattern}'" for f in fields for pattern in patterns
         )
         with client() as http:
-            resp = http.get(NY_URL, params={"$where": where, "$limit": "1000"})
+            resp = http.get(NY_URL, params={"$where": where, "$limit": MAX_ROWS})
         resp.raise_for_status()
+        rows = resp.json()
 
         city = inp.city.strip().lower()
         near = {city, _COUNTIES.get(city, city)}
         if city in WHOLE_CITY:
             near = {"new york", "queens", "bronx", "kings", "richmond"}
         records = []
-        for row in resp.json():
+        for row in rows:
             if inp.company:
                 if name_words(row["current_entity_name"]) != words:
                     continue
@@ -145,7 +147,11 @@ class NyCorporations(Tool[NyCorporationsInput, NyCorporationsOutput]):
             record.same_area = bool(near & places - {""})
             records.append(record)
         records.sort(key=lambda r: (not r.same_area, r.company_name))
+        notes = []
+        if len(rows) == MAX_ROWS:
+            notes.append(f"read the first {MAX_ROWS} entries")
         if len(records) > MAX_RECORDS:
-            self.incomplete = f"shows {MAX_RECORDS} of {len(records)} companies"
+            notes.append(f"shows {MAX_RECORDS} of {len(records)} companies")
+        self.incomplete = "; ".join(notes)
         log.info("ok", records=len(records))
         return NyCorporationsOutput(records=records[:MAX_RECORDS])

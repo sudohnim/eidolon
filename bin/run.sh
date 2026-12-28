@@ -25,13 +25,14 @@ fi
 AGENT_ARGS=("$@")
 MOUNTS=()
 for ((i = 0; i < $# - 1; i++)); do
-  if [[ "${AGENT_ARGS[i]}" == "--scope" ]]; then
-    SCOPE=${AGENT_ARGS[i + 1]}
-    [[ -f "$SCOPE" ]] || { echo "Error: no scope file at $SCOPE"; exit 1; }
-    MOUNTS=(-v "$(cd "$(dirname "$SCOPE")" && pwd)/$(basename "$SCOPE"):/app/scope.toml:ro")
-    AGENT_ARGS[i + 1]=/app/scope.toml
+  FLAG=${AGENT_ARGS[i]}
+  if [[ "$FLAG" == "--scope" || "$FLAG" == "--targets-file" ]]; then
+    FILE=${AGENT_ARGS[i + 1]}
+    [[ -f "$FILE" ]] || { echo "Error: no file at $FILE"; exit 1; }
+    MOUNTS+=(-v "$(cd "$(dirname "$FILE")" && pwd)/$(basename "$FILE"):/app/${FLAG#--}:ro")
+    AGENT_ARGS[i + 1]=/app/${FLAG#--}
     GVM_VOL=greenbone-community-edition_gvmd_socket_vol
-    if docker volume inspect "$GVM_VOL" &>/dev/null; then
+    if [[ "$FLAG" == "--scope" ]] && docker volume inspect "$GVM_VOL" &>/dev/null; then
       MOUNTS+=(-v "$GVM_VOL:/run/gvmd")
     fi
   fi

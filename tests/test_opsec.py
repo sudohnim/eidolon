@@ -6,6 +6,7 @@ import threading
 import time
 from pathlib import Path
 
+import httpx
 import pytest
 
 from eidolon.core.egress import (
@@ -301,6 +302,17 @@ class TestHttpClientHonorsPolicy:
         with client() as c:
             assert c._transport.proxy is None
             assert c.trust_env is False
+
+    def test_a_client_outside_of_a_source_obeys_the_proxy(self, monkeypatch):
+        from eidolon.sources._http import client
+
+        self._setenv(monkeypatch)
+        monkeypatch.setenv("EIDOLON_REQUIRE_PROXY", "true")
+        with pytest.raises(httpx.ProxyError):
+            client()
+        monkeypatch.setenv("EIDOLON_PROXY", "http://proxy:8080")
+        with client() as c:
+            assert c._transport.proxy == "http://proxy:8080"
 
     def test_explicit_policy_overrides_context(self, monkeypatch):
         from eidolon.core.egress import bind_policy, unbind_policy

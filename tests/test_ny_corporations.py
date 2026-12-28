@@ -61,6 +61,17 @@ def test_a_company_search_needs_the_exact_name(ask):
     assert where == "upper(current_entity_name) like '%NEAR%LLC%'"
 
 
+def test_an_accent_does_not_cut_the_name(ask):
+    _, (where,) = ask(name="José Núñez")
+    assert "'%JOSE%NUNEZ%'" in where
+
+
+def test_a_full_answer_is_not_the_whole_register(ask, monkeypatch):
+    monkeypatch.setattr(ny_corporations, "MAX_ROWS", len(ROWS))
+    inp = NyCorporationsInput(name="John Doe")
+    assert "read the first 3 entries" in collect(NyCorporations(), inp).detail
+
+
 def test_a_quote_in_the_name_does_not_reach_the_query(ask):
     _, (where,) = ask(name="Sinead O'Neil' OR 1=1")
     assert where.count("'") == 6

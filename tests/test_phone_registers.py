@@ -3,6 +3,7 @@
 import httpx
 import pytest
 
+from eidolon.core.merge import merge_findings
 from eidolon.core.registry import resolve_name
 from eidolon.core.state import ScanState
 from eidolon.report.builders import build_report_model
@@ -95,11 +96,22 @@ def test_only_a_person_is_a_name(listed, name):
     assert _human(listed) == name
 
 
-def _state(*people):
+def _state(*people, phone="+14155550123"):
     entries = [PhoneEntry(register_name="Reg", person=p) for p in people]
-    out = PhoneRegistersOutput(entries=entries, complaints=1, last_complaint="2024")
+    out = PhoneRegistersOutput(
+        phone=phone, entries=entries, complaints=1, last_complaint="2024"
+    )
     findings = PhoneRegisters().to_findings(out)
     return ScanState(findings=findings)
+
+
+def test_the_complaints_about_two_numbers_are_two_results():
+    first, second = (_state(phone=p).findings for p in ("+14155550123", "+14155550199"))
+    titles = [f.title for f in merge_findings(first, second)]
+    assert titles == [
+        "1 complaint about calls from +14155550123",
+        "1 complaint about calls from +14155550199",
+    ]
 
 
 def test_the_name_goes_to_the_other_sources_only_when_it_is_the_only_one():

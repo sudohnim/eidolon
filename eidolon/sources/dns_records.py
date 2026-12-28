@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import ipaddress
 import uuid
-from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 
 import dns.exception
@@ -13,6 +12,7 @@ import dns.reversename
 import structlog
 from pydantic import BaseModel
 
+from eidolon.core.cancel import Pool, check
 from eidolon.core.findings import Finding, Severity
 from eidolon.sources.base import Tool
 
@@ -116,6 +116,7 @@ def _ip_info(resolver: dns.resolver.Resolver, ip: str) -> IpInfo:
 
 
 def _host(resolver: dns.resolver.Resolver, name: str, unanswered: set[str]) -> DnsHost:
+    check()
     cname = next(iter(_resolve(resolver, name, "CNAME", unanswered)), "")
     ips = [
         ip
@@ -182,7 +183,7 @@ class DnsRecords(Tool[DnsInput, DnsOutput]):
             txt=_resolve(resolver, domain, "TXT"),
             ns=_resolve(resolver, domain, "NS"),
         )
-        with ThreadPoolExecutor(max_workers=20) as pool:
+        with Pool(20) as pool:
             hosts = list(
                 pool.map(lambda n: _host(resolver, n, unanswered), names[:MAX_HOSTS])
             )

@@ -30,6 +30,11 @@ def load_data(filename: str) -> Any:
     return json.loads((DATA_DIR / filename).read_text())
 
 
+def counted(n: int, thing: str, plural: str = "") -> str:
+    """1 site, 2 sites"""
+    return f"{n} {thing if n == 1 else plural or thing + 's'}"
+
+
 def dedupe(values: list[str]) -> list[str]:
     """Order-preserving, case-insensitive de-duplication."""
     seen: set[str] = set()

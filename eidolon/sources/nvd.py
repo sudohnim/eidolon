@@ -120,9 +120,10 @@ def _in_range(rule: dict, version: str) -> bool | None:
     if not checks:
         upper = [("<", rule.get("lessThan")), ("<=", rule.get("lessThanOrEqual"))]
         checks = [(op, str(v)) for op, v in upper if v and v != "*"]
-        if start == "*":
-            start = "0"
-        checks.append((">=" if checks or rule.get("lessThan") else "=", start))
+        if start == "*" or any(v for _, v in upper):
+            checks.append((">=", "0" if start == "*" else start))
+        else:
+            checks.append(("=", start))
     results = [_compare(version, op, bound) for op, bound in checks]
     if False in results:
         return False

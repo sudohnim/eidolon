@@ -18,6 +18,7 @@ from eidolon.analysis.facts import (
     newest_breaches,
     password_storage,
     plain_case,
+    unseen_passwords,
 )
 from eidolon.analysis.sites import (
     ai_setting,
@@ -172,7 +173,7 @@ def _passwords(state: ScanState) -> Iterator[Leak]:
         if c.password or c.password_hash:
             sites.setdefault(c.source_breach.lower(), []).append(c)
     records = dict(sites)
-    for b in breaches_that_lost(state, "password"):
+    for b in unseen_passwords(state):
         sites.setdefault(b.title.lower(), []).append(b)
     for b in filter(is_real, state.findings_of(Breach)):
         if b.title.lower() in records:
@@ -257,7 +258,7 @@ def _other_breaches(state: ScanState) -> Iterator[Leak]:
         names = [getattr(f, "source_breach", "") or f.title for f in rest]
         yield make(
             leak_id("breaches"),
-            f"{_some(names)} leaked your email address " "and other data",
+            f"{_some(names)} leaked your email address and other data",
             LeakFix(
                 skill="breach-response",
                 title="Turn on the alerts for new breaches, and expect false emails",
@@ -359,7 +360,6 @@ def _accounts(state: ScanState, opens: Mapping[str, int]) -> Iterator[Leak]:
                 proof=[_seen(a, "Your website, or a page about you", a.url)],
             )
         elif facts:
-            private = facts.keys() & {"contact", "address"}
             yield make(
                 page_id(a.dedup_key),
                 text,
@@ -377,7 +377,7 @@ def _accounts(state: ScanState, opens: Mapping[str, int]) -> Iterator[Leak]:
                 ),
                 [a],
                 is_it_you=a.confidence,
-                severity=Severity.HIGH if private else Severity.MEDIUM,
+                severity=Severity.HIGH if "contact" in facts else Severity.MEDIUM,
                 proof=[_seen(a, text, a.url)],
             )
         else:
@@ -468,8 +468,8 @@ def _recovery(accounts: list[Account]) -> Iterator[Leak]:
         if hints := a.payload.get("recovery"):
             yield make(
                 leak_id("recovery", a.dedup_key),
-                f"{a.platform} shows {listed(hints)} to each person who types your "
-                "email in its form for a lost password",
+                f"{a.platform} shows {listed(hints)} to each person who types "
+                f"{a.selector or 'your email'} in its form for a lost password",
                 LeakFix(
                     skill="profile-cleanup",
                     title=f"Turn off the hint of {a.platform}, or delete the account",
@@ -507,7 +507,8 @@ def _google(state: ScanState) -> Iterator[Leak]:
         if shown := [text for text, found in facts.items() if found]:
             yield make(
                 page_id(g.dedup_key),
-                f"Google shows {listed(shown)} to each person who has your email",
+                f"Google shows {listed(shown)} to each person who has "
+                f"{g.selector or 'your email'}",
                 LeakFix(
                     skill="profile-cleanup",
                     title="Hide or change what your Google account shows",
@@ -706,7 +707,7 @@ def _phone_and_keys(state: ScanState) -> Iterator[Leak]:
     for f in state.generic_findings("phone_complaints"):
         yield make(
             page_id(f.dedup_key),
-            "People complain about calls that show your phone number",
+            f"People complain about calls that show {f.selector or 'your number'}",
             LeakFix(
                 skill="public-record",
                 title="If you did not make the calls, tell your phone company",

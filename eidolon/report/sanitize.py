@@ -1,7 +1,8 @@
 """Make text safe for Markdown.
 
-A text from a source can hold control bytes, a false heading, a checkbox or a code
-block. ``sanitize_text`` keeps the line breaks, ``sanitize_inline`` gives one line.
+A text from a source can hold control bytes, a false heading, a checkbox, an image or
+a code block. ``sanitize_text`` keeps the line breaks, and ``sanitize_inline`` gives
+one line.
 """
 
 from __future__ import annotations
@@ -15,6 +16,8 @@ _CONTROL_RX = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u0080-\u009f]")
 # numbered-list marker, or a whitespace indent (defuses 4-space code fences)
 _LEADING_MARKER_RX = re.compile(r"^(?:#{1,6}\s*|[->*\s]\s*|\d+[.)](?:\s+|$))+")
 _INLINE_WS_RX = re.compile(r"[\n\t]+")
+# an image loads without a click, and tells its owner who reads the report
+_IMAGE_RX = re.compile(r"(!(?=\[)|<(?=[a-zA-Z/!?]))")
 _URL_SCHEME_RX = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*://")
 
 
@@ -26,6 +29,7 @@ def _strip_control(value: Any) -> str:
 def sanitize_text(value: Any) -> str:
     """Dynamic text for a paragraph slot: keep newlines, defuse structure."""
     s = _strip_control(value).replace("\r\n", "\n").replace("\r", "\n")
+    s = _IMAGE_RX.sub(r"\1 ", s)
     return "\n".join(_LEADING_MARKER_RX.sub("", line) for line in s.split("\n"))
 
 

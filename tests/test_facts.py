@@ -26,12 +26,15 @@ from eidolon.core.findings import (
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.pipeline.intake import intake
+from eidolon.pipeline.leaks import leaks_of
 from eidolon.report.builders import build_report_model
+from eidolon.sources.paste import Paste, PasteEntry, PasteOutput
 
 STATE = ScanState(
     findings=[
         Breach(dedup_key="b", title="Adobe", breach_date="2013-10-04"),
         Account(dedup_key="a", platform="Spotify", active=True),
+        Account(dedup_key="by username", platform="Spotify", active=True),
         Account(dedup_key="u", platform="Guess", active=False),
         BrokerExposure(dedup_key="s", broker="Spokeo", data_points=["age"]),
         Credential(
@@ -49,7 +52,7 @@ def test_what_is_known_fills_the_report_sections():
     known = _state_what_is_known(STATE)
     assert known.breach_history == ["Adobe (2013)"]
     assert known.platforms_with_accounts == ["Spotify"]
-    assert known.credentials_exposed == ["Canva: 1 leaked password(s)"]
+    assert known.credentials_exposed == ["Canva: 1 leaked password"]
     assert _has_address(STATE)
 
 
@@ -58,6 +61,14 @@ def test_an_unproven_account_is_never_stated_as_yours():
     state = ScanState(findings=[probable])
     assert "Trello" in (text := _state_identity_summary(state))
     assert "we cannot prove it" in text
+
+
+def test_the_summary_counts_what_it_has_no_sentence_for():
+    entry = PasteEntry(source="Pastebin", paste_id="x")
+    found = Paste().to_findings(PasteOutput(pastes=[entry]))
+    text = _state_identity_summary(ScanState(findings=found))
+    assert text == "We found 1 result about you."
+    assert "nothing" in _state_identity_summary(ScanState())
 
 
 def test_a_long_list_of_sites_is_a_number_in_the_summary():
@@ -203,7 +214,13 @@ def test_the_number_that_the_user_typed_is_no_risk():
 
 def test_the_report_names_what_a_site_shows_before_the_login():
     account = Account(
-        dedup_key="a", platform="Twitter", payload={"recovery": ["te**@example.com"]}
+        dedup_key="a",
+        platform="Twitter",
+        selector="jane@old.com",
+        payload={"recovery": ["te**@example.com"]},
     )
-    [line] = _state_what_is_known(ScanState(findings=[account])).recovery_hints
-    assert line.startswith("Twitter shows te**@example.com to each person")
+    state = ScanState(findings=[account])
+    text = "Twitter shows te**@example.com to each person who types jane@old.com in "
+    [line] = _state_what_is_known(state).recovery_hints
+    [leak] = [x for x in leaks_of(state) if "te**" in x.leak]
+    assert line.startswith(text) and leak.leak.startswith(text)

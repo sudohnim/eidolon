@@ -5,7 +5,6 @@ TruePeopleSearch through Scrapfly) and keeps one result per site. The schemas ar
 here, so that a vendor module can import them; the vendors are imported late.
 """
 
-import re
 from typing import Literal
 
 import structlog
@@ -19,6 +18,7 @@ from eidolon.core.findings import (
     Severity,
 )
 from eidolon.core.logging import get_logger
+from eidolon.core.names import fold, same_person
 from eidolon.sources.base import Tool
 from eidolon.sources.inputs import NameInput
 
@@ -46,12 +46,6 @@ class BrokerScanOutput(BaseModel):
     records: dict[str, list[BrokerRecord]] = {}
 
 
-def _same_name(target: str, found: str) -> bool:
-    """Whether the first and last name of the target are in the found name."""
-    want = re.findall(r"[^\W\d_]+", target.lower())
-    return {want[0], want[-1]} <= set(re.findall(r"[^\W\d_]+", found.lower()))
-
-
 class BrokerScan(Tool[NameInput, BrokerScanOutput]):
     """Composite source: fan out across broker vendors, dedupe, score."""
 
@@ -59,6 +53,9 @@ class BrokerScan(Tool[NameInput, BrokerScanOutput]):
     output_schema = BrokerScanOutput
     #: multi-vendor composite (apify + scrapfly scrapes) - no single host
     vendor = ""
+
+    def check(self, inp: NameInput) -> None:
+        inp.need_full_name()
 
     def run(self, inp: NameInput) -> BrokerScanOutput:
         # Composite: no single fixture to load in TEST_MODE - each vendor tool
@@ -74,6 +71,7 @@ class BrokerScan(Tool[NameInput, BrokerScanOutput]):
         from eidolon.sources.fastpeoplesearch import FastPeopleSearch
         from eidolon.sources.truepeoplesearch import TruePeopleSearch
 
+        inp = inp.model_copy(update={"name": fold(inp.name)})
         all_profiles: list[BrokerProfile] = []
         for out in self._run_vendors(
             [(Apify(), inp), (FastPeopleSearch(), inp), (TruePeopleSearch(), inp)]
@@ -86,7 +84,7 @@ class BrokerScan(Tool[NameInput, BrokerScanOutput]):
         deduped: list[BrokerProfile] = []
         records: dict[str, list[BrokerRecord]] = {}
         for p in all_profiles:
-            if p.record and not _same_name(inp.name, p.record.name):
+            if p.record and not same_person(inp.name, p.record.name):
                 continue
             if p.record:
                 records.setdefault(p.broker_domain, []).append(p.record)

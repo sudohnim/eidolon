@@ -8,6 +8,7 @@ from eidolon.core.state import ScanState
 from eidolon.report.builders import build_report_model
 from eidolon.report.markdown import render_markdown, render_technical
 from eidolon.report.sections import Dossier
+from eidolon.utils import counted
 
 HIDDEN_INTRO = (
     "The leaked records are hidden. The tool reveal_credentials shows them, if the "
@@ -25,11 +26,11 @@ def dossier_lines(state: ScanState) -> list[str]:
     model = build_report_model(state)
     if model.dossier is None or not model.dossier.groups:
         return []
-    n = sum(len(g.records) for g in model.dossier.groups)
+    records = counted(sum(len(g.records) for g in model.dossier.groups), "record")
+    sources = counted(len(model.dossier.groups), "source")
     intro = (
         "_Actual records found in breach dumps for this exact mailbox - "
-        f"{n} record(s) across {len(model.dossier.groups)} source(s). "
-        "Passwords are shown exactly as they leaked._"
+        f"{records} across {sources}._"
     )
     lines = ["---", "", "## Your Actual Leaked Data", "", intro, ""]
     for group in model.dossier.groups:

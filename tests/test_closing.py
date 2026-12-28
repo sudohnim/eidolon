@@ -170,6 +170,16 @@ def test_a_leak_shows_the_address_and_cannot_be_closed():
     ]
 
 
+def test_a_result_for_the_exact_email_is_sure():
+    request = ScanRequest(email="testuser@example.com", hide=["address"])
+    state = repository.load(runner.run_scan(request).scan_id)
+    ways = {p.steps[-1].label: p.status for p in state.paths}
+    assert ways["the domain testuserconsulting.com"] == "open"
+    assert ways["a leaked record of your email"] == "open"
+    shown = {path for leak in state.leaks for path in leak.paths}
+    assert shown == {p.id for p in state.paths}
+
+
 def test_a_possible_page_gets_no_change_before_the_user_decides():
     target = {"name": "Jane Quackenbush", "city": "Albany", "state": "NY"}
     state = scan(broker("possible"), **target)
@@ -414,6 +424,41 @@ def test_the_mcp_tools_show_and_change_the_plan():
     assert after.paths == [] and titles(after) == []
     with pytest.raises(FileNotFoundError):
         server.get_plan("missing")
+
+
+def test_a_private_fact_that_no_page_leads_to_gets_an_answer():
+    text = "We found no way from nightowl to your address"
+    safe, known = scan(account("GitHub", **NAMED)), scan(account("GitHub"), broker())
+    found = scan(account("GitHub", **NAMED), broker())
+    for state, says in ((safe, True), (known, True), (found, False)):
+        assert (text in render_markdown(build_report_model(state))) == says
+        assert (server._plan_of(state).get("no_way") == text) == says
+    same = scan(username=None, email="jane@b.com", hide=["email"])
+    assert "no_way" not in server._plan_of(same)
+
+
+def test_an_answer_about_a_person_takes_no_id():
+    state = scan(broker("possible"))
+    repository.save(state)
+    [leak] = state.leaks
+    with pytest.raises(ValueError, match=f"{leak.id} is a leak: give its values"):
+        server.update_plan("abcd1234", mine=[leak.id])
+
+
+@pytest.mark.parametrize("status", ["undecided", "closed"])
+def test_a_leak_that_takes_no_answer_gives_an_error(status):
+    state = scan(broker("possible"))
+    repository.save(
+        state.model_copy(
+            update={
+                "leaks": [x.model_copy(update={"status": status}) for x in state.leaks]
+            }
+        )
+    )
+    [leak] = state.leaks
+    with pytest.raises(ValueError, match=f"{leak.id} is {status}"):
+        server.update_plan("abcd1234", not_wanted=[leak.id])
+    assert repository.load("abcd1234").leaks[0].status == status
 
 
 def test_the_plan_has_only_what_a_client_needs():

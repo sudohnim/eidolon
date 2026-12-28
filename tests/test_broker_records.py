@@ -1,6 +1,7 @@
 """Broker cards keep the person's details, and namesakes stay apart."""
 
 import httpx
+import pytest
 
 from eidolon.analysis.facts import _addresses
 from eidolon.core.findings import BrokerExposure
@@ -9,6 +10,7 @@ from eidolon.report.builders import _broker_line
 from eidolon.sources.base import collect
 from eidolon.sources.broker_scan import BrokerScan
 from eidolon.sources.inputs import NameInput
+from eidolon.sources.public_records import PublicRecords
 
 
 def _card(name: str, age: int, address: str) -> str:
@@ -20,9 +22,10 @@ def _card(name: str, age: int, address: str) -> str:
     )
 
 
-def _scan(monkeypatch, *cards: str) -> ScanState:
+def _scan(monkeypatch, *cards: str, name: str = "Jane Doe") -> ScanState:
     def handle(self, request):
         site = request.url.params["url"]
+        assert site.isascii()
         page = "".join(cards) if "fastpeoplesearch" in site else ""
         body = {"result": {"status_code": 200, "content": page}}
         return httpx.Response(200, json=body, request=request)
@@ -31,7 +34,7 @@ def _scan(monkeypatch, *cards: str) -> ScanState:
     monkeypatch.setenv("SCRAPFLY_API_KEY", "k")
     monkeypatch.setenv("APIFY_API_TOKEN", "")
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)
-    inp = NameInput(name="Jane Doe", city="Las Vegas", state="NV")
+    inp = NameInput(name=name, city="Las Vegas", state="NV")
     sr = collect(BrokerScan(), inp)
     assert sr.status == "ok", sr.detail
     return ScanState(findings=sr.findings)
@@ -49,6 +52,21 @@ def test_details_are_kept_and_other_names_are_dropped(monkeypatch):
     assert _addresses(state) == ["12 Oak St, Reno, NV"]
     line = _broker_line(broker)
     assert "Jane Q Doe, age 34" in line and "12 Oak St" in line
+
+
+@pytest.mark.parametrize(
+    "name, listed", [("José Núñez", "Jose A Nunez"), ("Mike Doe", "Michael Doe")]
+)
+def test_a_card_can_write_the_name_in_another_way(monkeypatch, name, listed):
+    card = _card(listed, 34, "12 Oak St, Reno, NV")
+    [broker] = _scan(monkeypatch, card, name=name).findings_of(BrokerExposure)
+    assert [r.name for r in broker.records] == [listed]
+
+
+@pytest.mark.parametrize("source", [BrokerScan, PublicRecords])
+def test_one_word_is_no_full_name(source):
+    result = collect(source(), NameInput(name="Jane", state="NV"))
+    assert result.detail == "not checked - it needs a first and a last name"
 
 
 def test_two_namesakes_give_no_address_fact(monkeypatch):

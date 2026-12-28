@@ -76,10 +76,10 @@ def _build_host_result(ip: str, shodan_data: dict | None) -> ShodanHostResult | 
         cpes = internetdb_data.get("cpes", [])
 
     if shodan_data:
-        org = shodan_data.get("org", "")
-        country = shodan_data.get("country_name", "")
-        api_ports = shodan_data.get("ports", [])
-        api_hostnames = shodan_data.get("hostnames", [])
+        org = shodan_data.get("org") or ""
+        country = shodan_data.get("country_name") or ""
+        api_ports = shodan_data.get("ports") or []
+        api_hostnames = shodan_data.get("hostnames") or []
         api_vulns = list((shodan_data.get("vulns") or {}).keys())
         ports = sorted(set(ports) | set(api_ports))
         hostnames = list(dict.fromkeys(hostnames + api_hostnames))

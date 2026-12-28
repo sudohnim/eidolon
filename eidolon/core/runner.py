@@ -83,6 +83,8 @@ def decide(state: ScanState, mine: list[str], not_mine: list[str]) -> ScanState:
     """Apply the decisions of the user to a finished scan, with no new search."""
     from eidolon.pipeline.steps import judge_again
 
+    if ids := {x.id for x in state.leaks} & {*mine, *not_mine}:
+        raise ValueError(f"{ids.pop()} is a leak: give its values, not its id")
     with subjects.edit(state) as subject:
         subject.add(subjects.Subject(mine=mine, not_mine=not_mine))
     said = {"mine": subject.mine, "not_mine": subject.not_mine}
@@ -93,6 +95,12 @@ def answer(state: ScanState, leak_ids: list[str], status: str) -> ScanState:
     """Record that the user did a change, does not want it, or opens it again."""
     if wrong := set(leak_ids) - {x.id for x in state.leaks}:
         raise ValueError(f"no leak {', '.join(sorted(wrong))} in this scan")
+    for leak in state.leaks:
+        if leak.id in leak_ids and leak.status in ("undecided", "closed"):
+            raise ValueError(
+                f"{leak.id} is {leak.status}. An undecided leak takes only mine or "
+                "not_mine"
+            )
     leaks = [x.answered(status) if x.id in leak_ids else x for x in state.leaks]
     said = [x for x in leaks if x.id in leak_ids]
     with subjects.edit(state) as subject:

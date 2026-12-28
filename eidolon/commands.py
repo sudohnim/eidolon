@@ -18,7 +18,7 @@ from eidolon.core.logging import configure_logging, get_logger
 from eidolon.core.request import ScanRequest, problems
 from eidolon.core.scope import Scope
 from eidolon.report import render
-from eidolon.report.text import LOCKED_INTRO
+from eidolon.report.text import INCOMPLETE
 
 configure_logging()
 logger = get_logger(__name__)
@@ -34,8 +34,8 @@ def _print_skipped(sources: list[str]) -> None:
         return
     red, reset = ("\033[1;31m", "\033[0m") if sys.stdout.isatty() else ("", "")
     bar = "=" * 78
-    print(f"\n{red}{bar}\n{len(sources)} SOURCES SKIPPED\n{bar}{reset}")
-    print(textwrap.fill(LOCKED_INTRO, 78) + "\n")
+    print(f"\n{red}{bar}\nSKIPPED SOURCES: {len(sources)}\n{bar}{reset}")
+    print(textwrap.fill(INCOMPLETE, 78) + "\n")
     for source in sources:
         print(f"{red}[SKIPPED]{reset} {source.replace(' SKIPPED.', '', 1)}")
     print(f"{red}{bar}{reset}")

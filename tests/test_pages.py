@@ -9,6 +9,7 @@ from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
 from eidolon.pipeline.look import places_to_look
+from eidolon.utils import load_data
 
 NUWBER = "https://nuwber.com/person/1"
 JANE = {"name": "Jane Quackenbush", "city": "Albany", "state": "NY"}
@@ -88,6 +89,13 @@ def test_two_sites_with_one_form_are_one_leak(scan_id):
     assert len({x["id"] for x in leaks}) == len(leaks)
 
 
+def test_an_archive_without_an_opt_out_is_no_people_search_site(scan_id):
+    link = "https://www.courtlistener.com/docket/1/doe-v-roe/"
+    with pytest.raises(ValueError, match="not in the list of people-search sites"):
+        add(scan_id, url=link, **SHOWN)
+    assert all(s["optout_url"] for s in load_data("bazzell_brokers.json"))
+
+
 def test_a_link_of_another_site_must_come_from_the_user(scan_id):
     link = "https://club.example/members"
     with pytest.raises(ValueError, match="ask the user for the link"):
@@ -118,6 +126,14 @@ def test_the_plan_has_a_search_link_for_each_site_without_a_result(scan_id):
     assert not any("{" in link for link in links.values())
     add(scan_id, **SHOWN)
     assert "Nuwber" not in server.get_plan(scan_id)["look_at"]
+
+
+def test_a_search_link_has_the_name_without_accents():
+    state = runner.scan_person(ScanRequest(name="José Núñez", state="NY"))
+    links = places_to_look(state)
+    assert links["FastPeopleSearch"].endswith("/jose-nunez")
+    assert links["TruePeopleSearch"].startswith("https://www.truepeoplesearch.com/")
+    assert "?name=Jose+Nunez&" in links["TruePeopleSearch"]
 
 
 def test_a_person_outside_of_the_us_gets_no_us_sites():

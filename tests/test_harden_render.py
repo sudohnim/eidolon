@@ -4,6 +4,8 @@ import os
 
 os.environ.setdefault("TEST_MODE", "true")
 
+from eidolon.core.state import CorrelationRun, ScanState  # noqa: E402
+from eidolon.report import render  # noqa: E402
 from eidolon.report.markdown import render_markdown, render_technical  # noqa: E402
 from eidolon.report.sanitize import (  # noqa: E402
     sanitize_inline,
@@ -44,6 +46,11 @@ class TestSanitizeCore:
             assert not line.startswith("    "), repr(line)
             assert not line.startswith("#"), repr(line)
             assert not line.lstrip().startswith(("- ", "[ ] ", "> ")), repr(line)
+
+    def test_a_stranger_cannot_load_a_picture_in_the_report(self):
+        out = sanitize_text("![x](https://evil.test/a) <img src='https://evil.test/b'>")
+        assert "![" not in out and "<img" not in out
+        assert "https://evil.test/a" in out
 
     def test_inline_collapses_newlines(self):
         out = sanitize_inline(HOSTILE_ITEM)
@@ -145,6 +152,13 @@ class TestHostileMarkdownRender:
         # bad-scheme urls are dropped entirely - no ftp:// in the output
         assert "ftp://" not in md
         assert "javascript:" not in md
+
+    def test_a_follow_up_check_has_no_open_marker(self):
+        run = CorrelationRun(
+            pivot_type="email", value="a@b.com", source="hibp", summary="1 finding"
+        )
+        md = render(ScanState(correlation_runs=[run]), "technical")
+        assert "- Email `a@b.com` (hibp): 1 finding" in md.splitlines()
 
     def test_hostile_content_still_renders_as_bullets(self):
         md = render_markdown(self._model())

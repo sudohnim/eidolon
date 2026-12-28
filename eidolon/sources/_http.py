@@ -20,7 +20,7 @@ from functools import cache
 import anyio
 import httpx
 
-from eidolon.core.egress import EgressPolicy, get_active_policy
+from eidolon.core.egress import EgressPolicy, get_active_policy, resolve_policy
 
 # Transient statuses worth retrying. 4xx other than 429 are the caller's fault
 # and never retried; 429/5xx-ish are transient.
@@ -168,7 +168,7 @@ def _public_address(host: str) -> str:
     """An address of the host. Raises if one of them is in a private network."""
     try:
         found = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
-    except OSError as exc:
+    except (OSError, UnicodeError) as exc:
         raise httpx.ConnectError(f"no address for {host}") from exc
     addresses = [ipaddress.ip_address(str(info[4][0])) for info in found]
     if not all(a.is_global and not a.is_multicast for a in addresses):
@@ -204,10 +204,11 @@ class _PublicOnly(httpx.BaseTransport):
 
 
 def _resolve(policy: EgressPolicy | None) -> tuple[str | None, str]:
-    active = policy or get_active_policy()
-    proxy = active.proxy if active else None
-    ua = active.user_agent if active else "eidolon"
-    return proxy, ua
+    # a client outside of a source obeys the general variables
+    active = policy or get_active_policy() or resolve_policy("")
+    if active.require_proxy and not active.proxy:
+        raise httpx.ProxyError("a proxy is necessary, and there is none")
+    return active.proxy, active.user_agent
 
 
 @cache

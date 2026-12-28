@@ -26,6 +26,7 @@ output/
 .env
 *.env.local
 scope.toml
+targets.txt
 .hypothesis/
 .mypy_cache/
 .pytest_cache/
