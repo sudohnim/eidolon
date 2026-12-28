@@ -1,12 +1,13 @@
 """The playbooks of the sites, and the format that each one must have."""
 
 import re
+from typing import get_args
 from urllib.parse import urlsplit
 
 import pytest
 
 from eidolon.core import playbooks
-from eidolon.core.playbooks import playbook_of, read
+from eidolon.core.playbooks import Level, Playbook, playbook_of, read
 from eidolon.utils import PROJECT_ROOT
 
 PLAN = (PROJECT_ROOT / "docs/PLAN.md").read_text()
@@ -149,3 +150,13 @@ def test_a_step_that_asks_for_an_id_is_found():
     ):
         found = forbidden(playbook.model_copy(update={"steps": steps}))
         assert len(found) == bad
+
+
+def test_the_guide_for_a_person_names_each_field():
+    guide = (playbooks.SITES / "README.md").read_text()
+    for name in Playbook.model_fields.keys() - {"steps"}:
+        assert f"`{name}`" in guide, name
+    for word in re.findall(r"\{\w+\}", "".join(f.read_text() for f in FILES)):
+        assert f"`{word}`" in guide, word
+    for level in get_args(Level):
+        assert f"`{level}`" in guide

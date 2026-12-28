@@ -1,0 +1,57 @@
+# Leave a people-search site by hand
+
+Each file in this folder is a playbook: how one person leaves one site.
+You need only a browser.
+
+## Do an opt-out
+
+1. Open the file of the site, such as `spokeo.com.md`. Look in `covers` too: one request can leave several sites.
+2. Look at the `level`. If it is `broken`, the site does not work now. If it is `unknown`, nobody tried the steps yet, so go slowly.
+3. Open the link in `search`. Put your own data in place of the words in braces, and remove the braces:
+
+   | Word | Put this | Example |
+   |---|---|---|
+   | `{dashed}` | Your name with a dash | `Jane-Doe` |
+   | `{slug}` | The same in small letters | `jane-doe` |
+   | `{quoted}` | Your name in quotation marks, then your city | `"Jane Doe" Albany` |
+   | `{near}` | Your name and your city, for a search in a link | `name=Jane+Doe&citystatezip=Albany,+NY` |
+
+4. Look for your page, and compare the age, the places and the relatives. Another person can have your name.
+5. Open the link in `optout`, and do the steps at the end of the file.
+6. Give only what is in `needs`. Never give an ID number, a payment or a password of another account.
+7. Continue only on the sites in `domains`. If a step opens another site, stop.
+8. If `confirm_by` is `email link`, open the link in the email soon. `link_minutes` says how long it works.
+9. Wait the number of `days`. Then search again: your request worked only if the `goal` is true.
+
+These sites buy new data, so search again every 4 months.
+
+## Repair a playbook
+
+A form can change.
+Correct the file, and send the change to the project.
+
+1. Change `optout`, `needs` and the steps to what the site shows now.
+2. If the site now has a CAPTCHA, a phone check or a login, set the `level` to `assist`. Add no step that goes around it.
+3. If no way leads to the `goal`, set the `level` to `broken`. Never change the `goal`.
+4. Set `checked` to the day of your visit. Set `worked` only after a new search did not find your page.
+5. Write no data of a person in the file.
+
+## The fields
+
+| Field | Meaning |
+|---|---|
+| `site`, `name` | The domain and the name of the site |
+| `covers` | Other sites that the same request leaves |
+| `level` | `auto` or `confirm`: a program can do it after your OK. `assist`: you must be there. `broken`: it does not work now. `unknown`: nobody tried it. |
+| `harm` | The worst thing that the site shows |
+| `way` | A form, an email or a phone call |
+| `search`, `optout` | The search and the form |
+| `domains` | The only sites that a step can open |
+| `mail_from` | Who sends the confirmation |
+| `needs` | What the form asks for |
+| `goal` | What proves that the request worked |
+| `confirmation`, `confirm_by` | What the site shows after the form, and how you confirm |
+| `records` | If one request removes one record or all of them |
+| `link_minutes`, `days` | How long the link works, and how long the site needs |
+| `checked`, `worked` | The last visit, and the last request that a new search proved |
+| `references` | Where a fact came from |
