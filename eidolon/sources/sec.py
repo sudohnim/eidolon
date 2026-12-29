@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from eidolon.core.findings import Confidence, CorporateRecord, Finding
 from eidolon.core.names import fold, given_names, name_words, same_person
-from eidolon.core.places import BOROUGHS, in_area
+from eidolon.core.places import borough, in_area
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.inputs import NameInput
@@ -121,8 +121,8 @@ class Sec(Tool[NameInput, SecOutput]):
                 company.first_year = min(company.first_year, year)
                 company.last_year = max(company.last_year, year)
                 city = location.rpartition(",")[0]
-                company.same_area = in_area(city, "", inp.city) or (
-                    {city.lower(), inp.city.strip().lower()} <= BOROUGHS
+                company.same_area = in_area(city, "", inp.city) or bool(
+                    borough(city) and borough(inp.city)
                 )
         companies = sorted(
             found.values(), key=lambda c: (c.same_area, c.last_year), reverse=True

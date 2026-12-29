@@ -80,6 +80,16 @@ WHOLE_CITY = ("new york", "new york city", "nyc")
 BOROUGH_ZIPS |= dict.fromkeys(WHOLE_CITY, _ALL_ZIPS)
 
 BOROUGHS = frozenset(BOROUGH_ZIPS)
+#: only in Queens does an address name the neighborhood as its city
+_IN_QUEENS = frozenset(
+    "arverne|astoria|bayside|breezy point|cambria heights|college point|corona|"
+    "east elmhurst|elmhurst|far rockaway|flushing|forest hills|fresh meadows|"
+    "glen oaks|glendale|hollis|howard beach|jackson heights|jamaica|kew gardens|"
+    "little neck|long island city|maspeth|middle village|oakland gardens|"
+    "ozone park|queens village|rego park|richmond hill|ridgewood|rockaway park|"
+    "rosedale|saint albans|south ozone park|south richmond hill|"
+    "springfield gardens|sunnyside|whitestone|woodhaven|woodside".split("|")
+)
 
 
 def state_code(state: str) -> str:
@@ -99,13 +109,23 @@ def similar_states(text: str) -> list[str]:
     return [n.title() for n in names]
 
 
+def borough(city: str) -> str:
+    """The borough of a city in an address, "new york" for all five, or ""."""
+    name = city.strip().lower()
+    if name in WHOLE_CITY:
+        return "new york"
+    if name in _IN_QUEENS:
+        return "queens"
+    return name.removeprefix("the ") if name in BOROUGHS else ""
+
+
 def place_names(city: str, state: str) -> list[str]:
     """The ways a profile can write this city or state."""
     code = state_code(state)
     name = next((n for n, c in STATES.items() if c == code), state.strip().lower())
     places = [city.strip().lower(), name]
-    if places[0] in BOROUGHS:
-        places += ["new york", "nyc"]
+    if area := borough(city):
+        places += [area, "new york", "nyc"]
     return list(dict.fromkeys(p for p in places if p))
 
 
@@ -113,14 +133,14 @@ def in_area(city: str, zip_code: str, near_city: str, near_zip: str = "") -> boo
     """Whether a record's city and zip code are in the area the user gave."""
     if near_zip and zip_code[:5] == near_zip[:5]:
         return True
-    near = near_city.strip().lower()
-    if not near:
+    near, here = near_city.strip().lower(), city.strip().lower()
+    if not near or here == near:
+        return bool(near)
+    if not (area := borough(near)):
         return False
-    if near in WHOLE_CITY and city.strip().lower() in BOROUGHS:
+    if zip_code.startswith(BOROUGH_ZIPS[area]):
         return True
-    return city.strip().lower() == near or zip_code.startswith(
-        BOROUGH_ZIPS.get(near, ("none",))
-    )
+    return borough(here) in (BOROUGHS if area == "new york" else (area,))
 
 
 #: places that people write without a state, and the state of each US city

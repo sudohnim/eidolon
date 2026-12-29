@@ -19,7 +19,7 @@ from pydantic import BaseModel
 
 from eidolon.core.findings import Confidence, Finding, PersonRecord, Severity
 from eidolon.core.names import NO_MIDDLE, fold, given_names, name_words, other_middle
-from eidolon.core.places import BOROUGH_ZIPS, in_area
+from eidolon.core.places import BOROUGH_ZIPS, borough, in_area
 from eidolon.sources._http import client
 from eidolon.sources.base import NotSearched, Tool
 from eidolon.sources.inputs import NameInput
@@ -191,7 +191,7 @@ def _arcgis_query(reg: Register, inp: NameInput, where: str) -> dict:
         near.append(f"upper({city}) LIKE '{name}%'")
     if zip_code:
         # a home in Queens has the city "Flushing" or "Jamaica"
-        zips = BOROUGH_ZIPS.get(inp.city.strip().lower(), ())
+        zips = BOROUGH_ZIPS.get(borough(inp.city), ())
         near += [f"{zip_code} LIKE '{z}%'" for z in (inp.zip_code[:5], *zips) if z]
     where = f"({where})" + (f" AND ({' OR '.join(near)})" if near else "")
     if ".arcgis.com/" in reg.url:

@@ -12,7 +12,7 @@ from pydantic import BaseModel
 
 from eidolon.core.findings import Confidence, CorporateRecord, Finding
 from eidolon.core.names import fold, given_names, name_words, same_person
-from eidolon.core.places import WHOLE_CITY
+from eidolon.core.places import WHOLE_CITY, borough
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.inputs import NameInput
@@ -30,7 +30,6 @@ _COUNTIES = {
     "brooklyn": "kings",
     "manhattan": "new york",
     "staten island": "richmond",
-    "the bronx": "bronx",
 }
 
 
@@ -126,7 +125,8 @@ class NyCorporations(Tool[NyCorporationsInput, NyCorporationsOutput]):
         rows = resp.json()
 
         city = inp.city.strip().lower()
-        near = {city, _COUNTIES.get(city, city)}
+        area = borough(city) or city
+        near = {city, _COUNTIES.get(area, area)}
         if city in WHOLE_CITY:
             near = {"new york", "queens", "bronx", "kings", "richmond"}
         records = []
