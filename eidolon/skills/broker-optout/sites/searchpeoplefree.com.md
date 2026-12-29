@@ -4,7 +4,7 @@ name = "SearchPeopleFree"
 level = "assist"
 harm = "address"
 way = "form"
-search = "https://www.google.com/search?q=site%3Asearchpeoplefree.com+{quoted}"
+search = "https://www.searchpeoplefree.com/find/{slug}/{state}/{city}"
 optout = "https://privacy.searchpeoplefree.com/optout"
 domains = ["searchpeoplefree.com"]
 needs = ["name", "email", "state"]

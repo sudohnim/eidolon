@@ -4,7 +4,7 @@ name = "SmartBackgroundChecks"
 level = "assist"
 harm = "address"
 way = "form"
-search = "https://www.google.com/search?q=site%3Asmartbackgroundchecks.com+{quoted}"
+search = "https://www.smartbackgroundchecks.com/people/{slug}/{city}/{state}"
 optout = "https://privacy.smartbackgroundchecks.com/optout"
 domains = ["smartbackgroundchecks.com"]
 needs = ["name", "email", "state"]

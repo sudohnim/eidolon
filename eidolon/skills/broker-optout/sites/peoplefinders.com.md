@@ -5,7 +5,7 @@ covers = ["privateeye.com"]
 level = "assist"
 harm = "address"
 way = "form"
-search = "https://www.google.com/search?q=site%3Apeoplefinders.com+OR+site%3Aprivateeye.com+{quoted}"
+search = "https://www.peoplefinders.com/people/{slug}/{state}/{city}"
 optout = "https://privacy.peoplefinders.com/optout"
 domains = ["peoplefinders.com", "privateeye.com"]
 needs = ["name", "email", "state"]

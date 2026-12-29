@@ -4,7 +4,7 @@ name = "CyberBackgroundChecks"
 level = "assist"
 harm = "address"
 way = "form"
-search = "https://www.google.com/search?q=site%3Acyberbackgroundchecks.com+{quoted}"
+search = "https://www.cyberbackgroundchecks.com/people/{slug}/{state}/{city}"
 optout = "https://privacy.cyberbackgroundchecks.com/optout"
 domains = ["cyberbackgroundchecks.com"]
 needs = ["name", "email", "state"]

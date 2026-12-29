@@ -140,6 +140,45 @@ def test_a_search_link_has_the_name_without_accents():
     assert "?name=Jose+Nunez&" in links["TruePeopleSearch"]
 
 
+@pytest.mark.parametrize(
+    "place, ends",
+    [
+        (
+            {"city": "St. Louis", "state": "MO"},
+            {
+                "PeopleFinders": "/people/jose-nunez/mo/st-louis",
+                "PeopleSearchNow": "/person/jose-nunez_st-louis_mo",
+                "ThatsThem": "/name/Jose-Nunez/st-louis-mo",
+                "AnyWho": "/people/jose+nunez/missouri/st+louis",
+                "FamilyTreeNow": "?first=Jose&last=Nunez&citystatezip=St+Louis%2C+MO",
+            },
+        ),
+        (
+            {"state": "New York"},
+            {
+                "PeopleFinders": "/people/jose-nunez/ny",
+                "PeopleSearchNow": "/person/jose-nunez",
+                "ThatsThem": "/name/Jose-Nunez",
+                "AnyWho": "/people/jose+nunez/new+york",
+            },
+        ),
+        (
+            {"city": "Reno"},
+            {
+                "PeopleFinders": "/people/jose-nunez",
+                "PeopleSearchNow": "/person/jose-nunez",
+                "ThatsThem": "/name/Jose-Nunez",
+                "AnyWho": "/people/jose+nunez",
+            },
+        ),
+    ],
+)
+def test_a_search_link_stops_before_a_place_that_is_missing(place, ends):
+    links = places_to_look(runner.scan_person(ScanRequest(name="José Núñez", **place)))
+    for site, end in ends.items():
+        assert links[site].endswith(end), links[site]
+
+
 def test_a_person_outside_of_the_us_gets_no_us_sites():
     state = runner.scan_person(ScanRequest(name="Jane Quackenbush", state="Bavaria"))
     links = places_to_look(state)

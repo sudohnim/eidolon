@@ -8,7 +8,7 @@ from urllib.parse import quote, quote_plus, urlencode
 from eidolon.analysis.facts import area_records
 from eidolon.core.findings import BrokerExposure
 from eidolon.core.names import fold
-from eidolon.core.places import state_code
+from eidolon.core.places import STATES, state_code
 from eidolon.core.playbooks import playbook_of, playbooks, rank
 from eidolon.core.state import ScanState
 from eidolon.sources.registry import resolve_name
@@ -55,11 +55,27 @@ def site_links(state: ScanState) -> dict[str, str]:
     place = ", ".join(x for x in (city, region) if x)
     exact = f'"{name}" {city or region}'.strip()
     name = fold(name)
+    first, last = name.split()[0], name.split()[-1]
+    code = state_code(region)
+    full = next((x for x, short in STATES.items() if short == code), "")
+    # a state comes before its city, and a city without a state is no place
+    path = [name, full, *([city] if full else [])]
     parts = {
         "dashed": quote(name.replace(" ", "-")),
-        "slug": "-".join(re.findall(r"[a-z0-9]+", name.lower())),
+        "slug": _slug(name),
         "quoted": quote_plus(exact),
+        "city": _slug(city) if code else "",
+        "state": code,
+        "path": "/".join(_slug(x, "+") for x in path if x),
+        "split": urlencode({"first": first, "last": last, "citystatezip": place}),
         "near": urlencode({"name": name} | ({"citystatezip": place} if place else {})),
     }
     every = {p.site: p for p in sorted(playbooks().values(), key=rank) if p.search}
-    return {site: p.search.format(**parts) for site, p in every.items()}
+    missing = "|".join(x for x in ("city", "state") if not parts[x])
+    # without the place, the link leads to all people with the name
+    cut = rf"[/_-]?\{{({missing})\}}.*" if missing else "$^"
+    return {s: re.sub(cut, "", p.search).format(**parts) for s, p in every.items()}
+
+
+def _slug(text: str, between: str = "-") -> str:
+    return between.join(re.findall(r"[a-z0-9]+", fold(text).lower()))

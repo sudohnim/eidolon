@@ -4,7 +4,7 @@ name = "AnyWho"
 level = "unknown"
 harm = "address"
 way = "form"
-search = "https://www.google.com/search?q=site%3Aanywho.com+{quoted}"
+search = "https://www.anywho.com/people/{path}"
 optout = "https://www.anywho.com/privacy"
 domains = ["anywho.com"]
 goal = "The page of the person is gone, and a new search does not find it"

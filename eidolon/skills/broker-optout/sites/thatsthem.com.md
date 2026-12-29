@@ -4,7 +4,7 @@ name = "ThatsThem"
 level = "assist"
 harm = "address"
 way = "form"
-search = "https://www.google.com/search?q=site%3Athatsthem.com+{quoted}"
+search = "https://thatsthem.com/name/{dashed}/{city}-{state}"
 optout = "https://thatsthem.com/optout"
 domains = ["thatsthem.com"]
 needs = ["name", "address", "city", "state", "zip", "email", "phone"]

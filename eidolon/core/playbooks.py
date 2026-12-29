@@ -66,7 +66,7 @@ class Playbook(BaseModel):
     #: the worst thing that the site shows or sells
     harm: Literal["address", "phone", "credit", "marketing"]
     way: Literal["form", "email", "phone"]
-    #: the link of a search. {dashed}, {slug}, {quoted} and {near} are the person
+    #: the link of a search. README.md explains the words in braces
     search: Link | Literal[""] = ""
     optout: Link
     #: who gets the request, if the way is an email

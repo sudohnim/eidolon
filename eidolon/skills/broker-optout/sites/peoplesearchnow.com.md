@@ -4,7 +4,7 @@ name = "PeopleSearchNow"
 level = "assist"
 harm = "address"
 way = "form"
-search = "https://www.google.com/search?q=site%3Apeoplesearchnow.com+{quoted}"
+search = "https://www.peoplesearchnow.com/person/{slug}_{city}_{state}"
 optout = "https://privacy.peoplesearchnow.com/optout"
 domains = ["peoplesearchnow.com"]
 needs = ["name", "email", "state"]

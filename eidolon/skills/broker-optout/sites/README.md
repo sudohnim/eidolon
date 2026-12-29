@@ -13,6 +13,10 @@ You need only a browser.
    |---|---|---|
    | `{dashed}` | Your name with a dash | `Jane-Doe` |
    | `{slug}` | The same in small letters | `jane-doe` |
+   | `{city}` | Your city in small letters, with a dash. Without a city, remove the rest of the link. | `new-york` |
+   | `{state}` | The two letters of your state. Without a state, remove the rest of the link. | `ny` |
+   | `{path}` | Your name, state and city in small letters, with `+` between two words | `jane+doe/new+york/albany` |
+   | `{split}` | Your first name, last name and city, for a search in a link | `first=Jane&last=Doe&citystatezip=Albany,+NY` |
    | `{quoted}` | Your name in quotation marks, then your city | `"Jane Doe" Albany` |
    | `{near}` | Your name and your city, for a search in a link | `name=Jane+Doe&citystatezip=Albany,+NY` |
 

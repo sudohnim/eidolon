@@ -4,7 +4,7 @@ name = "FamilyTreeNow"
 level = "assist"
 harm = "address"
 way = "form"
-search = "https://www.google.com/search?q=site%3Afamilytreenow.com+{quoted}"
+search = "https://www.familytreenow.com/search/genealogy/results?{split}"
 optout = "https://www.familytreenow.com/optout"
 domains = ["familytreenow.com"]
 needs = ["name", "email", "state"]
