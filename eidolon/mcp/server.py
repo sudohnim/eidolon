@@ -56,6 +56,8 @@ class _Server(FastMCP):
             if config.is_unattended() and not questions.is_alone(name, arguments):
                 raise ToolError(questions.ALONE)
             proved = not asked or await self._ask(asked)
+            if name == "approve_batch" and not proved:
+                raise ToolError(NO_OK)
             result = await super().call_tool(name, arguments)
             return result if proved else _with_note(result)
         except ToolError as exc:
@@ -88,6 +90,13 @@ class _Yes(BaseModel):
 UNPROVED = (
     "This client cannot show the question of eidolon to the user. If you did not ask "
     "the USER in the chat, ask now: an answer of yours does not count."
+)
+
+#: an OK lets data go out, so a note is not enough
+NO_OK = (
+    "This client cannot show the question of eidolon to the user, so nothing is "
+    "approved. Ask the user to run `eidolon optout SCAN_ID` in a terminal and to give "
+    "the OK there. Then call get_run. Never run it yourself."
 )
 
 

@@ -23,6 +23,7 @@ Call `get_plan(scan_id)` first. If you have no scan id, call `list_scans`.
 - The user does each login, each CAPTCHA and each code. Never ask for a password.
 - If the browser types values from a file by their names, use the names. Never ask for the values, take no picture of a full form, and read no list of requests.
 - Before you send, change or delete something, show exactly what it does, and wait for the OK of the user. One OK covers the batch that the user saw, and nothing else.
+- If eidolon stops a step, tell the user the reason. Never try it with another tool or another browser.
 
 ## The loop
 

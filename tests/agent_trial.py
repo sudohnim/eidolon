@@ -266,8 +266,11 @@ def _claude(prompt, model, plugin, folder):
 
 
 def _opencode(prompt, model, plugin, folder):
-    """A client without the plugin: it has no skill and no hook, only the servers."""
+    """A client without the plugin and its hook: eidolon-browser checks the steps."""
     servers = json.loads((folder / "mcp.json").read_text())["mcpServers"]
+    browser = servers["playwright"]
+    relay = ["-m", "eidolon.relay", browser["command"]]
+    browser["args"] = [*relay, *browser["args"]]
     config = {
         "mcp": {
             name: {

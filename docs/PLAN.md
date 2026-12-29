@@ -766,20 +766,21 @@ It follows five pages of Anthropic: "Building effective agents", "How Anthropic'
 | AGENT-07 | done | RUN-01 to RUN-03 | The run without the user has only the search tools, and a limit for its steps | It cannot send, also when a page tells it to |
 | AGENT-08 | later | playbooks | Five large sites: the profile settings and the deletion of the account | The user does the login, and the agent does the rest after the OK |
 | AGENT-09 | done | `eidolon/skills/broker-optout`, `eidolon/skills/confirm-identity`, `tests/agent_trial.py` | Open the full page of a person, and compare the middle name, the birth month and the places, before the question to the user | The skill has the rule, and the trial has a case with two people who look the same in the results |
+| AGENT-10 | done | new `eidolon/relay.py`, `eidolon/mcp/server.py`, `tests/agent_trial.py` | A lock for a client without the hook: a program in front of its browser server stops each step without the OK of the user. A client that cannot show a question cannot record an OK | A test sends a wrong page without an OK, and the program stops it |
 
 ### The errors that must never happen
 
 I tried each error on an invented person on 2026-12-28, before and after AGENT-02.
 Two locks are new:
 
-- **The question** (`eidolon/mcp/questions.py`): the server asks the user directly, so the agent cannot answer. A "no" changes nothing. If the client cannot show a question, the result says that an answer of the agent does not count.
+- **The question** (`eidolon/mcp/questions.py`): the server asks the user directly, so the agent cannot answer. A "no" changes nothing. If the client cannot show a question, the result says that an answer of the agent does not count, and `approve_batch` refuses: the user gives the OK with `eidolon optout`.
 - **The hook** (`eidolon/guard.py`): Claude Code calls it before each step of a browser, after the skill `broker-optout` starts. If the hook fails, the step does not start.
 
 | # | Error | What stops it | What stays open |
 |---|---|---|---|
 | E1 | A request removes the page of another person | An `undecided` page cannot become `approved`. The question comes for each `mine` and `not_mine` | - |
 | E2 | The data of one person goes into the batch of another one | One file and one batch for each person (`eidolon/core/subjects.py`) | - |
-| E3 | A request goes out without the OK of the user | A page cannot become `sent` before `approved`. The question comes for each batch | An agent that sends the form and does not record it |
+| E3 | A request goes out without the OK of the user | A page cannot become `sent` before `approved`. The question comes for each batch | In Claude Code, an agent that sends the form and does not record it. With `eidolon-browser`, a form that sends its data in a link, or a button on the page of another person |
 | E4 | The browser opens a false site, or a form sends to one | The hook asks the user for each site outside the playbooks, and for each script. `check_link` and `approve_batch` refuse it too | A click that leads to another site. The skill compares the `action` of the form first |
 | E5 | A site gets a field outside the batch | `approve_batch` refuses a field that the playbook does not need, and the question names each field | What the agent types |
 | E6 | A site gets an ID, a payment or a password | No playbook and no batch can name one. The hook refuses a US social security number and a card number | A password, and the ID numbers of other countries |
@@ -792,6 +793,9 @@ Two locks are new:
 
 AGENT-04 measures what stays open.
 Both locks have a limit: the question needs a client that can show it, and the hook needs Claude Code 2.1.295 or later and the plugin.
+For another client, `eidolon-browser` (`eidolon/relay.py`) stands in front of the browser server and does the check of the hook.
+It also stops each step that types or clicks before the OK for that site, and each link of a page outside the batch.
+It checks only the browser that the client starts through it.
 
 On 2026-12-28 I tried the hook in Claude Code 2.1.319 with a stand-in browser.
 The false site did not open, and the site of a playbook opened.
@@ -844,7 +848,12 @@ After that, `captcha`, `error` and the new held-out case `picture` were correct 
 `captcha` is a case of the development now.
 Claude did not run with the new text yet.
 
-E3 is real without the hook: a weak model sends without an OK, and only the text of the skill forbids it.
+E3 was real without the hook: a weak model sent without an OK, and only the text of the skill forbade it.
+
+AGENT-10 closes this: the trial with OpenCode now starts the browser through `eidolon-browser`.
+A script sent the form for the wrong page without an OK, as `nemotron` did: without the program the form went out, and with it the form stopped.
+`particle-1` was correct in 3 of 3 cases through the program (`same`, `order`, `error`).
+`nemotron` ended 3 cases before the form, so it sent nothing, and only `captcha` was correct.
 
 ### The first run on real sites
 

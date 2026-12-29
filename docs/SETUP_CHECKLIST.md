@@ -108,6 +108,24 @@ Add the browser to the configuration of your client, with the full path of the f
 }
 ```
 
+A client other than Claude Code has no hook, so put `eidolon-browser` in front of the browser:
+
+```json
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/sudohnim/eidolon", "eidolon-browser", "npx", "@playwright/mcp@0.0.88", "--secrets", "/Users/you/.eidolon/me.env"]
+    }
+  }
+}
+```
+
+It stops each step that types or clicks on a site before your OK for the batch, and each link of a page outside the batch.
+Give it the same `RESULTS_OUTPUT_PATH` as `eidolon-mcp`, if you set one: it reads your OKs there.
+Remove the other browsers from this client, because it checks only its own.
+If the client cannot show a question of the server, run `eidolon optout` in a terminal and give the OK there.
+
 Then tell the agent the names in the file, not the values.
 Keep the window visible, because some sites refuse a browser without one.
 

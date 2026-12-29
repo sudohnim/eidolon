@@ -64,6 +64,7 @@ To add keys, write them in `~/.eidolon/.env`.
 
 For a local clone, use `"command": "uv"` and `"args": ["run", "--directory", "/absolute/path/to/eidolon", "eidolon-mcp"]`.
 A client without the skills gets the same steps from the tool `get_steps`.
+For the opt-outs, put `eidolon-browser` in front of its browser: see [the checklist](docs/SETUP_CHECKLIST.md).
 
 | Tool | What it does |
 |---|---|
@@ -188,7 +189,7 @@ This is what stops a wrong use today:
 | A thief who has your email address | See your leaked passwords | A paid key of DeHashed. With a key, nothing. |
 | A person who has your computer | Read your scans and your answers | The login and the disk encryption of your computer. `eidolon delete` removes the data. |
 | An employer or a landlord | Check a person without their consent | The law of some places, such as the FCRA in the US. The tool stops nothing. |
-| The author of a false page or email | Give orders to your AI agent, or send it to a false site | The text of a page is cleaned and is only data. Each playbook names its domains, and `check_link` refuses other ones. The server asks you for each batch. In Claude Code, a hook asks you before the browser opens another site. |
+| The author of a false page or email | Give orders to your AI agent, or send it to a false site | The text of a page is cleaned and is only data. Each playbook names its domains, and `check_link` refuses other ones. The server asks you for each batch. In Claude Code, a hook asks you before the browser opens another site. In other clients, `eidolon-browser` does it, and it stops each form without your OK. |
 | A person who changes a public playbook | Send the data of many people to a stranger | No playbook can ask for an ID, a payment or a password. Two people must review a new domain, link or field. |
 | A helper of several people | Mix their data | One file for each person, and one batch for each person |
 

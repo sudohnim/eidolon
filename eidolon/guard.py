@@ -31,17 +31,17 @@ _SSN = re.compile(r"(?<![\d-])\d{3}-\d{2}-\d{4}(?![\d-])")
 _CARD = re.compile(r"(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)")
 
 
-def _steps(name: str, given: Any) -> Iterator[tuple[str, dict[str, Any]]]:
+def steps(name: str, given: Any) -> Iterator[tuple[str, dict[str, Any]]]:
     """The call, and each call in it: one call can hold a list of steps."""
     if isinstance(given, list):
         for one in given:
-            yield from _steps(name, one)
+            yield from steps(name, one)
     elif isinstance(given, dict):
         inner = given.get("name")
         name = inner if isinstance(inner, str) and "input" in given else name
         yield name, given
         for value in given.values():
-            yield from _steps(name, value)
+            yield from steps(name, value)
 
 
 def _is_card(text: str) -> bool:
@@ -63,7 +63,7 @@ def _site_problem(url: str) -> str:
     return f"{parts.hostname or parts.scheme} is not a site of a playbook"
 
 
-def _only_reads(tool: str, step: dict[str, Any]) -> bool:
+def only_reads(tool: str, step: dict[str, Any]) -> bool:
     name = tool.rpartition("__")[2]
     if name == "computer":
         return step.get("action") in _LOOKS
@@ -81,7 +81,7 @@ def verdict(tool: str, given: Any) -> tuple[str, str]:
     """("deny" or "ask" or "", the reason)"""
     if not is_unattended():
         return _verdict(tool, given)
-    if not all(_only_reads(name, step) for name, step in _steps(tool, given)):
+    if not all(only_reads(name, step) for name, step in steps(tool, given)):
         return "deny", "a run without the user only opens and reads pages"
     decision, reason = _verdict(tool, given)
     return "deny" if decision else "", reason
@@ -91,7 +91,7 @@ def _verdict(tool: str, given: Any) -> tuple[str, str]:
     typed = json.dumps(given, ensure_ascii=False)
     if _SSN.search(typed) or any(_is_card(x[0]) for x in _CARD.finditer(typed)):
         return "deny", "no site gets an ID number or a card number"
-    for name, step in _steps(tool, given):
+    for name, step in steps(tool, given):
         for key, value in step.items():
             if key in ("url", "urls"):
                 for url in value if isinstance(value, list) else [value]:
