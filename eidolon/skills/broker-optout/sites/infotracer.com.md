@@ -134,6 +134,8 @@ checked = 2026-12-28
 
 The sites of `covers` have the same owner, InfoPay, and the same form on their own address. Nobody proved yet that one request removes the page from all of them.
 
+On 2026-12-28 the search button of the site opened an advertisement of `beenverified.com` with the name and the state in its link. Do not use that search.
+
 1. Open the form. Give the first name, the last name, the state and the city.
 2. The user does the check of the form, then sends it.
 3. Choose the records of the person. The request removes only these records.

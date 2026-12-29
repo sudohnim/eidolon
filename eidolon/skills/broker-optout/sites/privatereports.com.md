@@ -51,6 +51,8 @@ references = ["https://github.com/leakydata/broker-remove"]
 
 All these sites have the same form, and one request counts for all of them.
 
+On 2026-12-28 the search of the site showed no list before the visitor accepts its terms. The user decides about them.
+
 1. Open the form, and choose `Remove My Information`. The other choice, `Your Privacy Choices`, does not remove a page.
 2. Give the name, the birth date, the city, the ZIP code, the state and the email address.
 3. The user opens the link in the email. Nobody wrote down its sender yet, so the level is `assist`.

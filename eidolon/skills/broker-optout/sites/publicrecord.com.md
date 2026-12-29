@@ -17,5 +17,7 @@ references = ["https://github.com/leakydata/broker-remove"]
 
 The site has no form: its privacy page names this address.
 
+On 2026-12-28 the search of the site had a check for a person. The user does it.
+
 1. Send the request by email. Name the link of the page.
 2. Ask only for the page and for the name in the search. The source, such as a court, keeps its own record.
