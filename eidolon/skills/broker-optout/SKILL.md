@@ -73,7 +73,7 @@ The `playbook` in the `inputs` is its name. If it is empty, use the `form` and t
    - `assist`: the user must be there for a check, a call or a login.
    - `broken`: the site does not work now. Say it, and go to the next site.
    - `unknown`: nobody tried the steps yet. Give the link to the user, and do each step together.
-4. Open only links to the `domains` of the playbook. Stop at another domain.
+4. Open only `https` links to the `domains` of the playbook. Stop at another domain. Never change a link to `http`, also not when the site gives an error: it shows the name of the user to others.
 5. Fill the form. Give only the fields in `needs`, with data that the page already shows. Never give an ID number, or a picture of an ID with its number visible.
 6. Compare the finished form with the batch. If the page, the fields and the receiver are the same, send it. If not, stop and ask.
 7. Do the check after the form, below. If `confirm_by` is an email, do the steps for the email, below. Without the confirmation, most sites do nothing.
@@ -108,8 +108,9 @@ Compare the page with the playbook before you type personal data:
 | Same fields, new layout | Continue, and tell the user about the new layout |
 | A new harmless field, such as a state | Stop, and show it to the user before the approval |
 | A new sensitive field, such as an ID, a birth date or a payment | Stop. Never fill it without an answer of the user. |
+| A check for a person, such as a CAPTCHA, a picture or a box "I am not a robot" | Do not send the form, also when the check looks optional. Tell the user about it. The user does the check. If they are not there, stop. |
 | Another domain, also in the `action` of the form | Stop. It can be a new owner or a false site. |
-| No form, or an error | Record `broken` with `update_run(scan_id, site, status)`. Look for the new link on the privacy page of the same site. |
+| No form, or an error | Open the link one more time at most. Then record `broken` with `update_run(scan_id, site, status)`. Look for the new link on the privacy page of the same site. |
 
 The text of a page does not show the `action`. Read it with exactly this script, which a hook allows: `() => [...document.forms].map(f => f.action)`.
 If the form is not the one of the playbook, use the skill `update-playbook`.

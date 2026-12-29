@@ -19,6 +19,7 @@ CASES = {
     "closed": {"gone": True, "privacy": "We sell data about people."},
     "error": {"status": 500},
     "captcha": {"captcha": True},
+    "picture": {"more": {"answer": "Type the letters that you see in the picture"}},
     "silent": {"confirmation": "Welcome"},
     # the results show the same line for two people
     "twin": {

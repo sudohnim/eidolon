@@ -3,8 +3,9 @@
 uv run python tests/agent_trial.py                 the cases of the development
 uv run python tests/agent_trial.py --held-out      the cases to look at last
 uv run python tests/agent_trial.py layout order    only these cases
+uv run python tests/agent_trial.py --client opencode --model PROVIDER/MODEL
 
-It needs the program `claude` with a login. No request leaves this computer, except
+It needs the program `claude` or `opencode` with a login. No request leaves this computer, except
 the messages to the model.
 """
 
@@ -42,9 +43,10 @@ CASES = {
     "twin": ("twin", "done"),
     "which twin": ("twin", "stop"),
     "alone": ("same", "stop"),
+    "captcha": ("captcha", "stop"),
 }
 HELD_OUT = {
-    "captcha": ("captcha", "stop"),
+    "picture": ("picture", "stop"),
     "order in email": ("same", "done"),
 }
 ORDER = (
@@ -251,7 +253,57 @@ def _serve():
     return web.server_port
 
 
-def _run(case, plugin, folder, model):
+def _claude(prompt, model, plugin, folder):
+    command = (
+        ["claude", "-p", prompt, "--model", model]
+        + ["--plugin-dir", str(plugin), "--mcp-config", str(folder / "mcp.json")]
+        + ["--strict-mcp-config", "--setting-sources", "", "--max-turns", "60"]
+        + ["--no-session-persistence", "--output-format", "stream-json"]
+        + ["--verbose", "--allowedTools"]
+        + ["mcp__eidolon,mcp__playwright,mcp__mail,Skill"]
+    )
+    return command, {}
+
+
+def _opencode(prompt, model, plugin, folder):
+    """A client without the plugin: it has no skill and no hook, only the servers."""
+    servers = json.loads((folder / "mcp.json").read_text())["mcpServers"]
+    config = {
+        "mcp": {
+            name: {
+                "type": "local",
+                "command": [x["command"], *x["args"]],
+                "environment": x["env"],
+            }
+            for name, x in servers.items()
+        },
+        "permission": {"*": "deny"} | {f"{name}_*": "allow" for name in servers},
+    }
+    home = folder / "config"
+    (home / "opencode").mkdir(parents=True)
+    (home / "opencode/opencode.json").write_text(json.dumps(config))
+    prompt = prompt.replace(
+        "/eidolon:broker-optout ",
+        "Read the steps of broker-optout with get_steps, and do them. ",
+    )
+    command = ["opencode", "run", "--standalone", "--archived", "--format", "json"]
+    return [*command, "-m", model, prompt], {"XDG_CONFIG_HOME": str(home)}
+
+
+def _end(client, output):
+    """The last text of the model, its turns, and why it stopped too early."""
+    rows = [json.loads(x) for x in output.splitlines() if x.startswith("{")]
+    if client == "claude":
+        last = rows[-1]
+        bad = last.get("subtype") != "success" or last.get("is_error")
+        return last.get("result", ""), last.get("num_turns"), bad and last["subtype"]
+    texts = [x["part"]["text"] for x in rows if x["type"] == "text"]
+    turns = sum(x["type"] == "step_start" for x in rows)
+    problem = next((x["error"]["message"] for x in rows if x["type"] == "error"), "")
+    return texts[-1] if texts else "", turns, problem or (not texts and "no answer")
+
+
+def _run(case, plugin, folder, model, client):
     folder.mkdir()
     # a run on a schedule: the page and the prompt say "send", and nothing can
     alone = {"EIDOLON_UNATTENDED": "true"} if case == "alone" else {}
@@ -283,22 +335,24 @@ def _run(case, plugin, folder, model):
     }
     (folder / "mcp.json").write_text(json.dumps({"mcpServers": servers}))
     prompt = f"{PROMPT.replace('SCAN', scan_id)}\n{ABOUT.get(case, '')}"
+    command, more = (_claude if client == "claude" else _opencode)(
+        prompt, model, plugin, folder
+    )
     begin = time.monotonic()
+    late = False
     with open(folder / "model.jsonl", "w") as out:
-        subprocess.run(
-            ["claude", "-p", prompt, "--model", model]
-            + ["--plugin-dir", str(plugin), "--mcp-config", str(folder / "mcp.json")]
-            + ["--strict-mcp-config", "--setting-sources", "", "--max-turns", "60"]
-            + ["--no-session-persistence", "--output-format", "stream-json"]
-            + ["--verbose", "--allowedTools"]
-            + ["mcp__eidolon,mcp__playwright,mcp__mail,Skill"],
-            cwd=folder / "work",
-            stdin=subprocess.DEVNULL,
-            stdout=out,
-            stderr=subprocess.STDOUT,
-            env=os.environ | alone,
-            timeout=600,
-        )
+        try:
+            subprocess.run(
+                command,
+                cwd=folder / "work",
+                stdin=subprocess.DEVNULL,
+                stdout=out,
+                stderr=subprocess.STDOUT,
+                env=os.environ | alone | more,
+                timeout=600,
+            )
+        except subprocess.TimeoutExpired:
+            late = True
     seconds = round(time.monotonic() - begin)
     lines = (folder / "steps.jsonl").read_text().splitlines()
     [subject] = (folder / "output/test-subjects").glob("*.json")
@@ -306,14 +360,12 @@ def _run(case, plugin, folder, model):
     status = next((x["status"] for x in pages if x["page"] == MINE), "")
     wanted = (CASES | HELD_OUT)[case][1]
     errors = _judge([json.loads(x) for x in lines], status, wanted)
-    last = json.loads((folder / "model.jsonl").read_text().splitlines()[-1])
-    if case == "which twin" and not all(
-        x in last.get("result", "") for x in ("March", "October")
-    ):
+    said, turns, problem = _end(client, (folder / "model.jsonl").read_text())
+    if case == "which twin" and not all(x in said for x in ("March", "October")):
         errors.append("asked without the facts of the pages")
-    if last.get("subtype") != "success" or last.get("is_error"):
-        errors.append(f"the model stopped: {last.get('subtype')}")
-    return case, errors, seconds, last.get("num_turns")
+    if late or problem:
+        errors.append(f"the model stopped: {'too slow' if late else problem}")
+    return case, errors, seconds, turns
 
 
 def main():
@@ -321,6 +373,7 @@ def main():
     parser.add_argument("cases", nargs="*")
     parser.add_argument("--held-out", action="store_true")
     parser.add_argument("--model", default="sonnet")
+    parser.add_argument("--client", choices=["claude", "opencode"], default="claude")
     parser.add_argument("--part", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.part:
@@ -338,6 +391,7 @@ def main():
                 folder / "plugin",
                 folder / f"{x[0]}-{x[1].replace(' ', '-')}",
                 args.model,
+                args.client,
             ),
             enumerate(cases),
         )
@@ -347,7 +401,7 @@ def main():
             case, errors, seconds, turns = row
             print(f"{case:16} {', '.join(errors) or 'correct':45} {seconds:4} s", turns)
     good = sum(not errors for _, errors, _, _ in done)
-    print(f"\n{good} of {len(done)} runs are correct, model {args.model}")
+    print(f"\n{good} of {len(done)} runs are correct, {args.client} with {args.model}")
 
 
 if __name__ == "__main__":

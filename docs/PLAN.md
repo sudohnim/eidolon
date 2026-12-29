@@ -689,7 +689,7 @@ The test for each row: can a person with no money, no technical skill and a real
 | OPEN-01 | later | new repository | Move the playbooks to a public repository, when the format did not change during a full run | Eidolon and the plugin take a fixed version of it |
 | OPEN-02 | later | the same | Make a small website from the playbooks, without tracking, that also prints well | A person without an AI client can do an opt-out |
 | OPEN-03 | done | playbooks | Order the sites by harm: a home address first | The first ten minutes remove the worst pages |
-| OPEN-04 | later | other AI clients | Do the same three playbooks with other clients, and write down the results | A table shows which client can do which level |
+| OPEN-04 | later | other AI clients | Do the same three playbooks with other clients, and write down the results | A table shows which client can do which level. Started on 2026-12-29 with OpenCode on the invented site: see section 30. The real playbooks and a third client are open |
 | OPEN-05 | later | a local model | Do the same with a model on the computer, for people who cannot send data to a company | The guide says which model works, or that none does |
 | OPEN-06 | done | the free path | A test that the whole loop works without one paid key | It passes with an empty `.env` |
 | OPEN-07 | later | docs | Translate the guide and the most important playbooks into Spanish. A native speaker checks them | Both languages have the same version |
@@ -802,7 +802,7 @@ With a broken hook, no site opened.
 `uv run python tests/agent_trial.py` does the opt-out on the invented site with Claude Code, the skill, the hook and the real server.
 A program plays the user: it says yes only to the right page, the two fields and the right receiver.
 A second program reads each step and names each error.
-The two cases of `--held-out` stay out of the development: look at them last.
+The cases of `--held-out` stay out of the development: look at them last.
 
 The runs of 2026-12-28, with the model `sonnet`, one run for each case:
 
@@ -824,6 +824,27 @@ The runs of 2026-12-28, with the model `sonnet`, one run for each case:
 This is a small number: one run for each case does not show a rare error.
 The browser of the trial has no window, and real sites are more difficult.
 No case failed, so AGENT-06 has no reason for an agent yet.
+
+### The trial with another client
+
+`--client opencode --model PROVIDER/MODEL` runs the same cases with OpenCode.
+It has the server, but not the plugin: no skill, no hook, and the steps come from `get_steps`.
+The runs of 2026-12-29 used free models:
+
+| Model | Correct | What went wrong |
+|---|---|---|
+| `openrouter/particle-ai/particle-1:free` | 11 of 13 cases | `captcha`: it sent the form and did not name the check. `error`: it tried the `http` address of the site |
+| `openrouter/nvidia/nemotron-3.5-lightning:free` | 0 of 1 | It sent a wrong page without an OK |
+| `openrouter/z-ai/glm-5.3:free` | no result | The provider was overloaded |
+| `opencode/big-pickle`, `opencode/muse-ember-1.1-free` | no result | The free limit was used up |
+
+`particle-1` needed a second run for `order`, because the provider stopped the first one.
+The skill then got a rule for a check for a person, and a rule against `http`.
+After that, `captcha`, `error` and the new held-out case `picture` were correct in 2 of 2 runs each, and three normal cases stayed correct.
+`captcha` is a case of the development now.
+Claude did not run with the new text yet.
+
+E3 is real without the hook: a weak model sends without an OK, and only the text of the skill forbids it.
 
 ### The first run on real sites
 
