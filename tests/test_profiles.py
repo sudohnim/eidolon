@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from eidolon.core.request import ScanRequest
-from eidolon.pipeline.collect import _apply_selector_confidence
+from eidolon.pipeline.collect import apply_selector_confidence
 from eidolon.pipeline.intake import intake
 from eidolon.report.builders import build_report_model
 from eidolon.sources import maigret
@@ -82,7 +82,7 @@ def found(profile, **target):
     hit = MaigretProfile(platform="Site", url="https://site.com/x", profile=profile)
     [account] = Maigret().to_findings(MaigretOutput(profiles_found=[hit]))
     account.selector = likely_username_input(state).username
-    findings, _ = _apply_selector_confidence(state, [account])
+    findings, _ = apply_selector_confidence(state, [account])
     return state.model_copy(update={"findings": findings})
 
 

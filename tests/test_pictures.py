@@ -14,7 +14,7 @@ from eidolon.core.findings import Account, Confidence
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.pipeline import pictures
-from eidolon.pipeline.collect import _apply_selector_confidence
+from eidolon.pipeline.collect import apply_selector_confidence
 from eidolon.pipeline.intake import intake
 from eidolon.pipeline.matching import match_node
 from eidolon.pipeline.steps import judge_node
@@ -142,5 +142,5 @@ def test_the_gravatar_hash_of_the_email_proves_the_account():
     hit = account("WordPress", "")
     hit.selector = "jane"
     hit.payload["profile"]["md5"] = hashlib.md5(b"jane@b.com").hexdigest()
-    [found], _ = _apply_selector_confidence(state, [hit])
+    [found], _ = apply_selector_confidence(state, [hit])
     assert found.confidence == Confidence.CONFIRMED

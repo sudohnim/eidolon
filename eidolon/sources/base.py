@@ -141,7 +141,7 @@ class Tool(ABC, Generic[TIn, TOut]):
             raise RuntimeError("the sites refused the search")
         return [r.output for r in results]
 
-    def _input_value(self, inp: TIn) -> str:
+    def input_value(self, inp: TIn) -> str:
         """What the source searches for: the first field with a value."""
         value = next((v for v in inp.model_dump().values() if v), "")
         return ", ".join(value) if isinstance(value, list) else str(value)
@@ -269,7 +269,7 @@ def collect(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
         f.provenance = evidence.model_copy()
         # the identifier that led to this finding
         if not f.selector:
-            f.selector = tool._input_value(inp)
+            f.selector = tool.input_value(inp)
         # This source asserts the fact; merge unions these for corroboration.
         if tool.name not in f.sources:
             f.sources = [*f.sources, tool.name]

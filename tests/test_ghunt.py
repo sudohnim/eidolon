@@ -89,9 +89,9 @@ def test_two_google_accounts_are_two_results(ghunt):
 
 
 def test_the_report_names_what_the_google_account_shows(ghunt):
-    from eidolon.analysis.facts import _state_what_is_known
+    from eidolon.analysis.summary import analyze
 
-    shown = _state_what_is_known(ScanState(findings=ghunt(_profile()).findings))
+    shown = analyze(ScanState(findings=ghunt(_profile()).findings)).what_is_known
     assert shown.google_footprint == [
         "Name: Jane Doe",
         "Profile picture: https://lh3.googleusercontent.com/a/x",

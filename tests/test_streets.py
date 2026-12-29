@@ -54,9 +54,9 @@ def test_no_report_and_no_tool_shows_a_street(capsys, monkeypatch):
         "\n".join(dossier_lines(state)),
     ]
     monkeypatch.setattr("builtins.input", lambda _: "l")
-    fix._fix(state, True)
+    fix.main(["fix", "--all"])
     optout.run(state, lambda question, answers: "l" if "l" in answers else "n")
-    fix._report(result.scan_id, "json")
+    fix.main(["report", result.scan_id, "--format", "json"])
     for text in [*outputs, capsys.readouterr().out]:
         assert not FOUND.findall(text)
     # the results on the disk keep it, so that later scans can compare

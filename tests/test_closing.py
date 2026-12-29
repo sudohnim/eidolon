@@ -653,7 +653,8 @@ def test_fix_asks_before_each_change(monkeypatch, capsys, github):
     state = scan(account("GitHub", **NAMED), broker())
     answers = iter(["a", "q", "y"])
     monkeypatch.setattr("builtins.input", lambda _: next(answers))
-    fix._fix(state)
+    repository.save(state)
+    fix.main(["fix"])
     assert github["name"] == ""
     saved = repository.load("abcd1234")
     assert titles(saved, "done") == ["Remove your real name from GitHub"]
@@ -676,7 +677,8 @@ def test_fix_clears_a_plain_profile(monkeypatch, capsys, github, email, status):
     asked = []
     answers = iter(["a", "q"])
     monkeypatch.setattr("builtins.input", lambda q: asked.append(q) or next(answers))
-    fix._fix(state)
+    repository.save(state)
+    fix.main(["fix"])
     assert github["location"] == ""
     if email:
         assert "[a]pply" not in asked[1]
@@ -697,7 +699,8 @@ def test_nothing_changes_when_the_old_values_are_not_saved(monkeypatch, github):
 def test_fix_shows_the_steps_of_the_site(monkeypatch, capsys):
     target = {"name": "Jane Quackenbush", "state": "NY", "hide": []}
     monkeypatch.setattr("builtins.input", lambda _: "l")
-    fix._fix(scan(broker(), **target))
+    repository.save(scan(broker(), **target))
+    fix.main(["fix"])
     shown = capsys.readouterr().out
     assert "  2. Give an email address, and send the form.\n" in shown
     assert "https://www.spokeo.com/optout" in shown
@@ -708,7 +711,8 @@ def test_fix_asks_which_pages_are_about_the_user(monkeypatch, capsys):
     state = scan(*pages, hide=[], username="nightowl")
     answers = iter(["7", "2", "q"])
     monkeypatch.setattr("builtins.input", lambda _: next(answers))
-    fix._fix(state)
+    repository.save(state)
+    fix.main(["fix"])
     out = capsys.readouterr().out
     assert "1. https://chess.com/nightowl\n  2. https://reddit.com/nightowl" in out
     levels = {f.platform: f.confidence for f in repository.load("abcd1234").findings}
@@ -732,7 +736,8 @@ def test_fix_never_changes_the_github_account_of_somebody_else(monkeypatch):
 
     monkeypatch.setattr(fix.subprocess, "run", lambda *_, **__: Done)
     monkeypatch.setattr("builtins.input", lambda q: asked.append(q) or "q")
-    fix._fix(state)
+    repository.save(state)
+    fix.main(["fix"])
     assert "[a]pply" not in asked[0]
 
 
@@ -782,9 +787,11 @@ def test_a_private_fact_that_no_page_leads_to_gets_an_answer():
     found = scan(account("GitHub", **NAMED), broker())
     for state, says in ((safe, True), (known, True), (found, False)):
         assert (text in render_markdown(build_report_model(state))) == says
-        assert (server._plan_of(state).get("no_way") == text) == says
+        repository.save(state)
+        assert (server.get_plan("abcd1234").get("no_way") == text) == says
     same = scan(username=None, email="jane@b.com", hide=["email"])
-    assert "no_way" not in server._plan_of(same)
+    repository.save(same)
+    assert "no_way" not in server.get_plan("abcd1234")
 
 
 def test_an_answer_about_a_person_takes_no_id():

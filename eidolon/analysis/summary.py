@@ -3,9 +3,9 @@
 import logging
 
 from eidolon.analysis.facts import (
-    _state_identity_summary,
-    _state_top_risks,
-    _state_what_is_known,
+    identity_summary,
+    top_risks,
+    what_is_known,
 )
 from eidolon.core.state import AnalysisResult, ScanState
 
@@ -14,9 +14,9 @@ logger = logging.getLogger(__name__)
 
 def analyze(state: ScanState) -> AnalysisResult:
     return AnalysisResult(
-        identity_summary=_state_identity_summary(state),
-        top_risks=_state_top_risks(state),
-        what_is_known=_state_what_is_known(state),
+        identity_summary=identity_summary(state),
+        top_risks=top_risks(state),
+        what_is_known=what_is_known(state),
     )
 
 

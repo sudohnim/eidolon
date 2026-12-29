@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from eidolon.analysis.facts import _state_what_is_known
+from eidolon.analysis.summary import analyze
 from eidolon.core.findings import Breach
 from eidolon.core.state import ScanState
 from eidolon.report.text import first
@@ -27,7 +27,7 @@ def _state(count: int) -> ScanState:
 
 
 def test_the_newest_breaches_come_first():
-    known = _state_what_is_known(_state(3))
+    known = analyze(_state(3)).what_is_known
     assert known.breach_history[0] == "Site2 (2002): passwords"
 
 

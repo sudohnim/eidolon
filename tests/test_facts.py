@@ -5,12 +5,8 @@ import shlex
 
 import pytest
 
-from eidolon.analysis.facts import (
-    _state_identity_summary,
-    _state_top_risks,
-    _state_what_is_known,
-    place_key,
-)
+from eidolon.analysis.facts import place_key
+from eidolon.analysis.summary import analyze
 from eidolon.core.findings import (
     Account,
     Breach,
@@ -43,7 +39,7 @@ STATE = ScanState(
 
 
 def test_what_is_known_fills_the_report_sections():
-    known = _state_what_is_known(STATE)
+    known = analyze(STATE).what_is_known
     assert known.breach_history == ["Adobe (2013)"]
     assert known.platforms_with_accounts == ["Spotify"]
     assert known.credentials_exposed == ["Canva: 1 leaked password"]
@@ -52,16 +48,16 @@ def test_what_is_known_fills_the_report_sections():
 def test_an_unproven_account_is_never_stated_as_yours():
     probable = Account(dedup_key="a", platform="Trello", confidence="probable")
     state = ScanState(findings=[probable])
-    assert "Trello" in (text := _state_identity_summary(state))
+    assert "Trello" in (text := analyze(state).identity_summary)
     assert "we cannot prove it" in text
 
 
 def test_the_summary_counts_what_it_has_no_sentence_for():
     entry = PasteEntry(source="Pastebin", paste_id="x")
     found = Paste().to_findings(PasteOutput(pastes=[entry]))
-    text = _state_identity_summary(ScanState(findings=found))
+    text = analyze(ScanState(findings=found)).identity_summary
     assert text == "We found 1 result about you."
-    assert "nothing" in _state_identity_summary(ScanState())
+    assert "nothing" in analyze(ScanState()).identity_summary
 
 
 def test_a_long_list_of_sites_is_a_number_in_the_summary():
@@ -69,8 +65,8 @@ def test_a_long_list_of_sites_is_a_number_in_the_summary():
         Account(dedup_key=f"a{n}", platform=f"Site{n}", confidence=Confidence.POSSIBLE)
         for n in range(6)
     ]
-    assert "Accounts on 6 sites" in _state_identity_summary(ScanState(findings=many))
-    assert "Site1, Site2" in _state_identity_summary(ScanState(findings=many[:3]))
+    assert "Accounts on 6 sites" in analyze(ScanState(findings=many)).identity_summary
+    assert "Site1, Site2" in analyze(ScanState(findings=many[:3])).identity_summary
 
 
 def test_many_namesakes_give_no_single_address_as_the_risk():
@@ -83,9 +79,9 @@ def test_many_namesakes_give_no_single_address_as_the_risk():
         )
 
     few = ScanState(findings=[home(1), home(2), home(2, "Donations")])
-    assert "2 Elm Street" in _state_top_risks(few)[0]
+    assert "2 Elm Street" in analyze(few).top_risks[0]
     many = ScanState(findings=[home(n) for n in range(1, 25)])
-    assert "24 addresses" in _state_top_risks(many)[0]
+    assert "24 addresses" in analyze(many).top_risks[0]
 
 
 def test_one_home_in_two_registers_is_one_line():
@@ -146,7 +142,7 @@ def test_the_report_gives_the_command_to_decide():
 
 
 def test_the_command_to_decide_runs_for_each_target():
-    from eidolon.main import _build_parser
+    from eidolon.main import build_parser
 
     targets = {
         "email": "pat@example.com",
@@ -170,7 +166,7 @@ def test_the_command_to_decide_runs_for_each_target():
         return {g.title: g.items for g in build_report_model(state).next_scan}
 
     title = "Say What Is Yours"
-    args = _build_parser().parse_args(
+    args = build_parser().parse_args(
         shlex.split(groups(targets)[title][2].partition(": ")[2])[3:]
     )
     assert (args.email, args.name) == (targets["email"], targets["name"])
@@ -197,6 +193,6 @@ def test_the_report_names_what_a_site_shows_before_the_login():
     )
     state = ScanState(findings=[account])
     text = "Twitter shows te**@example.com to each person who types jane@old.com in "
-    [line] = _state_what_is_known(state).recovery_hints
+    [line] = analyze(state).what_is_known.recovery_hints
     [leak] = [x for x in leaks_of(state) if "te**" in x.leak]
     assert line.startswith(text) and leak.leak.startswith(text)

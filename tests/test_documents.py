@@ -35,7 +35,7 @@ def test_the_printed_commands_work():
         if "--help" in words:
             continue
         parser = (
-            fix.build_parser() if words[0] in cli.AFTER_A_SCAN else cli._build_parser()
+            fix.build_parser() if words[0] in cli.AFTER_A_SCAN else cli.build_parser()
         )
         parser.parse_args(words)
 

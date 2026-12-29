@@ -22,7 +22,7 @@ from eidolon.core.findings import (
 from eidolon.core.merge import merge_findings
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState, Selector
-from eidolon.pipeline.collect import _apply_selector_confidence
+from eidolon.pipeline.collect import apply_selector_confidence
 from eidolon.pipeline.intake import intake
 from eidolon.sources.inputs import EmailInput
 
@@ -152,7 +152,7 @@ class TestSelectorEntityResolution:
         via_input = _account("hib", Confidence.CONFIRMED, "hibp")
         via_input.selector = "a@b.com"
 
-        findings, derived = _apply_selector_confidence(state, [via_guess, via_input])
+        findings, derived = apply_selector_confidence(state, [via_guess, via_input])
         assert findings[0].confidence == Confidence.UNVERIFIED  # capped by selector
         assert findings[1].confidence == Confidence.CONFIRMED  # input selector intact
         assert [d.value for d in derived] == ["a"]
@@ -175,7 +175,7 @@ class TestSelectorEntityResolution:
             ]
         )
         finding = Account(dedup_key="a", platform="X", selector=found)
-        _, [sel] = _apply_selector_confidence(state, [finding])
+        _, [sel] = apply_selector_confidence(state, [finding])
         assert sel.derived_from == origin
 
     def test_input_selectors_are_confirmed_at_intake(self):
@@ -194,28 +194,28 @@ class TestSelectorEntityResolution:
     ],
 )
 def test_a_profile_that_shows_the_target_beats_the_username_cap(profile, expected):
-    from eidolon.pipeline.collect import _apply_selector_confidence
+    from eidolon.pipeline.collect import apply_selector_confidence
     from eidolon.sources.maigret import Maigret, MaigretOutput, MaigretProfile
 
     state = intake(ScanRequest(email="jane@b.com", name="Jane Doe"))
     hit = MaigretProfile(platform="GitHub", url="https://x", profile=profile)
     [found] = Maigret().to_findings(MaigretOutput(profiles_found=[hit]))
     found.selector = "jane"
-    assert _apply_selector_confidence(state, [found])[0][0].confidence == expected
+    assert apply_selector_confidence(state, [found])[0][0].confidence == expected
 
 
 class TestOtherPerson:
     """A guessed username also finds the profiles of other people."""
 
     def _groups(self, target=None, **profile):
-        from eidolon.pipeline.collect import _apply_selector_confidence
+        from eidolon.pipeline.collect import apply_selector_confidence
         from eidolon.report.accounts import candidate_groups
 
         target = target or {"city": "Queens", "state": "NY"}
         state = intake(ScanRequest(name="Jane Doe", **target))
         account = _account("site", Confidence.UNVERIFIED, "maigret")
         account.selector, account.payload = "janedoe", {"profile": profile}
-        found, _ = _apply_selector_confidence(state, [account])
+        found, _ = apply_selector_confidence(state, [account])
         groups = candidate_groups(state.model_copy(update={"findings": found}))
         return [g.title for g in groups], found[0].confidence.value
 

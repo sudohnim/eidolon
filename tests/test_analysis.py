@@ -1,6 +1,6 @@
 """The advice and the risks of a scan."""
 
-from eidolon.analysis.normalize import _clean_addresses, _clean_handles
+from eidolon.analysis.normalize import clean_addresses, clean_handles
 from eidolon.analysis.summary import analyze
 from eidolon.core.findings import (
     Account,
@@ -13,7 +13,7 @@ from eidolon.core.state import ScanState
 
 
 def test_clean_handles_drops_junk():
-    out = _clean_handles(
+    out = clean_handles(
         [
             "ramiemilo",
             "1",
@@ -42,7 +42,7 @@ def test_clean_addresses_keeps_real_drops_geo_fragments():
         "US, san diego ca us 92115",
         "us, ca, 803, los angeles, 90013",
     ]
-    out = _clean_addresses(addrs)
+    out = clean_addresses(addrs)
     assert out == ["519 Idaho Ave Apt 4, Santa Monica, 90403"]
 
 

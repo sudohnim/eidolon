@@ -24,7 +24,7 @@ from eidolon.core.state import (
     Selector,
     SourceResult,
 )
-from eidolon.pipeline.collect import _apply_selector_confidence
+from eidolon.pipeline.collect import apply_selector_confidence
 from eidolon.pipeline.correlate import new_pivots, pivot_selector
 from eidolon.pipeline.decisions import decision_node
 from eidolon.sources.base import collect
@@ -63,7 +63,7 @@ class _Schedule:
         self.inputs.add(key)
         tool = spec.tool()
         limit = tool.limit_s()
-        self.searched.add(tool._input_value(inp).lower())
+        self.searched.add(tool.input_value(inp).lower())
         progress.started(self.state.run_id, spec.name)
         call = _Call(spec.name, limit, time.monotonic() + limit, pivot)
         self.running[daemon_future(collect, tool, inp)] = call
@@ -134,7 +134,7 @@ class _Schedule:
 
 def _apply(state: ScanState, call: _Call, result: SourceResult) -> ScanState:
     # cap before the merge, so that a guess cannot replace a proven result
-    fresh, derived = _apply_selector_confidence(state, result.findings)
+    fresh, derived = apply_selector_confidence(state, result.findings)
     result = result.model_copy(update={"findings": fresh})
     update: dict = {
         "findings": sorted(

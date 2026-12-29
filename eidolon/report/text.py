@@ -6,19 +6,19 @@ import re
 from typing import Iterable
 
 
-def _clean_cred_username(u: str) -> str:
+def clean_cred_username(u: str) -> str:
     """DeHashed packs multiple values into one field; keep the first real one."""
     u = (u or "").split(",")[0].strip()
     return "" if len(u) < 3 or u.isdigit() else u
 
 
-def _clean_cred_address(a: str) -> str:
+def clean_cred_address(a: str) -> str:
     """Show only real addresses (street number present)."""
     a = (a or "").strip()
     return a if (len(a) >= 6 and re.search(r"\d", a)) else ""
 
 
-def _clean_cred_hash(h: str) -> tuple[str, str]:
+def clean_cred_hash(h: str) -> tuple[str, str]:
     """DeHashed formats hashes as 'hash:salt||ALGO' - split out hash + algo."""
     from eidolon.sources.dehashed import hash_type
 

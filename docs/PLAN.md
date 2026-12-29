@@ -323,7 +323,7 @@ If RECON-05 changes the product, read this list again first.
 | REF-07 | done | `eidolon/analysis/threat.py`, `facts.py` | Remove MITRE and the score. Keep the plain explanations, one for each type of leak, and count the closed leaks (USER-20) | No field is left that no one reads |
 | REF-08 | done | `eidolon/core/state.py` | After SPLIT, remove each field that only a company scan sets. SPLIT-03 did it, and a search for unused fields finds no other | NET-03 still passes |
 | REF-09 | done | `eidolon/pipeline/closing.py` | Remove `path_line`. Only a test uses it | The function is gone |
-| REF-10 | open | tests of the modules above | About 200 places in the tests use a private name, and about 120 replace a part of the program. When a row above touches one, test the public result | The number is lower after each row |
+| REF-10 | done | tests of the modules above | About 200 places in the tests use a private name, and about 120 replace a part of the program. When a row above touches one, test the public result | The number is lower after each row. Result on 2026-12-29: 71 private names and 107 replaced parts. Names that two modules share are public now. The rest are the locks, the retries and the register queries, which have no public result of their own |
 
 ## 14. FMT - playbook format
 

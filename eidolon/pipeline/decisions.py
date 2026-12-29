@@ -25,7 +25,7 @@ from eidolon.core.findings import (
 )
 from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
-from eidolon.pipeline.collect import _apply_selector_confidence
+from eidolon.pipeline.collect import apply_selector_confidence
 
 logger = logging.getLogger(__name__)
 
@@ -116,7 +116,7 @@ def _trust_usernames(state: ScanState) -> ScanState:
     every: list[Any] = state.findings
     sure = [f for f in every if f.confidence == Confidence.CONFIRMED]
     rest = [f for f in every if f.confidence != Confidence.CONFIRMED]
-    rest, _ = _apply_selector_confidence(state, rest)
+    rest, _ = apply_selector_confidence(state, rest)
     return state.model_copy(update={"findings": [*sure, *rest]})
 
 

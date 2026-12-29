@@ -2,7 +2,6 @@
 
 import subprocess
 import sys
-from argparse import Namespace
 
 import pytest
 
@@ -14,7 +13,7 @@ from eidolon.report import render
 
 
 def _fixture(tmp_path):
-    """Build the targets file + a Namespace wired to _run_batch."""
+    """Build the targets file and the options for commands.run."""
     out = tmp_path / "reports"
     targets = tmp_path / "targets.txt"
     targets.write_text(
@@ -25,17 +24,9 @@ def _fixture(tmp_path):
         "name:John Smith;state:CA\n",
         encoding="utf-8",
     )
-    args = Namespace(
-        targets_file=str(targets),
-        max_concurrency=2,
-        email=None,
-        phone=None,
-        name=None,
-        city=None,
-        state=None,
-        zip=None,
-        authorized_by="op",
-        reason="test",
+    args = cli.build_parser().parse_args(
+        ["--targets-file", str(targets), "--max-concurrency", "2"]
+        + ["--authorized-by", "op", "--reason", "test"]
     )
     return out, targets, args
 
@@ -44,7 +35,7 @@ def test_targets_file_writes_one_scan_per_target(tmp_path, monkeypatch):
     out, targets, args = _fixture(tmp_path)
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(out))
 
-    commands._run_batch(args)
+    commands.run(args, cli.build_parser())
 
     scans = repository.list_scans()
     assert len({s.scan_id for s in scans}) == len(list(out.glob("*.json"))) == 3
@@ -76,7 +67,7 @@ def test_missing_targets_file_exits_nonzero(tmp_path, monkeypatch, capsys):
     out, targets, args = _fixture(tmp_path)
     args.targets_file = str(tmp_path / "nope.txt")
     with pytest.raises(SystemExit) as exc:
-        commands._run_batch(args)
+        commands.run(args, cli.build_parser())
     assert "cannot read the targets file" in str(exc.value)
 
 
@@ -87,14 +78,14 @@ def test_a_wrong_line_stops_the_batch_before_it_starts(tmp_path, monkeypatch):
     )
     targets.write_text("# people\nemail:test@example.com\nmail:a@b.com\n")
     with pytest.raises(SystemExit, match="line 3 of .*mail: Extra inputs"):
-        commands._run_batch(args)
+        commands.run(args, cli.build_parser())
 
 
 def test_targets_file_rejects_single_target_flags(monkeypatch):
     """--targets-file is mutually exclusive with --email/--phone/--name/..."""
     import sys
 
-    parser = cli._build_parser()
+    parser = cli.build_parser()
     auth = ["--authorized-by", "op", "--reason", "test"]
     args = parser.parse_args(
         ["--targets-file", "targets.txt", "--max-concurrency", "2", *auth]
@@ -135,7 +126,7 @@ def test_a_place_without_a_name_gives_no_warning(monkeypatch, capsys):
 
 
 def test_the_options_load_without_the_sources():
-    code = "import sys, eidolon.main as m; m._build_parser(); print(*sys.modules)"
+    code = "import sys, eidolon.main as m; m.build_parser(); print(*sys.modules)"
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     loaded = done.stdout.split()
     assert "eidolon.main" in loaded

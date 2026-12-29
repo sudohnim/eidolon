@@ -37,9 +37,9 @@ from eidolon.report.text import (
     LOCKED_INTRO,
     MAX_ISSUES,
     TRAINING_PILE_INTRO,
-    _clean_cred_address,
-    _clean_cred_hash,
-    _clean_cred_username,
+    clean_cred_address,
+    clean_cred_hash,
+    clean_cred_username,
     first,
 )
 from eidolon.sources.registry import LABELS
@@ -60,16 +60,16 @@ def _build_dossier(findings: list[Finding]) -> Dossier | None:
         if not isinstance(f, Credential):
             continue
         raw_hash, algo = (
-            _clean_cred_hash(f.password_hash) if f.password_hash else ("", "")
+            clean_cred_hash(f.password_hash) if f.password_hash else ("", "")
         )
         if raw_hash == "********":
             algo = f.hash_algo
         record = DossierRecord(
-            username=_clean_cred_username(f.username),
+            username=clean_cred_username(f.username),
             password=f.password,
             password_hash=raw_hash,
             hash_algo=algo,
-            address=_clean_cred_address(f.address),
+            address=clean_cred_address(f.address),
             phone=f.phone,
         )
         if record.display():

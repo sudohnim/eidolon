@@ -51,7 +51,7 @@ def test_gravatar_gives_a_name_and_usernames_to_search(monkeypatch):
     _serve(monkeypatch, 200, GRAVATAR)
     state = intake(ScanRequest(email="jane@b.com"))
     sr = collect(Gravatar(), EmailInput(email="jane@b.com"))
-    found, _ = mod._apply_selector_confidence(state, sr.findings)
+    found, _ = mod.apply_selector_confidence(state, sr.findings)
     state = state.model_copy(update={"findings": found})
 
     accounts = state.findings_of(Account)
@@ -71,7 +71,7 @@ def test_a_name_match_never_lowers_the_confidence():
         selector="jane@b.com",
         payload={"profile": {"fullname": "Jane Doe"}},
     )
-    [found], _ = mod._apply_selector_confidence(state, [account])
+    [found], _ = mod.apply_selector_confidence(state, [account])
     assert found.confidence == Confidence.CONFIRMED
 
 

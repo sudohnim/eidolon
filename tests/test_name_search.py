@@ -5,7 +5,7 @@ import pytest
 
 from eidolon.core.names import same_person
 from eidolon.core.request import ScanRequest
-from eidolon.pipeline.collect import _apply_selector_confidence
+from eidolon.pipeline.collect import apply_selector_confidence
 from eidolon.pipeline.intake import intake
 from eidolon.report.accounts import clues
 from eidolon.sources import github
@@ -80,7 +80,7 @@ def scan(monkeypatch):
             )
         state = intake(ScanRequest(name="Jane Doe", city="Queens", state="NY"))
         result = collect(ns.NameSearch(), name_input(state))
-        found, _ = _apply_selector_confidence(state, result.findings)
+        found, _ = apply_selector_confidence(state, result.findings)
         return result, found
 
     return run

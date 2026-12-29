@@ -43,7 +43,7 @@ _HANDLE_NOISE = {
 _HASH_LIKE = re.compile(r"^[0-9a-f]{16,}$", re.IGNORECASE)
 
 
-def _clean_handles(handles: list) -> list[str]:
+def clean_handles(handles: list) -> list[str]:
     """Drop junk usernames and dedupe.
 
     DeHashed's v2 normalizer packs multiple values into one comma-joined string
@@ -87,7 +87,7 @@ def _looks_like_street_address(s: str) -> bool:
     return "po box" in s.lower()
 
 
-def _clean_addresses(addresses: list) -> list[str]:
+def clean_addresses(addresses: list) -> list[str]:
     """Extract unique street-like addresses from a list of strings."""
     out: list[str] = []
     seen = set()

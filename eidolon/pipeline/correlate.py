@@ -5,7 +5,7 @@ import re
 from collections import Counter
 
 from eidolon.analysis.facts import confirmed_usernames
-from eidolon.analysis.normalize import _clean_handles
+from eidolon.analysis.normalize import clean_handles
 from eidolon.core.findings import Account, Confidence, Credential
 from eidolon.core.phones import e164
 from eidolon.core.state import InputClassification, ScanState, Selector
@@ -39,9 +39,9 @@ def new_pivots(state: ScanState, searched: set[str]) -> list[InputClassification
     for c in state.findings_of(Credential):
         if _mailbox(c.email) in mailboxes:
             found["email"].append(c.email)
-            found["username"] += _clean_handles([c.username])
+            found["username"] += clean_handles([c.username])
             found["phone"].append(e164(c.phone))
-    found["username"] += _clean_handles(confirmed_usernames(state))
+    found["username"] += clean_handles(confirmed_usernames(state))
     found["email"] += [
         f.title
         for f in state.generic_findings("footprint_element")
@@ -56,7 +56,7 @@ def new_pivots(state: ScanState, searched: set[str]) -> list[InputClassification
                         found["email"].append(value)
                 elif re.search(r"github|twitter|instagram", key):
                     handle = str(value).rstrip("/").rpartition("/")[2].lstrip("@")
-                    found["username"] += _clean_handles([handle])
+                    found["username"] += clean_handles([handle])
     seen = _covered(state)
     used = Counter(sel.kind for sel in state.selectors if sel.derivation == _LEAD)
     pivots: list[InputClassification] = []

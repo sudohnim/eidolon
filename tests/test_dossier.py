@@ -6,9 +6,9 @@ from eidolon.core.findings import Credential
 from eidolon.core.state import ScanState
 from eidolon.report import dossier_lines
 from eidolon.report.text import (
-    _clean_cred_address,
-    _clean_cred_hash,
-    _clean_cred_username,
+    clean_cred_address,
+    clean_cred_hash,
+    clean_cred_username,
 )
 from eidolon.sources.dehashed import same_mailbox
 
@@ -31,27 +31,27 @@ def test_same_mailbox_rejects_other_domains():
 
 
 def test_clean_cred_username_drops_junk_and_unpacks():
-    assert _clean_cred_username("nicolychee, 1") == "nicolychee"  # DeHashed packing
-    assert _clean_cred_username("20678977") == ""  # all-digits id
-    assert _clean_cred_username("ab") == ""  # too short
-    assert _clean_cred_username("sunshineaura7") == "sunshineaura7"
+    assert clean_cred_username("nicolychee, 1") == "nicolychee"  # DeHashed packing
+    assert clean_cred_username("20678977") == ""  # all-digits id
+    assert clean_cred_username("ab") == ""  # too short
+    assert clean_cred_username("sunshineaura7") == "sunshineaura7"
 
 
 def test_clean_cred_address_drops_country_codes():
-    assert _clean_cred_address("PH") == ""
-    assert _clean_cred_address("NU") == ""
-    assert _clean_cred_address("worcester ma us 01605") == "worcester ma us 01605"
+    assert clean_cred_address("PH") == ""
+    assert clean_cred_address("NU") == ""
+    assert clean_cred_address("worcester ma us 01605") == "worcester ma us 01605"
 
 
 def test_clean_cred_hash_strips_dehashed_suffix():
-    h, algo = _clean_cred_hash("9403c10017c1bd65a236d662ea3e4c776804e5d7:None||SHA-1")
+    h, algo = clean_cred_hash("9403c10017c1bd65a236d662ea3e4c776804e5d7:None||SHA-1")
     assert h == "9403c10017c1bd65a236d662ea3e4c776804e5d7"
     assert algo == "SHA-1"
     # plain hash with no suffix → algo inferred from length
-    h2, algo2 = _clean_cred_hash("8087f27e41a1de0ce70b641cae2a88c4")
+    h2, algo2 = clean_cred_hash("8087f27e41a1de0ce70b641cae2a88c4")
     assert h2 == "8087f27e41a1de0ce70b641cae2a88c4" and algo2 == "MD5"
     # a salt that itself ends in '|' must not leak a stray pipe into the algo
-    h3, algo3 = _clean_cred_hash("900352ae4991c67836a94cde9822dd5c:saltend|||MD5")
+    h3, algo3 = clean_cred_hash("900352ae4991c67836a94cde9822dd5c:saltend|||MD5")
     assert h3 == "900352ae4991c67836a94cde9822dd5c" and algo3 == "MD5"
 
 

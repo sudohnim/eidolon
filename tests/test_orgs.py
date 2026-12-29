@@ -75,7 +75,7 @@ def world(monkeypatch):
     asked = []
 
     def collect(tool, inp):
-        value = tool._input_value(inp)
+        value = tool.input_value(inp)
         asked.append((tool.name, value))
         findings = {"whoxy": [domain("other.com")]}
         return SourceResult(name=tool.name, findings=findings.get(tool.name, []))

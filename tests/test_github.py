@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from eidolon.core.request import ScanRequest
-from eidolon.pipeline.collect import _apply_selector_confidence
+from eidolon.pipeline.collect import apply_selector_confidence
 from eidolon.pipeline.correlate import new_pivots
 from eidolon.pipeline.intake import intake
 from eidolon.pipeline.leaks import leaks_of
@@ -52,7 +52,7 @@ def scan(monkeypatch):
         monkeypatch.setattr(github, "client", lambda: httpx.Client(transport=transport))
         state = intake(ScanRequest(**target))
         result = collect(github.Github(), github_input(state))
-        found, _ = _apply_selector_confidence(state, result.findings)
+        found, _ = apply_selector_confidence(state, result.findings)
         return result, state.model_copy(update={"findings": found})
 
     return run

@@ -37,7 +37,7 @@ class TestCommonCrawlTool:
 
     def test_input_value_joins_targets(self):
         tool = CommonCrawl()
-        value = tool._input_value(CommonCrawlInput(targets=["a.com", "b.com"]))
+        value = tool.input_value(CommonCrawlInput(targets=["a.com", "b.com"]))
         assert value == "a.com, b.com"
 
     def test_empty_output_default(self):

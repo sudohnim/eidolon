@@ -69,7 +69,7 @@ def _other_person_sign(profile: dict, name: str, in_us: bool) -> str:
     return ""
 
 
-def _apply_selector_confidence(
+def apply_selector_confidence(
     state: ScanState, findings: list
 ) -> tuple[list, list[Selector]]:
     """Cap every finding at the confidence of the selector that produced it, and

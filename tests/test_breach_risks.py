@@ -2,12 +2,8 @@
 
 import pytest
 
-from eidolon.analysis.facts import (
-    _state_identity_summary,
-    _state_top_risks,
-    _state_what_is_known,
-    lost_data,
-)
+from eidolon.analysis.facts import lost_data
+from eidolon.analysis.summary import analyze
 from eidolon.core.findings import Account, Breach, Credential
 from eidolon.core.merge import merge_findings
 from eidolon.core.state import ScanState
@@ -50,7 +46,7 @@ STATE = ScanState(
 
 
 def test_the_worst_loss_comes_first():
-    hashed, passwords, ids, mail = _state_top_risks(STATE)
+    hashed, passwords, ids, mail = analyze(STATE).top_risks
     assert "crack your password from Dumped" in hashed
     # worst storage first, and not the one whose hash is already listed
     assert "your password from OldForum, NewShop, Combo and 1 more on" in passwords
@@ -61,7 +57,7 @@ def test_the_worst_loss_comes_first():
 
 def test_one_site_is_not_many_sites():
     state = ScanState(findings=[_breach("Old", 2012, "Passwords", storage="plaintext")])
-    [risk] = _state_top_risks(state)
+    [risk] = analyze(state).top_risks
     assert risk.endswith("This site lost the passwords of its users, in plain text.")
 
 
@@ -143,9 +139,9 @@ def test_false_data_is_no_risk():
         [breach] = findings
         assert breach.severity == "low"
         state = ScanState(findings=findings)
-        assert _state_top_risks(state) == []
+        assert analyze(state).top_risks == []
         assert leaks_of(state) == []
-        assert "is false" in _state_what_is_known(state).breach_history[0]
+        assert "is false" in analyze(state).what_is_known.breach_history[0]
 
 
 @pytest.mark.parametrize("year, shown", [("2016", "2016"), ("0000", ""), ("", "")])
@@ -155,14 +151,14 @@ def test_a_year_stays_a_year(year, shown):
 
 
 def test_the_summary_says_what_was_lost():
-    assert _state_identity_summary(STATE) == (
+    assert analyze(STATE).identity_summary == (
         "Your data is in 7 known breaches: 5 lost passwords (1 in plain text), "
         "1 lost ID numbers. Leaked records show your passwords: 1 scrambled."
     )
 
 
 def test_the_breach_list_says_what_each_site_lost():
-    known = _state_what_is_known(STATE).breach_history
+    known = analyze(STATE).what_is_known.breach_history
     assert known[:2] == [
         "BigBank (2024): social security numbers",
         "OldForum (2012): passwords in plain text",

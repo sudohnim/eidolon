@@ -7,7 +7,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from typing import Any
 
-from eidolon.analysis.normalize import _clean_addresses, _clean_handles
+from eidolon.analysis.normalize import clean_addresses, clean_handles
 from eidolon.core.findings import (
     Account,
     Breach,
@@ -71,7 +71,7 @@ def broker_pages(state: ScanState) -> list[BrokerExposure]:
     return [b for b in pages if b.confidence != Confidence.UNVERIFIED]
 
 
-def _state_top_risks(state: ScanState) -> list[str]:
+def top_risks(state: ScanState) -> list[str]:
     """Up to five risks, worst first, each one from findings of this scan."""
 
     def listed(names: set[str] | list[str]) -> str:
@@ -214,7 +214,7 @@ def _addresses(state: ScanState) -> list[str]:
     """Street addresses in leaked records, domain registrations and brokers."""
     # two people on one broker site: no way to tell which one is the target
     single = [b.records[0] for b in broker_pages(state) if len(b.records) == 1]
-    return _clean_addresses(
+    return clean_addresses(
         [address for record in single for address in record.addresses]
         + [c.address for c in state.findings_of(Credential)]
         + [
@@ -236,7 +236,7 @@ def confirmed_usernames(state: ScanState) -> list[str]:
 
 def _handles(state: ScanState) -> list[str]:
     leaked = [c.username for c in state.findings_of(Credential)]
-    return _clean_handles(leaked + confirmed_usernames(state))
+    return clean_handles(leaked + confirmed_usernames(state))
 
 
 def plain_case(text: str) -> str:
@@ -271,7 +271,7 @@ def area_records(state: ScanState) -> list[PersonRecord]:
     )
 
 
-def _state_what_is_known(state: ScanState) -> WhatIsKnown:
+def what_is_known(state: ScanState) -> WhatIsKnown:
     def described(b: Breach) -> str:
         year = b.breach_date[:4]
         name = b.title if not year or year in b.title else f"{b.title} ({year})"
@@ -311,7 +311,7 @@ def _state_what_is_known(state: ScanState) -> WhatIsKnown:
     )
 
 
-def _state_identity_summary(state: ScanState) -> str:
+def identity_summary(state: ScanState) -> str:
     """One paragraph of facts from the findings."""
 
     says = []

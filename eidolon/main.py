@@ -22,7 +22,7 @@ def _validate_concurrency(value: str) -> int:
 # ── CLI ───────────────────────────────────────────────────────────────────────
 
 
-def _build_parser() -> argparse.ArgumentParser:
+def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="eidolon",
         description="Local privacy OSINT scanner. At least one input flag is required.",
@@ -166,7 +166,7 @@ def main():
         return fix.main(sys.argv[1:])
     config.validate()
 
-    parser = _build_parser()
+    parser = build_parser()
     args = parser.parse_args()
 
     # the sources take a second to load, and --help does not need them

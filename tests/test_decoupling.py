@@ -5,7 +5,7 @@ import structlog
 from pydantic import BaseModel
 
 import eidolon.pipeline.schedule as nodes
-from eidolon.analysis.facts import _state_what_is_known
+from eidolon.analysis.summary import analyze
 from eidolon.core.findings import (
     Breach,
     Finding,
@@ -105,5 +105,5 @@ class TestDecouplingProof:
 
         # 4. the ANALYSIS consumer is generic over kinds too: what_is_known
         #    (the breach-history section of every report) derives from findings
-        known = _state_what_is_known(state)
+        known = analyze(state).what_is_known
         assert any("FakeCorp" in entry for entry in known.breach_history)

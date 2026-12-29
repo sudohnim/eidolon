@@ -5,7 +5,7 @@ import pytest
 from eidolon.core.findings import Account, Credential
 from eidolon.core.phones import e164, numbers_in, shows
 from eidolon.core.request import ScanRequest
-from eidolon.pipeline.collect import _apply_selector_confidence
+from eidolon.pipeline.collect import apply_selector_confidence
 from eidolon.pipeline.correlate import new_pivots
 from eidolon.pipeline.intake import intake
 from eidolon.pipeline.people import contacts
@@ -75,7 +75,7 @@ def test_a_profile_shows_a_number_in_any_form():
 def test_only_the_whole_number_is_proof(text, there):
     assert shows(text, OWN) == there
     state = intake(ScanRequest(phone=OWN))
-    [found], _ = _apply_selector_confidence(state, [account(bio=text)])
+    [found], _ = apply_selector_confidence(state, [account(bio=text)])
     assert (found.confidence == "confirmed") == there
 
 
