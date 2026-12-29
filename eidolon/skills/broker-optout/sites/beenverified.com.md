@@ -44,4 +44,4 @@ One company has all these sites. It says that a request on one site also counts 
 3. Give the email address, and send the request. Open the link in the email.
 4. The form removes only one record for each person. If there are more, the user writes to privacy@beenverified.com and names each one.
 5. Property records have their own form on the same page. Do it too, if the user owns a house.
-6. If a page stays on one of the other sites, do the same form there, such as https://www.peoplelooker.com/svc/optout/search/optouts.
+6. If a page stays on one of the other sites, do the same form there, such as https://www.peoplelooker.com/svc/optout/search/optouts or https://www.numberguru.com/svc/optout/search/optouts.

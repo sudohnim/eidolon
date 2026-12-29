@@ -579,7 +579,7 @@ A row is done when the playbook has a level, each field of the form and the date
 | SITE-21 | done | `spydialer.com` | no | The form refuses a state without a privacy law. Its second page needs a real person. |
 | SITE-22 | done | `thatsthem.com` | no | The form needs all 7 fields. |
 | SITE-23 | done | `truepeoplesearch.com` | yes | The form gives a link by email. The form behind it needs a real person. |
-| SITE-24 | user | `usphonebook.com` | no | The same group as `fastpeoplesearch.com`. The browser opens it only after the user confirms the right to use it. |
+| SITE-24 | done | `usphonebook.com` | no | The same form as `fastpeoplesearch.com`. It refuses people from a state without a privacy law. |
 | SITE-25 | done | `radaris.com` | yes | The old link is gone, and the new one has the form. |
 
 ### Batch 3: the other sites with a search
@@ -598,7 +598,7 @@ A row is done when the playbook has a level, each field of the form and the date
 | SITE-35 | done | `menstoppingviolence.org` | no | A people-search site with the old name of a charity. |
 | SITE-36 | done | `moneybot5000.com` | no | In the playbook of `beenverified.com`. |
 | SITE-37 | done | `mugshotlook.com` | no | In the playbook of `privatereports.com`: one request counts for all 15 sites. |
-| SITE-38 | user | `numberguru.com` | no | In the playbook of `beenverified.com`. The browser opens it only after the user confirms the right to use it. |
+| SITE-38 | done | `numberguru.com` | no | In the playbook of `beenverified.com`. It has the same form on its own domain. |
 | SITE-39 | user | `peoplebyname.com` | no | The page has a check that did not pass alone. The user must do it. |
 | SITE-40 | done | `peoplesearch123.com` | no | In the playbook of `privatereports.com`: one request counts for all 15 sites. |
 | SITE-41 | done | `peoplesearcher.com` | no | In the playbook of `privatereports.com`: one request counts for all 15 sites. |
@@ -658,7 +658,7 @@ A row is done when the playbook has a level, each field of the form and the date
 |---|---|---|---|---|
 | SITE-81 | done | `zabasearch.com` | yes | In the playbook of `peopleconnect.us`: it has the same owner, and the old form is gone. |
 | SITE-82 | done | `addresses.com` | yes | In the playbook of `peopleconnect.us`: it has the same owner. |
-| SITE-83 | user | `anywho.com` | yes | The browser opens it only after the user confirms the right to use it. |
+| SITE-83 | user | `anywho.com` | yes | Its privacy page leads to `spokeo.com`, which does not say that one request counts for both. The first real Spokeo removal shows it. |
 | SITE-84 | done | `yellowpages.com` | yes | The site exists. The privacy page of its owner names a new address. |
 | SITE-85 | done | `superpages.com` | yes | The site exists. The privacy page of its owner names a new address. |
 | SITE-86 | done | `equifax.com` | yes | Removed from the playbooks. The freeze is in the skill `breach-response`. |
