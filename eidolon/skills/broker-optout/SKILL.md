@@ -25,6 +25,16 @@ Call `get_plan(scan_id)` first. If you have no scan id, call `list_scans`.
 - Before you send, change or delete something, show exactly what it does, and wait for the OK of the user. One OK covers the batch that the user saw, and nothing else.
 - If eidolon stops a step, tell the user the reason. Never try it with another tool or another browser.
 
+## Ask one time
+
+Ask for everything before the first search, and never ask for it again:
+
+1. The name, the city and the state. The search sites get only these.
+2. The birth year, the middle name and earlier places. They only tell the user apart from others, and no site gets them.
+3. The email address and the phone number for the requests. If the browser types values from a file, ask only if the file has them. No site gets them before the OK for the batch. The user must be able to open this mailbox, and a separate address is better.
+
+If the user gives no email address, search all sites, and prepare only the requests that need none.
+
 ## The loop
 
 Call `get_run(scan_id)`, do its `step`, record the result, and take the next step that the tool returns.
@@ -32,7 +42,7 @@ Call `get_run(scan_id)`, do its `step`, record the result, and take the next ste
 1. `search`: open the search link of each site. Record each page with `add_page`, then `found` or `not found` with `update_run`.
 2. `ask`: use the skill `confirm-identity` for these pages.
 3. `approve`: read the playbook of each site, and show one batch: each site, each page, the names of the fields, and who gets them. Say which steps nobody can take back. Ask one time, and call `approve_batch(scan_id, batch)` with only what the user saw. If the user takes out a site, leave it out. The server can ask the user again: only their answer there counts.
-4. `send`: do the steps of each playbook, without another question. Stop only for a case in the tables below, or for a step that the user must do.
+4. `send`: do the steps of each playbook, without another question. First do all sites that need nobody. A site that needs the user does not stop the others: write it on one list, and show the list at the end. Stop only for a case in the tables below.
 5. `confirm`: do what `confirm_by` says.
 6. `write`: the site refused. Show the reason, and the `request` for its privacy address.
 7. `wait`: nothing is left now. Tell the user the day in `next_search`, and call `get_run` again on that day.

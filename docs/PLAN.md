@@ -68,12 +68,12 @@ If the trial fails two times, Eidolon stays a scanner with a good list of fixes.
 | 4 | REF | Clean the code that the loop needs | 10 |
 | 5 | FMT | One playbook for each site, in a format that a program can check | 9 |
 | 6 | SITE, batch 1 | The first six playbooks | 6 |
-| 7 | LOOP | Search, prepare, approve, send, prove | 14 |
+| 7 | LOOP | Search, prepare, approve, send, prove | 15 |
 | 8 | MAIL | Confirmations and requests through the mailbox of the user | 7 |
 | 9 | SAFE | Hard to misuse | 7 |
 | 10 | AGENT | One agent does the work, and code holds the limits | 8 |
 | 11 | TRY | Decide with real numbers | 4 |
-| 12 | SITE, batches 2 to 7 | All other sites | 96 |
+| 12 | SITE, batches 2 to 7 | All other sites | 97 |
 | 13 | RUN | A run every 4 months, and a check of the forms each month | 6 |
 | 14 | OPEN | Anyone can use it | 9 |
 | 15 | USER | Decisions that only the user can make | 20 |
@@ -364,6 +364,7 @@ Eidolon cannot see what the browser does, so the approval in code protects only 
 | LOOP-12 | done | `docs/SETUP_CHECKLIST.md` | Explain the browser tool that RECON-02 chose, and the local file with the personal values | The model gets the names of the values, not the values |
 | LOOP-13 | done | `tests/` | A test site on localhost: a form, a confirmation, a changed field, a changed domain and an error page | The tests use no real broker |
 | LOOP-14 | done | `SKILL.md` of `broker-optout`, `eidolon/core/subjects.py` | One site can have more than one record of the person. Show all of them, let the user mark each one that is theirs, and repeat the steps for each one. Keep a state for each record. Search again after each one, because a site can show only one choice at a time | A site is done only when a new search shows no record that the user marked |
+| LOOP-15 | done | `SKILL.md` of `broker-optout` | Ask for all values one time, before the first search. Do the sites that need nobody first, and show all steps of the user as one list at the end. The first trial asked too often | The user answers one time, and gives one OK |
 
 ## 16. MAIL - the mailbox
 
@@ -412,7 +413,7 @@ The rows that need no real person do not wait for it.
 | ID | Status | Where | Task | Done when |
 |---|---|---|---|---|
 | TRY-01 | user | the user | Do one full run with the sites of batch 1. Write down the minutes of the user for each site | Each site has a result |
-| TRY-02 | user | 2 or 3 volunteers | Do the same with people who agreed. A person who already uses an opt-out service has few pages, so one person proves little | At least 10 pages were found and requested |
+| TRY-02 | user | 2 or 3 volunteers | Do the same with people who agreed. A person who already uses an opt-out service has few pages, so one person proves little | At least 10 pages were found and requested. The first person has 20 pages on 20 sites (2026-12-30). One request is sent, and it cleared seven sites. The others wait for an email address that the person can open |
 | TRY-03 | user | the same people | Search again after the waiting time of each playbook | Each page is gone, still there or unknown |
 | TRY-04 | user | `docs/PLAN.md` | Compare with the limits of section 4, and decide | The rows with the status `later` are `open`, or the direction changes |
 
@@ -738,7 +739,7 @@ USER-01 to USER-11 come from the plan before this one.
 | USER-12 | done | Name of the security app | Which name and which repository does the new app get? | `scantron`, in a new private repository |
 | USER-13 | done | License of the playbooks | Which license do the playbooks get? | CC0 for the playbooks, so each project can use them. The code keeps AGPL-3.0. |
 | USER-14 | done | Mailbox | Do you make a separate Gmail account that gets only the forwarded mail of the sites? | Not now. In the test phase the user opens each link. Ask again before the first large batch: then a separate account is better than the main inbox. |
-| USER-15 | user | Volunteers | Who are the 2 or 3 people for the trial? | Nobody yet (2026-12-28). First one person whom the user trusts, then 1 or 2 more. They agree in writing and never used an opt-out service. |
+| USER-15 | user | Volunteers | Who are the 2 or 3 people for the trial? | The first person agreed (2026-12-29). One or two more are necessary. The rule was: first one person whom the user trusts, then 1 or 2 more. They agree in writing and never used an opt-out service. |
 | USER-16 | done | Approval | Is one OK for a whole batch sufficient? | One OK for each batch, if the batch shows each site, page, field and receiver |
 | USER-17 | done | Home address | Is a proof necessary before the report shows an address (SAFE-02)? | No proof, because a person can give their own email with the name of another person. Eidolon never shows a street. |
 | USER-18 | user | Money | Who pays for the maintenance? | Decide after the trial. The playbooks and the local tool stay free. |
