@@ -647,7 +647,7 @@ A row is done when the playbook has a level, each field of the form and the date
 | SITE-73 | done | `checkpeople.com` | yes | It works again. The form gives a link by email. The page behind it needs a real person. |
 | SITE-74 | done | `freepeoplesearch.com` | no | It works again. The form gives a link by email. The page behind it needs a real person. |
 | SITE-75 | done | `information.com` | no | It works again. The form gives a link by email. The page behind it needs a real person. |
-| SITE-76 | user | `northcarolinaresidentdatabase.com` | no | The page has a check that did not pass alone. The user must do it. |
+| SITE-76 | done | `northcarolinaresidentdatabase.com` | no | The user passed the check. The first step takes the link of the page and a small sum. Its second step needs a real page. |
 | SITE-77 | done | `ohioresidentdatabase.com` | no | The form needs the link of the page. It has only voters of Ohio. |
 | SITE-78 | done | `publicrecord.com` | no | The site has no form. Its privacy page names an address. |
 | SITE-79 | done | `unmask.com` | no | It works again. The form gives a link by email. The page behind it needs a real person. |
