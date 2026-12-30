@@ -678,7 +678,7 @@ The first real removal, on 2026-12-29, went through `courtrec.com`: one request 
 |---|---|---|---|---|
 | SITE-91 | done | `americaexplained.org` | no | The form takes the link of the page and then an email address. |
 | SITE-92 | done | `courtrec.com` | no | One request also leaves six other sites. It needs no email address, and the user does one human check. The owner is TD Data Solutions. |
-| SITE-93 | user | `findaneighborhood.com` | no | The owner is PeopleFinders. The form is behind a Cloudflare check that did not pass alone. The user must do it. |
+| SITE-93 | done | `findaneighborhood.com` | no | The owner is PeopleFinders. In Chrome of the user the check passes alone. The form has the same fields as the one of PeopleFinders. |
 | SITE-94 | done | `gladiknow.com` | no | The form lists only 19 states. It searches, and the user chooses the record. |
 | SITE-95 | done | `mypropertyrecs.com` | no | In the playbook of `courtrec.com`: it is the account site of `propertyrecs.com`. |
 | SITE-96 | done | `parkindatagroup.com` | no | In the playbook of `courtrec.com`: one request leaves both. |
