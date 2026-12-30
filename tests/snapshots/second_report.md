@@ -267,6 +267,7 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - PublicInfoServices: https://www.google.com/search?q=site%3Apublicinfoservices.com+%22Test+User%22+San+Francisco
 - PublicRecord.com: https://www.google.com/search?q=site%3Apublicrecord.com+%22Test+User%22+San+Francisco
 - PublicRecordReports: https://www.google.com/search?q=site%3Apublicrecordreports.com+%22Test+User%22+San+Francisco
+- PublicRecords.info: https://dashboard.publicrecords.info/opt-out/records?name=Test+User&citystatezip=San+Francisco%2C+CA&city=san-francisco&state=ca
 - QuickPublicRecords: https://www.google.com/search?q=site%3Aquickpublicrecords.com+%22Test+User%22+San+Francisco
 - Radaris: https://www.google.com/search?q=site%3Aradaris.com+%22Test+User%22+San+Francisco
 - SearchPeopleFree: https://www.searchpeoplefree.com/find/test-user/ca/san-francisco
