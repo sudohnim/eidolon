@@ -675,7 +675,7 @@ Seven of them have the same form. The first real removal shows if one request co
 | ID | Status | Site | In our data | Note |
 |---|---|---|---|---|
 | SITE-91 | done | `americaexplained.org` | no | The form takes the link of the page and then an email address. |
-| SITE-92 | open | `courtrec.com` | no | - |
+| SITE-92 | done | `courtrec.com` | no | The same form as six other sites. It needs no email address, and no check came before the list of records. The owner is TD Data Solutions. |
 | SITE-93 | open | `findaneighborhood.com` | no | EasyOptOuts covers it only in states with a privacy law. |
 | SITE-94 | open | `gladiknow.com` | no | - |
 | SITE-95 | open | `mypropertyrecs.com` | no | - |
