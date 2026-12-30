@@ -70,6 +70,19 @@ def test_a_profile_that_the_scan_did_not_find_is_added():
     assert (pivot.type, pivot.value) == ("username", "janed92")
 
 
+@pytest.mark.parametrize(
+    "page",
+    [
+        "https://www.spokeo.com/Jane-Doe/New-York/Queens",
+        "https://www.usphonebook.com/jane-doe/UwQzMxIDN1YTN20yR",
+    ],
+)
+def test_a_people_search_page_gives_no_username(page):
+    state = scan(mine=[page])
+    assert state.findings[-1].confidence == Confidence.CONFIRMED
+    assert new_pivots(state, set()) == []
+
+
 def test_later_scans_of_the_same_person_remember():
     scan(mine=[PROFILE], not_mine=[ADDRESS])
     again = scan()

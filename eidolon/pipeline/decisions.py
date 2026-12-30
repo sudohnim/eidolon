@@ -23,6 +23,7 @@ from eidolon.core.findings import (
     Provenance,
     Severity,
 )
+from eidolon.core.playbooks import playbook_of
 from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
 from eidolon.pipeline.collect import apply_selector_confidence
@@ -82,6 +83,8 @@ def rejected(state: ScanState, finding: Finding) -> bool:
 
 
 def _handle(url: str) -> str:
+    if playbook_of(urlsplit(url).hostname or ""):
+        return ""
     last = urlsplit(url).path.rstrip("/").rpartition("/")[2].lstrip("@")
     return last if re.fullmatch(r"[\w-]{3,40}", last) else ""
 
