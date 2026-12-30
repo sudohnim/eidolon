@@ -253,6 +253,7 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - Florida Residents Directory: https://www.google.com/search?q=site%3Afloridaresidentsdirectory.com+%22Test+User%22+San+Francisco
 - FreePeopleDirectory: https://www.google.com/search?q=site%3Afreepeopledirectory.com+%22Test+User%22+San+Francisco
 - FreePeopleSearch: https://www.google.com/search?q=site%3Afreepeoplesearch.com+%22Test+User%22+San+Francisco
+- Glad I Know: https://gladiknow.com/
 - Information.com: https://www.google.com/search?q=site%3Ainformation.com+%22Test+User%22+San+Francisco
 - Kids Live Safe: https://www.google.com/search?q=site%3Akidslivesafe.com+%22Test+User%22+San+Francisco
 - Men Stopping Violence: https://www.google.com/search?q=site%3Amenstoppingviolence.org+%22Test+User%22+San+Francisco
