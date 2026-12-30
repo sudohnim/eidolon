@@ -240,6 +240,7 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - ThisNation: https://www.google.com/search?q=site%3Athisnation.com+%22Test+User%22+San+Francisco
 - Whitepages: https://www.whitepages.com/name/Test-User
 - AdvancedBackgroundChecks: https://www.google.com/search?q=site%3Aadvancedbackgroundchecks.com+%22Test+User%22+San+Francisco
+- America Explained: https://www.google.com/search?q=site%3Aamericaexplained.org+%22Test+User%22+San+Francisco
 - America Phone Book: https://www.americaphonebook.com/
 - CheckPeople: https://www.google.com/search?q=site%3Acheckpeople.com+%22Test+User%22+San+Francisco
 - CyberBackgroundChecks: https://www.cyberbackgroundchecks.com/people/test-user/ca/san-francisco

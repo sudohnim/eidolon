@@ -670,12 +670,11 @@ A row is done when the playbook has a level, each field of the form and the date
 ### Batch 7: new sites of EasyOptOuts
 
 Read on 2026-12-29 on the [list of EasyOptOuts](https://easyoptouts.com/sites).
-Nobody visited these sites yet.
-First check which sites have the same owner, because one playbook can cover them.
+Seven of them have the same form. The first real removal shows if one request counts for all seven.
 
 | ID | Status | Site | In our data | Note |
 |---|---|---|---|---|
-| SITE-91 | open | `americaexplained.org` | no | - |
+| SITE-91 | done | `americaexplained.org` | no | The form takes the link of the page and then an email address. |
 | SITE-92 | open | `courtrec.com` | no | - |
 | SITE-93 | open | `findaneighborhood.com` | no | EasyOptOuts covers it only in states with a privacy law. |
 | SITE-94 | open | `gladiknow.com` | no | - |
