@@ -6,7 +6,7 @@ The AI client, or the user, moves the browser. This module remembers and checks.
 from __future__ import annotations
 
 from collections.abc import Collection
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import Any, Literal
 
 from eidolon.app.runner import add_page, answer
@@ -25,6 +25,8 @@ from eidolon.pipeline.look import site_links
 FEW = 5
 #: the time of the user for one site, to do a check and to open a link
 MINUTES = 3
+#: a link that works this many minutes can wait for the user
+LONG = 24 * 60
 #: the steps in their order, and what to do for each site
 STEPS = {
     "confirm": "Open the link in the email of the site, then record 'confirmed'",
@@ -119,10 +121,35 @@ def _due(page: OptOut) -> bool:
     return bool(page.check_on and page.check_on <= date.today())
 
 
+def _can_wait(playbook: Playbook) -> bool:
+    """If the user can confirm the request later on."""
+    if playbook.confirm_by == "email link":
+        return (playbook.link_minutes or 0) >= LONG
+    return playbook.confirm_by in ("", "page")
+
+
+def _minutes_left(page: OptOut, playbook: Playbook) -> float:
+    """How long the link in the email still works, or less than 0 if it is unknown."""
+    gone = datetime.now(timezone.utc) - page.changed_at
+    return (playbook.link_minutes or 0) - gone.total_seconds() / 60
+
+
+def _first(todo: dict[str, list[OptOut]], books: dict[str, Playbook]) -> str:
+    """The step that comes now. A link that works long does not stop the requests."""
+    step = next((s for s in STEPS if todo[s]), "wait")
+    calm = all(
+        _can_wait(b) and _minutes_left(p, b) > LONG / 2
+        for p in todo["confirm"]
+        for b in [books[p.site]]
+    )
+    return "send" if step == "confirm" and calm and todo["send"] else step
+
+
 def _step(page: OptOut, playbook: Playbook) -> Step:
     """What a page needs now."""
     old = _day(page) < date.today()
-    if page.status == "sent" and playbook.confirm_by and not old:
+    works = not old or _minutes_left(page, playbook) > 0
+    if page.status == "sent" and playbook.confirm_by and works:
         return "confirm"
     if page.status == "broken" and old:
         return "approve"
@@ -137,13 +164,17 @@ def _step(page: OptOut, playbook: Playbook) -> Step:
 
 
 def _group(step: str, pages: list[OptOut], books: dict[str, Playbook]) -> list[OptOut]:
-    """The pages of one step. The sites that need the user come last, and only as
-    many as the user can do before the first link does not work any more."""
+    """The pages of one step. The sites that need the user come last: first those that
+    the user can confirm later, then only as many as the user can do in one go."""
     if step == "approve":
         return pages
+    if step == "confirm":
+        pages = sorted(pages, key=lambda p: _minutes_left(p, books[p.site]))
     alone = [p for p in pages if books[p.site].level in ("auto", "confirm")]
     if step != "send" or alone:
         return (alone or pages)[:FEW]
+    if later := [p for p in pages if _can_wait(books[p.site])]:
+        return later[:FEW]
     limits = [m for p in pages[:FEW] if (m := books[p.site].link_minutes)]
     return pages[: max(1, min([FEW, *(m // MINUTES for m in limits)]))]
 
@@ -191,11 +222,11 @@ def next_step(state: ScanState, later: Collection[str] = ()) -> dict[str, Any]:
     """The step that comes next, its sites, and how much is left. ``later`` has the
     pages, and the sites to search, that the user does not want to do now."""
     todo = _todo(state, later)
-    step = next((s for s in STEPS if todo[s]), "wait")
     shown = {decision_key(p.page): record for p, record, _ in _seen(state)}
     links, place = site_links(state), state.location_state or ""
     every = [page for pages in todo.values() for page in pages]
     books = {p.site: b for p in every if (b := playbook_of(p.site))}
+    step = _first(todo, books)
     return {
         "step": step,
         "do": STEPS[step],
@@ -248,6 +279,7 @@ def _row(
         "domains": playbook.domains,
         "confirm_by": playbook.confirm_by,
         "link_minutes": playbook.link_minutes,
+        "can_wait": _can_wait(playbook),
     }
 
 

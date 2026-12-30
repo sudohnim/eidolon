@@ -1,7 +1,7 @@
 """The opt-out loop: what happened with each page on a people-search site."""
 
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
@@ -192,6 +192,44 @@ def test_the_sites_that_need_the_user_come_last_and_in_small_groups(
     assert sites(server.get_run(scan_id)) == ["nuwber.com"]
     remember(scan_id, OptOut(site="nuwber.com", page=links[-1], status="refused"))
     assert sites(server.get_run(scan_id)) == ["spokeo.com"] * 3
+
+
+def test_a_link_that_works_long_waits_until_all_requests_are_sent(scan_id):
+    all_searched(scan_id)
+    long, short = SPOKEO, "https://radaris.com/~Jane-Doe/1"
+    remember(
+        scan_id,
+        OptOut(site="radaris.com", page=short, status="approved"),
+        OptOut(site="spokeo.com", page=long, status="approved"),
+    )
+    run = server.get_run(scan_id)
+    assert (run["step"], sites(run)) == ("send", ["spokeo.com"])
+    assert run["sites"][0]["can_wait"]
+
+    def sent(site, page, hours):
+        when = datetime.now(timezone.utc) - timedelta(hours=hours)
+        remember(scan_id, OptOut(site=site, page=page, status="sent", changed_at=when))
+        run = server.get_run(scan_id)
+        return run["step"], sites(run)
+
+    assert sent("spokeo.com", long, 0) == ("send", ["radaris.com"])
+    # nobody knows how long this link works, so it comes first
+    assert sent("radaris.com", short, 0) == ("confirm", ["radaris.com", "spokeo.com"])
+    # after two days this link works for one more day, and the other one is old
+    assert sent("radaris.com", short, 50) == ("confirm", ["spokeo.com"])
+    assert sent("spokeo.com", long, 50) == ("confirm", ["spokeo.com"])
+    assert sent("spokeo.com", long, 80)[0] == "wait"
+
+
+def test_a_link_that_stops_soon_comes_before_the_next_request(scan_id):
+    all_searched(scan_id)
+    when = datetime.now(timezone.utc) - timedelta(hours=62)
+    remember(
+        scan_id,
+        OptOut(site="spokeo.com", page=SPOKEO, status="sent", changed_at=when),
+        OptOut(site="nuwber.com", page=NUWBER, status="approved"),
+    )
+    assert server.get_run(scan_id)["step"] == "confirm"
 
 
 def test_a_request_gets_a_new_search_after_its_waiting_time(scan_id):

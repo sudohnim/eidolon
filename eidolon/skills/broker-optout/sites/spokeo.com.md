@@ -10,9 +10,11 @@ domains = ["spokeo.com"]
 needs = ["page link", "email"]
 goal = "The page of the person is gone, and a new search does not find it"
 confirm_by = "email link"
+link_minutes = 4320
 records = "one at a time"
 days = 7
 checked = 2026-12-28
+references = ["https://blog.incogni.com/anywho-opt-out/", "https://www.technobezz.com/how-to-opt-out-spokeo-remove-personal-information"]
 +++
 
 The site refuses some browsers. Use a visible window.

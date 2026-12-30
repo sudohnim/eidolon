@@ -112,8 +112,11 @@ A site can have several records of one person, such as one for each old address.
 3. Look at the tabs in turn. When the check of a tab is complete, compare its form with the batch and send it at once: a check can expire after 2 minutes. If you cannot see it, ask the user to say when each check is done.
 4. If a check comes only after the button, press the button, and add the check to the list.
 5. If a check expired, ask the user to do it again. Do not fill the form again if its fields are still there.
-6. Record each site. Then do `confirm` for the group: show all links and codes as one list. A link in an email can work for only 15 minutes.
-7. Go on with the next group when the user is there. They can stop after each one, and `get_run` continues there.
+6. Record each site. Go on with the next group when the user is there. They can stop after each one, and `get_run` continues there.
+
+`get_run` gives the sites with `can_wait` first: the user can open their links later, so send all of them and do not wait for an email.
+The other sites have a link that stops soon or at an unknown time, a code or a call. Before you send such a group, propose it to the user: name the sites, the shortest `link_minutes`, and that they need their mailbox and their phone now. If they have no time, stop there and say how to continue.
+Then do `confirm` for that group at once. Show all links and codes as one list, the shortest time first.
 
 Without tabs, do the sites of the group one at a time.
 

@@ -31,10 +31,11 @@ needs = ["name", "email", "state"]
 goal = "The page of the person is gone, and a new search does not find it"
 confirmation = "The page says that an email follows, and a second email confirms the removal"
 confirm_by = "email link"
+link_minutes = 2880
 records = "one at a time"
 days = 2
 checked = 2026-12-30
-references = ["https://github.com/leakydata/broker-remove"]
+references = ["https://github.com/leakydata/broker-remove", "https://www.security.org/data-removal/opt-out/beenverified/"]
 +++
 
 One company has all these sites. It says that a request on one site also counts for the others: the new search proves it.
