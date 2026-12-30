@@ -685,7 +685,7 @@ Seven of them have the same form. The first real removal shows if one request co
 | SITE-99 | done | `propertyrecs.com` | no | The same form as six other sites. It needs no email address, and no check came before the list of records. |
 | SITE-100 | done | `publicrecords.info` | no | The same form as six other sites. It needs no email address, and no check came before the list of records. |
 | SITE-101 | done | `publicrecords.us` | no | The same form as six other sites. It needs no email address, and no check came before the list of records. |
-| SITE-102 | open | `studordud.com` | no | EasyOptOuts covers it only in states with a privacy law. |
+| SITE-102 | user | `studordud.com` | no | The form is behind a Cloudflare check that did not pass alone. The user must do it. |
 
 ## 25. RUN - the schedule
 
