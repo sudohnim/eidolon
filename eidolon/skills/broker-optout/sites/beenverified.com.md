@@ -33,14 +33,14 @@ confirmation = "The page says that an email follows, and a second email confirms
 confirm_by = "email link"
 records = "one at a time"
 days = 2
-checked = 2026-12-28
+checked = 2026-12-30
 references = ["https://github.com/leakydata/broker-remove"]
 +++
 
 One company has all these sites. It says that a request on one site also counts for the others: the new search proves it.
 
-1. Open the form. The page checks the browser first. If the check needs a click, the user does it.
-2. Search with the name and the state, and let the user choose the record.
+1. Open the form. It has a check below the fields. If it needs a click, the user does it.
+2. Search with the first name, the last name and the state, and let the user choose the record.
 3. Give the email address, and send the request. Open the link in the email.
 4. The form removes only one record for each person. If there are more, the user writes to privacy@beenverified.com and names each one.
 5. Property records have their own form on the same page. Do it too, if the user owns a house.

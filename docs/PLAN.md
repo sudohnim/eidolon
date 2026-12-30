@@ -557,7 +557,7 @@ A row is done when the playbook has a level, each field of the form and the date
 | SITE-03 | done | `everyjoe.com` | no | The site is now `thisnation.com`, a real people-search site. |
 | SITE-04 | done | `spokeo.com` | yes | - |
 | SITE-05 | user | `whitepages.com` | yes | The playbook has the first of 5 steps. The next one needs the link of a real page: do it with TRY-01. |
-| SITE-06 | user | `beenverified.com` | yes | Covers `bumper.com`. The user must pass a Cloudflare check before the form shows its fields. |
+| SITE-06 | done | `beenverified.com` | yes | Covers `bumper.com`. In Chrome of the user the form shows its fields: first name, last name and state, with a check below them. |
 
 ### Batch 2: the large sites
 
