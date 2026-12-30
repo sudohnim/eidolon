@@ -281,6 +281,9 @@ def test_a_very_large_register_is_searched_for_recent_years(monkeypatch):
         ("Mary A Smith", "SMITH JOHN C & MARY B", True),
         ("John A Smith", "SMITH JACK B", True),
         ("John Smith", "SMITH JOHN B", False),
+        # a profile can show one word as its name
+        ("jane", "Jane Q Doe", False),
+        ("", "Jane Q Doe", False),
     ],
 )
 def test_another_middle_name_is_another_person(name, listed, other):

@@ -67,13 +67,13 @@ NO_MIDDLE = frozenset(
 
 def other_middle(name: str, listed: str) -> bool:
     """Whether the entry shows a middle name that is not the one of the target."""
-    first, *middle, last = name_words(name) or [""] * 2
-    if not middle:
+    if len(words := name_words(name)) < 3:
         return False
+    first, *middle, last = words
     for part in re.split(r"[&/]|\band\b", listed, flags=re.I):
-        words = name_words(part)
-        at = next((words.index(g) for g in given_names(first) if g in words), None)
-        after = words[at + 1 :][:1] if at is not None else []
+        shown = name_words(part)
+        at = next((shown.index(g) for g in given_names(first) if g in shown), None)
+        after = shown[at + 1 :][:1] if at is not None else []
         if after and after[0] != last and after[0] not in NO_MIDDLE:
             short, long = sorted((after[0], middle[0]), key=len)
             return not long.startswith(short)
