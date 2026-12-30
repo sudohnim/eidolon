@@ -63,6 +63,8 @@ def site_links(state: ScanState) -> dict[str, str]:
     parts = {
         "dashed": quote(name.replace(" ", "-")),
         "slug": _slug(name),
+        "first": quote(first),
+        "last": quote(last),
         "quoted": quote_plus(exact),
         "city": _slug(city) if code else "",
         "state": code,

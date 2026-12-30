@@ -242,10 +242,10 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - PeopleFinders: https://www.peoplefinders.com/people/test-user/ca/san-francisco
 - ThisNation: https://www.google.com/search?q=site%3Athisnation.com+%22Test+User%22+San+Francisco
 - Whitepages: https://www.whitepages.com/name/Test-User
-- AdvancedBackgroundChecks: https://www.google.com/search?q=site%3Aadvancedbackgroundchecks.com+%22Test+User%22+San+Francisco
+- AdvancedBackgroundChecks: https://www.advancedbackgroundchecks.com/find/name/test-user
 - America Explained: https://www.google.com/search?q=site%3Aamericaexplained.org+%22Test+User%22+San+Francisco
 - America Phone Book: https://www.americaphonebook.com/
-- CheckPeople: https://www.google.com/search?q=site%3Acheckpeople.com+%22Test+User%22+San+Francisco
+- CheckPeople: https://checkpeople.com/name/Test-User
 - CyberBackgroundChecks: https://www.cyberbackgroundchecks.com/people/test-user/ca/san-francisco
 - FamilyTreeNow: https://www.familytreenow.com/search/genealogy/results?first=Test&last=User&citystatezip=San+Francisco%2C+CA
 - FastBackgroundCheck: https://www.fastbackgroundcheck.com/people/test-user/san-francisco-ca
@@ -254,7 +254,7 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - FreePeopleDirectory: https://www.google.com/search?q=site%3Afreepeopledirectory.com+%22Test+User%22+San+Francisco
 - FreePeopleSearch: https://www.google.com/search?q=site%3Afreepeoplesearch.com+%22Test+User%22+San+Francisco
 - Glad I Know: https://gladiknow.com/
-- Information.com: https://www.google.com/search?q=site%3Ainformation.com+%22Test+User%22+San+Francisco
+- Information.com: https://information.com/people/test-user/
 - Kids Live Safe: https://www.google.com/search?q=site%3Akidslivesafe.com+%22Test+User%22+San+Francisco
 - Men Stopping Violence: https://www.google.com/search?q=site%3Amenstoppingviolence.org+%22Test+User%22+San+Francisco
 - National Public Data: https://www.google.com/search?q=site%3Anationalpublicdata.com+%22Test+User%22+San+Francisco
@@ -266,7 +266,7 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - PublicRecord.com: https://www.google.com/search?q=site%3Apublicrecord.com+%22Test+User%22+San+Francisco
 - PublicRecordReports: https://www.google.com/search?q=site%3Apublicrecordreports.com+%22Test+User%22+San+Francisco
 - QuickPublicRecords: https://www.google.com/search?q=site%3Aquickpublicrecords.com+%22Test+User%22+San+Francisco
-- Radaris: https://www.google.com/search?q=site%3Aradaris.com+%22Test+User%22+San+Francisco
+- Radaris: https://radaris.com/p/Test/User/
 - SearchPeopleFree: https://www.searchpeoplefree.com/find/test-user/ca/san-francisco
 - SearchPublicRecords: https://www.google.com/search?q=site%3Asearchpublicrecords.com+%22Test+User%22+San+Francisco
 - SmartBackgroundChecks: https://www.smartbackgroundchecks.com/people/test-user/san-francisco/ca
@@ -276,7 +276,7 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - ThatsThem: https://thatsthem.com/name/Test-User/san-francisco-ca
 - TruePeopleSearch: https://www.truepeoplesearch.com/results?name=Test+User&citystatezip=San+Francisco%2C+CA
 - United States Phone Book: https://www.unitedstatesphonebook.com/
-- UnMask: https://www.google.com/search?q=site%3Aunmask.com+%22Test+User%22+San+Francisco
+- UnMask: https://unmask.com/Test-User/
 - USA People Search: https://www.usa-people-search.com/name/test-user/san-francisco-ca
 - USPhoneBook: https://www.google.com/search?q=site%3Ausphonebook.com+%22Test+User%22+San+Francisco
 - VeriPages: https://www.google.com/search?q=site%3Averipages.com+%22Test+User%22+San+Francisco

@@ -73,7 +73,7 @@ If the trial fails two times, Eidolon stays a scanner with a good list of fixes.
 | 9 | SAFE | Hard to misuse | 7 |
 | 10 | AGENT | One agent does the work, and code holds the limits | 8 |
 | 11 | TRY | Decide with real numbers | 4 |
-| 12 | SITE, batches 2 to 7 | All other sites | 97 |
+| 12 | SITE, batches 2 to 7 | All other sites | 98 |
 | 13 | RUN | A run every 4 months, and a check of the forms each month | 6 |
 | 14 | OPEN | Anyone can use it | 9 |
 | 15 | USER | Decisions that only the user can make | 20 |
@@ -689,6 +689,7 @@ The first real removal, on 2026-12-29, went through `courtrec.com`: one request 
 | SITE-101 | done | `publicrecords.us` | no | In the playbook of `courtrec.com`: a search on 2026-12-30 proved that one request leaves both. |
 | SITE-102 | user | `studordud.com` | no | The form is behind a Cloudflare check that did not pass alone. The user must do it. |
 | SITE-103 | done | `courtrec.com` | no | Join the seven proven sites in one playbook, with the steps of the real removal. |
+| SITE-104 | done | five sites | - | `information.com`, `checkpeople.com`, `unmask.com`, `radaris.com` and `advancedbackgroundchecks.com` have a direct search link. Google missed a page on each of them in the first trial. |
 
 ## 25. RUN - the schedule
 

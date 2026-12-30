@@ -4,18 +4,18 @@ name = "CheckPeople"
 level = "assist"
 harm = "address"
 way = "form"
-search = "https://www.google.com/search?q=site%3Acheckpeople.com+{quoted}"
+search = "https://checkpeople.com/name/{dashed}"
 optout = "https://checkpeople.com/opt-out"
 domains = ["checkpeople.com"]
 needs = ["email", "name"]
 goal = "The page of the person is gone, and a new search does not find it"
 confirm_by = "email link"
 days = 3
-checked = 2026-12-28
+checked = 2026-12-30
 references = ["https://github.com/leakydata/broker-remove"]
 +++
 
-On 2026-12-28 the search of the site went on to `information.com` and showed no list. It gives the name to that site.
+The search shows people from all states. Look for the city and the age.
 
 1. Open the form. If the page checks the browser, wait. If the check needs a click, the user does it.
 2. Give the email address, and accept the terms after the OK of the user.
