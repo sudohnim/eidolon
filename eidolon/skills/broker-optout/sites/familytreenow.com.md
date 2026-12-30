@@ -7,12 +7,12 @@ way = "form"
 search = "https://www.familytreenow.com/search/genealogy/results?{split}"
 optout = "https://www.familytreenow.com/optout"
 domains = ["familytreenow.com"]
-needs = ["name", "email", "state", "address", "city", "birth date"]
+needs = ["name", "email", "state", "address", "city", "zip", "birth date"]
 goal = "The page of the person is gone, and a new search does not find it"
 confirmation = "The page says `Request Successfully Submitted`"
 confirm_by = "page"
 days = 3
-checked = 2026-12-28
+checked = 2026-12-30
 references = ["https://github.com/leakydata/broker-remove"]
 +++
 
@@ -21,6 +21,6 @@ The form is only for people in a state with a privacy law, and it refuses the ot
 1. Search first. The search works for everyone, and it can show that no page is there.
 2. Open the form. The page checks the browser first, and that can take 10 seconds. If the check needs a click, the user does it.
 3. Choose that the person asks for themself. Give the name, the email address and the state, and press `Next`.
-4. The next page wants the birth date, or the street and the city. Ask the user which one to give. The phone number is optional: leave it empty. PeopleFinders has the same form, and it showed this page on 2026-12-30.
+4. The next page wants the street, the city and the ZIP code, or the birth date. Give what the user approved in the batch. The phone number is optional: leave it empty.
 5. Compare the name with the page of the person: nobody can change the request later. The user ticks the certification. Then press `Submit Request`.
 6. If the site refuses the state, record `refused` with its text. It takes no request by email.

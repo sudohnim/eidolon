@@ -30,8 +30,12 @@ Call `get_plan(scan_id)` first. If you have no scan id, call `list_scans`.
 Ask for everything before the first search, and never ask for it again:
 
 1. The name, the city and the state. The search sites get only these.
-2. The birth year, the middle name and earlier places. They only tell the user apart from others, and no site gets them.
-3. The email address and the phone number for the requests. If the browser types values from a file, ask only if the file has them. No site gets them before the OK for the batch. The user must be able to open this mailbox, and a separate address is better.
+2. The birth year, the middle name and earlier places. They tell the user apart from others.
+3. For the forms: the email address, the phone number, the street, the ZIP code and the full birth date. Many forms want the street or the birth date. If the browser types values from a file, ask only if the file has them. The user must be able to open this mailbox, and a separate address is better.
+4. Who sends the requests: the person, or somebody who acts for them with their OK. Then ask for the name and the email address of this agent, and choose the agent in each form.
+
+No site gets the facts of 2, 3 and 4 before the OK for the batch, and then only the fields in its `needs`.
+If two answers do not agree, such as a birth year and an age, ask before you fill a form.
 
 If the user gives no email address, search all sites, and prepare only the requests that need none.
 
@@ -87,7 +91,7 @@ The `playbook` in the `inputs` is its name. If it is empty, use the `form` and t
    - `broken`: the site does not work now. Say it, and go to the next site.
    - `unknown`: nobody tried the steps yet. Give the link to the user, and do each step together.
 4. Open only `https` links to the `domains` of the playbook. Stop at another domain. Never change a link to `http`, also not when the site gives an error: it shows the name of the user to others.
-5. Fill the form. Give only the fields in `needs`, with data that the page already shows. Never give an ID number, or a picture of an ID with its number visible.
+5. Fill the form. Give only the fields in `needs`, with the values that the user approved. Never give an ID number, or a picture of an ID with its number visible.
 6. Compare the finished form with the batch. If the page, the fields and the receiver are the same, send it. If not, stop and ask.
 7. Do the check after the form, below. If `confirm_by` is an email, do the steps for the email, below. Without the confirmation, most sites do nothing.
 8. If the `way` is `email`, write the `request`, as below. The user sends it.

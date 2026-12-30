@@ -7,7 +7,7 @@ way = "form"
 search = "https://www.google.com/search?q=site%3Astudordud.com+{quoted}"
 optout = "https://privacy.studordud.com/optout"
 domains = ["studordud.com"]
-needs = ["name", "email", "state", "address", "city", "birth date"]
+needs = ["name", "email", "state", "address", "city", "zip", "birth date"]
 goal = "The page of the person is gone, and a new search does not find it"
 confirmation = "The page says `Request Successfully Submitted`"
 confirm_by = "page"
@@ -21,6 +21,6 @@ The site gives a right to leave only to people in a state with a privacy law. Ne
 
 1. Open the form. The page checks the browser first, and that can take 10 seconds. If the check needs a click, the user does it.
 2. Choose that the person asks for themself. Give the name, the email address and the state, and press `Next`.
-3. The next page wants the birth date, or the street and the city. Ask the user which one to give. The phone number is optional: leave it empty. PeopleFinders has the same form, and it showed this page on 2026-12-30.
+3. The next page wants the street, the city and the ZIP code, or the birth date. Give what the user approved in the batch. The phone number is optional: leave it empty. PeopleFinders has the same form, and it showed this page on 2026-12-30.
 4. Compare the name with the page of the person: nobody can change the request later. The user ticks the certification. Then press `Submit Request`.
 5. If the site refuses the state, record `refused` with its text.
