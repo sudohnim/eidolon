@@ -1,6 +1,14 @@
 +++
 site = "courtrec.com"
 name = "CourtRec"
+covers = [
+  "parkindatagroup.com",
+  "propertyrec.com",
+  "propertyrecord.com",
+  "propertyrecs.com",
+  "mypropertyrecs.com",
+  "publicrecords.info",
+]
 level = "assist"
 harm = "address"
 way = "form"
@@ -9,16 +17,20 @@ optout = "https://dashboard.courtrec.com/opt-out"
 domains = ["courtrec.com"]
 needs = ["name", "city", "state"]
 goal = "The page of the person is gone, and a new search does not find it"
+confirmation = "The page says `Success: Information Removed`"
 days = 2
 checked = 2026-12-29
+worked = 2026-12-29
 references = ["https://easyoptouts.com/sites"]
 +++
 
-Seven sites have this form: `courtrec.com`, `parkindatagroup.com`, `propertyrec.com`, `propertyrecord.com`, `propertyrecs.com`, `publicrecords.info` and `publicrecords.us`.
-Nobody knows if one request counts for all of them, so do each one.
+One request also removes the record from the sites in `covers`.
+`publicrecords.us` has the same form and its own playbook, because no search proved it yet.
 
 1. Open the search link. It shows the records with their age and places. Without a city and a state it says `No results found`, and that proves nothing.
-2. Let the user choose each record that is theirs. Never press `Remove My Info` to look: the button can send the request at once.
-3. After the OK of the user, press `Remove My Info` next to the record. If a box asks for `I AGREE`, the user decides about it.
-4. Nobody visited the next page yet. Stop at a field that is not in `needs`.
-5. Do it again for each record, and for each city where the user lived before.
+2. Let the user choose each record that is theirs.
+3. Press `Remove My Info` next to the record. It sends nothing: it opens `Confirm Record to Remove`. If a box asks for `I AGREE`, the user decides about it.
+4. The user does the check `I'm not a robot`.
+5. After the OK of the user, press `Request Opt Out`.
+6. Read the confirmation. No email follows.
+7. Do it again for each record, and for each city where the user lived before.
