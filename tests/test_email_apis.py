@@ -5,11 +5,12 @@ import json
 import anyio
 import httpx
 import pytest
+import trio
 
 from eidolon.sources._http import async_client
 from eidolon.sources.base import collect
 from eidolon.sources.email_apis import EmailApis
-from eidolon.sources.holehe import Holehe
+from eidolon.sources.holehe import Holehe, _run_async
 from eidolon.sources.inputs import EmailInput
 
 YES = {
@@ -26,6 +27,18 @@ NO = {
     "spclient.wg.spotify.com": (200, {"status": 1}),
     "public-api.wordpress.com": (404, {"error": "unknown_user"}),
 }
+
+
+def test_holehe_starts_no_password_recovery(monkeypatch):
+    asked = set()
+
+    async def check(func, email, client):
+        asked.add(func.__name__)
+
+    monkeypatch.setattr("eidolon.sources.holehe._check_one", check)
+    trio.run(_run_async, "jane@b.com")
+    assert "spotify" in asked
+    assert not asked & {"adobe", "mail_ru", "odnoklassniki", "samsung"}
 
 
 def test_holehe_drops_a_site_that_knows_a_random_address(monkeypatch):
@@ -52,7 +65,7 @@ def test_holehe_drops_a_site_that_knows_a_random_address(monkeypatch):
     ]
     monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.setattr("eidolon.sources.holehe.MAX_SECONDS", 0.1)
-    monkeypatch.setattr("holehe.core.get_functions", lambda modules: sites)
+    monkeypatch.setattr("holehe.core.get_functions", lambda *_: sites)
     result = collect(Holehe(), EmailInput(email="jane@proton.me"))
     found = {f.platform: f.confidence.value for f in result.findings}
     # a site that refuses the control check proves less

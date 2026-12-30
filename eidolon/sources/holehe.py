@@ -1,4 +1,5 @@
 import secrets
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
@@ -107,7 +108,8 @@ async def _run_async(email: str) -> tuple[list[dict], int]:
     from holehe.core import get_functions, import_submodules
 
     modules = import_submodules(holehe.modules)
-    functions = get_functions(modules)
+    # these sites can send a recovery code to the person
+    functions = get_functions(modules, SimpleNamespace(nopasswordrecovery=True))
 
     from eidolon.sources._http import async_client
 
