@@ -57,12 +57,18 @@ def _site_after(site: str, tool: str, step: Message, is_call: bool) -> str:
     return "" if _MOVES.fullmatch(tool.rpartition("__")[2]) else site
 
 
+def _tab(step: Message) -> str:
+    """The tab that a step names, or "" for the open one."""
+    inner = step.get("input")
+    return str(step.get("tabId") or (_tab(inner) if isinstance(inner, dict) else ""))
+
+
 class Relay:
     def __init__(self, to_client: Send, to_browser: Send) -> None:
         self.to_client, self.to_browser = to_client, to_browser
         self.can_ask = False
-        #: the site of the last link that the browser opened
-        self.site = ""
+        #: tab -> the site of the last link that it opened
+        self.sites: dict[str, str] = {}
         #: the id of a question -> the step that waits for its answer
         self.waiting: dict[str, Message] = {}
         self.count = 0
@@ -101,9 +107,11 @@ class Relay:
 
     def _without_ok(self, tool: str, given: Message) -> str:
         """Why a step is outside of what the user approved, or ""."""
-        site = self.site
+        sites = dict(self.sites)
         for name, step in guard.steps(tool, given):
-            site = _site_after(site, name, step, step is given)
+            tab = _tab(step) or _tab(given or {})
+            site = _site_after(sites.get(tab, ""), name, step, step is given)
+            sites[tab] = site
             if guard.only_reads(name, step):
                 continue
             pages = {decision_key(p.page) for p in _approved() if p.site == site}
@@ -119,7 +127,9 @@ class Relay:
     def _go(self, message: Message) -> None:
         tool, given = message["params"]["name"], message["params"].get("arguments")
         for name, step in guard.steps(tool, given or {}):
-            self.site = _site_after(self.site, name, step, step is given)
+            tab = _tab(step) or _tab(given or {})
+            site = self.sites.get(tab, "")
+            self.sites[tab] = _site_after(site, name, step, step is given)
         self.to_browser(message)
 
     def _ask(self, message: Message, reason: str) -> None:

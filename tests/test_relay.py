@@ -100,6 +100,21 @@ def test_after_a_move_the_site_is_not_known(approved, name):
     assert not client.step("browser_click", ref="e1")
 
 
+def test_each_tab_has_its_own_site(approved):
+    client = Client()
+    client.step("navigate", url=FORM, tabId=1)
+    client.step("navigate", url="https://www.spokeo.com/optout", tabId=2)
+    client.step("tabs_context_mcp")
+    click = {"action": "left_click", "coordinate": [1, 1]}
+    assert client.step("computer", **click, tabId=1)
+    assert not client.step("computer", **click, tabId=2)
+    assert not client.step("computer", **click, tabId=3)
+    assert client.step("fill_form", tabId=1, fields=[{"ref": "e1", "value": "Jane"}])
+    batch = [{"name": "computer", "input": {**click, "tabId": n}} for n in (1, 2)]
+    assert client.step("browser_batch", actions=batch[:1])
+    assert not client.step("browser_batch", actions=batch)
+
+
 @pytest.mark.parametrize("change", [{"playbook": "old"}, {"status": "found"}])
 def test_an_old_ok_does_not_count(monkeypatch, approved, change):
     person = subjects.Subject(optouts=[approved.model_copy(update=change)])

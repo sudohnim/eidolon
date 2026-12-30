@@ -42,7 +42,7 @@ Call `get_run(scan_id)`, do its `step`, record the result, and take the next ste
 1. `search`: open the search link of each site. Record each page with `add_page`, then `found` or `not found` with `update_run`.
 2. `ask`: use the skill `confirm-identity` for these pages.
 3. `approve`: read the playbook of each site, and show one batch: each site, each page, the names of the fields, and who gets them. Say which steps nobody can take back. Ask one time, and call `approve_batch(scan_id, batch)` with only what the user saw. If the user takes out a site, leave it out. The server can ask the user again: only their answer there counts.
-4. `send`: do the steps of each playbook, without another question. First do all sites that need nobody. A site that needs the user does not stop the others: write it on one list, and show the list at the end. Stop only for a case in the tables below.
+4. `send`: do the steps of each playbook, without another question. First do all sites that need nobody. Then do the sites that need the user, in groups, as below. Stop only for a case in the tables below.
 5. `confirm`: do what `confirm_by` says.
 6. `write`: the site refused. Show the reason, and the `request` for its privacy address.
 7. `wait`: nothing is left now. Tell the user the day in `next_search`, and call `get_run` again on that day.
@@ -105,10 +105,15 @@ A site can have several records of one person, such as one for each old address.
 
 `get_run(scan_id)` gives a few sites at a time, and the sites with the level `assist` come last.
 
-1. Ask the user to sit down for one group of about five sites. Say how many groups are left.
-2. Send the requests of the group only when the user says that they are there. A link in an email can work for only 15 minutes.
-3. Finish each site of the group: the check, the form, and the link in the email.
-4. Ask if the user wants the next group. They can stop after each one, and `get_run` continues there.
+1. Open each form of the group in its own tab, and keep the tabs open. Fill each form up to its check for a person, and send nothing.
+2. Show one list: each tab, and what the user does there. Say how many groups are left. Ask the user to do the checks in this order.
+3. Look at the tabs in turn. When the check of a tab is complete, compare its form with the batch and send it at once: a check can expire after 2 minutes. If you cannot see it, ask the user to say when each check is done.
+4. If a check comes only after the button, press the button, and add the check to the list.
+5. If a check expired, ask the user to do it again. Do not fill the form again if its fields are still there.
+6. Record each site. Then do `confirm` for the group: show all links and codes as one list. A link in an email can work for only 15 minutes.
+7. Go on with the next group when the user is there. They can stop after each one, and `get_run` continues there.
+
+Without tabs, do the sites of the group one at a time.
 
 ### Before you fill the form
 
@@ -119,7 +124,7 @@ Compare the page with the playbook before you type personal data:
 | Same fields, new layout | Continue, and tell the user about the new layout |
 | A new harmless field, such as a state | Stop, and show it to the user before the approval |
 | A new sensitive field, such as an ID, a birth date or a payment | Stop. Never fill it without an answer of the user. |
-| A check for a person, such as a CAPTCHA, a picture or a box "I am not a robot" | Do not send the form, also when the check looks optional. Tell the user about it. The user does the check. If they are not there, stop. |
+| A check for a person, such as a CAPTCHA, a picture or a box "I am not a robot" | Fill the form, but do not send it, also when the check looks optional. Leave it in its tab, and go on with the next site. The user does the check, and then you send. If they are not there, send nothing. |
 | Another domain, also in the `action` of the form | Stop. It can be a new owner or a false site. |
 | No form, or an error | Open the link one more time at most. Then record `broken` with `update_run(scan_id, site, status)`. Look for the new link on the privacy page of the same site. |
 
