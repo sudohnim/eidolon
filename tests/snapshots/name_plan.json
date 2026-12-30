@@ -223,6 +223,7 @@
     "PeopleConnect": "https://www.google.com/search?q=site%3Aaddresses.com+OR+site%3Ainstantcheckmate.com+OR+site%3Aintelius.com+OR+site%3Apeoplefinder.com+OR+site%3Atruthfinder.com+OR+site%3Aussearch.com+OR+site%3Azabasearch.com+%22Test+User%22+New+York",
     "NICTUSA": "https://www.google.com/search?q=site%3Anictusa.com+OR+site%3Aclustal.org+%22Test+User%22+New+York",
     "PeopleFinders": "https://www.peoplefinders.com/people/test-user/ny/new-york",
+    "PropertyRecs": "https://dashboard.mypropertyrecs.com/opt-out/records?name=Test+User&citystatezip=New+York%2C+NY&city=new-york&state=ny",
     "ThisNation": "https://www.google.com/search?q=site%3Athisnation.com+%22Test+User%22+New+York",
     "Whitepages": "https://www.whitepages.com/name/Test-User",
     "AdvancedBackgroundChecks": "https://www.google.com/search?q=site%3Aadvancedbackgroundchecks.com+%22Test+User%22+New+York",
