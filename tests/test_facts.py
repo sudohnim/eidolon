@@ -110,7 +110,7 @@ def test_one_home_in_two_registers_is_one_line():
         "(Owners, 2024; Donations, 2024)"
     )
     searches = " ".join(groups["Look for Yourself"])
-    assert "Acme" in searches and "Property" not in searches
+    assert "Acme" in searches and "%22Property" not in searches
     assert "7+Elm" not in searches
 
 

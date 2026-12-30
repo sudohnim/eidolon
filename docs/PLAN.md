@@ -680,7 +680,7 @@ Seven of them have the same form. The first real removal shows if one request co
 | SITE-94 | done | `gladiknow.com` | no | The form lists only 19 states. It searches, and the user chooses the record. |
 | SITE-95 | open | `mypropertyrecs.com` | no | - |
 | SITE-96 | done | `parkindatagroup.com` | no | The same form as six other sites. It needs no email address, and no check came before the list of records. |
-| SITE-97 | open | `propertyrec.com` | no | - |
+| SITE-97 | done | `propertyrec.com` | no | The same form as six other sites. It needs no email address, and no check came before the list of records. |
 | SITE-98 | open | `propertyrecord.com` | no | - |
 | SITE-99 | open | `propertyrecs.com` | no | - |
 | SITE-100 | open | `publicrecords.info` | no | - |
