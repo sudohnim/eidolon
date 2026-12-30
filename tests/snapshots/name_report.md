@@ -132,6 +132,7 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 - Men Stopping Violence: https://www.google.com/search?q=site%3Amenstoppingviolence.org+%22Test+User%22+New+York
 - National Public Data: https://www.google.com/search?q=site%3Anationalpublicdata.com+%22Test+User%22+New+York
 - Ohio Resident Database: https://www.google.com/search?q=site%3Aohioresidentdatabase.com+%22Test+User%22+New+York
+- PeopleByName: https://www.google.com/search?q=site%3Apeoplebyname.com+%22Test+User%22+New+York
 - PeopleSearchNow: https://www.peoplesearchnow.com/person/test-user_new-york_ny
 - PeopleWin: https://www.google.com/search?q=site%3Apeoplewin.com+%22Test+User%22+New+York
 - PublicDataCheck: https://www.google.com/search?q=site%3Apublicdatacheck.com+%22Test+User%22+New+York
@@ -157,6 +158,5 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 - MyLife: https://www.google.com/search?q=site%3Amylife.com+OR+site%3Areunion.com+%22Test+User%22+New+York
 - AnyWho: https://www.anywho.com/people/test+user/new+york/new+york
 - North Carolina Resident Database: https://www.google.com/search?q=site%3Anorthcarolinaresidentdatabase.com+%22Test+User%22+New+York
-- PeopleByName: https://www.google.com/search?q=site%3Apeoplebyname.com+%22Test+User%22+New+York
 - Profile Systems: https://www.google.com/search?q=site%3Aprofile.systems+%22Test+User%22+New+York
 - Xlek: https://www.google.com/search?q=site%3Axlek.com+%22Test+User%22+New+York

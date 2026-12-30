@@ -600,7 +600,7 @@ A row is done when the playbook has a level, each field of the form and the date
 | SITE-36 | done | `moneybot5000.com` | no | In the playbook of `beenverified.com`. |
 | SITE-37 | done | `mugshotlook.com` | no | In the playbook of `privatereports.com`: one request counts for all 15 sites. |
 | SITE-38 | done | `numberguru.com` | no | In the playbook of `beenverified.com`. It has the same form on its own domain. |
-| SITE-39 | user | `peoplebyname.com` | no | The page has a check that did not pass alone. The user must do it. |
+| SITE-39 | done | `peoplebyname.com` | no | The user passed the check. The form takes the name, an email address and the numbers of the records. The site calls its directory a former one. |
 | SITE-40 | done | `peoplesearch123.com` | no | In the playbook of `privatereports.com`: one request counts for all 15 sites. |
 | SITE-41 | done | `peoplesearcher.com` | no | In the playbook of `privatereports.com`: one request counts for all 15 sites. |
 | SITE-42 | done | `peoplesearchnow.com` | no | The form refuses a state without a privacy law. Its second page needs a real person. |
