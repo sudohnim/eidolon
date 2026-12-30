@@ -73,7 +73,7 @@ If the trial fails two times, Eidolon stays a scanner with a good list of fixes.
 | 9 | SAFE | Hard to misuse | 7 |
 | 10 | AGENT | One agent does the work, and code holds the limits | 8 |
 | 11 | TRY | Decide with real numbers | 4 |
-| 12 | SITE, batches 2 to 6 | All other sites | 84 |
+| 12 | SITE, batches 2 to 7 | All other sites | 96 |
 | 13 | RUN | A run every 4 months, and a check of the forms each month | 6 |
 | 14 | OPEN | Anyone can use it | 9 |
 | 15 | USER | Decisions that only the user can make | 20 |
@@ -544,7 +544,7 @@ SITE-02 checks this with three examples.
 ## 24. SITE - the playbooks
 
 The list joins the sites of EasyOptOuts from September 2026 with our own data.
-The 90 rows are now 58 playbooks, because one request can count for several sites.
+The first 90 rows are now 58 playbooks, because one request can count for several sites.
 A row is done when the playbook has a level, each field of the form and the date of the visit.
 
 ### Batch 1: the trial
@@ -666,6 +666,27 @@ A row is done when the playbook has a level, each field of the form and the date
 | SITE-88 | done | `transunion.com` | yes | Removed from the playbooks. The freeze is in the skill `breach-response`. |
 | SITE-89 | done | `xlek.com` | yes | The site gives no answer, so the level is `broken`. |
 | SITE-90 | done | `privateeye.com` | yes | In the playbook of `peoplefinders.com`: it has no records of its own. |
+
+### Batch 7: new sites of EasyOptOuts
+
+Read on 2026-12-29 on the [list of EasyOptOuts](https://easyoptouts.com/sites).
+Nobody visited these sites yet.
+First check which sites have the same owner, because one playbook can cover them.
+
+| ID | Status | Site | In our data | Note |
+|---|---|---|---|---|
+| SITE-91 | open | `americaexplained.org` | no | - |
+| SITE-92 | open | `courtrec.com` | no | - |
+| SITE-93 | open | `findaneighborhood.com` | no | EasyOptOuts covers it only in states with a privacy law. |
+| SITE-94 | open | `gladiknow.com` | no | - |
+| SITE-95 | open | `mypropertyrecs.com` | no | - |
+| SITE-96 | open | `parkindatagroup.com` | no | - |
+| SITE-97 | open | `propertyrec.com` | no | - |
+| SITE-98 | open | `propertyrecord.com` | no | - |
+| SITE-99 | open | `propertyrecs.com` | no | - |
+| SITE-100 | open | `publicrecords.info` | no | - |
+| SITE-101 | open | `publicrecords.us` | no | - |
+| SITE-102 | open | `studordud.com` | no | EasyOptOuts covers it only in states with a privacy law. |
 
 ## 25. RUN - the schedule
 
