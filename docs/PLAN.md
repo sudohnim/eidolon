@@ -684,7 +684,7 @@ Seven of them have the same form. The first real removal shows if one request co
 | SITE-98 | done | `propertyrecord.com` | no | The same form as six other sites. It needs no email address, and no check came before the list of records. |
 | SITE-99 | done | `propertyrecs.com` | no | The same form as six other sites. It needs no email address, and no check came before the list of records. |
 | SITE-100 | done | `publicrecords.info` | no | The same form as six other sites. It needs no email address, and no check came before the list of records. |
-| SITE-101 | open | `publicrecords.us` | no | - |
+| SITE-101 | done | `publicrecords.us` | no | The same form as six other sites. It needs no email address, and no check came before the list of records. |
 | SITE-102 | open | `studordud.com` | no | EasyOptOuts covers it only in states with a privacy law. |
 
 ## 25. RUN - the schedule

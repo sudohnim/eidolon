@@ -142,6 +142,7 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 - PublicRecord.com: https://www.google.com/search?q=site%3Apublicrecord.com+%22Test+User%22+New+York
 - PublicRecordReports: https://www.google.com/search?q=site%3Apublicrecordreports.com+%22Test+User%22+New+York
 - PublicRecords.info: https://dashboard.publicrecords.info/opt-out/records?name=Test+User&citystatezip=New+York%2C+NY&city=new-york&state=ny
+- PublicRecords.us: https://dashboard.mypublicrecords.us/opt-out/records?name=Test+User&citystatezip=New+York%2C+NY&city=new-york&state=ny
 - QuickPublicRecords: https://www.google.com/search?q=site%3Aquickpublicrecords.com+%22Test+User%22+New+York
 - Radaris: https://www.google.com/search?q=site%3Aradaris.com+%22Test+User%22+New+York
 - SearchPeopleFree: https://www.searchpeoplefree.com/find/test-user/ny/new-york
