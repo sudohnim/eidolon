@@ -687,7 +687,7 @@ The first real removal, on 2026-12-29, went through `courtrec.com`: one request 
 | SITE-99 | done | `propertyrecs.com` | no | In the playbook of `courtrec.com`: one request leaves both. |
 | SITE-100 | done | `publicrecords.info` | no | In the playbook of `courtrec.com`: one request leaves both. |
 | SITE-101 | done | `publicrecords.us` | no | In the playbook of `courtrec.com`: a search on 2026-12-30 proved that one request leaves both. |
-| SITE-102 | user | `studordud.com` | no | The form is behind a Cloudflare check that did not pass alone. The user must do it. |
+| SITE-102 | done | `studordud.com` | no | In Chrome of the user the check passes alone. The form has the same fields as the one of PeopleFinders. |
 | SITE-103 | done | `courtrec.com` | no | Join the seven proven sites in one playbook, with the steps of the real removal. |
 | SITE-104 | done | five sites | - | `information.com`, `checkpeople.com`, `unmask.com`, `radaris.com` and `advancedbackgroundchecks.com` have a direct search link. Google missed a page on each of them in the first trial. |
 

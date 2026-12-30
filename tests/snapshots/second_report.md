@@ -272,6 +272,7 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - Spokeo: https://www.spokeo.com/Test-User
 - SpyDialer: https://www.google.com/search?q=site%3Aspydialer.com+%22Test+User%22+San+Francisco
 - SpyFly: https://www.google.com/search?q=site%3Aspyfly.com+%22Test+User%22+San+Francisco
+- Stud or Dud: https://www.google.com/search?q=site%3Astudordud.com+%22Test+User%22+San+Francisco
 - ThatsThem: https://thatsthem.com/name/Test-User/san-francisco-ca
 - TruePeopleSearch: https://www.truepeoplesearch.com/results?name=Test+User&citystatezip=San+Francisco%2C+CA
 - United States Phone Book: https://www.unitedstatesphonebook.com/
@@ -284,6 +285,5 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - North Carolina Resident Database: https://www.google.com/search?q=site%3Anorthcarolinaresidentdatabase.com+%22Test+User%22+San+Francisco
 - Nuwber: https://www.google.com/search?q=site%3Anuwber.com+%22Test+User%22+San+Francisco
 - PeopleByName: https://www.google.com/search?q=site%3Apeoplebyname.com+%22Test+User%22+San+Francisco
-- Stud or Dud: https://www.google.com/search?q=site%3Astudordud.com+%22Test+User%22+San+Francisco
 - Profile Systems: https://www.google.com/search?q=site%3Aprofile.systems+%22Test+User%22+San+Francisco
 - Xlek: https://www.google.com/search?q=site%3Axlek.com+%22Test+User%22+San+Francisco
