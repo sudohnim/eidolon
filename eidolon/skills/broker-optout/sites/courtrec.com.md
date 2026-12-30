@@ -8,6 +8,8 @@ covers = [
   "propertyrecs.com",
   "mypropertyrecs.com",
   "publicrecords.info",
+  "publicrecords.us",
+  "mypublicrecords.us",
 ]
 level = "assist"
 harm = "address"
@@ -25,7 +27,7 @@ references = ["https://easyoptouts.com/sites"]
 +++
 
 One request also removes the record from the sites in `covers`.
-`publicrecords.us` has the same form and its own playbook, because no search proved it yet.
+After some searches `mypublicrecords.us` answers `429`. Stop, and try again later.
 
 1. Open the search link. It shows the records with their age and places. Without a city and a state it says `No results found`, and that proves nothing.
 2. Let the user choose each record that is theirs.

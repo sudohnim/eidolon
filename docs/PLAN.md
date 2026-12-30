@@ -671,13 +671,12 @@ A row is done when the playbook has a level, each field of the form and the date
 
 Read on 2026-12-29 on the [list of EasyOptOuts](https://easyoptouts.com/sites).
 Seven of them have the same form.
-The first real removal, on 2026-12-29, went through `courtrec.com`: one request counted for six of them.
-`publicrecords.us` refused the search with `429`, so it keeps its own playbook.
+The first real removal, on 2026-12-29, went through `courtrec.com`: one request counted for all seven.
 
 | ID | Status | Site | In our data | Note |
 |---|---|---|---|---|
 | SITE-91 | done | `americaexplained.org` | no | The form takes the link of the page and then an email address. |
-| SITE-92 | done | `courtrec.com` | no | One request also leaves five other sites. It needs no email address, and the user does one human check. The owner is TD Data Solutions. |
+| SITE-92 | done | `courtrec.com` | no | One request also leaves six other sites. It needs no email address, and the user does one human check. The owner is TD Data Solutions. |
 | SITE-93 | user | `findaneighborhood.com` | no | The owner is PeopleFinders. The form is behind a Cloudflare check that did not pass alone. The user must do it. |
 | SITE-94 | done | `gladiknow.com` | no | The form lists only 19 states. It searches, and the user chooses the record. |
 | SITE-95 | done | `mypropertyrecs.com` | no | In the playbook of `courtrec.com`: it is the account site of `propertyrecs.com`. |
@@ -686,9 +685,9 @@ The first real removal, on 2026-12-29, went through `courtrec.com`: one request 
 | SITE-98 | done | `propertyrecord.com` | no | In the playbook of `courtrec.com`: one request leaves both. |
 | SITE-99 | done | `propertyrecs.com` | no | In the playbook of `courtrec.com`: one request leaves both. |
 | SITE-100 | done | `publicrecords.info` | no | In the playbook of `courtrec.com`: one request leaves both. |
-| SITE-101 | done | `publicrecords.us` | no | The same form as `courtrec.com`. No search proved yet that one request leaves both. |
+| SITE-101 | done | `publicrecords.us` | no | In the playbook of `courtrec.com`: a search on 2026-12-30 proved that one request leaves both. |
 | SITE-102 | user | `studordud.com` | no | The form is behind a Cloudflare check that did not pass alone. The user must do it. |
-| SITE-103 | done | `courtrec.com` | no | Join the six proven sites in one playbook, with the steps of the real removal. |
+| SITE-103 | done | `courtrec.com` | no | Join the seven proven sites in one playbook, with the steps of the real removal. |
 
 ## 25. RUN - the schedule
 
