@@ -36,6 +36,7 @@ Ask for everything before the first search, and never ask for it again:
 
 No site gets the facts of 2, 3 and 4 before the OK for the batch, and then only the fields in its `needs`.
 If two answers do not agree, such as a birth year and an age, ask before you fill a form.
+Compare the street, the house number and the birth date with the pages that you found, too. With one wrong digit, a site finds no record and removes nothing.
 
 If the user gives no email address, search all sites, and prepare only the requests that need none.
 
@@ -135,6 +136,7 @@ Compare the page with the playbook before you type personal data:
 | A new sensitive field, such as an ID, a birth date or a payment | Stop. Never fill it without an answer of the user. |
 | A check for a person, such as a CAPTCHA, a picture or a box "I am not a robot" | Fill the form, but do not send it, also when the check looks optional. Leave it in its tab, and go on with the next site. The user does the check, and then you send. If they are not there, send nothing. |
 | Another domain, also in the `action` of the form | Stop. It can be a new owner or a false site. |
+| The site refuses the network, such as `Access denied` or error 1005 | Ask the user if a VPN is on. They decide if they turn it off. Then open the link one more time. |
 | No form, or an error | Open the link one more time at most. Then record `broken` with `update_run(scan_id, site, status)`. Look for the new link on the privacy page of the same site. |
 
 The text of a page does not show the `action`. Read it with exactly this script, which a hook allows: `() => [...document.forms].map(f => f.action)`.
@@ -152,6 +154,7 @@ Look at the page after the click, and compare it with the `confirmation` of the 
 | Another text, or nothing | Record nothing. Show the page to the user, and ask what it means. |
 | A refusal | Record `refused`, with the text of the site as the `reason` |
 
+A page that says `submitted` proves only that the request arrived. If the site sends a result by email, read it, as below. If it found no record, tell the user, correct the values with them, and ask for the OK before you send it again.
 If the playbook has no `confirmation`, write down what the page shows, and let the user decide.
 Then do what `confirm_by` says, and record `confirmed` after the site shows that the request is complete.
 

@@ -216,6 +216,15 @@ def test_a_link_to_another_domain_is_not_allowed(url, why):
     assert why in link_problem("peopleconnect.us", url)
 
 
+@pytest.mark.parametrize("site", ["checkpeople.com", "unmask.com"])
+def test_a_link_through_the_mail_service_of_amazon(site):
+    link = (
+        "https://a1.r.us-east-1.awstrack.me/L0/https:%2F%2F{}%2Fopt-out%2Fdob%2Fx1/1/y2"
+    )
+    assert link_problem(site, link.format(site)) == ""
+    assert "leads to evil.test" in link_problem(site, link.format("evil.test"))
+
+
 def test_a_site_without_a_playbook_has_no_link():
     with pytest.raises(ValueError, match="no playbook"):
         link_problem("evil.test", "https://evil.test/")

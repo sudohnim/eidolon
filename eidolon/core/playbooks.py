@@ -20,7 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from eidolon.utils import PACKAGE_DIR
 
 #: they count the clicks, and the link has its real target in its path
-MAIL_SERVICES = ("pstmrk.it",)
+MAIL_SERVICES = ("pstmrk.it", "awstrack.me")
 SITES = PACKAGE_DIR / "skills" / "broker-optout" / "sites"
 
 Domain = Annotated[str, Field(pattern=r"^([a-z0-9-]+\.)+[a-z]{2,}$")]

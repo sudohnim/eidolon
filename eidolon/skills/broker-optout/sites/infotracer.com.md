@@ -124,12 +124,12 @@ way = "form"
 search = "https://www.google.com/search?q=site%3Ainfotracer.com+OR+site%3Arecordsfinder.com+{quoted}"
 optout = "https://infotracer.com/do-not-sell-share-my-personal-information/"
 domains = ["infotracer.com"]
-needs = ["name", "state", "city"]
+needs = ["name", "state", "city", "email"]
 goal = "The page of the person is gone, and a new search does not find it"
-confirmation = "The site confirms the removal of the records that you chose"
+confirmation = "The page says `Your request has been received and will be processed within 24-48 hours`"
 records = "one at a time"
 days = 15
-checked = 2026-12-28
+checked = 2026-12-31
 +++
 
 The sites of `covers` have the same owner, InfoPay, and the same form on their own address. Nobody proved yet that one request removes the page from all of them.
@@ -138,7 +138,7 @@ On 2026-12-28 the search button of the site opened an advertisement of `beenveri
 
 1. Open the form. Give the first name, the last name, the state and the city.
 2. The user does the check of the form, then sends it.
-3. Choose the records of the person. The request removes only these records.
-4. Ask for a confirmation, if the site offers one.
+3. The list shows each record with its age and places. Choose the records of the person, and press `Remove Data`. The request removes only these records.
+4. The next page asks for an email address. The site sends an email there when the removal is complete.
 5. After the waiting time, search again on this site and on one clone. If the clone still shows the page, use the page `/do-not-sell-share-my-personal-information/` of the clone.
 6. If the form does not work, the user writes to privacy@infotracer.com.
