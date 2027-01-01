@@ -7,10 +7,8 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any
 from urllib.parse import urlsplit
 
-from eidolon.analysis.facts import confirmed_usernames
 from eidolon.core.findings import (
     Account,
     BrokerExposure,
@@ -26,7 +24,6 @@ from eidolon.core.findings import (
 from eidolon.core.playbooks import playbook_of
 from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
-from eidolon.pipeline.collect import apply_selector_confidence
 
 logger = logging.getLogger(__name__)
 
@@ -99,33 +96,9 @@ def _own(finding: Finding) -> Finding:
     return finding.model_copy(update=update)
 
 
-def _trust_usernames(state: ScanState) -> ScanState:
-    """A guessed username that a confirmed profile uses is no longer a guess."""
-    used = {name.lower() for name in confirmed_usernames(state)}
-    selectors = [
-        (
-            s.model_copy(update={"kind": "username", "confidence": Confidence.PROBABLE})
-            if s.origin == "derived"
-            and s.confidence == Confidence.UNVERIFIED
-            and s.value.lower() in used
-            else s
-        )
-        for s in state.selectors
-    ]
-    if selectors == state.selectors:
-        return state
-    state = state.model_copy(update={"selectors": selectors})
-    # a confirmed result must not go down to the level of its username
-    every: list[Any] = state.findings
-    sure = [f for f in every if f.confidence == Confidence.CONFIRMED]
-    rest = [f for f in every if f.confidence != Confidence.CONFIRMED]
-    rest, _ = apply_selector_confidence(state, rest)
-    return state.model_copy(update={"findings": [*sure, *rest]})
-
-
 def decision_node(state: ScanState) -> ScanState:
     if not state.mine and not state.not_mine:
-        return _trust_usernames(state.model_copy(update={"rejected": []}))
+        return state.model_copy(update={"rejected": []})
     mine = {decision_key(x): x for x in state.mine}
     kept = [f for f in state.findings if not rejected(state, f)]
     others = [f for f in state.findings if rejected(state, f)]
@@ -158,5 +131,4 @@ def decision_node(state: ScanState) -> ScanState:
         len(others),
         len(mine),
     )
-    update = {"findings": findings, "rejected": others}
-    return _trust_usernames(state.model_copy(update=update))
+    return state.model_copy(update={"findings": findings, "rejected": others})

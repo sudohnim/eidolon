@@ -13,7 +13,6 @@ from eidolon.sources import maigret
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import UsernameInput
 from eidolon.sources.maigret import Maigret, MaigretOutput, MaigretProfile
-from eidolon.sources.registry import likely_username_input
 
 SITES = {
     "Real": "https://real.com/{}",
@@ -81,7 +80,7 @@ def found(profile, **target):
     state = intake(ScanRequest(**target))
     hit = MaigretProfile(platform="Site", url="https://site.com/x", profile=profile)
     [account] = Maigret().to_findings(MaigretOutput(profiles_found=[hit]))
-    account.selector = likely_username_input(state).username
+    account.selector = target.get("username", "janedoe").lstrip("@")
     findings, _ = apply_selector_confidence(state, [account])
     return state.model_copy(update={"findings": findings})
 
@@ -89,7 +88,7 @@ def found(profile, **target):
 @pytest.mark.parametrize(
     "target, shown, confidence",
     [
-        # the username comes from the name, so the same name proves little
+        # the username is the name, so the same name proves little
         ({"name": "Jane Doe", "state": "NY"}, "Jane Doe", "unverified"),
         ({"name": "Jane Doe", "state": "NY"}, "Janet Roe", "unverified"),
         ({"name": "Jane Doe", "username": "@jd92"}, "Jane Doe", "probable"),

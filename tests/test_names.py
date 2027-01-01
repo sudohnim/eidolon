@@ -1,27 +1,19 @@
-"""The username that a person can have."""
+"""A username search needs a username of the person."""
 
 import pytest
 
-from eidolon.core.names import guess_username
 from eidolon.core.request import ScanRequest
 from eidolon.pipeline.intake import intake
-from eidolon.sources.registry import likely_username_input
+from eidolon.sources.registry import REGISTRY
+
+WHO = {"email": "jane.doe@b.com", "name": "Jane Doe", "state": "NY"}
 
 
 @pytest.mark.parametrize(
-    "kind, value, username",
-    [
-        ("email", "jane.doe@b.com", "jane.doe"),
-        ("email", "jane+shop@b.com", "jane"),
-        ("email", "Info@b.com", ""),
-        ("email", "no-reply@b.com", ""),
-        ("name", "Zoë O'Neil", "zoeoneil"),
-        ("phone", "+14155550100", ""),
-    ],
+    "given, searched",
+    [({}, set()), ({"username": "jdoe90"}, {"jdoe90"})],
 )
-def test_the_guess(kind, value, username):
-    assert guess_username(kind, value) == username
-
-
-def test_the_mailbox_of_a_team_starts_no_username_search():
-    assert likely_username_input(intake(ScanRequest(email="info@b.com"))) is None
+def test_only_a_given_username_is_searched(given, searched):
+    state = intake(ScanRequest(**WHO, **given))
+    inputs = [spec.input_for(state) for spec in REGISTRY]
+    assert {x.username for x in inputs if getattr(x, "username", "")} == searched

@@ -4,7 +4,7 @@ import hashlib
 import re
 
 from eidolon.core.findings import Confidence, Finding, confidence_rank
-from eidolon.core.names import given_names, guess_username, name_words
+from eidolon.core.names import given_names, name_words
 from eidolon.core.phones import shows
 from eidolon.core.places import state_code
 from eidolon.core.state import ScanState, Selector
@@ -23,7 +23,7 @@ _NOT_ABROAD = {
 
 def _identity_proof(finding: Finding, inputs: list[Selector]) -> Confidence | None:
     """Confidence from a profile that shows the target's own email, phone or
-    name. This replaces the cap of a guessed username."""
+    name. This replaces the cap of a username."""
     profile = finding.payload.get("profile")
     if not profile:
         return None
@@ -46,10 +46,9 @@ def _identity_proof(finding: Finding, inputs: list[Selector]) -> Confidence | No
             and re.search(rf"\b({re.escape(first)}|{forms}) {re.escape(rest)}\b", text)
         ):
             # the scan searched this name, so the same name proves little
-            guessed = re.sub(r"\s", "", finding.selector.lower()) == re.sub(
-                r"\s", "", value
-            )
-            best = None if guessed else Confidence.PROBABLE
+            searched = re.sub(r"\s", "", finding.selector.lower())
+            same = searched == re.sub(r"\s", "", value)
+            best = None if same else Confidence.PROBABLE
     return best
 
 
@@ -76,10 +75,10 @@ def apply_selector_confidence(
     register any selector the scan derived along the way.
 
     Entity resolution's load-bearing rule: a finding cannot be more certain than
-    the identifier it was found through. A username guessed from an email
-    local-part is a hypothesis, so hits found through it stay UNVERIFIED no
-    matter how confidently the source reports them - that is what keeps a
-    namesake's accounts out of the target's profile.
+    the identifier it was found through. A name from someone's profile is a
+    hypothesis, so hits found through it stay UNVERIFIED no matter how
+    confidently the source reports them - that is what keeps a namesake's
+    records out of the target's profile.
     """
     known = {sel.value.lower(): sel for sel in state.selectors}
     derived: list[Selector] = []
@@ -96,18 +95,7 @@ def apply_selector_confidence(
         sel = known.get(value)
         if sel is None:
             # first sighting of a selector the scan derived rather than was given
-            parent = next(
-                (i for i in inputs if guess_username(i.kind, i.value).lower() == value),
-                None,
-            )
-            sel = Selector(
-                kind="username" if parent else "other",
-                value=f.selector,
-                origin="derived",
-                derived_from=parent.value if parent else "",
-                derivation=f"a guess from the {parent.kind}" if parent else "",
-                confidence=Confidence.UNVERIFIED,
-            )
+            sel = Selector(kind="other", value=f.selector, origin="derived")
             known[value] = sel
             derived.append(sel)
         level = f.confidence
@@ -122,7 +110,7 @@ def apply_selector_confidence(
         if str(profile.get("country") or "").lower() in lived:
             profile.pop("country")
         sign = f.payload.get("other_person") or _other_person_sign(profile, name, in_us)
-        # only a guessed username leads to other people
+        # another person can have the same username
         payload = f.payload
         if sign and confidence_rank(level) <= confidence_rank(Confidence.POSSIBLE):
             level, payload = Confidence.UNVERIFIED, {**payload, "other_person": sign}

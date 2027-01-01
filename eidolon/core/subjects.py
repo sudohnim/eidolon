@@ -260,14 +260,7 @@ def not_searched(old: dict, state: ScanState) -> set[str]:
     place = ("location_city", "location_state", "location_zip")
     moved = any((old.get(k) or "") != (getattr(state, k) or "") for k in place)
     now = {s.value.lower() for s in state.selectors if not (moved and s.kind == "name")}
-    gone: set[str] = set()
-    # the identifiers of the user come before those that the scan derived
-    for selector in old.get("selectors") or []:
-        value = selector["value"].lower()
-        given = selector.get("origin") == "input"
-        if value not in now and (given or selector["derived_from"].lower() in gone):
-            gone.add(value)
-    return gone
+    return {s["value"].lower() for s in old.get("selectors") or []} - now
 
 
 def scans_of(scan_id: str) -> set[str]:

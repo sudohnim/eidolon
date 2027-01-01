@@ -100,40 +100,21 @@ def test_a_decision_cannot_add_other_input(bad):
         ScanRequest(name="Jane Doe", state="NY", mine=[bad])
 
 
-def test_a_confirmed_profile_raises_the_same_username_on_other_sites():
-    sel = Selector(kind="other", value="janed", origin="derived")
-    assert sel.confidence == Confidence.UNVERIFIED
-
-    def account(site, **profile):
-        return Account(
-            dedup_key=site,
-            platform=site,
-            url=f"https://{site}/janed",
-            selector="janed",
-            payload={"profile": profile} if profile else {},
-        )
-
-    state = scan(mine=["https://a.com/janed"]).model_copy(
-        update={
-            "selectors": [
-                *scan().selectors,
-                sel,
-            ],
-            "findings": [
-                account("a.com", github="janed92", email="jane@b.com"),
-                account("b.com"),
-                account("c.com", country="Vietnam"),
-            ],
-        }
+def test_a_confirmed_profile_starts_a_search_for_its_usernames():
+    page = Account(
+        dedup_key="a.com",
+        platform="a.com",
+        url="https://a.com/janed",
+        payload={"profile": {"github": "janed92", "email": "jane@b.com"}},
     )
-    out = decision_node(state)
-    assert {f.platform: f.confidence.value for f in out.findings} == {
-        "a.com": "confirmed",
-        "b.com": "possible",
-        "c.com": "unverified",
-    }
-    pivots = {(p.type, p.value) for p in new_pivots(out, set())}
-    assert pivots == {("email", "jane@b.com"), ("username", "janed92")}
+    state = scan(mine=["https://a.com/janed"])
+    for findings, leads in (
+        ([page], {("email", "jane@b.com"), ("username", "janed92")}),
+        ([], set()),
+    ):
+        out = decision_node(state.model_copy(update={"findings": findings}))
+        pivots = {(p.type, p.value) for p in new_pivots(out, set())}
+        assert pivots == {*leads, ("username", "janed")}
 
 
 def test_a_link_without_https_is_the_same_link():

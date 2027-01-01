@@ -1,8 +1,7 @@
 """Accounts that show the target's real name and place. Free, no key.
 
-A username search only finds a handle that someone guessed. GitHub, Stack
-Overflow and ORCID (researchers) let us search the name on the profile, and the
-place filters it.
+GitHub, Stack Overflow and ORCID (researchers) let us search the name on the
+profile, and the place filters it.
 """
 
 from __future__ import annotations

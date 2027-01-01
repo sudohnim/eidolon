@@ -29,23 +29,6 @@ def name_words(text: str) -> list[str]:
     return re.findall(r"[a-z0-9]+", fold(text).lower().replace("'", ""))
 
 
-#: mailboxes of a team, not of a person
-_ROLES = frozenset(
-    "abuse accounts admin administrator billing careers contact enquiries finance "
-    "hello help helpdesk hostmaster hr info inquiries it jobs legal mail marketing "
-    "media news newsletter noreply no-reply office orders postmaster press privacy "
-    "root sales security service support team webmaster".split()
-)
-
-
-def guess_username(kind: str, value: str) -> str:
-    """The username that a person with this email address or name can have."""
-    if kind == "email":
-        local = value.split("@")[0].split("+")[0]
-        return "" if local.lower() in _ROLES else local
-    return "".join(name_words(value)) if kind == "name" else ""
-
-
 def same_person(name: str, listed: str) -> bool:
     """First name before last name, as whole words; middle names can differ and
     the first name can be a short form."""

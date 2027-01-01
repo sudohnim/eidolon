@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from eidolon.core import subjects
 from eidolon.core.findings import Breach, Confidence, Finding, Severity
 from eidolon.core.monitoring import apply_temporal, previous_findings
 from eidolon.core.request import ScanRequest
@@ -135,6 +136,12 @@ def test_an_identifier_that_is_not_searched_resolves_nothing(
     scan(*found, email="a@b.com", username="janed", **name)
     named = name if len(request_) > 1 else {}
     assert scan(**request_, **named).diff.resolved_findings == gone
+
+
+def test_a_lead_of_the_last_scan_that_is_not_searched_now_resolves_nothing():
+    old = {"selectors": [{"value": "JaneD92", "origin": "derived"}]}
+    now = intake(ScanRequest(email="a@b.com"))
+    assert subjects.not_searched(old, now) == {"janed92"}
 
 
 def test_a_new_unverified_profile_is_no_news():

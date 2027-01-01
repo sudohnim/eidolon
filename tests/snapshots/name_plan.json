@@ -131,50 +131,6 @@
       "back": false
     },
     {
-      "id": "63f715",
-      "leak": "5 pages have your username or your name. Each one can belong to another person",
-      "proof": [
-        {
-          "text": "Chess matches you: name",
-          "url": "https://www.chess.com/member/testuser"
-        },
-        {
-          "text": "GitHub matches you: a username like your name",
-          "url": "https://github.com/testuser"
-        },
-        {
-          "text": "Instagram matches you: a username like your name",
-          "url": "https://www.instagram.com/testuser"
-        },
-        {
-          "text": "Reddit matches you: a username like your name",
-          "url": "https://www.reddit.com/user/testuser"
-        },
-        {
-          "text": "Twitter matches you: a username like your name",
-          "url": "https://twitter.com/testuser"
-        }
-      ],
-      "is_it_you": "unverified",
-      "status": "undecided",
-      "severity": "info",
-      "fix": {
-        "skill": "confirm-identity",
-        "title": "Say which of these are about you",
-        "inputs": {
-          "values": [
-            "https://www.chess.com/member/testuser",
-            "https://github.com/testuser",
-            "https://www.instagram.com/testuser",
-            "https://www.reddit.com/user/testuser",
-            "https://twitter.com/testuser"
-          ]
-        },
-        "done_by": "the user"
-      },
-      "back": false
-    },
-    {
       "id": "9ac750",
       "leak": "4 public records have your name, but nothing else matches",
       "proof": [

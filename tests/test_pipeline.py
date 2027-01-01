@@ -11,10 +11,10 @@ class TestFullPipeline:
         assert classifications[0].type == "email"
 
     def test_results_envelope_present(self):
-        result = scan_person(ScanRequest(email="test@example.com"))
+        result = scan_person(ScanRequest(email="test@example.com", username="test"))
         results = result.results
         assert results is not None
-        # every email-applicable source ran and recorded its envelope
+        # every source for these inputs ran and recorded its envelope
         for name in (
             "hibp",
             "dehashed",

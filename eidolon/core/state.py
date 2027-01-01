@@ -64,21 +64,18 @@ class Selector(BaseModel):
     """One identifier the scan searched on, and how much it belongs to the target.
 
     Entity resolution starts here: an OPERATOR-SUPPLIED selector is the target by
-    definition (CONFIRMED). A DERIVED one - a username guessed from an email
-    local-part, a name lifted from a third-party profile - is a hypothesis until
-    something verifies it, so it starts UNVERIFIED.
+    definition (CONFIRMED). A DERIVED one, such as a name lifted from a
+    third-party profile, is a hypothesis until something verifies it, so it
+    starts UNVERIFIED.
 
     The load-bearing rule: **a finding is never more confident than the selector
-    that produced it.** That is what stops a guessed handle's 49 hits from being
-    presented as the target's accounts.
+    that produced it.**
     """
 
     kind: str = ""  # email / phone / name / username / other
     value: str = ""
     origin: Literal["input", "derived"] = "input"
-    #: the selector this one was derived from (empty for inputs)
-    derived_from: str = ""
-    #: how it was derived, e.g. "email local-part"
+    #: how it was derived
     derivation: str = ""
     confidence: Confidence = Confidence.UNVERIFIED
 

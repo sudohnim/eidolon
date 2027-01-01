@@ -10,7 +10,6 @@ from typing import Callable
 
 from pydantic import BaseModel
 
-from eidolon.core.names import guess_username
 from eidolon.core.state import ScanState
 from eidolon.sources.base import Tool
 from eidolon.sources.blackbird import Blackbird
@@ -83,15 +82,6 @@ def phone_input(state: ScanState) -> PhoneInput | None:
 
 def username_input(state: ScanState) -> UsernameInput | None:
     username = _given(state, "username")
-    return UsernameInput(username=username) if username else None
-
-
-def likely_username_input(state: ScanState) -> UsernameInput | None:
-    """The username, or a guess from the email address or from the name."""
-    username = _given(state, "username") or next(
-        filter(None, (guess_username(k, _given(state, k)) for k in ("email", "name"))),
-        "",
-    )
     return UsernameInput(username=username) if username else None
 
 
@@ -209,8 +199,8 @@ REGISTRY: tuple[SourceSpec, ...] = (
     SourceSpec(Holehe, "Holehe", email_input),
     SourceSpec(EmailApis, "Email sign-up checks", email_input),
     SourceSpec(Blackbird, "Blackbird", email_input),
-    SourceSpec(Maigret, "Username search (Maigret)", likely_username_input),
-    SourceSpec(UsernameApis, "Username in public APIs", likely_username_input),
+    SourceSpec(Maigret, "Username search (Maigret)", username_input),
+    SourceSpec(UsernameApis, "Username in public APIs", username_input),
     SourceSpec(Ghunt, "GHunt", email_input),
     SourceSpec(PublicRecords, "Court and company records", name_input, NAMING, "name"),
     SourceSpec(Fec, "US election donations", name_input, NAMING, "name"),

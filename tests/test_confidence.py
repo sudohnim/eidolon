@@ -146,37 +146,17 @@ class TestSelectorEntityResolution:
                 )
             ],
         )
-        # a source reports CONFIRMED, but it searched a guessed handle
+        # a source reports CONFIRMED, but it searched the name on a profile
         via_guess = _account("gh", Confidence.CONFIRMED, "somesrc")
-        via_guess.selector = "a"  # derived from the email local-part
+        via_guess.selector = "Jane Doe"
         via_input = _account("hib", Confidence.CONFIRMED, "hibp")
         via_input.selector = "a@b.com"
 
         findings, derived = apply_selector_confidence(state, [via_guess, via_input])
         assert findings[0].confidence == Confidence.UNVERIFIED  # capped by selector
         assert findings[1].confidence == Confidence.CONFIRMED  # input selector intact
-        assert [d.value for d in derived] == ["a"]
+        assert [d.value for d in derived] == ["Jane Doe"]
         assert derived[0].origin == "derived"
-        assert derived[0].derived_from == "a@b.com"
-
-    @pytest.mark.parametrize(
-        "found, origin",
-        [
-            ("hann", ""),
-            ("Johanna.Kim", "johanna.kim@example.com"),
-            ("johannakim", "Johanna Kim"),
-        ],
-    )
-    def test_a_username_names_its_real_origin(self, found, origin):
-        state = ScanState(
-            selectors=[
-                Selector(kind="email", value="johanna.kim@example.com"),
-                Selector(kind="name", value="Johanna Kim"),
-            ]
-        )
-        finding = Account(dedup_key="a", platform="X", selector=found)
-        _, [sel] = apply_selector_confidence(state, [finding])
-        assert sel.derived_from == origin
 
     def test_input_selectors_are_confirmed_at_intake(self):
         out = intake(ScanRequest(email="a@b.com"))
@@ -205,7 +185,7 @@ def test_a_profile_that_shows_the_target_beats_the_username_cap(profile, expecte
 
 
 class TestOtherPerson:
-    """A guessed username also finds the profiles of other people."""
+    """A username also finds the profiles of other people."""
 
     def _groups(self, target=None, **profile):
         from eidolon.pipeline.collect import apply_selector_confidence

@@ -261,9 +261,8 @@ class TestPipelinePopulation:
         from eidolon.app.runner import scan_person
         from eidolon.core.request import ScanRequest
 
-        return scan_person(
-            ScanRequest(email="test@example.com", name="John Doe", state="CA")
-        )
+        who = {"email": "test@example.com", "username": "test"}
+        return scan_person(ScanRequest(**who, name="John Doe", state="CA"))
 
     def test_findings_and_results_populated(self):
         state = self._run()
@@ -337,9 +336,9 @@ class TestPipelinePopulation:
         # blackbird vs holehe on twitter: equal severity+active, source tiebreak
         assert accounts["account:twitter"].provenance.source == "blackbird"
         # the email is registered there, but the profile can be a stranger's
-        second, guess = (a for key, a in accounts.items() if "account:twitter:" in key)
-        assert second.selector == "test@old.example" and second.active
+        guess = accounts["account:twitter:test"]
         assert guess.url and not guess.active and guess.confidence == "possible"
+        assert accounts["account:twitter:test@old.example"].active
 
     def test_findings_deterministic_across_runs(self):
         """Same fixture input -> identical finding sequence (each merge sorts)."""

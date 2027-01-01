@@ -32,7 +32,6 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 - Stack Overflow shows your real name (Test User) and your place (Reno, NV). It can be yours: https://stackoverflow.com/users/1/test-user
 - A company register shows your name as legal contact at DOE HOLDINGS LLC. It can be about you: https://data.ny.gov/resource/n9v6-gdp6.json?dos_id=5839343
 - A company register shows your name as officer, director or promoter at Example Robotics, Inc. It can be about you: https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001999999
-- 5 pages have your username or your name. Each one can belong to another person: https://www.chess.com/member/testuser
 - 4 public records have your name, but nothing else matches: https://www.fec.gov/data/receipts/individual-contributions/?contributor_name=DOE%2C%20JOHN
 
 ---
@@ -52,15 +51,6 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 
 - Stack Overflow shows the location "Reno, NV". Matches you: name. Differs: place (Reno, NV). https://stackoverflow.com/users/1/test-user
 
-### Same Name, but Nothing Else Matches
-
-- Another person with your name can own these. If one is yours, tell the next scan.
-- Chess: https://www.chess.com/member/testuser
-
-### Accounts With This Username
-
-- 4 sites have an account with this username, such as GitHub, Instagram, Reddit, Twitter. We saw no details there, so they can belong to anyone. The results file lists them all.
-
 ### Possible Companies and Websites, Not Confirmed
 
 - Acme Technologies Inc: director (US/DE), name match only, https://opencorporates.com/officers/12345
@@ -72,8 +62,6 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 
 ## Who Got Your Data
 
-- Username search (Maigret): hosts not recorded
-- Username in public APIs: hosts not recorded
 - Court and company records: hosts not recorded
 - US election donations: api.open.fec.gov
 - US securities filings: efts.sec.gov
