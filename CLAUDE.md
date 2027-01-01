@@ -76,8 +76,6 @@ The stranger goes from page to page with only the facts that they saw. The plan 
 
 **Skills**: `eidolon/skills/` has one folder for each value of `Skill`. The tool `get_steps` gives the same text to a client without skills.
 
-**Stop**: `eidolon/core/cancel.py` has the flag. Call `check()` in each long loop, and use its `Pool` and `run_program()`.
-
 ## Sources
 
 A source is a `Tool` subclass in `eidolon/sources/`, with its input and output models in the same file.

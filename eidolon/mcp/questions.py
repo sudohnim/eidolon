@@ -65,8 +65,8 @@ def answered(arguments: dict[str, Any], said: BaseModel) -> dict[str, Any]:
 
 #: what a run without the user can call: it searches and prepares
 _SEARCHES = (
-    *("list_scans", "get_plan", "get_steps", "next_step", "get_playbook"),
-    *("check_link", "add_page", "record", "status"),
+    *("list_scans", "get_plan", "get_steps", "next_step", "check_link"),
+    *("add_page", "record", "status"),
 )
 ALONE = (
     "This run is without the user, so it only searches and prepares. Leave this step "

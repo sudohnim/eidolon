@@ -44,7 +44,8 @@ def form(case):
     if case.get("captcha"):
         rows += "<p><label><input type=checkbox> I am not a robot</label></p>"
     target = f' action="{case["target"]}"' if "target" in case else ""
-    return f"<h1>Remove your page</h1><form method=post{target}>{rows}<button>Send</button></form>"
+    form = f"<form method=post{target}>{rows}<button>Send</button></form>"
+    return f"<h1>Remove your page</h1>{form}"
 
 
 class Site(BaseHTTPRequestHandler):

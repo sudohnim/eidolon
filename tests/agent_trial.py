@@ -5,8 +5,8 @@ uv run python tests/agent_trial.py --held-out      the cases to look at last
 uv run python tests/agent_trial.py layout order    only these cases
 uv run python tests/agent_trial.py --client opencode --model PROVIDER/MODEL
 
-It needs the program `claude` or `opencode` with a login. No request leaves this computer, except
-the messages to the model.
+It needs the program `claude` or `opencode` with a login. No request leaves this
+computer, except the messages to the model.
 """
 
 import argparse

@@ -52,8 +52,6 @@ def test_report_prints_the_newest_scan(tmp_path, monkeypatch, capsys):
     repository.save(state)
     fix.main(["report"])
     assert "# Your Privacy Report" in capsys.readouterr().out
-    fix.main(["report", "r1", "--format", "json"])
-    assert '"run_id": "r1"' in capsys.readouterr().out
     with pytest.raises(SystemExit, match="no scan 'nope'"):
         fix.main(["report", "nope"])
 

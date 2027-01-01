@@ -25,7 +25,7 @@ class TestDeterministicPivots:
     def _make_state(self, primary_email: str, dehashed_entries: list[dict]):
         findings = [
             Credential(
-                dedup_key=f"credential:{e.get('database_name', 'db')}:{e['email']}:u:nosec",
+                dedup_key=f"credential:{e.get('database_name')}:{e['email']}:u:x",
                 source_breach=e.get("database_name", "db"),
                 email=e["email"],
             )

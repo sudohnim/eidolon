@@ -87,7 +87,7 @@ def test_a_source_has_no_way_around_the_proxy(path):
     if path.stem != "_http":
         assert not re.search(r"httpx\.(Client|AsyncClient|get|post|request)\(", text)
         assert not re.search(r"\brequests\.\w+\(|urlopen|socket\.create", text)
-    programs = len(re.findall(r"subprocess\.\w+\(|run_program\(", text))
+    programs = len(re.findall(r"subprocess\.\w+\(", text))
     assert programs == text.count("=child_env(")
 
 

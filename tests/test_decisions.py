@@ -13,7 +13,6 @@ from eidolon.core.findings import (
     PersonRecord,
 )
 from eidolon.core.request import ScanRequest, decision_key
-from eidolon.core.state import Selector
 from eidolon.pipeline.correlate import new_pivots
 from eidolon.pipeline.decisions import decision_node
 from eidolon.pipeline.intake import intake

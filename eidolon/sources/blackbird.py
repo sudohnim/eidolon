@@ -1,6 +1,7 @@
 import json
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -8,7 +9,6 @@ from pathlib import Path
 import structlog
 from pydantic import BaseModel
 
-from eidolon.core.cancel import run_program
 from eidolon.core.findings import Account, Confidence, Finding, Severity
 from eidolon.sources._http import child_env, proxy
 from eidolon.sources.base import Tool
@@ -73,9 +73,11 @@ class Blackbird(Tool[EmailInput, BlackbirdOutput]):
             folder = Path(tmp) / "blackbird"
             unused = shutil.ignore_patterns("results", "logs", "assets", ".git")
             shutil.copytree(BLACKBIRD_DIR, folder, ignore=unused)
-            proc = run_program(
+            proc = subprocess.run(
                 command,
                 timeout=self.limit_s(),
+                capture_output=True,
+                text=True,
                 cwd=folder,
                 # it cuts its lines at the width of the terminal
                 env=child_env(PYTHONPATH=str(folder / "src"), COLUMNS="1000"),

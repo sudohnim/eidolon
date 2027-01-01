@@ -1,11 +1,9 @@
 """A failed Blackbird run is not a clean result."""
 
 import json
-import threading
 
 import pytest
 
-from eidolon.core import cancel
 from eidolon.sources import blackbird
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import EmailInput
@@ -21,8 +19,8 @@ def run(real, tmp_path, monkeypatch):
     """Blackbird prints the lines, and writes the accounts that it found."""
     monkeypatch.setattr(blackbird, "BLACKBIRD_DIR", tmp_path)
 
-    def go(*lines, found=None, wait=0):
-        text = f"import time; time.sleep({wait}); print({chr(10).join(lines)!r})\n"
+    def go(*lines, found=None):
+        text = f"print({chr(10).join(lines)!r})\n"
         if found:
             text += "import pathlib; f = pathlib.Path('results/a@b.com_1/a.json')\n"
             text += "f.parent.mkdir(parents=True)\n"
@@ -46,21 +44,11 @@ def test_an_answer_of_some_sites_has_a_note(run):
     assert "1 of 3 sites" in result.detail
 
 
-def test_a_cancelled_scan_stops_the_program(run):
-    flag = threading.Event()
-    token = cancel.FLAG.set(flag)
-    threading.Timer(0.5, flag.set).start()
-    try:
-        assert "cancelled" in run(DONE, NONE, wait=5).detail
-    finally:
-        cancel.FLAG.reset(token)
-
-
 def test_the_program_gets_the_proxy_as_an_option(run, monkeypatch):
     # it does not read the variables of its environment
     monkeypatch.setenv("EIDOLON_PROXY", "http://proxy.test:1")
     asked = []
-    monkeypatch.setattr(blackbird, "run_program", lambda c, **_: asked.append(c))
+    monkeypatch.setattr("subprocess.run", lambda c, **_: asked.append(c))
     run(DONE, NONE)
     assert asked[0][-2:] == ["--proxy", "http://proxy.test:1"]
 

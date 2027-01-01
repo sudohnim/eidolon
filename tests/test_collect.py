@@ -20,7 +20,6 @@ from eidolon.sources.holehe import Holehe
 from eidolon.sources.inputs import (
     EmailInput,
     NameInput,
-    PhoneInput,
     UsernameInput,
 )
 from eidolon.sources.maigret import Maigret
@@ -328,7 +327,7 @@ class TestPipelinePopulation:
     def test_account_dedup_prefers_confirmation(self):
         state = self._run()
         accounts = {f.dedup_key: f for f in state.findings if f.kind == "account"}
-        # the commit emails, then holehe's confirmed github, beat maigret's unconfirmed GitHub claim
+        # the commit emails, then holehe, beat the unconfirmed claim of maigret
         assert accounts["account:github"].active
         assert accounts["account:github"].provenance.source == "github"
         # blackbird vs holehe on twitter: equal severity+active, source tiebreak

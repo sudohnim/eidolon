@@ -1,4 +1,4 @@
-"""The scans that run in the background: start one, ask for its status, cancel it.
+"""The scans that run in the background: start one, and ask for its status.
 
 A scan takes longer than an MCP client waits for an answer, so each start returns an
 id at once. The jobs are in the memory of this process: when the server stops, a scan
@@ -23,11 +23,10 @@ from eidolon.app.runner import (
 )
 from eidolon.core import progress
 from eidolon.core.authorization import Authorization
-from eidolon.core.cancel import FLAG, Cancelled, check
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 
-JobStatus = Literal["running", "done", "error", "cancelled"]
+JobStatus = Literal["running", "done", "error"]
 
 
 class Job(TypedDict):
@@ -39,7 +38,7 @@ class Job(TypedDict):
 
 class BatchScan(TypedDict):
     target: str
-    status: Literal["waiting", "running", "done", "error", "cancelled"]
+    status: Literal["waiting", "running", "done", "error"]
     scan_id: str
     result: ScanResult | None
     error: str
@@ -58,26 +57,20 @@ _LOCK = threading.Lock()
 MAX_RUNNING = 3
 #: a finished job stays readable until this number of newer ones
 MAX_KEPT = 50
-_FLAGS: dict[str, threading.Event] = {}
 
 
 def _run(job_id: str, job: Job | BatchJob, work: Callable[[], None]) -> None:
     """Do the work on a thread of its own, and record how it ends."""
-    flag = _FLAGS[job_id] = threading.Event()
 
     def _work() -> None:
-        FLAG.set(flag)
         status: JobStatus = "done"
         error = None
         try:
             work()
-        except Cancelled:
-            status = "cancelled"
         except Exception as exc:  # never let the thread die silently
             status, error = "error", config.scrub(str(exc))
         with _LOCK:
             job["status"], job["error"] = status, error
-            _FLAGS.pop(job_id)
         progress.forget(job_id)
 
     threading.Thread(target=_work, daemon=True, name=f"scan-{job_id}").start()
@@ -89,15 +82,6 @@ def _forget_old() -> None:
         finished = [k for k, j in jobs.items() if j["status"] != "running"]
         for job_id in finished[: max(0, len(finished) - MAX_KEPT)]:
             del jobs[job_id]
-
-
-def cancel(job_id: str) -> bool:
-    """Stop a scan or a batch. False: it does not run."""
-    with _LOCK:
-        flag = _FLAGS.get(job_id)
-    if flag:
-        flag.set()
-    return flag is not None
 
 
 def _check_capacity() -> None:
@@ -155,9 +139,8 @@ def start_batch(
             scan["scan_id"], scan["result"] = run_id, result
             scan["status"] = "done" if result else "running"
             if isinstance(outcome, Exception):
-                stopped = isinstance(outcome, Cancelled)
-                scan["status"] = "cancelled" if stopped else "error"
-                scan["error"] = "" if stopped else config.scrub(str(outcome))
+                scan["status"] = "error"
+                scan["error"] = config.scrub(str(outcome))
         if outcome is not None:
             progress.forget(run_id)
 
@@ -183,8 +166,6 @@ def start_batch(
 
     def _scans() -> None:
         run_batch(targets, max_concurrency, authorization, _change)
-        # a target that never started
-        check()
 
     _run(batch_id, batch, _scans)
     return {"batch_id": batch_id, "status": "running", "total": len(targets)}

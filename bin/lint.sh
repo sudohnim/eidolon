@@ -42,7 +42,7 @@ fi
 
 run_check "black"  uv run black --check .
 run_check "isort"  uv run isort --check-only .
-run_check "flake8" uv run flake8 eidolon/
+run_check "flake8" uv run flake8 .
 run_check "mypy"   uv run mypy eidolon/
 
 echo ""

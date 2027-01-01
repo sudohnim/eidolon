@@ -295,30 +295,6 @@
     }
   },
   {
-    "name": "get_playbook",
-    "description": "How a person leaves one people-search site: the form, what it needs, the only\n``domains`` that a step can lead to, the goal, and the steps. ``site`` is a domain\nsuch as spokeo.com. Read only the playbook of the site that is next.",
-    "inputSchema": {
-      "properties": {
-        "site": {
-          "title": "Site",
-          "type": "string"
-        }
-      },
-      "required": [
-        "site"
-      ],
-      "title": "get_playbookArguments",
-      "type": "object"
-    },
-    "annotations": {
-      "title": null,
-      "readOnlyHint": true,
-      "destructiveHint": null,
-      "idempotentHint": null,
-      "openWorldHint": false
-    }
-  },
-  {
     "name": "check_link",
     "description": "Say if a link in an email of a people-search site leads only to the ``domains``\nof its playbook. Call it before you open such a link, and never open one that is\nnot ``allowed``: anyone can write an email. Opens nothing.",
     "inputSchema": {
@@ -1056,7 +1032,7 @@
   },
   {
     "name": "scan_status",
-    "description": "Check a scan or batch started by a scan_* tool: status is\nrunning | done | error | cancelled. While a scan runs, ``progress`` tells its\nstage and the sources that still run.\n\nFor a single target scan: when done, includes the headline result (the summary,\nthe top risks and how many leaks are closed). ``skipped_sources`` in it has what\ndid not run and which subscription or key turns it on. ALWAYS show that list to\nthe user, because a skipped source is unknown, not clean. Do the same with\n``failed_sources``.\nFor a batch id, ``scans`` has the status, scan_id and result of each target.\nThen call get_report(scan_id).",
+    "description": "Check a scan or batch started by a scan_* tool: status is\nrunning | done | error. While a scan runs, ``progress`` tells its\nstage and the sources that still run.\n\nFor a single target scan: when done, includes the headline result (the summary,\nthe top risks and how many leaks are closed). ``skipped_sources`` in it has what\ndid not run and which subscription or key turns it on. ALWAYS show that list to\nthe user, because a skipped source is unknown, not clean. Do the same with\n``failed_sources``.\nFor a batch id, ``scans`` has the status, scan_id and result of each target.\nThen call get_report(scan_id).",
     "inputSchema": {
       "properties": {
         "scan_id": {
@@ -1079,30 +1055,6 @@
     }
   },
   {
-    "name": "cancel_scan",
-    "description": "Stop a scan or a batch that runs. Its results are not kept, except for the\ntargets of a batch that are done.",
-    "inputSchema": {
-      "properties": {
-        "scan_id": {
-          "title": "Scan Id",
-          "type": "string"
-        }
-      },
-      "required": [
-        "scan_id"
-      ],
-      "title": "cancel_scanArguments",
-      "type": "object"
-    },
-    "annotations": {
-      "title": null,
-      "readOnlyHint": false,
-      "destructiveHint": false,
-      "idempotentHint": true,
-      "openWorldHint": false
-    }
-  },
-  {
     "name": "list_scans",
     "description": "List previously run scans (newest first): scan_id, identifier, date, paths.",
     "inputSchema": {
@@ -1120,20 +1072,11 @@
   },
   {
     "name": "get_report",
-    "description": "Return a scan's report. ``fmt`` is 'md' (default) or 'json'.\n\nA street shows as its city, its state and a mark. Each format leaves out the\nleaked-credentials details; call\nreveal_credentials(scan_id) to see those. The JSON has no empty fields and\nno proof data; call get_evidence(scan_id) for that.",
+    "description": "Return the report of a scan. A street shows as its city, its state and a mark.\nThe leaked passwords are not in it: reveal_credentials(scan_id) shows them.",
     "inputSchema": {
       "properties": {
         "scan_id": {
           "title": "Scan Id",
-          "type": "string"
-        },
-        "fmt": {
-          "default": "md",
-          "enum": [
-            "md",
-            "json"
-          ],
-          "title": "Fmt",
           "type": "string"
         }
       },
@@ -1172,42 +1115,6 @@
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": true,
-      "openWorldHint": false
-    }
-  },
-  {
-    "name": "get_evidence",
-    "description": "Return per-source provenance for a scan.\n\nOperator/audit surface: for each ran source, the tool version, vendor host,\nlatency, the sha256 of the raw response (replayable), whether the request\negressed via a proxy, and the source's status/reason. Optional ``source``\nfilters to one source name. Never contains the target's harvested data -\nprovenance only.",
-    "inputSchema": {
-      "properties": {
-        "scan_id": {
-          "title": "Scan Id",
-          "type": "string"
-        },
-        "source": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Source"
-        }
-      },
-      "required": [
-        "scan_id"
-      ],
-      "title": "get_evidenceArguments",
-      "type": "object"
-    },
-    "annotations": {
-      "title": null,
-      "readOnlyHint": true,
-      "destructiveHint": null,
-      "idempotentHint": null,
       "openWorldHint": false
     }
   }

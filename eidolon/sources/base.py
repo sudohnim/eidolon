@@ -21,7 +21,6 @@ import structlog
 from pydantic import BaseModel
 
 from eidolon import __version__, config
-from eidolon.core.cancel import check
 from eidolon.core.findings import Finding, Provenance
 from eidolon.core.logging import get_logger
 from eidolon.core.state import SourceResult
@@ -208,8 +207,7 @@ def ask(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
 
 
 def collect(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
-    """Run one source and give its findings. It raises only if the scan is cancelled."""
-    check()
+    """Run one source and give its findings. It never raises."""
     try:
         address = proxy()
     except httpx.ProxyError as exc:

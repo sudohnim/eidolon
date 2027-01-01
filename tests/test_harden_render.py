@@ -102,7 +102,7 @@ class TestHostileMarkdownRender:
         assert "## INJECT" not in lines
         # hostile content survives as content, not as a marker
         assert "**Progress:** 1 of 2 INJECT" in lines
-        assert not [l for l in lines if l.startswith("## #")], "forged nested marker"
+        assert not [x for x in lines if x.startswith("## #")], "forged nested marker"
         # structure survived to legit headings only
         assert "## Top Risks" in lines
 

@@ -1,7 +1,5 @@
 """Keys, leaked values and personal data do not leave through a side door."""
 
-import json
-
 import httpx
 import pytest
 
@@ -47,16 +45,14 @@ def test_scrub_removes_a_key_outside_a_url(monkeypatch):
     assert config.scrub("bad key sekret-key") == "bad key ***"
 
 
-def test_json_report_masks_leaked_values_and_reveal_shows_them():
+def test_the_file_and_the_report_have_no_leaked_value_and_reveal_shows_them():
     res = runner.run_scan(ScanRequest(email="test@example.com"))
-    text = server.get_report(res.scan_id, "json")
-    leaks = [f for f in json.loads(text)["findings"] if f["kind"] == "credential"]
-    raw = repository.load_scan_state(res.scan_id)["findings"]
+    text = server.get_report(res.scan_id)
     hashes = [e["hashed_password"] for e in load_fixture("dehashed")["entries"]]
-    assert leaks and any(hashes)
-    saved = json.dumps(raw)
-    assert not any(h in text or h in saved for h in hashes if h)
-    assert {f.get("address", "") for f in leaks} <= {"", "********"}
+    assert any(hashes)
+    saved = repository.scan_path(res.scan_id).read_text()
+    for value in filter(None, [*hashes, "hunter2"]):
+        assert value not in text and value not in saved
     shown = server.reveal_credentials(res.scan_id)
     assert "hunter2" in shown and "exactly as they leaked" in shown
 

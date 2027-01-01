@@ -244,7 +244,8 @@ def test_the_program_stands_between_the_client_and_the_browser(tmp_path):
     browser = (
         "import json, sys\n"
         "for line in sys.stdin:\n"
-        "    print(json.dumps({'id': json.loads(line)['id'], 'result': {}}), flush=True)"
+        "    answer = {'id': json.loads(line)['id'], 'result': {}}\n"
+        "    print(json.dumps(answer), flush=True)"
     )
     program = subprocess.Popen(
         [sys.executable, "-m", "eidolon.relay", sys.executable, "-c", browser],

@@ -5,7 +5,6 @@ from collections.abc import Callable
 
 from eidolon.analysis.summary import analysis_node
 from eidolon.core import progress, repository, subjects
-from eidolon.core.cancel import check
 from eidolon.core.monitoring import apply_temporal, previous_findings
 from eidolon.core.pages import with_pages
 from eidolon.core.state import Found, ScanState
@@ -94,7 +93,6 @@ STEPS: tuple[tuple[str, Step], ...] = (
 
 def run_steps(state: ScanState) -> ScanState:
     for stage, step in STEPS:
-        check()
         if stage:
             progress.stage(state.run_id, stage)
         state = step(state)

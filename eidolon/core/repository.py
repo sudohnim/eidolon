@@ -41,11 +41,6 @@ _KEY_LOCK = threading.Lock()
 _COPIES = {"results": {"__all__": {"findings"}}}
 
 
-def as_dict(state: ScanState) -> dict:
-    """The scan as in its file, without what the sources gave at first."""
-    return state.model_dump(mode="json", exclude=_COPIES | {"found": True})
-
-
 def output_dir() -> Path:
     return Path(config.get("RESULTS_OUTPUT_PATH"))
 

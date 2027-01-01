@@ -12,7 +12,6 @@ import sys
 import webbrowser
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Literal
 
 from eidolon import optout
 from eidolon.app import optouts, runner
@@ -263,7 +262,7 @@ def _newest() -> str:
     return next(iter(newest.values())).scan_id
 
 
-def _report(scan_id: str | None, fmt: Literal["md", "json"]) -> None:
+def _report(scan_id: str | None) -> None:
     from eidolon.report import render
 
     for ref in [] if scan_id else repository.list_scans():
@@ -276,9 +275,6 @@ def _report(scan_id: str | None, fmt: Literal["md", "json"]) -> None:
         state = repository.load(scan_id)
     except (FileNotFoundError, ValueError) as e:
         sys.exit(f"Error: {e}")
-    if fmt == "json":
-        shown = hider(state)(state.model_dump(mode="json"))
-        return print(json.dumps(shown, indent=2, ensure_ascii=False))
     print(render(state))
 
 
@@ -319,8 +315,6 @@ def build_parser() -> argparse.ArgumentParser:
             continue
         newest = "the newest scan" + (" of a person" if name != "report" else "")
         command.add_argument("scan_id", nargs="?", help=f"Default: {newest}")
-        if name == "report":
-            command.add_argument("--format", choices=("md", "json"), default="md")
     commands.choices["fix"].add_argument(
         "--all", action="store_true", help="Also change the answers that you gave"
     )
@@ -372,7 +366,7 @@ def main(argv: list[str]) -> None:
     if args.command == "undo":
         return _undo()
     if args.command == "report":
-        return _report(args.scan_id, args.format)
+        return _report(args.scan_id)
     scan_id = args.scan_id or _newest()
     try:
         state = runner.plan_of(scan_id)

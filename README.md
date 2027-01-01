@@ -70,10 +70,9 @@ For the opt-outs, put `eidolon-browser` in front of its browser: see [the checkl
 |---|---|
 | `scan_target` | Starts a scan of one person |
 | `scan_batch` | Starts a scan of several people |
-| `scan_status`, `cancel_scan`, `list_scans` | Show or stop the scans |
+| `scan_status`, `list_scans` | Show the scans |
 | `get_plan` | Gives the leaks of a scan |
 | `get_steps` | Gives the steps of a fix |
-| `get_playbook` | Gives the opt-out steps of one people-search site |
 | `check_link` | Says if a link in an email leads to the site |
 | `next_step` | Gives the next step of the requests, a few sites at a time, with the steps of each playbook |
 | `status` | Shows what waits for you, and until when |
@@ -82,7 +81,7 @@ For the opt-outs, put `eidolon-browser` in front of its browser: see [the checkl
 | `update_plan` | Records your answers and the changes that you made |
 | `add_page` | Records a page that you found in a browser |
 | `verify_plan` | Scans again, and closes the leaks that are gone |
-| `get_report`, `get_evidence` | Give the full report, and the source of each result |
+| `get_report` | Gives the full report |
 | `reveal_credentials` | Gives your leaked passwords |
 
 ### Command line

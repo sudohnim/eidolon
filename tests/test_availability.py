@@ -8,7 +8,7 @@ from eidolon.core.state import ScanState
 from eidolon.report import build_report_model, render_markdown
 from eidolon.sources.base import collect
 from eidolon.sources.hibp import Hibp
-from eidolon.sources.inputs import EmailInput, NameInput, PhoneInput
+from eidolon.sources.inputs import EmailInput, NameInput
 from eidolon.sources.public_records import PublicRecords
 from eidolon.sources.whoxy import Whoxy
 from eidolon.sources.xposedornot import XposedOrNot

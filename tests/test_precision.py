@@ -15,9 +15,9 @@ RARE = "Doe Mercer Quackenbush Okafor Zzyzx Lindqvist"
 #: with one of these, about 10 people in the US have the full name
 RAREST = ("Okafor", "Zzyzx", "Lindqvist")
 FIRST = "Jane Ada Robert Maria Kevin Priya"
-CITIES = """Albany, NY; Reno, NV; Austin, TX; Dayton, OH; Fresno, CA; Boise, ID; Tulsa, OK;
-Mobile, AL; Tampa, FL; Macon, GA; Peoria, IL; Gary, IN; Topeka, KS; Salem, OR; Erie, PA;
-Provo, UT; Tacoma, WA; Fargo, ND; Omaha, NE; Duluth, MN"""
+CITIES = """Albany, NY; Reno, NV; Austin, TX; Dayton, OH; Fresno, CA; Boise, ID;
+Tulsa, OK; Mobile, AL; Tampa, FL; Macon, GA; Peoria, IL; Gary, IN; Topeka, KS;
+Salem, OR; Erie, PA; Provo, UT; Tacoma, WA; Fargo, ND; Omaha, NE; Duluth, MN"""
 WORDS = "Birch Cedar Maple Harbor Summit Lantern Copper Granite Prairie Falcon Willow"
 
 

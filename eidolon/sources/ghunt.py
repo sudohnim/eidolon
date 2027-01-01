@@ -2,6 +2,7 @@
 
 import json
 import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -9,7 +10,6 @@ from pathlib import Path
 import structlog
 from pydantic import BaseModel
 
-from eidolon.core.cancel import run_program
 from eidolon.core.findings import Confidence, Finding, GoogleFootprint, Severity
 from eidolon.sources._http import child_env
 from eidolon.sources.base import Tool
@@ -99,10 +99,12 @@ class Ghunt(Tool[EmailInput, GHuntOutput]):
             answer = Path(folder) / "answer.json"
             # ghunt has no __main__, so this runs its installed program
             program = str(Path(sys.executable).parent / "ghunt")
-            result = run_program(
+            result = subprocess.run(
                 [program, "email", "--json", str(answer), inp.email],
                 timeout=self.limit_s(),
                 env=child_env(),
+                capture_output=True,
+                text=True,
             )
             text = answer.read_text() if answer.exists() else ""
         if not text:

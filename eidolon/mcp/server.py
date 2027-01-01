@@ -5,11 +5,10 @@ A tool never returns a leaked password. Only ``reveal_credentials`` does.
 
 from __future__ import annotations
 
-import json
 import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, redirect_stdout
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
@@ -167,14 +166,6 @@ def get_steps(skill: Skill) -> str:
     Read it before you start the fix, unless you have the skill itself."""
     text = (PACKAGE_DIR / "skills" / skill / "SKILL.md").read_text()
     return text.split("---\n", 2)[2].strip()
-
-
-@mcp.tool(annotations=READS)
-def get_playbook(site: str) -> str:
-    """How a person leaves one people-search site: the form, what it needs, the only
-    ``domains`` that a step can lead to, the goal, and the steps. ``site`` is a domain
-    such as spokeo.com. Read only the playbook of the site that is next."""
-    return playbooks.text_of(site)
 
 
 @mcp.tool(annotations=READS)
@@ -373,7 +364,7 @@ def scan_batch(
 @mcp.tool(annotations=READS)
 def scan_status(scan_id: str) -> dict:
     """Check a scan or batch started by a scan_* tool: status is
-    running | done | error | cancelled. While a scan runs, ``progress`` tells its
+    running | done | error. While a scan runs, ``progress`` tells its
     stage and the sources that still run.
 
     For a single target scan: when done, includes the headline result (the summary,
@@ -404,15 +395,6 @@ def scan_status(scan_id: str) -> dict:
     elif job["status"] == "error":
         out["error"] = job["error"]
     return out
-
-
-@mcp.tool(annotations=WRITES)
-def cancel_scan(scan_id: str) -> dict:
-    """Stop a scan or a batch that runs. Its results are not kept, except for the
-    targets of a batch that are done."""
-    if not jobs.cancel(scan_id):
-        raise ValueError(f"no scan {scan_id!r} runs now")
-    return {"scan_id": scan_id, "status": "cancelling"}
 
 
 def _batch_status(batch: jobs.BatchJob) -> dict:
@@ -451,23 +433,14 @@ def list_scans() -> list[dict]:
 
 
 @mcp.tool(annotations=READS)
-def get_report(scan_id: str, fmt: Literal["md", "json"] = "md") -> str:
-    """Return a scan's report. ``fmt`` is 'md' (default) or 'json'.
-
-    A street shows as its city, its state and a mark. Each format leaves out the
-    leaked-credentials details; call
-    reveal_credentials(scan_id) to see those. The JSON has no empty fields and
-    no proof data; call get_evidence(scan_id) for that.
+def get_report(scan_id: str) -> str:
+    """Return the report of a scan. A street shows as its city, its state and a mark.
+    The leaked passwords are not in it: reveal_credentials(scan_id) shows them.
     """
     from eidolon.report import render
 
-    state = repository.load(scan_id)
-    if fmt != "json":
-        return f"{render(state, credentials=False)}\n\n_{UNTRUSTED}_\n"
-    small = hider(state)(_compact(_mask_credentials(repository.as_dict(state))))
-    return json.dumps(
-        {"note": UNTRUSTED, **small}, ensure_ascii=False, separators=(",", ":")
-    )
+    report = render(repository.load(scan_id), credentials=False)
+    return f"{report}\n\n_{UNTRUSTED}_\n"
 
 
 @mcp.tool(annotations=WRITES)
@@ -494,56 +467,6 @@ def reveal_credentials(scan_id: str) -> str:
         "To see them, scan the target again in this session."
     )
     return "\n".join(lines)
-
-
-@mcp.tool(annotations=READS)
-def get_evidence(scan_id: str, source: str | None = None) -> dict:
-    """Return per-source provenance for a scan.
-
-    Operator/audit surface: for each ran source, the tool version, vendor host,
-    latency, the sha256 of the raw response (replayable), whether the request
-    egressed via a proxy, and the source's status/reason. Optional ``source``
-    filters to one source name. Never contains the target's harvested data -
-    provenance only.
-    """
-    rows = []
-    for name, sr in repository.load(scan_id).results.items():
-        if source and name != source:
-            continue
-        ev = sr.evidence
-        rows.append(
-            {
-                "source": name,
-                "status": sr.status,
-                "detail": sr.detail,
-                "tool_version": ev.tool_version if ev else "",
-                "source_host": ev.source_host if ev else "",
-                "latency_ms": ev.latency_ms if ev else 0,
-                "response_sha256": ev.response_sha256 if ev else "",
-                "egress_proxied": bool(ev.egress_proxied) if ev else False,
-            }
-        )
-    return {"scan_id": scan_id, "sources": rows}
-
-
-def _mask_credentials(node: Any) -> Any:
-    """Mask the leaked values in every credential record of a state dump."""
-    if isinstance(node, list):
-        return [_mask_credentials(n) for n in node]
-    if isinstance(node, str) and node.startswith("credential:"):
-        # the last part of a credential dedup_key is the hash
-        return node.rpartition(":")[0]
-    if not isinstance(node, dict):
-        return node
-    secret = (
-        ("password", "password_hash", "address", "phone")
-        if node.get("kind") == "credential"
-        else ()
-    )
-    return {
-        k: "********" if k in secret and v else _mask_credentials(v)
-        for k, v in node.items()
-    }
 
 
 def _compact(node: Any) -> Any:

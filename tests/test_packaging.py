@@ -8,13 +8,10 @@ import pkgutil
 import re
 import runpy
 import ssl
-import subprocess
 import sys
 import tomllib
 from importlib.metadata import packages_distributions
 from pathlib import Path
-
-import pytest
 
 import eidolon
 from eidolon import config
