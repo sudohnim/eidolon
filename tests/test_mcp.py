@@ -295,7 +295,7 @@ def test_a_scan_over_stdio_keeps_the_protocol_clean():
 
     async def drive() -> tuple[dict, str]:
         params = StdioServerParameters(
-            command=sys.executable, args=["-m", "eidolon.mcp"], env=dict(os.environ)
+            command=sys.executable, args=["-m", "tests.invented"], env=dict(os.environ)
         )
         async with (
             stdio_client(params) as streams,
