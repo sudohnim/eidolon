@@ -5,6 +5,7 @@ person_check = "always"
 harm = "phone"
 way = "form"
 search = "https://www.zlookup.com/"
+search_needs = ["phone"]
 optout = "https://www.zlookup.com/opt_out"
 domains = ["zlookup.com"]
 needs = ["phone"]

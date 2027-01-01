@@ -60,6 +60,7 @@ The check of the project marks such a change.
 | `way` | A form, an email or a phone call |
 | `write_to` | Who gets the request, if the way is an email |
 | `search`, `optout` | The search and the form |
+| `search_needs` | What the search asks for, if a name and a place are not enough |
 | `domains` | The only sites that a step can open |
 | `mail_from` | Who sends the confirmation |
 | `needs` | What the form asks for |

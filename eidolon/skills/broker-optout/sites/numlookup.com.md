@@ -4,6 +4,7 @@ name = "NumLookup"
 harm = "phone"
 way = "form"
 search = "https://www.numlookup.com/"
+search_needs = ["phone"]
 optout = "https://www.numlookup.com/opt_out"
 domains = ["numlookup.com"]
 goal = "The entry of the phone number is gone"

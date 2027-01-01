@@ -5,6 +5,7 @@ person_check = "sometimes"
 harm = "phone"
 way = "form"
 search = "https://sync.me/"
+search_needs = ["phone"]
 optout = "https://sync.me/unsubscribe/"
 domains = ["sync.me"]
 needs = ["name", "email", "phone"]

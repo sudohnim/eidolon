@@ -4,6 +4,7 @@ name = "RealtyHop"
 harm = "address"
 way = "form"
 search = "https://www.realtyhop.com/"
+search_needs = ["address"]
 optout = "https://www.realtyhop.com/resources/realtyhop-mortgage-information-redaction-request-system/"
 domains = ["realtyhop.com"]
 goal = "The page of the property shows no mortgage of the person"

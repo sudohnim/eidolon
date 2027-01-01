@@ -104,4 +104,4 @@ def test_twenty_pages_need_few_calls_and_little_text():
     assert counted() == {"gone": 20}
     # the details, the OK, and the pages that are gone
     assert last["next_search"] and len(agent.questions) == 3
-    assert len(agent.calls) < 30 and agent.size < 100_000
+    assert len(agent.calls) < 30 and agent.size < 105_000

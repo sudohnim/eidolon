@@ -88,6 +88,10 @@ Only one client at a time can use it.
 
 `eidolon-browser` stops each step that types or clicks on a site before your OK for the batch, and each link of a page outside the batch.
 It reads the page before each of these steps, and stops the step if the page or its form belongs to another site.
+The model types only the names of your details, such as `{{1a2b3c4d.email}}`, and the lock puts in the values.
+Before your OK, a site gets only the name, the city and the state, for a search.
+In each answer, the lock hides your birth date, street, phone and email.
+It does not hide the parts of a birth date in separate fields, such as the day.
 Give it the same `RESULTS_OUTPUT_PATH` as `eidolon-mcp`, if you set one: it reads your OKs there.
 Turn off the other browsers of this client, because it checks only its own.
 If the client cannot show a question of the server, the server records no answer and no OK.

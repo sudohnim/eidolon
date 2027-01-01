@@ -8,7 +8,7 @@ import pytest
 from eidolon import config
 from eidolon.app import optouts, runner
 from eidolon.app.optouts import SiteResult
-from eidolon.core import people, repository
+from eidolon.core import fields, people, repository
 from eidolon.core.optout import FOLLOWS, SEARCHED, OptOut
 from eidolon.core.pages import SeenPage
 from eidolon.core.playbooks import playbook_of, rank, version
@@ -389,14 +389,24 @@ def test_a_request_gets_a_new_search_after_its_waiting_time(person):
     assert run["sites"][0]["search"][1:] == [NUWBER, NUWBER + "2"]
 
 
-def test_a_search_that_needs_typed_text_waits_on_the_list(person):
-    all_searched(person, "spokeo.com", "gladiknow.com")
+def test_a_search_that_needs_a_phone_number_waits_on_the_list(person):
+    all_searched(person, "spokeo.com", "zlookup.com", "infotracer.com")
     run = server.next_step(person)
     assert (run["step"], sites(run)) == ("search", ["spokeo.com"])
     run = tell(person, "spokeo.com", "not found")
-    assert (run["step"], sites(run)) == ("list", ["gladiknow.com"])
-    assert run["sites"][0]["search"] == [playbook_of("gladiknow.com").search]
-    assert tell(person, "gladiknow.com", "not found")["step"] == "wait"
+    assert (run["step"], {*sites(run)}) == ("list", {"zlookup.com", "infotracer.com"})
+    assert "values" not in run
+    tell(person, "infotracer.com", "not found")
+    assert tell(person, "zlookup.com", "not found")["step"] == "wait"
+
+
+def test_the_agent_types_the_name_into_a_search(person, monkeypatch):
+    all_searched(person, "gladiknow.com")
+    run = server.next_step(person)
+    assert (run["step"], sites(run)) == ("search", ["gladiknow.com"])
+    assert run["values"] == [f"{{{{{person}.{x}}}}}" for x in fields.SEARCH]
+    monkeypatch.setenv("EIDOLON_UNATTENDED", "true")
+    assert server.next_step(person)["step"] == "list"
 
 
 def test_a_page_that_comes_back_starts_again(person):
@@ -684,7 +694,7 @@ def test_a_site_without_a_form_gets_an_email(person):
     [row] = say(person, page)["sites"]
     assert row["request"].startswith("To: dpo@thryv.com\n")
     assert "gives me" not in row["request"]
-    assert "My page: {page link}" in row["request"]
+    assert f"My page: {page}\nMy name: Jane" in row["request"]
 
 
 def test_a_batch_has_the_pages_of_one_person():

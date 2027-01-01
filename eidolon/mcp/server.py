@@ -281,9 +281,6 @@ def _run_of(state: ScanState, **more: list[str]) -> dict:
         del run["sites"]  # the question shows them to the user
     # no stranger wrote these, and a form needs the street of the user
     ours = {x: text for x in ("playbooks", "values") if (text := run.pop(x))}
-    if (config.HOME / "me.env").exists():
-        # the browser types the values of this file by their names
-        ours.pop("values", None)
     return {
         "person": state.person,
         "note": UNTRUSTED,

@@ -4,6 +4,7 @@ name = "Lookify"
 harm = "phone"
 way = "form"
 search = "https://lookify.io/"
+search_needs = ["phone"]
 optout = "https://lookify.io/opt-out"
 domains = ["lookify.io"]
 goal = "The entry of the phone number is gone"

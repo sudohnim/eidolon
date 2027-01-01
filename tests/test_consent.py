@@ -150,11 +150,11 @@ def test_a_site_gets_the_name_of_the_helper(monkeypatch):
     fields = form.requestedSchema["properties"]
     assert {*fields} == {"helper_name", "helper_email", "send"}
     assert "Who sends it: as above" in fields["send"]["description"]
-    assert "values" not in server.next_step()
+    assert not any("helper" in x for x in server.next_step().get("values", []))
     helper = {"helper_name": "Ann Roe", "helper_email": "ann@example.com"}
     result, _ = call("approve", "accept", helper)
     values = json.loads(result.content[0].text)["values"]
-    assert (values["helper name"], values["helper email"]) == (*helper.values(),)
+    assert {f"{{{{{person}.{x}}}}}" for x in helper} < {*values}
     see(person, SeenPage(url=SPOKEO + "2", name=JANE.name))
     _, [form] = call("approve", "decline")
     fields = form.requestedSchema["properties"]
@@ -163,7 +163,7 @@ def test_a_site_gets_the_name_of_the_helper(monkeypatch):
     assert "Who sends it: Ann Roe, ann@example.com" in about["description"]
     # nobody else gets the name of a helper
     people.allow(person, people.Consent(said="This is me"))
-    assert server.next_step()["values"] == {"email": JANE.email}
+    assert server.next_step()["values"] == [f"{{{{{person}.email}}}}"]
 
 
 def test_each_scan_is_in_the_log():

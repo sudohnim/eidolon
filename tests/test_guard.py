@@ -76,6 +76,10 @@ def test_a_search_needs_no_ok(hook, tool, given):
     assert hook(tool, given) == ""
 
 
+def test_the_lock_checks_its_own_steps(hook):
+    assert hook("mcp__plugin_eidolon_browser__browser_click", {"ref": "e1"}) == ""
+
+
 def test_an_ok_covers_only_its_page(approved, hook):
     assert hook(TYPE, {"text": approved.page}) == ""
     assert hook(TYPE, {"text": "https://nuwber.com/person/2"}) == "ask"

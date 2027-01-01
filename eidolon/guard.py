@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 
 from eidolon.config import is_unattended
 from eidolon.core import people
+from eidolon.core.optout import OptOut
 from eidolon.core.playbooks import link_problem, playbook_of, playbooks, version
 from eidolon.core.request import decision_key
 
@@ -28,10 +29,12 @@ _READS = re.compile(
     r"(browser_)?(navigate(_back)?|snapshot|take_screenshot|wait_for|tabs(_\w+)?|close"
     r"|read_page|get_page_text|find|WebFetch)"
 )
+#: eidolon-browser checks its own steps, and it sees the page
+LOCKED = "mcp__plugin_eidolon_browser__"
 #: what a tool for scripts gets next to the script
 _NO_SCRIPT = ("action", "tabId", "element", "ref", "target")
 _LOOKS = ("screenshot", "scroll", "scroll_to", "wait", "zoom")
-_LINK = re.compile(r"(?:https?://)?(?:[\w-]+\.)+[a-z]{2,}(?::\d+)?/[^\s\"'<>]+", re.I)
+LINK = re.compile(r"(?:https?://)?(?:[\w-]+\.)+[a-z]{2,}(?::\d+)?/[^\s\"'<>]+", re.I)
 _SSN = re.compile(r"(?<![\d-])\d{3}-\d{2}-\d{4}(?![\d-])")
 _CARD = re.compile(r"(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)")
 
@@ -99,37 +102,40 @@ def verdict(tool: str, given: Any) -> tuple[str, str]:
     return "", ""
 
 
-def without_ok(step: dict[str, Any], is_call: bool, site: str | None = None) -> str:
-    """Why the OK of the user does not cover a step, or "".
-
-    ``site`` is the site of the open page. The hook does not know it, so each OK counts.
-    """
-    pages = {
-        decision_key(p.page)
+def approved() -> list[tuple[people.Person, OptOut]]:
+    """Each page with an OK of the user that still counts."""
+    return [
+        (person, p)
         for person in people.everyone()
         for p in person.optouts
         if p.page
         and p.status in ("approved", "sent")
-        and site in (None, p.site)
         and playbook_of(p.site)
         and p.playbook == version(p.site)
-    }
+    ]
+
+
+def _without_ok(step: dict[str, Any], is_call: bool) -> str:
+    """Why no OK of the user covers a step, or "". The hook does not see the page."""
+    pages = {decision_key(page.page) for _, page in approved()}
     if not pages:
-        return f"the user gave no OK for a request to {site or 'this page'}"
+        return "the user gave no OK for a request to this page"
     # the url of the call is the form, and each other link is data
     typed = [str(v) for k, v in step.items() if k != "url" or not is_call]
-    for link in _LINK.findall(" ".join(typed)):
+    for link in LINK.findall(" ".join(typed)):
         if decision_key(link) not in pages:
             return f"the user gave no OK for {link}"
     return ""
 
 
 def _check(tool: str, given: Any) -> tuple[str, str]:
+    if tool.startswith(LOCKED):
+        return "", ""
     decision, reason = verdict(tool, given)
     if decision:
         return decision, reason
     for name, step in steps(tool, given):
-        if not only_reads(name, step) and (reason := without_ok(step, step is given)):
+        if not only_reads(name, step) and (reason := _without_ok(step, step is given)):
             return "ask", reason
     return "", ""
 

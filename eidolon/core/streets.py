@@ -16,15 +16,15 @@ from eidolon.core.places import STATES
 from eidolon.core.repository import private_mark
 from eidolon.core.state import ScanState
 
-_TYPES = (
+TYPES = (
     "street|st|avenue|ave|road|rd|boulevard|blvd|drive|dr|lane|ln|court|ct|place|pl|"
     "way|terrace|ter|parkway|pkwy|highway|hwy|circle|cir|square|sq|trail|trl"
 )
-_STREET = re.compile(rf"\w\s+(?:{_TYPES})\b|\bp\.? ?o\.? box\b", re.I)
+_STREET = re.compile(rf"\w\s+(?:{TYPES})\b|\bp\.? ?o\.? box\b", re.I)
 #: a street in the text of a page: "12-34 31st Ave Apt 2", but not "3 on the way"
 _IN_TEXT = re.compile(
     r"\b\d{1,6}(?:-\d+)?\s+(?:[A-Z0-9][\w'.]*\s+){1,4}"
-    rf"(?:{'|'.join(f'{t.title()}|{t.upper()}' for t in _TYPES.split('|'))})\b\.?"
+    rf"(?:{'|'.join(f'{t.title()}|{t.upper()}' for t in TYPES.split('|'))})\b\.?"
     r"(?:,?\s*(?:(?:Apt|APT|Unit|UNIT|Suite|STE|Ste)\b\.?|#)\s*\w+)?"
 )
 _MARK = re.compile(r"\(address ([0-9a-f]{6})\)\s*$")

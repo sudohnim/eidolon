@@ -28,7 +28,7 @@ More about the scan:
 ## What leaves your computer
 
 - A source gets only the identifier that it searches for, such as the email or the name. The report lists the hosts of each source, but not the hosts of the profile pictures and not the sites that Maigret checks.
-- **In an MCP client, the model of the client reads what the tools return.** With Claude, the leaks and the reports go to Anthropic. Your details go there only after your OK for a request, and only those that its form needs. Leaked passwords do not: a tool gives only the length and the first character.
+- **In an MCP client, the model of the client reads what the tools return.** With Claude, the leaks and the reports go to Anthropic. It gets the name, the city and the state. The browser of eidolon types your birth date, street, phone and email, and hides them in what the model reads. A part of them, such as the day of birth in a list, can show. Leaked passwords do not: a tool gives only the length and the first character.
 - The command line sends nothing to a model.
 - Eidolon has no telemetry.
 

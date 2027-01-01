@@ -68,6 +68,8 @@ class Playbook(BaseModel):
     way: Literal["form", "email", "phone"]
     #: the link of a search. README.md explains the words in braces
     search: Link | Literal[""] = ""
+    #: what the search also needs, and no site gets before the OK
+    search_needs: list[Need] = []
     optout: Link
     #: who gets the request, if the way is an email
     write_to: str = Field(default="", pattern=r"^([\w.+-]+@([a-z0-9-]+\.)+[a-z]{2,})?$")

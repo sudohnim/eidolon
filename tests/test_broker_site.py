@@ -94,8 +94,10 @@ def test_the_loop_removes_each_record_and_proves_it(site, peek):
     while run["step"] in ("send", "confirm"):
         row = run["sites"][0]
         if run["step"] == "send":
-            assert run["values"] == {"email": invented.JANE.email}
-            _, text = site(row["form"], {"record": row["page"], **run["values"]})
+            assert run["values"] == [f"{{{{{person}.email}}}}"]
+            _, text = site(
+                row["form"], {"record": row["page"], "email": invented.JANE.email}
+            )
             assert playbooks.playbook_of(row["site"]).confirmation in text
         status = "sent" if run["step"] == "send" else "confirmed"
         run = tell(status, page=row["page"])

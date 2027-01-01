@@ -11,7 +11,7 @@ from mcp.types import ElicitResult
 from eidolon import main as cli
 from eidolon.app import optouts, runner
 from eidolon.app.optouts import SiteResult
-from eidolon.core import people, repository
+from eidolon.core import fields, people, repository
 from eidolon.core.details import Details, field_of
 from eidolon.core.optout import OptOut
 from eidolon.core.pages import SeenPage
@@ -211,19 +211,21 @@ def test_a_missing_value_is_in_the_same_question():
     run, [form] = call("approve", {"email": JANE.email})
     assert {*form.requestedSchema["properties"]} == {"email", "send"}
     assert {*statuses().values()} == {"approved"}
-    # now the agent gets the values that the forms need, and no other one
-    assert run["values"]["birth date"] == "1986-01-01"
-    assert run["values"]["address"] == JANE.address
-    assert "phone" not in run["values"]
+    # now the agent gets the names of the values that the forms need, and no value
+    names = {x.strip("{}").partition(".")[2] for x in run["values"]}
+    assert {"birth_date", "birth_month", "address", "email"} <= names
+    assert "phone" not in names and "1986" not in json.dumps(run)
 
 
 def test_no_value_goes_out_before_the_ok():
     person = tell(JANE).id
-    assert "values" not in server.next_step()
+    searches = server.next_step()
+    names = {x.strip("{}").partition(".")[2] for x in searches.get("values", [])}
+    assert names <= {*fields.SEARCH}
     ready(person, SPOKEO)
     assert "values" not in server.next_step()
     run, _ = call("approve", {})
-    assert run["values"] == {"email": JANE.email}
+    assert run["values"] == [f"{{{{{person}.email}}}}"]
 
 
 def test_a_value_that_the_pages_do_not_show_is_in_the_question():
@@ -262,7 +264,7 @@ def test_a_site_that_finds_nobody_gets_the_corrected_value():
     about = form.requestedSchema["properties"]["address"]["description"]
     assert "Nobody found with it by PeopleFinders." in about
     assert [x["step"] for x in run["sites"]] == ["send"]
-    assert run["values"]["address"] == "21 Oak St"
+    assert fields.fill(people.named(), "{{%s.address}}" % person) == "21 Oak St"
 
 
 def test_the_terminal_has_the_same_form(monkeypatch, capsys):

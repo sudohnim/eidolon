@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 from eidolon import config
 from eidolon.app.runner import add_pages, change, decide
-from eidolon.core import people
+from eidolon.core import fields, people
 from eidolon.core.details import Details, field_of
 from eidolon.core.findings import BrokerExposure, BrokerRecord, Finding
 from eidolon.core.leaks import Leak
@@ -187,14 +187,21 @@ def _step(page: OptOut, playbook: Playbook) -> str:
     known = {
         "confirm": playbook.confirm_by != "email link",
         "send": not playbook.alone,
-        # without a name in the link, the search needs typed text
-        "search": "{" not in playbook.search,
+        "search": not _can_search(playbook),
         "check": True,
         "write": True,
     }
     if known.get(need) or (page.by_user and need not in ("gone", "wait")):
         return "list"
     return "approve" if need in ASKED else need
+
+
+def _can_search(playbook: Playbook) -> bool:
+    """If the agent can search: with a link, or with a name and a place."""
+    if "{" in playbook.search:
+        return True
+    form = playbook.search == playbook.optout or playbook.search_needs
+    return not form and not config.is_unattended()
 
 
 def _group(step: str, pages: list[OptOut], books: dict[str, Playbook]) -> list[OptOut]:
@@ -337,15 +344,18 @@ def to_close(state: ScanState) -> list[Leak]:
 
 def _values(
     state: ScanState, pages: list[OptOut], books: dict[str, Playbook]
-) -> dict[str, str]:
-    """What the forms and the letters of these pages get, after the OK of the user."""
+) -> list[str]:
+    """The names that the agent types. eidolon-browser has the values."""
     one = people.load(state.person)
     needs: list[str] = []
     for page in pages:
         playbook = books[page.site]
-        if (need := _need(page, playbook)) in ("send", "write"):
-            needs += [*(playbook.needs if need == "send" else ["name"]), *one.helper]
-    return {x: value for x in needs if (value := one.details.value(x))}
+        if (need := _need(page, playbook)) == "send":
+            needs += [*playbook.needs, *one.helper]
+        typed = need == "search" and "{" not in playbook.search
+        if typed and _can_search(playbook):
+            needs += ["name", "city", "state"]
+    return fields.names(one, needs)
 
 
 def to_answer(state: ScanState) -> list[dict[str, Any]]:
@@ -429,14 +439,14 @@ def _doubts(details: Details, pages: list[dict[str, Any]]) -> dict[str, str]:
 
 def _rows(state: ScanState, pages: list[OptOut]) -> list[dict[str, Any]]:
     shown = {decision_key(p.page): record for p, record, _ in seen_pages(state)}
-    place, helped = state.location_state or "", bool(people.load(state.person).helper)
+    place, one = state.location_state or "", people.load(state.person)
     links = {site: [link] for site, link in site_links(state).items()}
     for page in people.requests_of(state):
         # only the page itself proves that it is gone
         if page.site in links and "://" in page.page and page.status != "gone":
             links[page.site].append(page.page)
     return [
-        _row(p, book, links.get(p.site), shown.get(decision_key(p.page)), place, helped)
+        _row(p, book, links.get(p.site), shown.get(decision_key(p.page)), place, one)
         for p in pages
         if (book := playbook_of(p.site))
     ]
@@ -448,7 +458,7 @@ def _row(
     links: list[str] | None,
     record: BrokerRecord | None,
     place: str,
-    helped: bool,
+    person: people.Person,
 ) -> dict[str, Any]:
     need = _need(page, playbook)
     user = BY_USER[need] if _step(page, playbook) == "list" else ""
@@ -470,7 +480,12 @@ def _row(
         return row | {"search": links}
     if need == "write" or playbook.way == "email":
         row["law"] = deletion_right(place)
-        row["request"] = deletion_request(place, playbook.write_to, helped)
+        text = deletion_request(place, playbook.write_to, bool(person.helper))
+        letter = {"name": person.details.name, "page link": page.page}
+        letter["helper name"] = person.details.helper_name
+        for word, value in letter.items():
+            text = text.replace(f"{{{word}}}", value)
+        row["request"] = text
     if record:
         row["shows"] = record.model_dump(exclude={"url"})
     return row | {
@@ -484,7 +499,9 @@ def _row(
 @change
 def record(state: ScanState, said: SiteResult) -> ScanState:
     """Keep what a search found, or with a ``page`` what happened with its request.
-    Only the answer of the user makes a page ``gone``."""
+    A page is ``gone`` if eidolon-browser saw it without the name, or the user says it.
+    """
+    said = SiteResult(**fields.fill(people.load(state.person), said.model_dump()))
     if not (playbook := playbook_of(said.site)):
         if pages := of_user(said):
             return add_pages(state, pages)
@@ -515,8 +532,7 @@ def _request(state: ScanState, playbook: Playbook, said: SiteResult) -> ScanStat
         by_user = {"by_user": True, "reason": said.reason}
         return _save(state, [was.model_copy(update=by_user)])
     if said.status == "gone":
-        now = datetime.now(timezone.utc)
-        return _save(state, [was.model_copy(update={"missing": now})])
+        return _save(state, [was.without(datetime.now(timezone.utc))])
     new = was.to(said.status, playbook.days, reason=said.reason)
     if new.status == "sent" and was.playbook != version(playbook.site):
         raise ValueError(
@@ -549,7 +565,7 @@ def _search(state: ScanState, playbook: Playbook, said: SiteResult) -> ScanState
     # without one of them, each page is about another person
     new = search.to("found" if yours else "not found")
     lost = [
-        p.model_copy(update={"missing": p.missing or new.changed_at})
+        p.without(new.changed_at)
         for p in here
         if p not in yours and p.status != "gone"
         # a page without a request can be one that the agent did not look at

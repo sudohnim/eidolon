@@ -36,8 +36,11 @@ def approved(monkeypatch):
         page="https://nuwber.com/person/1",
         status="approved",
         playbook=version("nuwber.com"),
+        fields=["page link", "email", "state", "birth date"],
     )
-    person = people.Person(optouts=[page])
+    person = people.Person(
+        id="41ab", consent=invented.ME, details=invented.JANE, optouts=[page]
+    )
     monkeypatch.setattr(people, "everyone", lambda: [person])
     return page
 

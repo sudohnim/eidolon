@@ -85,6 +85,8 @@ class OptOut(BaseModel):
     by_user: bool = False
     #: since when a search does not show it, until the user says that it is gone
     missing: datetime | None = None
+    #: when eidolon-browser opened the page, and it did not have the name
+    absent: datetime | None = None
     #: the needs of the form that the user did not say
     lacks: list[str] = Field(default=[], exclude=True)
 
@@ -122,8 +124,15 @@ class OptOut(BaseModel):
             "reason": "",
             "by_user": False,
             "missing": None,
+            "absent": None,
         }
         return self.model_copy(update=update | more)
+
+    def without(self, since: datetime) -> OptOut:
+        """A search does not show it. Without a note, the user says if it is gone."""
+        if self.absent and self.absent > self.changed_at:
+            return self.to("gone")
+        return self.model_copy(update={"missing": self.missing or since})
 
     @property
     def day(self) -> date:

@@ -4,6 +4,7 @@ name = "PropertyChecker"
 harm = "address"
 way = "form"
 search = "https://www.propertychecker.com/"
+search_needs = ["address"]
 optout = "https://www.propertychecker.com/do-not-sell-share-my-personal-information"
 domains = ["propertychecker.com"]
 needs = ["name", "address", "city", "state", "zip", "email"]

@@ -4,6 +4,7 @@ name = "PropertyIQ"
 harm = "address"
 way = "form"
 search = "https://www.propertyiq.com/"
+search_needs = ["address"]
 optout = "https://www.propertyiq.com/opt-out/address-search"
 domains = ["propertyiq.com"]
 needs = ["address"]
