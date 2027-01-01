@@ -1,7 +1,7 @@
 +++
 site = "findaneighborhood.com"
 name = "Find A Neighborhood"
-human_check = "sometimes"
+person_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Afindaneighborhood.com+{quoted}"

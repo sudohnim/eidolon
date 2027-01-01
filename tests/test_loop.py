@@ -64,7 +64,7 @@ class Agent:
                     run = await call("approve")
                     continue
                 results = [self._do(row, pages) for row in run["sites"]]
-                run = await call("record", results=results)
+                run = await call("record", sites=results)
                 assert "errors" not in run
         return run
 

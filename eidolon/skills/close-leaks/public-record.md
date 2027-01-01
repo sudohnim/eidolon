@@ -7,7 +7,7 @@ These steps say what stays, change what can change, and prevent the next entry.
 
 1. Show the `leak` and its `proof`.
 2. Read the `inputs`. `stays` is what nobody can remove. `prevent` is how the next entry shows less. `holder` and `page` name the office.
-3. Tell the user first what stays. Do not promise a removal.
+3. Tell the user first what stays. Do not promise that the entry goes away.
 4. If `how` names a change, prepare it: the text of the letter, or the fields of the form at `page`.
 5. The user signs and sends it. Many offices accept only the person.
 6. Prevent the next entry with the parts below that fit.

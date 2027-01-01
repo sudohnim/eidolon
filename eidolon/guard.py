@@ -115,12 +115,12 @@ def without_ok(step: dict[str, Any], is_call: bool, site: str | None = None) -> 
         and p.playbook == version(p.site)
     }
     if not pages:
-        return f"the user approved no request to {site or 'this page'}"
+        return f"the user gave no OK for a request to {site or 'this page'}"
     # the url of the call is the form, and each other link is data
     typed = [str(v) for k, v in step.items() if k != "url" or not is_call]
     for link in _LINK.findall(" ".join(typed)):
         if decision_key(link) not in pages:
-            return f"the user did not approve {link}"
+            return f"the user gave no OK for {link}"
     return ""
 
 

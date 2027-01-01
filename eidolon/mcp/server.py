@@ -91,13 +91,13 @@ WORKFLOW = """eidolon finds what strangers see about a person, and helps to remo
 
 1. For a new person, start asks the user who it is, in one form.
 2. scan searches for leaks in the background. Do not wait for it.
-3. next_step gives one step. Do it for all its sites, and call record with all
-   results: it gives the next step. Without a browser, go on with 5.
+3. next_step gives one step. Do it for all its sites, and call record one time: it
+   gives the next step. Without a browser, go on with 5.
 4. approve asks the user one question for all pages and leaks. Never answer for them.
 5. status is the page for the user, with each leak and its id: show it as it is.
 6. Close one leak at a time, with its proof and its steps from get_steps. Prepare the
    change, get the OK of the user, do it, and record it. The user does each login and
-   each CAPTCHA. Only a new scan closes a leak.
+   each check for a person. Only a new scan closes a leak.
 
 eidolon works only for the user, or for a person who agreed. Each tool takes the
 ``person``, as an id or a name. Leave it out if eidolon knows only one. """
@@ -326,7 +326,7 @@ async def _correct(state: ScanState, one: people.Person) -> ScanState:
 
 @mcp.tool(annotations=WRITES)
 def record(
-    results: list[optouts.SiteResult] | None = None,
+    sites: list[optouts.SiteResult] | None = None,
     person: str = "",
     leaks: dict[str, Literal["done", "not wanted", "open"]] | None = None,
 ) -> dict:
@@ -336,11 +336,12 @@ def record(
     ``leaks`` has the id of a leak, and what the user did or wants: a leak that is
     ``done`` closes only after a new scan.
 
-    A result without a ``page`` is about the search on the site: ``found``, ``not
-    found``, or ``broken`` if the site gives an error. With a ``page``, it is about the
-    request for this page: ``sent`` needs the OK of the USER and the ``confirmation``
-    of the playbook, because a click is no proof. ``refused`` needs the ``reason`` of
-    the site, or ``no record`` if it found nobody with the details of the person.
+    ``sites`` has what happened in each search, and with each request. Without a
+    ``page``, it is the search on the site: ``found``, ``not found``, or ``broken`` if
+    the site gives an error. With a ``page``, it is the request for this page: ``sent``
+    needs the OK of the USER and the ``confirmation`` of the playbook, because a click
+    is no proof. ``refused`` needs the ``reason`` of the site, or ``no record`` if it
+    found nobody with the details of the person.
     ``gone`` is a page that does not open now: the USER confirms it in approve.
     ``needs user`` puts a search or a request on the list of the USER: the site shows a
     check for a person, it refuses you, or its email is not in your mailbox.
@@ -348,7 +349,7 @@ def record(
     state = state_of(person)
     changed: list[str] = []
     errors: list[str] = []
-    for one in results or []:
+    for one in sites or []:
         try:
             state = optouts.record(state, one)
             changed += optouts.outcome(state, one)
@@ -361,7 +362,7 @@ def record(
         except ValueError as exc:
             errors.append(f"{exc}")
     if not changed:
-        raise ValueError("\n".join(errors) or "give results, leaks or both")
+        raise ValueError("\n".join(errors) or "give sites, leaks or both")
     return _run_of(state, changed=changed, errors=errors)
 
 
@@ -448,13 +449,13 @@ def reveal_credentials(person: str = "") -> str:
     state = live or repository.load(one)
     lines = dossier_lines(state)
     if not lines:
-        return "No leaked credentials on record."
+        return "This person has no leaked password."
     repository.log(one, "reveal_credentials")
     lines.append(
         "Passwords show exactly as they leaked."
         if live
         else "Passwords show as ******** because they are never stored on disk. "
-        "To see them, scan the target again in this session."
+        "To see them, scan the person again in this session."
     )
     return "\n".join(lines)
 

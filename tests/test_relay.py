@@ -111,7 +111,7 @@ def test_no_data_goes_out_without_an_ok(nobody, name, arguments):
     client.step("browser_navigate", url=FORM)
     assert not client.step(name, **arguments)
     assert client.got[-1]["id"] == client.count
-    assert "approved no request to nuwber.com" in client.refusal()
+    assert "gave no OK for a request to nuwber.com" in client.refusal()
 
 
 def test_an_ok_covers_only_its_page_and_its_site(approved):

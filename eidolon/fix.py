@@ -211,9 +211,9 @@ def _owner(url: str) -> str:
     return url.rstrip("/").rpartition("/")[2].lower()
 
 
-def _numbers(count: int) -> list[int] | None:
+def _numbers(who: str, count: int) -> list[int] | None:
     """The answer of the user to a numbered list. None: no answer now."""
-    question = "  Which are about you? Numbers, [n]one, [l]ater or [q]uit: "
+    question = f"  Which are about {who}? Numbers, [n]one, [l]ater or [q]uit: "
     while True:
         try:
             said = input(question).strip().lower().replace(",", " ")
@@ -229,21 +229,22 @@ def _numbers(count: int) -> list[int] | None:
 
 
 def _decide(state: ScanState) -> ScanState:
-    """Ask about the results that can be about another person."""
+    """Ask about the leaks that can be about another person."""
+    who = questions.you(people.load(state.person))
     mine: list[str] = []
     others: list[str] = []
     for leak in [x for x in _leaks(state) if x.status == "undecided"]:
         _show(leak)
         values = list(leak.fix.inputs.get("values") or [])
         if len(values) < 2:
-            said = _ask("  Is this about you? [y]es  [n]o  [l]ater  [q]uit:", "ynl")
+            said = _ask(f"  Is this about {who}? [y]es  [n]o  [l]ater  [q]uit:", "ynl")
             if said == "q":
                 break
             {"y": mine, "n": others}.get(said, []).extend(values)
             continue
         for number, value in enumerate(values, 1):
             print(f"  {number}. {sanitize_inline(value)}")
-        numbers = _numbers(len(values))
+        numbers = _numbers(who, len(values))
         # the pages that the user did not name stay open
         mine += [values[x - 1] for x in numbers or []]
         others += values if numbers == [] else []
@@ -270,7 +271,7 @@ def _fix(state: ScanState, answered: bool = False) -> None:
 _TITLES = {
     "closed": "CLOSED",
     "open": "OPEN",
-    "undecided": "NOT DECIDED, is this about you?",
+    "undecided": "NOT DECIDED, is this the right person?",
     "unchecked": "NOT CHECKED, a source did not answer",
     "done": "DONE, a new scan must prove it",
     "accepted": "NOT WANTED",
@@ -350,11 +351,13 @@ def build_parser() -> argparse.ArgumentParser:
     only.add_argument(
         "--results",
         action="store_true",
-        help="Print the sites, results and dates as CSV, without personal data",
+        help="Print the sites, states and dates as CSV, without personal data",
     )
     text = "Print the Gmail filters that forward only the mail of the sites"
     filters = commands.add_parser("mail-filter", help=text, description=text)
-    filters.add_argument("--to", required=True, help="The mailbox for the opt-outs")
+    filters.add_argument(
+        "--to", required=True, help="The mailbox for the answers of the sites"
+    )
     delete = commands.choices["delete"]
     delete.add_argument(
         "--older-than",

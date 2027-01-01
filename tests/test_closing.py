@@ -766,7 +766,7 @@ def test_the_mcp_tools_show_and_change_the_plan():
     assert "a new scan can prove 1 change." in server.status()
     with pytest.raises(ValueError, match="^no leak nope in this scan$"):
         server.record(leaks={"nope": "done"})
-    with pytest.raises(ValueError, match="give results, leaks or both"):
+    with pytest.raises(ValueError, match="give sites, leaks or both"):
         server.record()
     decide(not_mine=[HOME])
     after = runner.plan_of()

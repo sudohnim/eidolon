@@ -2,7 +2,7 @@
 site = "peoplefinders.com"
 name = "PeopleFinders"
 covers = ["privateeye.com"] # its search shows the records of PeopleFinders
-human_check = "sometimes"
+person_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.peoplefinders.com/people/{slug}/{state}/{city}"

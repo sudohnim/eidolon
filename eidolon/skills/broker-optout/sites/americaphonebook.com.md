@@ -8,7 +8,6 @@ optout = "https://www.americaphonebook.com/contact.php"
 domains = ["americaphonebook.com"]
 needs = ["name", "state"]
 goal = "The page of the person is gone, and a new search does not find it"
-records = "one at a time"
 days = 2
 checked = 2026-12-28
 references = ["https://github.com/leakydata/broker-remove"]

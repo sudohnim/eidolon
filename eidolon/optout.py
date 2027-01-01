@@ -1,4 +1,4 @@
-"""The opt-out loop on the command line: the user moves the browser."""
+"""The loop for the sites on the command line: the user moves the browser."""
 
 from __future__ import annotations
 
@@ -50,13 +50,13 @@ ANSWERS: dict[str, dict[str, tuple[str, Result]]] = {
 
 
 def results(state: ScanState) -> str:
-    """The sites, the results and the dates as CSV, without a fact of the person."""
+    """The sites, the states and the dates as CSV, without a fact of the person."""
     out = io.StringIO()
     rows = csv.writer(out, lineterminator="\n")
-    rows.writerow(["site", "result", "since", "next search", "playbook"])
+    rows.writerow(["site", "state", "since", "next search", "playbook"])
     for x in optouts.results(state):
         day = f"{x.changed_at.astimezone():%Y-%m-%d}"
-        rows.writerow([x.site, x.status, day, x.check_on or "", x.playbook])
+        rows.writerow([x.site, x.shown, day, x.check_on or "", x.playbook])
     return out.getvalue()
 
 
@@ -204,7 +204,7 @@ def _batch(person: str, step: str, rows: list[Row], ask: Ask) -> bool:
         print(f"  To give them, run 'eidolon start {person}'.")
         return False
     if step == "check":
-        print("\nThese sites know nobody with your details.")
+        print("\nThese sites found nobody with these details.")
         print(f"  To correct them first, run 'eidolon start {person}'.")
     print("\nTHE BATCH")
     _show(person, step, rows)

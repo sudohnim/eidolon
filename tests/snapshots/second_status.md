@@ -35,4 +35,4 @@ From <today + 30> on, a new scan can prove 1 change.
 No site waits for you.
 
 Left to do: 54 searches.
-Your pages: none.
+Pages: none.

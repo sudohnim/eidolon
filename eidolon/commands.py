@@ -65,7 +65,7 @@ def _run_batch(args: argparse.Namespace) -> None:
         except ValueError as e:
             sys.exit(f"Error: line {number} of {args.targets_file}: {e}")
     if not targets:
-        sys.exit(f"Error: {args.targets_file} has no targets.")
+        sys.exit(f"Error: {args.targets_file} has no person.")
 
     logger.info(
         "Batch scan: %d targets, max_concurrency=%d", len(targets), args.max_concurrency
@@ -91,7 +91,7 @@ def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
     given = {k: v for k, v in vars(args).items() if k in ScanRequest.model_fields}
     if args.targets_file:
         if any(given.values()):
-            parser.error("--targets-file cannot be combined with one target")
+            parser.error("--targets-file cannot be combined with one person")
         _run_batch(args)
         return
 

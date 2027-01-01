@@ -38,7 +38,7 @@ class Question(NamedTuple):
 def parsed(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     """The arguments as the tool reads them: a client can send a JSON text."""
     out = dict(arguments)
-    for key in ("results", "leaks") if name == "record" else ():
+    for key in ("sites", "leaks") if name == "record" else ():
         if isinstance(value := out.get(key), str) and value[:1] in ("[", "{"):
             out[key] = json.loads(value)
     return out
@@ -63,9 +63,9 @@ ALONE = (
 
 def is_alone(name: str, arguments: dict[str, Any]) -> bool:
     """If a run without the user can do this call."""
-    results = ("found", "not found", "gone", "broken", "needs user")
-    said = [SiteResult.model_validate(x) for x in arguments.get("results") or []]
-    searched = all(x.status in results for x in said) and not arguments.get("leaks")
+    free = ("found", "not found", "gone", "broken", "needs user")
+    said = [SiteResult.model_validate(x) for x in arguments.get("sites") or []]
+    searched = all(x.status in free for x in said) and not arguments.get("leaks")
     return name in _SEARCHES and searched and not question(name, arguments)
 
 
@@ -188,7 +188,7 @@ _PAGES = {
     "ask": "{} can be about another person. A yes is also the OK.",
     "gone": "A new search does not show {}.",
     "check": "The sites of {} found nobody. Correct a value first.",
-    "leak": "{} of the scan can be about another person.",
+    "leak": "{} can be about another person.",
 }
 
 
@@ -200,7 +200,7 @@ def about_pages(
     the reason. ``said_of`` reads the answer."""
     count = Counter("approve" if x["step"] == "add" else x["step"] for x in rows)
     text = "\n".join(
-        x.format(counted(count[step], "result" if step == "leak" else "page"))
+        x.format(counted(count[step], "leak" if step == "leak" else "page"))
         for step, x in _PAGES.items()
         if count[step]
     )
@@ -240,12 +240,12 @@ def about_pages(
     return Question(f"{label}: {text}", create_model("Pages", **fields))
 
 
-#: the key of the answer that no result of a leak is about the person
+#: the key of the answer that nothing of a leak is about the person
 _NONE = "none"
 
 
 def _about_leak(who: str, row: Row) -> Any:
-    """One result of the scan, or a list of results that say the same."""
+    """One page or entry, or a list of them that say the same."""
     several = row["values"] if len(row["values"]) > 1 else []
     links = dict.fromkeys(x for x in row["links"] if x and x not in several)
     about = "\n".join(map(sanitize_inline, [row["name"], *links]))
@@ -335,16 +335,16 @@ def _facts(row: Row) -> str:
     return sanitize_inline(", ".join(facts)) or "no name"
 
 
-def _links(results: Any = None, **_: Any) -> Question | None:
+def _links(sites: Any = None, **_: Any) -> Question | None:
     """A page of a site without a playbook: only the user can give its link."""
-    said = [SiteResult.model_validate(x) for x in results or []]
+    said = [SiteResult.model_validate(x) for x in sites or []]
     lines = [
         f"{'Is this page gone?' if x.gone else 'Did you give this link?'} {x.url}"
         for pages in map(of_user, said)
         for x in pages
     ]
     if len(lines) > 3:
-        raise ValueError("record at most three links of the user in one call")
+        raise ValueError("give at most three links of the user in one call")
     return Question("\n".join(map(sanitize_inline, lines))) if lines else None
 
 

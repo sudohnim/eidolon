@@ -42,7 +42,6 @@ needs = ["name", "birth date", "city", "state", "zip", "email"]
 goal = "The page of the person is gone, and a new search does not find it"
 confirmation = "After the link in the email, the page says that the removal is confirmed"
 confirm_by = "email link"
-records = "one at a time"
 days = 7
 checked = 2026-12-28
 references = ["https://github.com/leakydata/broker-remove"]

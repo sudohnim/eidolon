@@ -29,65 +29,65 @@ def _validate_concurrency(value: str) -> int:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="eidolon",
-        description="Local privacy OSINT scanner. At least one input flag is required.",
+        description="Find what strangers see about a person. Give one detail or more.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  eidolon --email target@example.com --phone +14155550100
+  eidolon --email jane@example.com --phone +14155550100
   eidolon --name "John Smith" --city "San Francisco" --state CA
   eidolon --name "John Smith" --state CA --username jsmith
   eidolon --name "John Smith" --state CA --mine https://github.com/jsmith
   eidolon --targets-file targets.txt --max-concurrency 3
   eidolon --name "John Smith" --state CA --username jsmith --from jsmith --hide address
 
-targets.txt has one target on each line. The keys are the names of the flags, and
+targets.txt has one person on each line. The keys are the names of the flags, and
 a ';' separates them. A key can come two times when its flag is repeatable.
-  email:target@example.com
+  email:jane@example.com
   name:John Smith;state:CA;hide:address;hide:phone
   phone:+14155550100;name:Jane Doe
 """,
     )
-    p.add_argument("--email", metavar="ADDRESS", help="Target email address")
-    p.add_argument("--phone", metavar="NUMBER", help="Target phone number")
-    p.add_argument("--name", metavar="FULLNAME", help="Target full name")
+    p.add_argument("--email", metavar="ADDRESS", help="The email address of the person")
+    p.add_argument("--phone", metavar="NUMBER", help="The phone number of the person")
+    p.add_argument("--name", metavar="FULLNAME", help="The full name of the person")
     p.add_argument(
         "--username",
         metavar="USERNAME",
-        help="A username that the target uses, without the @",
+        help="A username that the person uses, without the @",
     )
     p.add_argument(
         "--city",
         metavar="CITY",
-        help="Target city",
+        help="The city of the person",
     )
     p.add_argument(
         "--state",
         metavar="STATE",
-        help="Target state, e.g. CA or 'California'",
+        help="The state of the person, such as CA or 'California'",
     )
     p.add_argument(
         "--zip",
         metavar="ZIP",
-        help="Target zip code",
+        help="The ZIP code of the person",
     )
     p.add_argument(
         "--org",
         dest="orgs",
         metavar="COMPANY_OR_WEBSITE",
         action="append",
-        help="A company to look up too, or a website of the target (repeatable)",
+        help="A company to look up too, or a website of the person (repeatable)",
     )
     p.add_argument(
         "--mine",
         metavar="LINK_OR_ADDRESS",
         action="append",
-        help="A profile link or address that is the target's (repeatable, remembered)",
+        help="A link or an address of the person (repeatable, remembered)",
     )
     p.add_argument(
         "--not-mine",
         metavar="LINK_OR_ADDRESS",
         action="append",
-        help="A result that is not the target's: remove it (repeatable, remembered)",
+        help="A leak that is about another person: remove it (repeatable, remembered)",
     )
     facts = p.add_argument_group(
         "facts to tell you apart from people with your name",
@@ -95,25 +95,25 @@ a ';' separates them. A key can come two times when its flag is repeatable.
         "remember them.",
     )
     for flag, dest, text in (
-        ("--employer", "employers", "An employer of the target (repeatable)"),
-        ("--school", "schools", "A school of the target (repeatable)"),
+        ("--employer", "employers", "An employer of the person (repeatable)"),
+        ("--school", "schools", "A school of the person (repeatable)"),
         (
             "--past-place",
             "past_places",
             "An earlier city, state or country (repeatable)",
         ),
-        ("--relative", "relatives", "A relative of the target (repeatable)"),
+        ("--relative", "relatives", "A relative of the person (repeatable)"),
     ):
         facts.add_argument(flag, dest=dest, metavar="NAME", action="append", help=text)
     facts.add_argument(
         "--middle-name",
         metavar="NAME",
-        help="The middle name of the target, or its first letter",
+        help="The middle name of the person, or its first letter",
     )
     facts.add_argument(
         "--birth-date",
         metavar="DATE",
-        help="The birth date of the target, such as 1980-02-28, or only the year",
+        help="The birth date of the person, such as 1980-02-28, or only the year",
     )
     closing = p.add_argument_group(
         "close the leaks",
@@ -138,7 +138,7 @@ a ';' separates them. A key can come two times when its flag is repeatable.
     p.add_argument(
         "--targets-file",
         metavar="FILE",
-        help="Path to a targets file (one target per line, see epilog) for batch scans",
+        help="The path of a file with one person on each line, as below",
     )
     p.add_argument(
         "--max-concurrency",

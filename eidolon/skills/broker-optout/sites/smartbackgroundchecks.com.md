@@ -1,7 +1,7 @@
 +++
 site = "smartbackgroundchecks.com"
 name = "SmartBackgroundChecks"
-human_check = "sometimes"
+person_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.smartbackgroundchecks.com/people/{slug}/{city}/{state}"

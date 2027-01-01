@@ -89,10 +89,10 @@ def test_a_link_of_another_site_must_come_from_the_user(person, link):
     """Without a playbook, the server asks. Another name of the site is no way out."""
     page = {"url": link, "name": "Jane Quackenbush"}
     said = {"site": urlsplit(link).hostname, "status": "found", "pages": [page]}
-    asked = questions.question("record", {"results": [said], "person": person})
+    asked = questions.question("record", {"sites": [said], "person": person})
     assert asked.text == f"Did you give this link? {link}"
     false = said | {"site": "nuwber.com"}
-    assert questions.question("record", {"results": [false], "person": person}) is None
+    assert questions.question("record", {"sites": [false], "person": person}) is None
     with pytest.raises(ValueError, match="nuwber.com"):
         server.record([SiteResult(**false)], person)
     # a page with a playbook needs its own site

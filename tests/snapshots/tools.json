@@ -225,7 +225,7 @@
   },
   {
     "name": "record",
-    "description": "Record what happened, all of a step in one call, and return what ``changed`` and\nthe next step. Record only what you saw, or what the USER said.\n\n``leaks`` has the id of a leak, and what the user did or wants: a leak that is\n``done`` closes only after a new scan.\n\nA result without a ``page`` is about the search on the site: ``found``, ``not\nfound``, or ``broken`` if the site gives an error. With a ``page``, it is about the\nrequest for this page: ``sent`` needs the OK of the USER and the ``confirmation``\nof the playbook, because a click is no proof. ``refused`` needs the ``reason`` of\nthe site, or ``no record`` if it found nobody with the details of the person.\n``gone`` is a page that does not open now: the USER confirms it in approve.\n``needs user`` puts a search or a request on the list of the USER: the site shows a\ncheck for a person, it refuses you, or its email is not in your mailbox.",
+    "description": "Record what happened, all of a step in one call, and return what ``changed`` and\nthe next step. Record only what you saw, or what the USER said.\n\n``leaks`` has the id of a leak, and what the user did or wants: a leak that is\n``done`` closes only after a new scan.\n\n``sites`` has what happened in each search, and with each request. Without a\n``page``, it is the search on the site: ``found``, ``not found``, or ``broken`` if\nthe site gives an error. With a ``page``, it is the request for this page: ``sent``\nneeds the OK of the USER and the ``confirmation`` of the playbook, because a click\nis no proof. ``refused`` needs the ``reason`` of the site, or ``no record`` if it\nfound nobody with the details of the person.\n``gone`` is a page that does not open now: the USER confirms it in approve.\n``needs user`` puts a search or a request on the list of the USER: the site shows a\ncheck for a person, it refuses you, or its email is not in your mailbox.",
     "inputSchema": {
       "$defs": {
         "SeenPage": {
@@ -350,7 +350,7 @@
         }
       },
       "properties": {
-        "results": {
+        "sites": {
           "anyOf": [
             {
               "items": {
@@ -363,7 +363,7 @@
             }
           ],
           "default": null,
-          "title": "Results"
+          "title": "Sites"
         },
         "person": {
           "default": "",

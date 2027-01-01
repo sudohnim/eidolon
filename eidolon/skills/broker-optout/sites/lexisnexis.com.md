@@ -1,7 +1,7 @@
 +++
 site = "lexisnexis.com"
 name = "LexisNexis"
-human_check = "always"
+person_check = "always"
 harm = "address"
 way = "form"
 optout = "https://consumer.risk.lexisnexis.com/optrequest"

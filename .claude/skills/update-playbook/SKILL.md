@@ -32,7 +32,7 @@ Open the link in `search`, then the link in `optout`. Compare the page with the 
 | A new sensitive field, such as an ID, a birth date or a payment | Stop, and show it to the user. An ID, a payment and a password never go into `needs`. |
 | Another domain | Stop. It can be a new owner or a false site. Add it to `domains` only after the OK of the user. |
 | No form, or an error | Look for the new link on the privacy page of the same site. If there is none, write it in `broken`. |
-| A check for a person, such as a CAPTCHA | Set `human_check`: `always`, or `sometimes` if the form also goes out without it. Add no step that goes around it. |
+| A check for a person, such as a CAPTCHA | Set `person_check`: `always`, or `sometimes` if the form also goes out without it. Add no step that goes around it. |
 | A login, a phone check or a payment | Add `account` to `needs`, set `confirm_by` to `phone call`, or write the payment in `broken`. |
 | Another confirmation or waiting time | Correct `confirmation`, `confirm_by`, `link_minutes` and `days` |
 | Another owner or a new clone | Correct `covers`, and look at one clone |
@@ -62,7 +62,7 @@ We saw each of these on a real site:
 ## Write the playbook
 
 1. Correct only what you saw. Leave a field out if you did not see its value. With `steps_of`, the steps are in the file of that site: a correction there is for each site with this form.
-2. Set `human_check` only to what you saw: a visit that sends nothing proves no `never`.
+2. Set `person_check` only to what you saw: a visit that sends nothing proves no `never`.
 3. If no way leads to the `goal`, write the reason in `broken`. Never accept a smaller goal, such as an account that only hides the page.
 4. Set `checked` to the day of the visit.
 5. If a later page of the form was not visited, say it in the steps. Never guess its fields.
@@ -84,5 +84,5 @@ A run on a schedule can do this without the user: start it with `EIDOLON_UNATTEN
 
 | The change | Who decides |
 |---|---|
-| `checked`, `human_check`, `broken`, a note about the layout, or the waiting time | You. The user sees it in Git. |
+| `checked`, `person_check`, `broken`, a note about the layout, or the waiting time | You. The user sees it in Git. |
 | Each change that `bin/playbook-changes.py` names | The user. Without the user, take this change back, and put it on the list with its proof. |

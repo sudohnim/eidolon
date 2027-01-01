@@ -1,7 +1,7 @@
 +++
 site = "fastpeoplesearch.com"
 name = "FastPeopleSearch"
-human_check = "sometimes"
+person_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.fastpeoplesearch.com/name/{slug}"

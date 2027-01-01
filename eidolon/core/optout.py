@@ -91,8 +91,9 @@ class OptOut(BaseModel):
     @property
     def shown(self) -> str:
         """The state as the user sees it."""
-        words = (word for word, every in SHOWN.items() if self.status in every)
-        return next(words) if self.page else "to search"
+        if not self.page:
+            return "no page" if self.status == "not found" else "to search"
+        return next(word for word, every in SHOWN.items() if self.status in every)
 
     @property
     def no_record(self) -> bool:

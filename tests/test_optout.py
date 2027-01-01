@@ -168,7 +168,7 @@ def test_the_worst_sites_that_one_request_closes_come_first(person):
     assert playbook_of("xlek.com").broken and "xlek.com" not in links
     spokeo = playbook_of("spokeo.com")
     phone = spokeo.model_copy(update={"harm": "phone"})
-    user = spokeo.model_copy(update={"human_check": "always"})
+    user = spokeo.model_copy(update={"person_check": "always"})
     assert rank(spokeo) < rank(user) < rank(phone)
 
 
@@ -247,7 +247,7 @@ def test_one_table_says_what_waits_for_the_user_and_until_when(person):
         "No site waits for you.",
         "",
         f"Left to do: {len(site_links(repository.load(person)))} searches.",
-        "Your pages: none.",
+        "Pages: none.",
     ]
     all_searched(person, "whitepages.com", "thatsthem.com")
     links = {x: f"https://{x}/p/1" for x in ("spokeo.com", "radaris.com", "unmask.com")}
@@ -262,23 +262,26 @@ def test_one_table_says_what_waits_for_the_user_and_until_when(person):
     add(person, NUWBER, mine=False, address="1 Elm St, Troy")
     until = datetime.now() + timedelta(days=3)
     page = server.status(person).partition("found no leak.\n\n")[2]
-    head, _, *rows, _, left, pages, day = page.splitlines()
+    head, _, *rows, _, left, pages, empty, day = page.splitlines()
     assert head == "| Sites | State | You do | Until |"
     assert rows == [
         "| Radaris | sent | Open the link, or give the code, that the site sent | "
         "soon: nobody knows the limit |",
         "| Spokeo | sent | Open the link, or give the code, that the site sent | "
         f"{until:%Y-%m-%d %H:%M} |",
-        "| Nuwber | yours? | Say if the page is yours | any time |",
+        "| Nuwber | yours? | Say if this is the right person | any time |",
         "| UnMask | refused | Send the request by email, because the site refused | "
         "any time |",
         "| Whitepages, ThatsThem | to search | Open the search of the site, and look "
-        "for your page | any time |",
+        "for the person | any time |",
     ]
     assert (left, pages) == (
         "Left to do: nothing.",
-        "Your pages: 1 yours?, 2 sent, 1 refused.",
+        "Pages: 1 yours?, 2 sent, 1 refused.",
     )
+    sites = {*site_links(repository.load(person))}
+    none = len(sites - {"whitepages.com", "thatsthem.com", "nuwber.com", *links})
+    assert empty == f"No page: {none} sites."
     assert day == f"Next search: {date.today() + timedelta(days=120)}."
 
 
@@ -512,7 +515,7 @@ def test_a_search_says_what_happened_with_each_page_of_its_site(person):
 def test_a_changed_playbook_needs_a_new_approval(person):
     add(person, NUWBER)
     remember(person, approved().model_copy(update={"playbook": "an older one"}))
-    with pytest.raises(ValueError, match="changed after the approval"):
+    with pytest.raises(ValueError, match="changed after the OK"):
         tell(person, "nuwber.com", "sent", NUWBER)
 
 
@@ -540,7 +543,7 @@ def test_a_site_that_knows_nobody_gets_the_corrected_details(
         monkeypatch.setattr("builtins.input", lambda _: next(given))
         fix.main(["optout", person])
         assert status_of(person) == status
-    assert "know nobody with your details" in capsys.readouterr().out
+    assert "found nobody with these details" in capsys.readouterr().out
 
 
 def test_a_page_that_the_user_saw_gone_needs_only_one_more_search(person):
@@ -770,8 +773,9 @@ def test_a_daily_job_says_what_is_left_and_starts_nothing(person, monkeypatch, c
 
     all_searched(person)
     day = date.today() + timedelta(days=120)
-    nothing = "No site waits for you.\n\nLeft to do: nothing.\nYour pages: none.\n"
-    assert due() == f"{nothing}Next search: {day}.\n"
+    nothing = "No site waits for you.\n\nLeft to do: nothing.\nPages: none.\n"
+    sites = len(site_links(repository.load(person)))
+    assert due() == f"{nothing}No page: {sites} sites.\nNext search: {day}.\n"
     late = OptOut(site="spokeo.com").to("not found")
     remember(person, late.model_copy(update={"check_on": date.today()}))
     assert "Left to do: 1 search.\n" in due()
@@ -796,7 +800,7 @@ def test_the_file_with_the_results_has_no_personal_data(person, capsys):
     fix.main(["optout", person, "--results"])
     text = capsys.readouterr().out
     head, *rows = text.splitlines()
-    assert head == "site,result,since,next search,playbook"
+    assert head == "site,state,since,next search,playbook"
     used = version("nuwber.com")
     assert f"nuwber.com,refused,{date.today()},,{used}" in rows
     assert all(x.split(",")[0] in site_links(repository.load(person)) for x in rows)

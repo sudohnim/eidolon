@@ -10,7 +10,7 @@ covers = [
     "ussearch.com",
     "zabasearch.com",
 ]
-human_check = "sometimes"
+person_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Aaddresses.com+OR+site%3Ainstantcheckmate.com+OR+site%3Aintelius.com+OR+site%3Apeoplefinder.com+OR+site%3Atruthfinder.com+OR+site%3Aussearch.com+OR+site%3Azabasearch.com+{quoted}"
@@ -21,7 +21,6 @@ needs = ["email", "birth date", "name", "other names"]
 goal = "The control page shows the state Suppressed for each record of the person, after it loads again"
 confirmation = "The page says that an email with a link follows"
 confirm_by = "email link"
-records = "one at a time"
 link_minutes = 15
 days = 14
 checked = 2026-12-28

@@ -1,7 +1,7 @@
 +++
 site = "kidslivesafe.com"
 name = "Kids Live Safe"
-human_check = "always"
+person_check = "always"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Akidslivesafe.com+{quoted}"

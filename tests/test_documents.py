@@ -15,6 +15,12 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = sorted((ROOT / "bin").glob("*.sh"))
 GUIDES = [ROOT / "README.md", ROOT / "docs/SETUP_CHECKLIST.md", ROOT / "CLAUDE.md"]
 FILES = [*GUIDES, *SCRIPTS]
+#: the words that went: a person, a page, a request, an OK and a leak have one name
+OLD_WORDS = re.compile(
+    r"\b(?:targets?|subjects?|opt[- ]outs?|removals?|submissions?|approvals?|assist|"
+    r"findings?|human.checks?|probable|(?:a|one|each|several) records?)\b",
+    re.I,
+)
 
 
 def _commands() -> list[str]:
@@ -82,6 +88,14 @@ def test_the_guides_agree_with_the_code():
         assert f"`{skill.parent.name}`" in readme
     for key in config.SOURCE_KEYS:
         assert f"`{key}`" in setup or key in setup
+
+
+def test_one_thing_has_one_name():
+    skills = (ROOT / "eidolon/skills").rglob("*.md")
+    texts = [x for x in skills if x.parent.name != "sites" or x.stem == "README"]
+    pages = (ROOT / "tests/snapshots").glob("*_status.md")
+    for path in [*GUIDES[:2], *texts, *pages, ROOT / "tests/snapshots/instructions.md"]:
+        assert OLD_WORDS.findall(path.read_text()) == [], path
 
 
 def test_each_path_in_the_guides_exists():

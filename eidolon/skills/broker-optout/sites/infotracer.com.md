@@ -118,7 +118,7 @@ covers = [
     "wyomingarrests.org",
     "wyomingcourtrecords.us",
 ]
-human_check = "always"
+person_check = "always"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Ainfotracer.com+OR+site%3Arecordsfinder.com+{quoted}"
@@ -127,7 +127,6 @@ domains = ["infotracer.com"]
 needs = ["name", "state", "city", "email"]
 goal = "The page of the person is gone, and a new search does not find it"
 confirmation = "The page says `Your request has been received and will be processed within 24-48 hours`"
-records = "one at a time"
 days = 15
 checked = 2026-12-31
 +++

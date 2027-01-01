@@ -1,7 +1,7 @@
 +++
 site = "spyfly.com"
 name = "SpyFly"
-human_check = "always"
+person_check = "always"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Aspyfly.com+{quoted}"

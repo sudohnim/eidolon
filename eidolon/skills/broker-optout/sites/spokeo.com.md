@@ -12,7 +12,6 @@ confirmation = "After the link, the page says `We've received your request to re
 confirm_by = "email link"
 mail_from = ["spokeo.com"]
 link_minutes = 4320
-records = "one at a time"
 days = 7
 checked = 2026-12-31
 references = ["https://blog.incogni.com/anywho-opt-out/", "https://www.technobezz.com/how-to-opt-out-spokeo-remove-personal-information"]

@@ -1,7 +1,7 @@
 +++
 site = "thatsthem.com"
 name = "ThatsThem"
-human_check = "always"
+person_check = "always"
 harm = "address"
 way = "form"
 search = "https://thatsthem.com/name/{dashed}/{city}-{state}"
@@ -11,7 +11,6 @@ needs = ["name", "address", "city", "state", "zip", "email", "phone"]
 goal = "The page of the person is gone, and a new search does not find it"
 confirmation = "The page says `Request Submitted!`"
 confirm_by = "page"
-records = "one at a time"
 days = 4
 checked = 2026-12-28
 references = ["https://github.com/leakydata/broker-remove"]

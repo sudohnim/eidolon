@@ -27,7 +27,7 @@ Start with the free ones.
 | [`COURTLISTENER_API_TOKEN`](https://www.courtlistener.com) | Free account | Court records |
 | [`OPENCORPORATES_API_KEY`](https://opencorporates.com/api_access) | Free or paid plan | Company records |
 | [`HIBP_API_KEY`](https://haveibeenpwned.com/API/Key) | Paid subscription | Breaches and pastes with your email |
-| [`DEHASHED_API_KEY`](https://dehashed.com) | Paid subscription | Your leaked passwords and records |
+| [`DEHASHED_API_KEY`](https://dehashed.com) | Paid subscription | Your leaked passwords |
 | [`WHOXY_API_KEY`](https://www.whoxy.com) | Paid credits | Domains that your email registered |
 
 The other variables are in [`.env.example`](../.env.example), each with a comment.
@@ -84,7 +84,7 @@ The [readme](../README.md#install) has the plugin and the configuration for each
 uv run eidolon-mcp
 ```
 
-## 6. A browser for the opt-outs (optional)
+## 6. A browser for the people-search sites (optional)
 
 The skill `broker-optout` fills forms with a browser that your AI client can move.
 The browser of the client works. After your OK, eidolon then gives the model the values that each form needs.
@@ -138,7 +138,7 @@ It reads the page before each of these steps, and stops the step if the page or 
 Give it the same `RESULTS_OUTPUT_PATH` as `eidolon-mcp`, if you set one: it reads your OKs there.
 Remove the other browsers from this client, because it checks only its own.
 If the client cannot show a question of the server, the server records no answer and no OK.
-Then run `eidolon optout` in a terminal, and answer there. For the results that are no people-search page, run `eidolon fix`.
+Then run `eidolon optout` in a terminal, and answer there. For the leaks, run `eidolon fix`.
 
 Then tell the agent the names in the file, not the values.
 Keep the window visible, because some sites refuse a browser without one.
@@ -152,7 +152,7 @@ The names hide the values in most replies, but this is no protection against the
 
 So let the agent take no picture of a full form, and read no list of requests.
 
-## 7. A mailbox for the opt-outs (optional)
+## 7. A mailbox for the answers of the sites (optional)
 
 Many sites confirm a request with a link in an email.
 Your AI client can open it, but do not connect your main mailbox: it has password resets and mail of your bank.
@@ -170,7 +170,7 @@ Make a second mailbox that gets only the mail of the sites.
 5. Use the address `https://gmailmcp.googleapis.com/mcp/v1self`. It can write a draft, but it cannot send, reply or forward.
 6. In the settings of the connector, forbid the tools that delete or change: `trash_message`, `trash_thread`, `create_filter`, `mark_message_spam` and `mark_thread_spam`. If your client gives you no other address than `/mcp/v1`, also forbid `forward`, `reply` and `send_message`.
 
-Still type your real address in the forms, because a site can use it to find your record.
+Still type your real address in the forms, because a site can use it to find your page.
 Without this mailbox, you open the links yourself.
 
 ## 8. Tests

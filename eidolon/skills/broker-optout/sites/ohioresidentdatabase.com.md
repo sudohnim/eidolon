@@ -1,7 +1,7 @@
 +++
 site = "ohioresidentdatabase.com"
 name = "Ohio Resident Database"
-human_check = "sometimes"
+person_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Aohioresidentdatabase.com+{quoted}"
@@ -9,7 +9,6 @@ optout = "https://www.ohioresidentdatabase.com/opt-out"
 domains = ["ohioresidentdatabase.com"]
 needs = ["page link"]
 goal = "The page of the person is gone, and a new search does not find it"
-records = "one at a time"
 days = 7
 checked = 2026-12-28
 +++

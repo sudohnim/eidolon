@@ -39,14 +39,14 @@ def test_a_missing_field_is_an_error(field):
 @pytest.mark.parametrize(
     "old, new",
     [
-        ('human_check = "never"', 'human_check = "often"'),
-        ('human_check = "never"', 'level = "auto"'),
+        ('person_check = "never"', 'person_check = "often"'),
+        ('person_check = "never"', 'level = "auto"'),
         ('optout = "https:', 'optout = "http:'),
         ('site = "example.com"', 'site = "https://example.com"'),
         ("days = 7", "days = 0"),
         ("checked = 2026-12-27", 'checked = "last week"'),
         ('"page link", "email"', '"page link", "ID number"'),
-        ("records =", "record ="),
+        ("days =", "day ="),
         ("days = 7", "days = 7\neasyoptouts_covered = true"),
     ],
 )
@@ -180,7 +180,7 @@ def test_the_guide_for_a_person_names_each_field():
         assert f"`{name}`" in GUIDE, name
     for word in re.findall(r"\{\w+\}", "".join(f.read_text() for f in FILES)):
         assert f"`{word}`" in GUIDE, word
-    for word in get_args(Playbook.model_fields["human_check"].annotation)[:-1]:
+    for word in get_args(Playbook.model_fields["person_check"].annotation)[:-1]:
         assert f"`{word}`" in GUIDE
 
 
@@ -188,10 +188,10 @@ def test_the_guide_for_a_person_names_each_field():
     "facts, alone",
     [
         ({}, True),
-        ({"human_check": "sometimes"}, True),
+        ({"person_check": "sometimes"}, True),
         # the agent tries the form, and stops if it shows a check
-        ({"human_check": ""}, True),
-        ({"human_check": "always"}, False),
+        ({"person_check": ""}, True),
+        ({"person_check": "always"}, False),
         ({"broken": "The site gives no answer"}, False),
         ({"checked": ""}, False),
         ({"needs": ["account"]}, False),
@@ -213,7 +213,7 @@ def test_the_sites_with_the_shared_form_need_nobody():
     every = [read(file.read_text()) for file in FILES]
     shared = [p for p in every if "peoplefinders.com" in (p.steps_of, p.site)]
     assert len(shared) == 12
-    assert all(p.human_check == "sometimes" and p.alone for p in shared)
+    assert all(p.person_check == "sometimes" and p.alone for p in shared)
 
 
 PC = "suppression.peopleconnect.us"

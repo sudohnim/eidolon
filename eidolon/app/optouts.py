@@ -58,8 +58,8 @@ STEPS = {
     "approve": "Call approve. eidolon itself asks the user, one time for all pages: "
     "which requests it can send, which pages are theirs, and which are gone",
     "list": "Only the user can do these, now or later. Show what each one needs, do "
-    "the step of each site together, and record the results. For a leak, get_steps has "
-    "the proof and the steps. For an undecided one, call approve",
+    "the step of each site together, then call record. For a leak, get_steps has the "
+    "proof and the steps. For an undecided one, call approve",
     "wait": "Nothing is left to do now",
 }
 Step = Literal["confirm", "send", "search", "approve", "list", "wait"]
@@ -71,18 +71,18 @@ ASKED = ("ask", "gone", "approve", "add")
 BY_USER = {
     "confirm": "Open the link, or give the code, that the site sent",
     "send": "Do the check, the call or the login of the form",
-    "ask": "Say if the page is yours",
+    "ask": "Say if this is the right person",
     "check": "Correct the details that the site does not know",
     "add": "Give the details that the site needs",
     "write": "Send the request by email, because the site refused",
-    "search": "Open the search of the site, and look for your page",
+    "search": "Open the search of the site, and look for the person",
     "approve": "Give the OK for the request",
     "gone": "Say if the page is gone",
 }
 #: the facts of a playbook that the steps with a page need
 FACTS = {
-    *("domains", "human_check", "confirmation", "confirm_by", "mail_from"),
-    *("link_minutes", "records", "write_to"),
+    *("domains", "person_check", "confirmation", "confirm_by", "mail_from"),
+    *("link_minutes", "write_to"),
 }
 
 
@@ -256,13 +256,18 @@ def counts(state: ScanState) -> list[str]:
     words = {"confirm": ("email",), "send": ("form",), "search": ("search", "searches")}
     left = [counted(len(todo[x]), *word) for x, word in words.items() if todo[x]]
     shown = [f"{n} {word}" for word, n in numbers(pages).items()]
+    here = {p.site for p in pages}
+    empty = {x.site for x in results(state) if x.shown == "no page"} - here
     facts = {
         "Left to do": ", ".join(left) or "nothing",
-        "Your pages": ", ".join(shown) or "none",
+        "Pages": ", ".join(shown) or "none",
+        "No page": counted(len(empty), "site") * bool(empty),
         "Came back": ", ".join(_names([p for p in pages if p.status == "back"])),
         "Next search": next_search(state),
     }
-    return [f"{name}: {text}." for name, text in facts.items() if text]
+    # a state can end with a "?"
+    ends = {name: text + "." * (text[-1:] != "?") for name, text in facts.items()}
+    return [f"{name}: {ends[name]}" for name, text in facts.items() if text]
 
 
 def _until(page: OptOut, playbook: Playbook) -> str:
@@ -276,8 +281,9 @@ def _until(page: OptOut, playbook: Playbook) -> str:
 
 
 def results(state: ScanState) -> list[OptOut]:
-    """What happened on each site: its searches and its pages."""
-    searches = [x for x in people.load(state.person).optouts if not x.page]
+    """What happened on each site: its pages, and each search without a page."""
+    past = people.load(state.person).optouts
+    searches = [x for x in past if not x.page and x.status != "found"]
     every = [*people.requests_of(state), *searches]
     return sorted(every, key=lambda x: (x.site, x.changed_at))
 
@@ -506,7 +512,7 @@ def _request(state: ScanState, playbook: Playbook, said: SiteResult) -> ScanStat
     new = was.to(said.status, playbook.days, reason=said.reason)
     if new.status == "sent" and was.playbook != version(playbook.site):
         raise ValueError(
-            f"the playbook of {playbook.site} changed after the approval: ask again"
+            f"the playbook of {playbook.site} changed after the OK: ask again"
         )
     return _save(state, [new])
 

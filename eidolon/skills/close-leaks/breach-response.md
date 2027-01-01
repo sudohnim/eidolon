@@ -18,7 +18,7 @@ A new password on an infected computer goes to the criminal too.
 
 1. Change it on the `site`, and on each site with the same one. Start with the email account.
 2. A password manager makes a different password for each site.
-3. `reveal_credentials` shows the leaked records. Call it only if the user asks for them.
+3. `reveal_credentials` shows the leaked passwords. Call it only if the user asks for them.
 
 ## 3. Protect the logins
 

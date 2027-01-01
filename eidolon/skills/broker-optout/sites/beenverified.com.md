@@ -11,7 +11,7 @@ covers = [
     "peoplesmart.com",
     "reversephone.com",
 ]
-human_check = "sometimes"
+person_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Abeenverified.com+OR+site%3Abumper.com+OR+site%3Amoneybot5000.com+OR+site%3Aneighborwho.com+OR+site%3Anumberguru.com+OR+site%3Aownerly.com+OR+site%3Apeoplelooker.com+OR+site%3Apeoplesmart.com+OR+site%3Areversephone.com+{quoted}"
@@ -32,7 +32,6 @@ goal = "The page of the person is gone, and a new search does not find it"
 confirmation = "The page says that an email follows, and a second email confirms the removal"
 confirm_by = "email link"
 link_minutes = 2880
-records = "one at a time"
 days = 2
 checked = 2026-12-30
 references = ["https://github.com/leakydata/broker-remove", "https://www.security.org/data-removal/opt-out/beenverified/"]

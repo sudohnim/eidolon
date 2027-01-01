@@ -93,7 +93,7 @@ def test_the_skill_of_the_brokers_names_no_site():
     # the agent gets each field that the skill reads
     named = set(re.findall(r"`([a-z_]+)`", text)) - set(get_args(Result))
     fields = named & set(Playbook.model_fields)
-    assert {"human_check", "domains", "confirmation", "confirm_by"} <= fields
+    assert {"person_check", "domains", "confirmation", "confirm_by"} <= fields
     assert fields <= {"search", "needs", *optouts.FACTS}
 
 

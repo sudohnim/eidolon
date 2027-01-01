@@ -56,7 +56,7 @@ def statuses(person):
 
 
 def results(status, site="nuwber.com", **more):
-    return {"results": [{"site": site, "status": status, **more}]}
+    return {"sites": [{"site": site, "status": status, **more}]}
 
 
 CLUB = "https://club.example/jane"
@@ -86,14 +86,14 @@ def test_the_yes_of_the_user_lets_the_call_go_on(person):
     assert not result.isError and len(asked) == 1 and len(result.content) == 1
     assert statuses(person) == ([NUWBER], ["approved"])
     # a client can send a list as a text, and the user still sees what it does
-    said = json.dumps(results("found", **LINK)["results"])
-    result, [asked] = call("record", "accept", person=person, results=said)
+    said = json.dumps(results("found", **LINK)["sites"])
+    result, [asked] = call("record", "accept", person=person, sites=said)
     assert not result.isError and CLUB in asked
     assert [x.url for x in people.load(person).pages] == [NUWBER, CLUB]
 
 
-def test_the_question_has_the_results_of_the_scan_too():
-    """The pages come first, and a result alone never starts a question."""
+def test_the_question_has_the_leaks_too():
+    """The pages come first, and a leak alone never starts a question."""
     person = tell(JANE, scan_person(WHO).person).id
     unsure = [x for x in repository.load(person).leaks if x.status == "undecided"]
     one, other, *_, many = [optouts.values_of(x) for x in unsure]
@@ -105,7 +105,7 @@ def test_the_question_has_the_results_of_the_scan_too():
     assert text == [
         f"{JANE.name}, Albany, NY: 1 page can be about another person. A yes is also "
         "the OK.",
-        "5 results of the scan can be about another person.",
+        "5 leaks can be about another person.",
     ]
     fields = json.loads(schema)["properties"]
     assert [x["title"] for x in fields.values()] == ["Is this you?"] * 5 + [
@@ -125,8 +125,8 @@ def test_the_question_has_the_results_of_the_scan_too():
         known.add(
             people.Person(optouts=[OptOut(site=x).to("not found") for x in sites])
         )
-    call("record", "", results=results("sent", page=NUWBER)["results"], person=person)
-    call("record", "", results=results("confirmed", page=NUWBER)["results"])
+    call("record", "", **results("sent", page=NUWBER), person=person)
+    call("record", "", **results("confirmed", page=NUWBER))
     run = server.next_step(person)
     assert run["step"] == "list" and "sites" not in run
     assert {x.id for x in left} <= {x["id"] for x in run["leaks"]}
@@ -190,7 +190,7 @@ def test_one_question_has_all_pages(person):
     for link in links[20:22]:
         # a second search asks nothing
         lost = [{"site": link[8:-4], "status": "not found"}]
-        result, asked = call("record", "", person=person, results=lost)
+        result, asked = call("record", "", person=person, sites=lost)
         assert not result.isError and asked == []
 
     rows = optouts.to_answer(repository.load(person))
@@ -361,7 +361,7 @@ def test_a_run_without_the_user_records_what_it_finds(person, monkeypatch):
         ("next_step", {}),
         ("record", results("found", site="spokeo.com", pages=[page])),
         # a client can send the list as a text
-        ("record", {"results": json.dumps(results("broken")["results"])}),
+        ("record", {"sites": json.dumps(results("broken")["sites"])}),
     ):
         result, _ = call(name, "", person=person, **arguments)
         assert not result.isError, result.content[0].text

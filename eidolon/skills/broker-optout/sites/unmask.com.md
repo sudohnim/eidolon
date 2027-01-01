@@ -1,7 +1,7 @@
 +++
 site = "unmask.com"
 name = "UnMask"
-human_check = "sometimes"
+person_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://unmask.com/{dashed}/"

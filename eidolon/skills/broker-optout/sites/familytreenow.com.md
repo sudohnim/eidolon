@@ -1,7 +1,7 @@
 +++
 site = "familytreenow.com"
 name = "FamilyTreeNow"
-human_check = "sometimes"
+person_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.familytreenow.com/search/genealogy/results?{split}"

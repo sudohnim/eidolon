@@ -1,7 +1,7 @@
 +++
 site = "northcarolinaresidentdatabase.com"
 name = "North Carolina Resident Database"
-human_check = "always"
+person_check = "always"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Anorthcarolinaresidentdatabase.com+{quoted}"

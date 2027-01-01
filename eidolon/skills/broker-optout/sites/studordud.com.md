@@ -1,7 +1,7 @@
 +++
 site = "studordud.com"
 name = "Stud or Dud"
-human_check = "sometimes"
+person_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Astudordud.com+{quoted}"

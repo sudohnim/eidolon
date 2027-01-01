@@ -14,12 +14,12 @@ It works in Claude as a plugin, in each other MCP client, and on the command lin
 
 1. **Scan.** It searches breaches, accounts and public registers for your email, phone, name or username. You open the people-search sites in a browser, because they refuse a program.
 2. **List the leaks.** You get one list. The critical leaks come first, then the leaks with the easiest fix. Each leak has its proof and one fix.
-3. **Fix.** Each type of fix has a skill: the steps that Claude does with you. You approve each change, and you do each login and CAPTCHA.
+3. **Fix.** Each type of fix has its steps, and Claude does them with you. You give the OK for each change, and you do each login and each check for a person, such as a CAPTCHA.
 4. **Verify.** Only a new scan closes a leak.
 
 More about the scan:
 
-- It rates each result as confirmed, probable, possible or unverified. A result that is only possible is not yours before you say so.
+- It says how sure it is about each leak. One that can be about another person counts only after you say that it is yours.
 - It keeps you apart from other people with your name. Facts such as an old city or an employer help, and no source gets them.
 - It shows how a stranger gets from what they know to what you hide, and the easiest changes that stop it.
 - It finds accounts on sites that can train AI on your posts, and gives the setting that stops it.
@@ -64,7 +64,7 @@ To add keys, write them in `~/.eidolon/.env`.
 
 For a local clone, use `"command": "uv"` and `"args": ["run", "--directory", "/absolute/path/to/eidolon", "eidolon-mcp"]`.
 A client without the skills gets the same steps from the tool `get_steps`.
-For the opt-outs, put `eidolon-browser` in front of its browser: see [the checklist](docs/SETUP_CHECKLIST.md).
+For the people-search sites, put `eidolon-browser` in front of its browser: see [the checklist](docs/SETUP_CHECKLIST.md).
 
 | Tool | What it does |
 |---|---|
@@ -93,7 +93,7 @@ uv run eidolon --email you@example.com
 # a name needs a place; a username that you use finds more accounts
 uv run eidolon --name "Your Name" --city Queens --state NY --username yourhandle
 
-# tell the scan which results are yours; later scans remember it
+# tell the scan which pages are yours; later scans remember it
 uv run eidolon --name "Your Name" --city Queens --state NY --mine https://github.com/yourhandle --not-mine "1 Oak St, Queens, NY"
 
 # facts tell you apart from people with your name; no source gets them
@@ -109,7 +109,7 @@ uv run eidolon fix            # go through the leaks, one at a time
 uv run eidolon fix --all      # also change the answers that you gave
 uv run eidolon optout         # leave the people-search sites, one step at a time
 uv run eidolon optout --due   # for a daily job: only show what is left, and what waits for you
-uv run eidolon optout --results > ~/Downloads/results.csv   # sites, results and dates, without personal data
+uv run eidolon optout --results > ~/Downloads/results.csv   # sites, states and dates, without personal data
 uv run eidolon mail-filter --to optouts@example.com > ~/Downloads/filters.xml   # forward only the mail of the sites
 uv run eidolon verify         # scan again, and show which leaks are closed
 uv run eidolon verify --due   # for a daily job: scan only when a change is due
@@ -144,7 +144,7 @@ EIDOLON_UNATTENDED=true claude -p "/eidolon:broker-optout Do the searches that a
 
 These must be on at that time: the computer, not asleep, the browser with a visible window, and the login of Claude Code.
 Many sites refuse a program, and the run leaves those for you.
-Then run `eidolon optout`, or say "continue the opt-outs", and give your answers.
+Then run `eidolon optout`, or say "continue with the people-search sites", and give your answers.
 
 ## The skills
 
@@ -157,7 +157,7 @@ In a clone of this repository, the skill `update-playbook` also corrects the ste
 
 ## Your data
 
-- Each person has one folder: `output/people/<id>/`. It has one JSON file for each scan, and what you said: who the person is, which results are theirs, which changes are done, and each request to a site. A later scan uses it.
+- Each person has one folder: `output/people/<id>/`. It has one JSON file for each scan, and what you said: who the person is, which pages and leaks are theirs, which changes are done, and each request to a site. A later scan uses it.
 - The details of the person are in `details.toml` there. You can change this file.
 - The folder also has a log of the scans, and the old values of a GitHub profile before a change.
 - `output/` is in a clone with a `.env` file, and in `~/.eidolon/` in all other cases. `RESULTS_OUTPUT_PATH` changes it.
@@ -167,7 +167,11 @@ In a clone of this repository, the skill `update-playbook` also corrects the ste
 
 ## Intended use
 
-Eidolon is for scanning **yourself**, or targets you are **explicitly authorized** to assess (a person who agreed). It surfaces real secrets, including plaintext passwords from breach dumps. **Do not use it to profile or surveil people without their consent.** Eidolon asks one time for each person if this is you, or a person who agreed. Without your answer, it does not search. You are responsible for complying with the terms of the data sources you configure and with applicable law.
+Eidolon is for **you**, or for a person who **agreed**.
+It shows real secrets, such as leaked passwords in plain text.
+**Do not use it to profile or watch people without their consent.**
+Eidolon asks one time for each person if this is you, or a person who agreed. Without your answer, it does not search.
+You must obey the law, and the terms of the data sources that you configure.
 
 A tool that finds your data also finds the data of another person.
 The code is open, so anyone can remove a check from their own copy.
@@ -181,7 +185,7 @@ This is what stops a wrong use today:
 | A thief who has your email address | See your leaked passwords | A paid key of DeHashed. With a key, nothing. |
 | A person who has your computer | Read your scans and your answers | The login and the disk encryption of your computer. `eidolon delete` removes all data of a person. |
 | An employer or a landlord | Check a person without their consent | The law of some places, such as the FCRA in the US. Eidolon asks for the consent, but it cannot check the answer. |
-| The author of a false page or email | Give orders to your AI agent, or send it to a false site | Nothing stops the order itself. Eidolon tells the agent that a page is only data, and it limits a wrong step. The server asks you before it scans a new person, and for each batch, and `check_link` refuses a link outside the playbook. In Claude Code, the skill `broker-optout` has a hook. It asks you before another site, and before each click and each typed text until you approve a batch. It refuses each script, except one that only reads the forms. The other skills have no hook. In another client, `eidolon-browser` does the same, if you put it in front of the browser. It also stops a form that sends to another site. |
+| The author of a false page or email | Give orders to your AI agent, or send it to a false site | Nothing stops the order itself. Eidolon tells the agent that a page is only data, and it limits a wrong step. The server asks you before it scans a new person, and for each batch, and `check_link` refuses a link outside the playbook. In Claude Code, the skill `broker-optout` has a hook. It asks you before another site, and before each click and each typed text until you give the OK for a batch. It refuses each script, except one that only reads the forms. The other skills have no hook. In another client, `eidolon-browser` does the same, if you put it in front of the browser. It also stops a form that sends to another site. |
 | A person who changes a public playbook | Send the data of many people to a stranger | No playbook can ask for an ID, a payment or a password. The check of the project marks a new domain, link or field. GitHub asks for one review, but an administrator of the project can merge without it. |
 | A helper of several people | Mix their data | One folder for each person, and one batch for each person |
 

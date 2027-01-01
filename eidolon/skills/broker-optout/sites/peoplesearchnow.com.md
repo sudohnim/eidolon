@@ -1,7 +1,7 @@
 +++
 site = "peoplesearchnow.com"
 name = "PeopleSearchNow"
-human_check = "sometimes"
+person_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.peoplesearchnow.com/person/{slug}_{city}_{state}"

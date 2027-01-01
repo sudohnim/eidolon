@@ -76,13 +76,12 @@ class Playbook(BaseModel):
     mail_from: list[Domain] = []
     needs: list[Need] = []
     #: if the form shows a check for a person, or "" if nobody saw it
-    human_check: Literal["never", "sometimes", "always", ""] = ""
+    person_check: Literal["never", "sometimes", "always", ""] = ""
     #: the end that proves the request. An update never changes it
     goal: Text
     #: what the site shows after a request that worked
     confirmation: str = ""
     confirm_by: Literal["", "page", "email link", "email code", "phone call"] = ""
-    records: Literal["one at a time", "all at once"] = "one at a time"
     #: how long the link in the email works
     link_minutes: int | None = Field(default=None, gt=0)
     #: when a new search can prove the request
@@ -97,7 +96,7 @@ class Playbook(BaseModel):
 
     @model_validator(mode="after")
     def _visited(self) -> Playbook:
-        seen = self.checked or self.human_check
+        seen = self.checked or self.person_check
         missing = [x for x in ("checked", "needs") if not getattr(self, x)]
         if seen and missing and not self.broken:
             raise ValueError(f"{self.site} needs {', '.join(missing)}")
@@ -127,7 +126,7 @@ class Playbook(BaseModel):
     def alone(self) -> bool:
         """If an agent can try the whole request without the user, after their OK."""
         known = self.checked and not self.broken and "account" not in self.needs
-        form = self.way == "form" and self.human_check != "always"
+        form = self.way == "form" and self.person_check != "always"
         return bool(known and form and self.can_wait)
 
     def owns(self, url: str) -> bool:

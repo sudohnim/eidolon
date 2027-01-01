@@ -10,7 +10,6 @@ domains = ["whitepages.com"]
 needs = ["page link", "phone"]
 goal = "The page of the person is gone, and a new search does not find it"
 confirm_by = "phone call"
-records = "one at a time"
 days = 1
 checked = 2026-12-28
 +++

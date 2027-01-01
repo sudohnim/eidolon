@@ -1,7 +1,7 @@
 +++
 site = "cyberbackgroundchecks.com"
 name = "CyberBackgroundChecks"
-human_check = "sometimes"
+person_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.cyberbackgroundchecks.com/people/{slug}/{state}/{city}"

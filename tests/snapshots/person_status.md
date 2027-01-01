@@ -36,7 +36,7 @@ Last scan: <today + 0>.
 
 | Sites | State | You do | Until |
 |---|---|---|---|
-| Nuwber | yours? | Say if the page is yours | any time |
+| Nuwber | yours? | Say if this is the right person | any time |
 
 Left to do: 53 searches.
-Your pages: 1 yours?.
+Pages: 1 yours?

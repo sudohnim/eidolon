@@ -1,7 +1,7 @@
 +++
 site = "archives.com"
 name = "Archives.com"
-human_check = "always"
+person_check = "always"
 harm = "address"
 way = "form"
 optout = "https://www.archives.com/optout"

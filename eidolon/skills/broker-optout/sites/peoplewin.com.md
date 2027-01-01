@@ -1,7 +1,7 @@
 +++
 site = "peoplewin.com"
 name = "PeopleWin"
-human_check = "sometimes"
+person_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Apeoplewin.com+{quoted}"
@@ -10,7 +10,6 @@ domains = ["peoplewin.com"]
 needs = ["page link", "email"]
 goal = "The page of the person is gone, and a new search does not find it"
 confirm_by = "email link"
-records = "one at a time"
 days = 2
 checked = 2026-12-28
 references = ["https://github.com/leakydata/broker-remove"]
