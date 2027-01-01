@@ -1,6 +1,7 @@
 +++
 site = "northcarolinaresidentdatabase.com"
 name = "North Carolina Resident Database"
+states = ["nc"]
 person_check = "always"
 harm = "address"
 way = "form"
@@ -13,7 +14,7 @@ days = 7
 checked = 2026-12-30
 +++
 
-The site has only voters of North Carolina. Skip it if the user never lived there.
+The site has only voters of North Carolina.
 
 1. Find the page of the person with the search, and copy its link.
 2. Open the form. The user does the check that comes first.

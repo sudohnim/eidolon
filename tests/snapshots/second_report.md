@@ -241,10 +241,12 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - FastBackgroundCheck: https://www.fastbackgroundcheck.com/people/test-user/san-francisco-ca
 - FastPeopleSearch: https://www.fastpeoplesearch.com/name/test-user
 - Find A Neighborhood: https://www.google.com/search?q=site%3Afindaneighborhood.com+%22Test+User%22+San+Francisco
-- Florida Residents Directory: https://www.google.com/search?q=site%3Afloridaresidentsdirectory.com+%22Test+User%22+San+Francisco
 - Glad I Know: https://gladiknow.com/
-- Ohio Resident Database: https://www.ohioresidentdatabase.com/name/test-user/san-francisco
+- NPI Profile: https://npiprofile.com/npi-lookup/?s=Test%20User&State=ca
+- OpenNPI: https://opennpi.com/search?q=Test+User
 - PeopleSearchNow: https://www.peoplesearchnow.com/person/test-user_san-francisco_ca
+- PropertyChecker: https://www.propertychecker.com/
+- PropertyIQ: https://www.propertyiq.com/
 - SearchPeopleFree: https://www.searchpeoplefree.com/find/test-user/ca/san-francisco
 - SmartBackgroundChecks: https://www.smartbackgroundchecks.com/people/test-user/san-francisco/ca
 - Spokeo: https://www.spokeo.com/Test-User
@@ -260,15 +262,25 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - MyLife: https://www.google.com/search?q=site%3Amylife.com+OR+site%3Areunion.com+%22Test+User%22+San+Francisco
 - NICTUSA: https://nictusa.com/directory/u/test-user/ca/san-francisco/
 - ThisNation: https://www.google.com/search?q=site%3Athisnation.com+%22Test+User%22+San+Francisco
+- Alarms California: https://www.alarmscalifornia.org/licenses?q=Test+User
 - AnyWho: https://www.anywho.com/people/test+user/california/san+francisco
+- California Brokers: https://www.californiabrokers.org/licenses?q=Test+User
+- California Engineering: https://www.californiaengineering.org/licenses?q=Test+User
+- California Licensing: https://www.californialicensing.org/licenses?q=Test+User
+- California Nursing: https://www.californianursing.org/licenses?q=Test+User
+- California Pharmacists: https://www.californiapharmacists.org/licenses?q=Test+User
+- Contractors California: https://www.contractorscalifornia.org/licenses?q=Test+User
+- Dentists California: https://www.dentistscalifornia.org/licenses?q=Test+User
+- Firearms California: https://www.firearmscalifornia.org/licenses?q=Test+User
 - FreePeopleDirectory: https://www.freepeopledirectory.com/name/Test-User/ca/san-francisco
 - FreePeopleSearch: https://www.google.com/search?q=site%3Afreepeoplesearch.com+%22Test+User%22+San+Francisco
 - Information.com: https://information.com/people/test-user/
 - Kids Live Safe: https://www.kidslivesafe.com/
 - Lookups.io: https://lookups.io/name/Test-User/san-francisco-ca
 - Men Stopping Violence: https://www.google.com/search?q=site%3Amenstoppingviolence.org+%22Test+User%22+San+Francisco
+- Mineral Holders: https://www.mineralholders.com/search?owner_name=Test+User&type=basic
 - National Public Data: https://nationalpublicdata.com/people/u/test-user/ca/san-francisco/
-- North Carolina Resident Database: https://www.northcarolinaresidentdatabase.com/name/test-user/san-francisco
+- Notaries California: https://www.notariescalifornia.com/licenses?q=Test+User
 - Nuwber: https://www.google.com/search?q=site%3Anuwber.com+%22Test+User%22+San+Francisco
 - PeopleByName: https://www.google.com/search?q=site%3Apeoplebyname.com+%22Test+User%22+San+Francisco
 - PeopleWin: https://peoplewin.com/Test-User/ca/san-francisco
@@ -277,6 +289,7 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - PublicRecord.com: https://www.google.com/search?q=site%3Apublicrecord.com+%22Test+User%22+San+Francisco
 - PublicRecordReports: https://www.publicrecordreports.com/
 - Radaris: https://radaris.com/p/Test/User/
+- RealtyHop: https://www.realtyhop.com/
 - SearchPublicRecords: https://www.searchpublicrecords.com/
 - Social Catfish: https://socialcatfish.com/people-search/
 - SpyFly: https://www.spyfly.com/

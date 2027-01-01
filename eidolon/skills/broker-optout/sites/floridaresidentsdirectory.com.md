@@ -1,6 +1,7 @@
 +++
 site = "floridaresidentsdirectory.com"
 name = "Florida Residents Directory"
+states = ["fl"]
 person_check = "sometimes"
 harm = "address"
 way = "form"
@@ -13,7 +14,7 @@ days = 7
 checked = 2026-12-28
 +++
 
-The site has only voters of Florida. Skip it if the user never lived there.
+The site has only voters of Florida.
 
 1. Find the page of the person with the search, and copy its link.
 2. Open the form, and paste the link. If a check comes, the user does it.

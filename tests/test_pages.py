@@ -188,6 +188,24 @@ def test_a_search_link_stops_before_a_place_that_is_missing(place, ends):
         assert links[site].endswith(end), links[site]
 
 
+@pytest.mark.parametrize(
+    "place, end",
+    [
+        ({"city": "Columbus", "state": "OH"}, "/jane-doe/columbus"),
+        (
+            {"city": "Albany", "state": "NY", "past_places": ["Columbus, OH"]},
+            "/jane-doe",
+        ),
+        ({"city": "Columbus"}, "/jane-doe"),
+        ({"city": "Albany", "state": "NY"}, None),
+    ],
+)
+def test_a_site_of_one_state_is_for_people_who_lived_there(place, end):
+    links = places_to_look(scan_person(ScanRequest(name="Jane Doe", **place)))
+    start = "https://www.ohioresidentdatabase.com/name"
+    assert links.get("Ohio Resident Database") == (end and start + end)
+
+
 def test_a_person_outside_of_the_us_gets_no_us_sites():
     state = scan_person(ScanRequest(name="Jane Quackenbush", state="Bavaria"))
     links = places_to_look(state)

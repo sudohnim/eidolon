@@ -107,10 +107,12 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 - FastBackgroundCheck: https://www.fastbackgroundcheck.com/people/test-user/new-york-ny
 - FastPeopleSearch: https://www.fastpeoplesearch.com/name/test-user
 - Find A Neighborhood: https://www.google.com/search?q=site%3Afindaneighborhood.com+%22Test+User%22+New+York
-- Florida Residents Directory: https://www.google.com/search?q=site%3Afloridaresidentsdirectory.com+%22Test+User%22+New+York
 - Glad I Know: https://gladiknow.com/
-- Ohio Resident Database: https://www.ohioresidentdatabase.com/name/test-user/new-york
+- NPI Profile: https://npiprofile.com/npi-lookup/?s=Test%20User&State=ny
+- OpenNPI: https://opennpi.com/search?q=Test+User
 - PeopleSearchNow: https://www.peoplesearchnow.com/person/test-user_new-york_ny
+- PropertyChecker: https://www.propertychecker.com/
+- PropertyIQ: https://www.propertyiq.com/
 - SearchPeopleFree: https://www.searchpeoplefree.com/find/test-user/ny/new-york
 - SmartBackgroundChecks: https://www.smartbackgroundchecks.com/people/test-user/new-york/ny
 - Spokeo: https://www.spokeo.com/Test-User
@@ -133,8 +135,8 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 - Kids Live Safe: https://www.kidslivesafe.com/
 - Lookups.io: https://lookups.io/name/Test-User/new-york-ny
 - Men Stopping Violence: https://www.google.com/search?q=site%3Amenstoppingviolence.org+%22Test+User%22+New+York
+- Mineral Holders: https://www.mineralholders.com/search?owner_name=Test+User&type=basic
 - National Public Data: https://nationalpublicdata.com/people/u/test-user/ny/new-york/
-- North Carolina Resident Database: https://www.northcarolinaresidentdatabase.com/name/test-user/new-york
 - PeopleByName: https://www.google.com/search?q=site%3Apeoplebyname.com+%22Test+User%22+New+York
 - PeopleWin: https://peoplewin.com/Test-User/ny/new-york
 - PublicDataCheck: https://www.publicdatacheck.com/
@@ -142,6 +144,7 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 - PublicRecord.com: https://www.google.com/search?q=site%3Apublicrecord.com+%22Test+User%22+New+York
 - PublicRecordReports: https://www.publicrecordreports.com/
 - Radaris: https://radaris.com/p/Test/User/
+- RealtyHop: https://www.realtyhop.com/
 - SearchPublicRecords: https://www.searchpublicrecords.com/
 - Social Catfish: https://socialcatfish.com/people-search/
 - SpyFly: https://www.spyfly.com/

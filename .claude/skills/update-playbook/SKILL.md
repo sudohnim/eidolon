@@ -50,6 +50,7 @@ We saw each of these on a real site:
 | The old link gives an error, or leads to the home page | The form moved. Look at the links at the end of the home page, and at `privacy.<site>`. |
 | Error 410, or a page that says that the site is closed | The site is gone. Search for its name first, then remove the playbook. |
 | The same form on another site | One company can have both. Look at the owner in the privacy policy. Use `covers` only if the company says that one request counts for all. If not, each site needs its own playbook: give `steps_of`, and write only what is different. |
+| People of only some states | Give these states in `states`. Then nobody else looks there. |
 | Another name after the site opens | The site moved. Use the new domain for `site`, and put the old one into `covers`. |
 | The privacy page leads to another company | That company can own the site now. Write down the day, and do not use `covers` before the company says that one request counts for both. |
 | Two choices in one form | Often only one removes the page. The other one stops only the sale or the advertising. Name the correct one in the steps. |

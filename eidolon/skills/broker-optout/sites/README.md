@@ -7,7 +7,7 @@ You need only a browser.
 
 1. Open the file of the site, such as `spokeo.com.md`. Look in `covers` too: one request can leave several sites.
 2. Look at `broken`. If it has a reason, no request works on this site now. If `checked` is not there, nobody tried the steps yet, so go slowly.
-3. Open the link in `search`. Without one, the site shows no page to a visitor: continue with step 5. Put your own data in place of the words in braces, and remove the braces:
+3. If the file has `states`, and you never lived in one of them, leave this site out. Open the link in `search`. Without one, the site shows no page to a visitor: continue with step 5. Put your own data in place of the words in braces, and remove the braces:
 
    | Word | Put this | Example |
    |---|---|---|
@@ -53,6 +53,7 @@ The check of the project marks such a change.
 |---|---|
 | `site`, `name` | The domain and the name of the site |
 | `covers` | Other sites that the same request leaves |
+| `states` | The two letters of each state, if the site has only people of these states |
 | `broken` | Why no request works on this site now |
 | `harm` | The worst thing that the site shows |
 | `way` | A form, an email or a phone call |

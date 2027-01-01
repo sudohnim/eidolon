@@ -10,6 +10,7 @@ import pytest
 
 from eidolon import fix
 from eidolon.core import playbooks
+from eidolon.core.places import STATES
 from eidolon.core.playbooks import Playbook, link_problem, playbook_of, read
 from eidolon.utils import PROJECT_ROOT
 
@@ -137,6 +138,7 @@ def test_each_playbook_is_safe(file):
     playbook = read(file.read_text())
     assert playbook.site == file.stem and playbook.site in playbook.domains
     assert wrong_links(playbook) == []
+    assert {*playbook.states} <= {*STATES.values()}
     assert "\N{EM DASH}" not in file.read_text()
 
 

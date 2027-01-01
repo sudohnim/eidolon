@@ -60,6 +60,8 @@ class Playbook(BaseModel):
     name: Text
     #: the other sites that this request also leaves
     covers: list[Domain] = []
+    #: the site has only people of these states, such as "oh"
+    states: list[Annotated[str, Field(pattern=r"^[a-z]{2}$")]] = []
     #: why no request works on this site now
     broken: str = ""
     #: the worst thing that the site shows or sells
