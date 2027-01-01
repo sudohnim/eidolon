@@ -12,7 +12,10 @@ from eidolon.core.playbooks import SITES, Playbook, read
 from eidolon.utils import PROJECT_ROOT
 
 #: where the data of a person goes, and which data
-WATCHED = ("optout", "search", "write_to", "domains", "covers", "mail_from", "needs")
+WATCHED = (
+    *("optout", "search", "write_to", "domains", "covers", "mail_from", "needs"),
+    "steps_of",
+)
 
 
 def risky(old: Playbook | None, new: Playbook) -> list[str]:

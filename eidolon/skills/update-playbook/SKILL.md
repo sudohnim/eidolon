@@ -49,7 +49,7 @@ We saw each of these on a real site:
 | "You have been blocked" | Stop. Set the `level` to `unknown`, and write down the day. |
 | The old link gives an error, or leads to the home page | The form moved. Look at the links at the end of the home page, and at `privacy.<site>`. |
 | Error 410, or a page that says that the site is closed | The site is gone. Search for its name first, then remove the playbook. |
-| The same form on another site | One company can have both. Look at the owner in the privacy policy. Use `covers` only if the company says that one request counts for all. If not, each site needs its own playbook. |
+| The same form on another site | One company can have both. Look at the owner in the privacy policy. Use `covers` only if the company says that one request counts for all. If not, each site needs its own playbook: give `steps_of`, and write only what is different. |
 | Another name after the site opens | The site moved. Use the new domain for `site`, and put the old one into `covers`. |
 | The privacy page leads to another company | That company can own the site now. Write down the day, and do not use `covers` before the company says that one request counts for both. |
 | Two choices in one form | Often only one removes the page. The other one stops only the sale or the advertising. Name the correct one in the steps. |
@@ -61,7 +61,7 @@ We saw each of these on a real site:
 
 ## Write the playbook
 
-1. Correct only what you saw. Leave a field out if you did not see its value.
+1. Correct only what you saw. Leave a field out if you did not see its value. With `steps_of`, the steps are in the file of that site: a correction there is for each site with this form.
 2. Choose the `level`: `auto` if the agent can do all of it, `confirm` if a link in an email follows, `assist` if the user must be there.
 3. If no way leads to the `goal`, set the `level` to `broken`. Never accept a smaller goal, such as an account that only hides the page.
 4. Set `checked` to the day of the visit.

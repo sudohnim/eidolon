@@ -22,7 +22,7 @@ You need only a browser.
    | `{near}` | Your name and your city, for a search in a link | `name=Jane+Doe&citystatezip=Albany,+NY` |
 
 4. Look for your page, and compare the age, the places and the relatives. Another person can have your name.
-5. Open the link in `optout`, and do the steps at the end of the file.
+5. Open the link in `optout`, and do the steps at the end of the file. With `steps_of`, the other steps are in the file of that site.
 6. Give only what is in `needs`. Never give an ID number, a payment or a password of another account.
 7. Continue only on the sites in `domains`. If a step opens another site, stop.
 8. If `confirm_by` is `email link`, open the link in the email soon. `link_minutes` says how long it works.
@@ -42,7 +42,7 @@ Correct the file, and send the change to the project.
 5. Write no data of a person in the file.
 6. Ask for no ID, payment or password. If the site can ask for one, end the sentence with `: stop, and ask the user.` Eidolon does not load a file that asks for it.
 
-Two people must review a new playbook, and each change of `optout`, `search`, `write_to`, `domains`, `covers`, `mail_from`, `needs` or a link in the steps.
+Two people must review a new playbook, and each change of `optout`, `search`, `write_to`, `domains`, `covers`, `mail_from`, `needs`, `steps_of` or a link in the steps.
 A false entry there sends the data of many people to a stranger.
 The check of the project marks such a change.
 
@@ -66,6 +66,7 @@ The check of the project marks such a change.
 | `link_minutes`, `days` | How long the link works, and how long the site needs |
 | `checked`, `worked` | The last visit, and the last request that a new search proved |
 | `references` | Where a fact came from |
+| `steps_of` | Another site with the same form. This file has only what is different. |
 
 ## License
 

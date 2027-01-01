@@ -93,6 +93,27 @@ def test_a_site_has_one_playbook_with_its_name(sites):
         playbook_of("example.com")
 
 
+def test_a_site_with_the_form_of_another_site_has_its_steps(sites):
+    form, site = sites / "example.com.md", sites / "other.com.md"
+    form.write_text(EXAMPLE)
+    head = EXAMPLE.partition("\n+++\n")[0].replace("example.com", "other.com")
+    other = f'{head}\nsteps_of = "WHO"\n+++\n\nDo the steps of that form.\n'
+    site.write_text(other.replace("WHO", "example.com"))
+    steps = playbook_of("other.com").steps
+    assert steps.startswith("Do the steps of that form.")
+    assert steps.endswith(read(EXAMPLE).steps)
+    assert playbooks.text_of("other.com").endswith(f"{steps}\n")
+    before = playbooks.version("other.com")
+    form.write_text(EXAMPLE.replace("Open the search link", "Open the link"))
+    playbooks.playbooks.cache_clear()
+    assert playbooks.version("other.com") != before
+    for wrong in ("nobody.com", "other.com"):
+        site.write_text(other.replace("WHO", wrong))
+        playbooks.playbooks.cache_clear()
+        with pytest.raises(ValueError, match=f"steps_of .*{wrong}"):
+            playbook_of("other.com")
+
+
 FILES = sorted(p for p in playbooks.SITES.glob("*.md") if p.name != "README.md")
 #: a search through Google finds the pages of a site that has no search link
 SEARCH = "www.google.com"

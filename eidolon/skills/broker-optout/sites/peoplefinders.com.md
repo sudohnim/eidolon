@@ -1,7 +1,7 @@
 +++
 site = "peoplefinders.com"
 name = "PeopleFinders"
-covers = ["privateeye.com"]
+covers = ["privateeye.com"] # its search shows the records of PeopleFinders
 level = "assist"
 harm = "address"
 way = "form"
@@ -27,4 +27,3 @@ The form is only for people in a state with a privacy law, and it refuses the ot
 5. Compare the name with the page of the person: nobody can change the request later. The user ticks the certification. Then press `Submit Request`.
 6. The page proves only that the request arrived. The email `Privacy Request Processed` has the result, and it goes to the person and to the agent. `unable to locate any records` means that nothing is removed: correct the values, and send the form again.
 7. If the site refuses the state, record `refused` with its text. It takes no request by email.
-8. `privateeye.com` has no records: its search shows the ones of PeopleFinders.
