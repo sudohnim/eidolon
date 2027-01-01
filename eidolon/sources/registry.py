@@ -49,6 +49,8 @@ class SourceSpec:
     after: tuple[str, ...] = ()
     #: do not wait when the user gave this input kind
     early_kind: str = ""
+    #: search only what the user gave, and no lead of the scan
+    only_given: bool = False
 
     @property
     def name(self) -> str:
@@ -185,7 +187,7 @@ REGISTRY: tuple[SourceSpec, ...] = (
     SourceSpec(Pgp, "PGP keys", email_input),
     SourceSpec(Holehe, "Holehe", email_input),
     SourceSpec(EmailApis, "Email sign-up checks", email_input),
-    SourceSpec(Maigret, "Username search (Maigret)", username_input),
+    SourceSpec(Maigret, "Username search (Maigret)", username_input, only_given=True),
     SourceSpec(UsernameApis, "Username in public APIs", username_input),
     SourceSpec(Fec, "US election donations", name_input, NAMING, "name"),
     SourceSpec(

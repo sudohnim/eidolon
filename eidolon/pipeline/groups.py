@@ -25,6 +25,7 @@ from eidolon.core.findings import (
     Finding,
     PersonRecord,
     confidence_rank,
+    is_hint,
 )
 from eidolon.core.names import name_words, other_middle, same_person
 from eidolon.core.phones import e164, numbers_in
@@ -386,7 +387,6 @@ def group_results(
     kept: dict[int, list[int]] = {}
     for members, ties in group(name, [*people, *others]):
         wrong = any(p.rejected for p in members)
-        every = [proof for p in members for proof in p.proofs]
         for person in members:
             f = updates.get(id(person.finding), person.finding)
             if person.rejected or isinstance(f, Credential):
@@ -399,7 +399,11 @@ def group_results(
                     "the same person as on a page that you rejected"
                 )
             else:
-                best = [_level(p) for p in members if p.finding is not person.finding]
+                # a hint gets help from the other results, and gives none
+                count = [p for p in members if p is person or not is_hint(p.finding)]
+                best = [_level(p) for p in count if p.finding is not person.finding]
+                best.append(f.confidence)
+                every = [proof for p in count for proof in p.proofs]
                 if every and strength(name, every) >= SURE:
                     best.append(Confidence.PROBABLE)
                 lifted = min(

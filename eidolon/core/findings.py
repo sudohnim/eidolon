@@ -249,6 +249,13 @@ class PersonRecord(Finding):
         return self.address or "; ".join(self.jobs)
 
 
+def is_hint(finding: Finding) -> bool:
+    """Only Maigret found it, and the user did not confirm it. Maigret checks no
+    certificates, so somebody in the network can change what it reads."""
+    sure = finding.confidence == Confidence.CONFIRMED
+    return finding.sources == ["maigret"] and not sure
+
+
 #: each type of finding, in the order of the report
 FINDING_TYPES: tuple[type[Finding], ...] = (
     Breach,

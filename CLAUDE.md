@@ -57,6 +57,7 @@ At the end, all results are applied again in a fixed order, so the order of arri
 
 **Matching** (`eidolon/pipeline/groups.py`, `eidolon/pipeline/matching.py`): each fact that two results share has a weight (`WEIGHTS`), and the number of people with the name (`eidolon/data/surnames.json`) lowers the total.
 Results that share enough are one person. A group that holds a proven result lifts the others.
+A result of Maigret alone proves nothing (`is_hint`), because Maigret checks no certificates. It gets only the username that the user gave.
 A page needs no question if the name, the age and the city agree and nobody else fits.
 `tests/test_precision.py` measures it with invented people. Do not lower its limits.
 

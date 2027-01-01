@@ -92,7 +92,7 @@ class _Schedule:
                 update={"classifications": [pivot], "findings": []}
             )
             for spec in REGISTRY:
-                inp = spec.input_for(target)
+                inp = None if spec.only_given else spec.input_for(target)
                 if inp is not None:
                     self._start(spec, inp, pivot)
 

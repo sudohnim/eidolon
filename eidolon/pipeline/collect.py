@@ -3,7 +3,7 @@
 import hashlib
 import re
 
-from eidolon.core.findings import Confidence, Finding, confidence_rank
+from eidolon.core.findings import Confidence, Finding, confidence_rank, is_hint
 from eidolon.core.names import given_names, name_words
 from eidolon.core.phones import shows
 from eidolon.core.places import state_code
@@ -105,7 +105,10 @@ def apply_selector_confidence(
         ):
             level = max(level, Confidence.POSSIBLE, key=confidence_rank)
         capped = min(level, sel.confidence, key=confidence_rank)
-        level = max(capped, _identity_proof(f, inputs) or capped, key=confidence_rank)
+        proof = _identity_proof(f, inputs)
+        if proof and is_hint(f):
+            proof = Confidence.PROBABLE
+        level = max(capped, proof or capped, key=confidence_rank)
         profile = dict(f.payload.get("profile") or {})
         if str(profile.get("country") or "").lower() in lived:
             profile.pop("country")

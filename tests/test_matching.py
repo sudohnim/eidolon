@@ -16,6 +16,7 @@ from eidolon.core.pages import SeenPage
 from eidolon.core.places import places_in
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
+from eidolon.pipeline.collect import apply_selector_confidence
 from eidolon.pipeline.decisions import decision_node
 from eidolon.pipeline.matching import match_node
 from eidolon.report.builders import build_report_model
@@ -110,6 +111,23 @@ def test_a_link_on_a_proven_profile_counts():
     # anyone can link to someone else
     fan = account(website="https://own.com/janedoe")
     assert level(match(fan, account("Own", "confirmed"))) == "unverified"
+
+
+@pytest.mark.parametrize(
+    "source, own, other",
+    [("maigret", "probable", "unverified"), ("github", "confirmed", "probable")],
+)
+def test_maigret_alone_is_no_proof(source, own, other):
+    """It checks no certificates, so somebody can change what it reads."""
+    state = intake(ScanRequest(email="jane@b.com"))
+    shows = {"email": "jane@b.com", "phone": "+14155550123"}
+    first = account("First", link="https://second.com/x", **shows)
+    second = account("Second", phone="+14155550123")
+    first.sources, second.sources = [source], ["username_apis"]
+    second.url = "https://second.com/x"
+    found, _ = apply_selector_confidence(state, [first, second])
+    after = match_node(state.model_copy(update={"findings": found})).findings
+    assert [x.confidence for x in after] == [own, other]
 
 
 def test_the_report_says_what_matches():

@@ -17,6 +17,7 @@ from eidolon.core.findings import (
     Finding,
     PersonRecord,
     confidence_rank,
+    is_hint,
 )
 from eidolon.core.names import middle_name, name_words, other_middle, same_person
 from eidolon.core.places import (
@@ -130,6 +131,7 @@ def _linked(state: ScanState, account: Account) -> list[str]:
         a.platform
         for a in state.findings_of(Account)
         if a is not account
+        and not is_hint(a)
         and _rank(a) >= confidence_rank(Confidence.PROBABLE)
         and own
         and own in links(a)

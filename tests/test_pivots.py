@@ -19,6 +19,7 @@ def _leak(**fields) -> Credential:
 
 
 def test_username_pivot_searches_the_leaked_username(monkeypatch):
+    """Maigret gets only the username that the user gave."""
     searched = []
 
     def fake_collect(tool, inp):
@@ -37,7 +38,6 @@ def test_username_pivot_searches_the_leaked_username(monkeypatch):
 
     assert sorted(searched) == [
         ("github", "janed92"),
-        ("maigret", "janed92"),
         ("stealer_username", "janed92"),
         ("username_apis", "janed92"),
     ]
@@ -74,7 +74,7 @@ def test_a_scan_follows_at_most_three_usernames():
 
 def test_a_follow_up_search_that_fails_is_a_failed_source(monkeypatch):
     def fail(tool, inp):
-        if tool.name == "maigret":
+        if tool.name == "username_apis":
             raise RuntimeError
         return SourceResult(name=tool.name)
 
@@ -82,9 +82,9 @@ def test_a_follow_up_search_that_fails_is_a_failed_source(monkeypatch):
     monkeypatch.setattr(schedule._Schedule, "start_ready", lambda self: None)
     out = schedule.scan_node(_scan(_leak(username="janed92")))
     assert out.failed_sources() == [
-        "maigret for janed92: FAILED. The result is unknown. "
-        "Reason: maigret raised: RuntimeError"
+        "username_apis for janed92: FAILED. The result is unknown. "
+        "Reason: username_apis raised: RuntimeError"
     ]
-    assert out.unfinished() == {"maigret"}
+    assert out.unfinished() == {"username_apis"}
     report = render_markdown(build_report_model(out))
-    assert "no answer for janed92 (maigret raised: RuntimeError)" in report
+    assert "no answer for janed92 (username_apis raised: RuntimeError)" in report

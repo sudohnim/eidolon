@@ -30,7 +30,7 @@ Start with the free ones.
 
 The other variables are in [`.env.example`](../.env.example), each with a comment.
 
-Without a key, the scan still searches XposedOrNot, Hudson Rock (your own email or username), Holehe, Maigret (only with a username), GitHub, Gravatar, PGP keys, the public registers and Common Crawl.
+Without a key, the scan still searches XposedOrNot, Hudson Rock (your own email or username), Holehe, Maigret (only a username that you give), GitHub, Gravatar, PGP keys, the public registers and Common Crawl.
 
 ## 3. Scan
 
