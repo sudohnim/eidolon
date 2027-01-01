@@ -200,6 +200,13 @@ def next_step(scan_id: str) -> dict:
     return _run_of(plan_of(scan_id))
 
 
+@mcp.tool(annotations=READS)
+def status(scan_id: str) -> str:
+    """What waits for the USER on the people-search sites, and until when: one table,
+    the shortest time first. It also counts the pages. Show it to the user as it is."""
+    return optouts.status(plan_of(scan_id))
+
+
 @mcp.tool(annotations=WRITES)
 async def approve(scan_id: str) -> dict:
     """Let eidolon ask the USER one question for all pages, and return the next step.

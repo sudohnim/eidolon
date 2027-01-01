@@ -39,6 +39,7 @@ def test_a_client_can_see_which_tool_changes_or_sends_something():
             "get_steps",
             "get_playbook",
             "next_step",
+            "status",
             "check_link",
             "get_report",
             "get_evidence",

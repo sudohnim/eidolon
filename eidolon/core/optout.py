@@ -87,6 +87,12 @@ class OptOut(BaseModel):
     missing: datetime | None = None
 
     @property
+    def shown(self) -> str:
+        """The state as the user sees it."""
+        words = (word for word, every in SHOWN.items() if self.status in every)
+        return next(words) if self.page else "to search"
+
+    @property
     def no_record(self) -> bool:
         """The site knows nobody with the details of the request."""
         return self.status == "refused" and "no record" in self.reason.lower()
@@ -176,6 +182,5 @@ def pages_of(state: ScanState, past: list[OptOut]) -> list[OptOut]:
 
 def numbers(pages: Iterable[OptOut]) -> dict[str, int]:
     """How many pages the user sees in each state."""
-    count = Counter(p.status for p in pages)
-    shown = {word: sum(count[s] for s in every) for word, every in SHOWN.items()}
-    return {word: number for word, number in shown.items() if number}
+    count = Counter(p.shown for p in pages)
+    return {word: count[word] for word in SHOWN if count[word]}

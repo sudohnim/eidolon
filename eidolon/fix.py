@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Literal
 
 from eidolon import optout
-from eidolon.app import runner
+from eidolon.app import optouts, runner
 from eidolon.core import repository, subjects
 from eidolon.core.authorization import Authorization
 from eidolon.core.leaks import Leak, LeakFix, progress
@@ -326,7 +326,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     only = commands.choices["optout"].add_mutually_exclusive_group()
     only.add_argument(
-        "--due", action="store_true", help="Only say what is due. Use it in a daily job"
+        "--due",
+        action="store_true",
+        help="Only show what is left. Use it in a daily job",
     )
     only.add_argument(
         "--results",
@@ -379,7 +381,9 @@ def main(argv: list[str]) -> None:
         if args.command == "optout" and args.results:
             return print(optout.results(state), end="")
         if args.command == "optout":
-            return optout.show_due(state) if args.due else optout.run(state, _ask)
+            if args.due:
+                return print(optouts.status(state))
+            return optout.run(state, _ask)
         if args.due and not due(state):
             print("No change is due for a check.")
             return

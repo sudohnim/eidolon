@@ -15,7 +15,7 @@ from eidolon import config
 from eidolon.app.runner import add_pages, change, decide
 from eidolon.core import subjects
 from eidolon.core.findings import BrokerRecord
-from eidolon.core.optout import OptOut, Result, pages_of, seen_pages
+from eidolon.core.optout import OptOut, Result, numbers, pages_of, seen_pages
 from eidolon.core.pages import SeenPage
 from eidolon.core.places import state_code
 from eidolon.core.playbooks import (
@@ -31,6 +31,7 @@ from eidolon.core.state import ScanState
 from eidolon.core.streets import hider
 from eidolon.pipeline.leaks.brokers import DROP, deletion_request, deletion_right
 from eidolon.pipeline.look import site_links
+from eidolon.utils import counted
 
 #: the sites that one step gives
 FEW = 5
@@ -52,18 +53,20 @@ STEPS = {
     "wait": "Nothing is left to do now",
 }
 Step = Literal["confirm", "send", "search", "approve", "list", "wait"]
+#: how long the user has for a page, if no time is known
+SOON, ANY_TIME = "soon: nobody knows the limit", "any time"
 #: what the user says about a page in the one question of the step approve
 ASKED = ("ask", "gone", "approve")
-#: what the user does for a page on their list, the shortest time first
+#: what the user does for a page, the shortest time first
 BY_USER = {
-    "confirm": "Opens the link, or gives the code, that the site sent",
-    "send": "Does the check, the call or the login of the form",
-    "ask": "Says if the page is theirs, in the question of approve",
-    "check": "Corrects the details that the site does not know. Then approve asks for "
-    "a new OK",
-    "write": "Sends the request by email, because the site refused",
-    "search": "Opens the link, and looks for a page",
-    "approve": "Left the page out. If they want the request now, approve asks again",
+    "confirm": "Open the link, or give the code, that the site sent",
+    "send": "Do the check, the call or the login of the form",
+    "ask": "Say if the page is yours",
+    "check": "Correct the details that the site does not know",
+    "write": "Send the request by email, because the site refused",
+    "search": "Open the search of the site, and look for your page",
+    "approve": "Give the OK for the request",
+    "gone": "Say if the page is gone",
 }
 #: the facts of a playbook that the steps with a page need
 FACTS = {
@@ -170,7 +173,7 @@ def _step(page: OptOut, playbook: Playbook) -> str:
         "check": True,
         "write": True,
     }
-    if known.get(need) or (page.by_user and need in BY_USER):
+    if known.get(need) or (page.by_user and need not in ("gone", "wait")):
         return "list"
     return "approve" if need in ASKED else need
 
@@ -213,16 +216,51 @@ def _todo(state: ScanState, later: Collection[str]) -> dict[str, list[OptOut]]:
     return todo
 
 
-def due(state: ScanState) -> dict[str, list[str]]:
-    """step -> the names of its sites, without the ones that wait."""
-    todo = _todo(state, ())
-    todo.pop("wait")
-    return {s: _names(pages) for s, pages in todo.items() if pages}
-
-
 def _names(pages: list[OptOut]) -> list[str]:
     books = [b for p in pages if (b := playbook_of(p.site))]
     return list(dict.fromkeys(b.name for b in books))
+
+
+def status(state: ScanState) -> str:
+    """What waits for the user, the shortest time first, and how far the run is."""
+    todo = _todo(state, ())
+    waits: dict[tuple[str, str, str], list[str]] = {}
+    for page in [*todo["approve"], *todo["list"]]:
+        if book := playbook_of(page.site):
+            row = (_until(page, book), page.shown, BY_USER[_need(page, book)])
+            waits.setdefault(row, []).append(book.name)
+    lines = ["| Sites | State | You do | Until |", "|---|---|---|---|"]
+    for row in sorted(waits, key=lambda x: (x[0] == ANY_TIME, x[0] != SOON, x[0])):
+        until, shown, do = row
+        names = ", ".join(dict.fromkeys(waits[row]))
+        lines.append(f"| {names} | {shown} | {do} | {until} |")
+    words = {"confirm": ("email",), "send": ("form",), "search": ("search", "searches")}
+    left = [counted(len(todo[x]), *word) for x, word in words.items() if todo[x]]
+    pages = subjects.requests_of(state)
+    counts = [f"{n} {word}" for word, n in numbers(pages).items()]
+    facts = {
+        "Left to do": ", ".join(left) or "nothing",
+        "Your pages": ", ".join(counts) or "none",
+        "Came back": ", ".join(_names([p for p in pages if p.status == "back"])),
+        "Next search": next_search(state),
+    }
+    return "\n".join(
+        [
+            *(lines if waits else ["Nothing waits for you."]),
+            "",
+            *(f"{name}: {text}." for name, text in facts.items() if text),
+        ]
+    )
+
+
+def _until(page: OptOut, playbook: Playbook) -> str:
+    """How long the user has for a page."""
+    if _need(page, playbook) != "confirm":
+        return ANY_TIME
+    if not playbook.link_minutes:
+        return SOON
+    end = page.changed_at + timedelta(minutes=playbook.link_minutes)
+    return f"{end.astimezone():%Y-%m-%d %H:%M}"
 
 
 def results(state: ScanState) -> list[OptOut]:
@@ -258,7 +296,6 @@ def next_step(state: ScanState, later: Collection[str] = ()) -> dict[str, Any]:
         "playbooks": {site: text for x in texts for site, text in x.items()},
         "left": {s: len(todo[s]) for s in STEPS if s != "wait" and todo[s]},
         "drop": DROP * (state_code(state.location_state or "") == "ca"),
-        "came_back": _names([p for p in every if p.status == "back"]),
         "next_search": next_search(state),
     }
 
@@ -293,13 +330,14 @@ def _row(
     need = _need(page, playbook)
     user = BY_USER[need] if _step(page, playbook) == "list" else ""
     if need == "send" and not playbook.checked:
-        user = "Does each step together with you, because nobody tried them yet"
+        user = "Do each step together with the agent: nobody tried them yet"
     row: dict[str, Any] = {
         "site": page.site,
         "name": playbook.name,
         "step": need,
         "user": user,
         "page": page.page,
+        "since": f"{page.day}",
         "reason": page.reason,
     }
     if not page.page:

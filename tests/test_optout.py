@@ -101,10 +101,10 @@ def remember(scan_id, *pages):
         subject.add(subjects.Subject(optouts=list(pages)))
 
 
-def all_searched(scan_id):
-    """Each site had a search that found nothing."""
-    links = site_links(repository.load(scan_id))
-    remember(scan_id, *(OptOut(site=site).to("not found") for site in links))
+def all_searched(scan_id, *but):
+    """Each site had a search that found nothing, ``but`` these."""
+    every = [x for x in site_links(repository.load(scan_id)) if x not in but]
+    remember(scan_id, *(OptOut(site=site).to("not found") for site in every))
 
 
 def seen(url=NUWBER, address="12 Oak St, Albany", days=0):
@@ -237,6 +237,45 @@ def test_a_request_that_needs_the_user_goes_to_their_list(scan_id):
         assert server.get_plan(scan_id)["pages"] in ({"ready": 1}, {"sent": 1})
         run = tell(scan_id, "spokeo.com", after, SPOKEO)
         assert run["step"] == {"sent": "confirm", "confirmed": "wait"}[after]
+
+
+def test_one_table_says_what_waits_for_the_user_and_until_when(scan_id):
+    assert server.status(scan_id).splitlines() == [
+        "Nothing waits for you.",
+        "",
+        f"Left to do: {len(site_links(repository.load(scan_id)))} searches.",
+        "Your pages: none.",
+    ]
+    all_searched(scan_id, "whitepages.com", "thatsthem.com")
+    links = {x: f"https://{x}/p/1" for x in ("spokeo.com", "radaris.com", "unmask.com")}
+    for site, link in links.items():
+        remember(
+            scan_id, approved(link, site).to("sent" if site[0] in "sr" else "refused")
+        )
+        if site != "unmask.com":
+            tell(scan_id, site, "needs user", link)
+    for site in ("whitepages.com", "thatsthem.com"):
+        tell(scan_id, site, "needs user", reason="Access denied")
+    add(scan_id, NUWBER, mine=False, address="1 Elm St, Troy")
+    until = datetime.now() + timedelta(days=3)
+    head, _, *rows, _, left, pages, day = server.status(scan_id).splitlines()
+    assert head == "| Sites | State | You do | Until |"
+    assert rows == [
+        "| Radaris | sent | Open the link, or give the code, that the site sent | "
+        "soon: nobody knows the limit |",
+        "| Spokeo | sent | Open the link, or give the code, that the site sent | "
+        f"{until:%Y-%m-%d %H:%M} |",
+        "| Nuwber | yours? | Say if the page is yours | any time |",
+        "| UnMask | refused | Send the request by email, because the site refused | "
+        "any time |",
+        "| Whitepages, ThatsThem | to search | Open the search of the site, and look "
+        "for your page | any time |",
+    ]
+    assert (left, pages) == (
+        "Left to do: nothing.",
+        "Your pages: 1 yours?, 2 sent, 1 refused.",
+    )
+    assert day == f"Next search: {date.today() + timedelta(days=120)}."
 
 
 def test_a_run_without_the_user_gets_the_searches_first(scan_id, monkeypatch):
@@ -720,7 +759,7 @@ def test_a_batch_has_the_pages_of_one_person():
     assert all(not x.optouts for x in subjects.everyone() if "mark" in str(x.signs))
 
 
-def test_a_daily_job_says_what_is_due_and_starts_nothing(scan_id, monkeypatch, capsys):
+def test_a_daily_job_says_what_is_left_and_starts_nothing(scan_id, monkeypatch, capsys):
     monkeypatch.setattr("builtins.input", lambda _: pytest.fail("it asks"))
     monkeypatch.setattr(runner, "run_scan", lambda *_, **__: pytest.fail("it scans"))
 
@@ -728,14 +767,13 @@ def test_a_daily_job_says_what_is_due_and_starts_nothing(scan_id, monkeypatch, c
         fix.main(["optout", scan_id, "--due"])
         return capsys.readouterr().out
 
-    first = due()
-    assert first.startswith("SEARCH: ") and "InfoTracer, " in first
     all_searched(scan_id)
     day = date.today() + timedelta(days=120)
-    assert due() == f"No site is due. The next search is on {day}.\n"
+    nothing = "Nothing waits for you.\n\nLeft to do: nothing.\nYour pages: none.\n"
+    assert due() == f"{nothing}Next search: {day}.\n"
     late = OptOut(site="spokeo.com").to("not found")
     remember(scan_id, late.model_copy(update={"check_on": date.today()}))
-    assert "SEARCH: Spokeo\n" in due()
+    assert "Left to do: 1 search.\n" in due()
 
 
 def test_a_page_that_came_back_is_named_with_its_site(scan_id, monkeypatch, capsys):
@@ -744,11 +782,10 @@ def test_a_page_that_came_back_is_named_with_its_site(scan_id, monkeypatch, caps
     old = OptOut(site="nuwber.com", page=NUWBER, status="sent").to("gone")
     early = old.changed_at - timedelta(days=30)
     remember(scan_id, old.model_copy(update={"changed_at": early}))
-    assert server.next_step(scan_id)["came_back"] == ["Nuwber"]
     monkeypatch.setattr("builtins.input", lambda _: "q")
     for option in ([], ["--due"]):
         fix.main(["optout", scan_id, *option])
-        assert "CAME BACK: Nuwber\n" in capsys.readouterr().out
+        assert "Came back: Nuwber.\n" in capsys.readouterr().out
 
 
 def test_the_file_with_the_results_has_no_personal_data(scan_id, capsys):

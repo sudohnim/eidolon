@@ -372,6 +372,30 @@
     }
   },
   {
+    "name": "status",
+    "description": "What waits for the USER on the people-search sites, and until when: one table,\nthe shortest time first. It also counts the pages. Show it to the user as it is.",
+    "inputSchema": {
+      "properties": {
+        "scan_id": {
+          "title": "Scan Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scan_id"
+      ],
+      "title": "statusArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": true,
+      "destructiveHint": null,
+      "idempotentHint": null,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "approve",
     "description": "Let eidolon ask the USER one question for all pages, and return the next step.\n\neidolon shows the requests that are ready with the fields that each site gets, the\npages that can be about another person, and the pages that a new search does not\nshow. Ask nothing of this in the chat. Only this answer lets a request become\n``sent``. Call it at the step ``approve``, or when the user wants to answer for a\npage on their ``list``.",
     "inputSchema": {

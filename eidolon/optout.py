@@ -48,24 +48,6 @@ ANSWERS: dict[str, dict[str, tuple[str, Result]]] = {
 }
 
 
-def show_due(state: ScanState) -> None:
-    """What is due now, for a daily job. Asks nothing, and starts no scan."""
-    _came_back(optouts.next_step(state)["came_back"])
-    due = optouts.due(state)
-    for step, names in due.items():
-        print(f"{step.upper()}: {', '.join(names)}")
-    if due:
-        print("\nRun 'eidolon optout' to continue.")
-    else:
-        day = optouts.next_search(state)
-        print("No site is due." + f" The next search is on {day}." * bool(day))
-
-
-def _came_back(names: list[str]) -> None:
-    if names:
-        print(f"\nCAME BACK: {', '.join(names)}")
-
-
 def results(state: ScanState) -> str:
     """The sites, the results and the dates as CSV, without a fact of the person."""
     out = io.StringIO()
@@ -80,10 +62,9 @@ def results(state: ScanState) -> str:
 def run(state: ScanState, ask: Ask) -> None:
     """Do the next step until nothing is left, or the user stops."""
     later: set[str] = set()
-    first = optouts.next_step(state)
-    _came_back(first["came_back"])
-    if first["drop"]:
-        print(f"\nOne request goes to each registered broker: {first['drop']}")
+    print(f"\n{optouts.status(state)}")
+    if drop := optouts.next_step(state)["drop"]:
+        print(f"\nOne request goes to each registered broker: {drop}")
     while True:
         now = optouts.next_step(state, later)
         step, hide = now["step"], hider(state)

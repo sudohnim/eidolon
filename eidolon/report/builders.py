@@ -277,9 +277,9 @@ def _pages(state: ScanState) -> list[str]:
     """How many pages are in each state, and on which sites."""
     sites: dict[str, list[str]] = {}
     for page in requests_of(state):
-        word = next(word for word, every in SHOWN.items() if page.status in every)
         playbook = playbook_of(page.site)
-        sites.setdefault(word, []).append(playbook.name if playbook else page.site)
+        name = playbook.name if playbook else page.site
+        sites.setdefault(page.shown, []).append(name)
     if not sites:
         return []
     return [
