@@ -130,5 +130,5 @@ def test_the_loop_has_each_step_and_one_question():
     loop = text.split("## The loop")[1].split("\n## ")[0]
     steps = re.findall(r"^\d\. `(\w+)`: (.+)$", loop, re.M)
     assert {step for step, _ in steps} == set(get_args(optouts.Step))
-    assert [step for step, do in steps if "Ask one time" in do] == ["approve"]
+    assert [step for step, do in steps if "one question" in do] == ["approve"]
     assert "ask for the OK. Then send" not in text

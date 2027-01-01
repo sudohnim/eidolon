@@ -49,10 +49,9 @@ The steps come in this order, so that a site that needs the user never stops the
 1. `confirm`: open the link in the email of the site, as below.
 2. `send`: do the steps of each playbook, without another question. Stop only for a case in the tables below.
 3. `search`: open the search link of each site. Record each page with `add_page`, then `found` or `not found` with `update_run`. Only open and read pages: before the OK, eidolon asks the user about each click and each typed text.
-4. `approve`: read the playbook of each site, and show one batch: each site, each page, the names of the fields, and who gets them. Say which steps nobody can take back. Ask one time, and call `approve_batch(scan_id, batch)` with only what the user saw. If the user takes out a site, leave it out. The server can ask the user again: only their answer there counts.
-5. `ask`: use the skill `confirm-identity` for these pages.
-6. `list`: only the user can do these, as below. They can do them later, or never.
-7. `wait`: nothing is left now. Tell the user the day in `next_search`, and call `get_run` again on that day.
+4. `approve`: call `approve(scan_id)`, and ask nothing in the chat. eidolon shows the user one question for all pages: which requests can go, which pages are theirs, and which pages are gone. Only their answer there counts.
+5. `list`: only the user can do these, as below. They can do them later, or never.
+6. `wait`: nothing is left now. Tell the user the day in `next_search`, and call `get_run` again on that day.
 
 If a site shows a check for a person, refuses you, or sends an email that you cannot read, record `needs user` with `update_run`, and go on with the next site. Never ask the user in the middle of these steps.
 Send nothing outside the batch. A new page, field or receiver needs a new OK.
@@ -77,9 +76,8 @@ Do this part only if you have a browser that the user can see, or give the links
    Change the site after each search. Before you open another page of the same site, wait 10 seconds.
    If a site says "too many requests" or "rate limit", open nothing more on it today. Record `broken` for its search, with the text as the `reason`: `get_run` gives it again tomorrow.
 2. Open the full page of each person who can be the user. A list of results is not enough: it leaves out the facts that show another person.
-3. Compare the middle name, the birth month, the places and their years, and the relatives with what the user said. If a fact is different, say it when you ask. Never call a page a good match before this step.
-4. For each page that can be about the user, call `add_page(scan_id, page)` with only what the page shows: also the age, the relatives, and the address of today first. Eidolon decides if the page needs a question.
-5. If the next step is `ask`, use the skill `confirm-identity`.
+3. Compare the middle name, the birth month, the places and their years, and the relatives with what the user said. If the middle name or the birth month is different, the page is about another person: leave it out.
+4. Call `add_page(scan_id, page)` for each other page, with only what the page shows: also the middle name, the age, the relatives, and the address of today first. Ask nothing about it: if eidolon is not sure, `approve` asks the user.
 
 ## Remove a page
 
@@ -99,11 +97,10 @@ Read only the playbook of the site that is next: `sites/<site>.md`, or `get_play
 
 A site can have several records of one person, such as one for each old address.
 
-1. Show all records that the search gives, and let the user mark each one that is theirs.
-2. Call `add_page(scan_id, page)` for each of these records. Each one has its own state.
-3. Do the steps of the playbook for one record. Then do them again for the next one, if `records` is `one at a time`.
-4. Search again after each one: a site can show only one record at a time, or show another one after a removal.
-5. Record `not found` for the site only when a new search shows no record that the user marked. The site is done only then.
+1. Call `add_page(scan_id, page)` for each record that can be about the user. Each one has its own state.
+2. Do the steps of the playbook for one record. Then do them again for the next one, if `records` is `one at a time`.
+3. Search again after each one: a site can show only one record at a time, or show another one after a removal.
+4. Record `not found` for the site only when a new search shows no record of the user. The site is done only then.
 
 ### The list of the user
 
@@ -113,7 +110,8 @@ Each site has a `step`, and `user` says what the user does there. The groups com
 
 - `confirm`: the user opens the link, or reads the code, in their email.
 - `send`: open each form of the group in its own tab, and fill it up to its check for a person. Show one list: each tab, and what the user does there. Then look at the tabs in turn. When a check is complete, compare the form with the batch, and send it at once: a check can expire after 2 minutes. If a check comes only after the button, press the button first. If a check expired, ask the user to do it again, and keep the filled form.
-- `check`: the site found no record. Compare the details that it got with what the page `shows`: the spelling of the name, the birth date, the house number and the ZIP code. Ask the user which one is wrong, and call `approve_batch` for the page with their new OK.
+- `check`: the site found no record. Compare the details that it got with what the page `shows`: the spelling of the name, the birth date, the house number and the ZIP code. Ask the user which one is wrong. Then call `approve`, which asks for the new OK.
+- `ask` and `approve`: the user gave no answer, or left the page out. Name these pages with their links. If the user wants to answer now, call `approve`.
 - `write`: the site refused. Show the reason, and the `request` for its privacy address.
 - `search`: give the links. Record each page that the user finds with `add_page`.
 

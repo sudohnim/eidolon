@@ -29,10 +29,7 @@ Call `get_plan(scan_id)` first. If you have no scan id, call `list_scans`.
 6. Look at the new list. An answer can change other leaks, so read it again before the next questions.
 7. Stop when the user wants to stop. The other pages stay `undecided`.
 
-## Before an opt-out batch
+## The pages of people-search sites
 
+Ask nothing about these pages here. The tool `approve` shows them to the user with the requests.
 A request for a page of another person removes their data, and gives the site yours.
-
-1. Look at the step of `get_run(scan_id)`. If it is `ask`, do the steps above for its pages first.
-2. Show what each page `shows`: the name, the age, the addresses and the relatives.
-3. A page without an answer never goes into a batch: `approve_batch` refuses it.

@@ -10,7 +10,8 @@ from collections.abc import Callable
 from typing import Any
 
 from eidolon.app import optouts, runner
-from eidolon.core.optout import Approval, Result
+from eidolon.core import subjects
+from eidolon.core.optout import Result
 from eidolon.core.pages import SeenPage
 from eidolon.core.playbooks import playbook_of
 from eidolon.core.state import ScanState
@@ -22,6 +23,11 @@ from eidolon.sources.registry import resolve_name
 Row = dict[str, Any]
 #: asks a question, and gives one of the keys or q
 Ask = Callable[[str, str], str]
+#: what one answer decides about one page
+QUESTIONS = {
+    "ask": "Is this page about you? A yes is also the OK for the request.",
+    "gone": "A search did not show this page. Is it gone?",
+}
 #: the answers of each step: the key, the text and the status
 ANSWERS: dict[str, dict[str, tuple[str, Result]]] = {
     "search": {
@@ -87,24 +93,24 @@ def run(state: ScanState, ask: Ask) -> None:
         ]
         if step == "wait":
             break
-        if step == "list":
+        if step in ("approve", "list"):
             step = rows[0]["step"]
+            rows = [row for row in rows if row["step"] == step]
         left = ", ".join(f"{name}: {count}" for name, count in now["left"].items())
         print(f"\nLEFT  {left}")
-        if step == "ask":
-            print(f"\n{rows[0]['name']}  {_shows(rows[0])}")
-            answer = ask(
-                "  Is this page about you? [y]es  [n]o  [l]ater  [q]uit:", "ynl"
-            )
+        if step in QUESTIONS:
+            _show(rows[0])
+            answer = ask(f"  {QUESTIONS[step]} [y]es  [n]o  [l]ater  [q]uit:", "ynl")
             if answer == "q":
                 return
             if answer == "l":
                 later.add(rows[0]["page"])
             else:
-                state = _decide(state, rows[0]["value"], answer == "y")
+                state = optouts.answer(state, {(step, rows[0]["page"]): answer == "y"})
         elif step in ("approve", "check"):
-            if batch := _batch(step, rows, ask):
-                state = optouts.approve(state, batch)
+            if _batch(step, rows, ask):
+                yes = {(step, row["page"]): True for row in rows}
+                state = optouts.answer(state, yes)
             else:
                 later |= {row["page"] for row in rows}
         elif step == "write":
@@ -155,10 +161,16 @@ def _record(state: ScanState, row: Row, status: Result) -> ScanState:
             return state
         for page, mine in pages:
             state = runner.add_page(state, page, False)
-            state = _decide(state, page.url, mine)
+            said = [page.url]
+            state = runner.decide(state, said * mine, said * (not mine))
     elif status == "refused":
         reason = _read("  What did the site say? ")[:500]
-    return optouts.record(state, row["site"], status, row["page"], reason)
+    state = optouts.record(state, row["site"], status, row["page"], reason)
+    if status != "not found":
+        return state
+    # the user looked at the site, so nobody asks them again
+    here = [p for p in subjects.requests_of(state) if p.site == row["site"]]
+    return optouts.answer(state, {("gone", p.page): True for p in here if p.missing})
 
 
 def _read(question: str) -> str:
@@ -186,35 +198,24 @@ def _pages(state: ScanState) -> list[tuple[SeenPage, bool]]:
     return out
 
 
-def _decide(state: ScanState, value: str, mine: bool) -> ScanState:
-    return runner.decide(state, [value] if mine else [], [] if mine else [value])
-
-
-def _shows(row: Row) -> str:
+def _show(row: Row) -> None:
+    """One page, and what the site gets in a request."""
     shows = row.get("shows") or {}
     facts = [row["link"], shows.get("name"), shows.get("age")]
     facts += [*shows.get("addresses", [])[:3], *shows.get("relatives", [])[:3]]
-    return sanitize_inline(", ".join(filter(None, facts)))
+    print(f"\n  {row['name']}  {sanitize_inline(', '.join(filter(None, facts)))}")
+    print(f"    needs: {', '.join(row['needs'])}")
+    print(f"    goes to: {', '.join(row['domains'])}")
 
 
-def _batch(step: str, rows: list[Row], ask: Ask) -> list[Approval]:
-    """The requests that the user approved, or none."""
+def _batch(step: str, rows: list[Row], ask: Ask) -> bool:
+    """If the user gives the OK for these requests."""
     if step == "check":
         print("\nThese sites know nobody with your details. Compare them first.")
     print("\nTHE BATCH")
-    batch = []
     for row in rows:
-        item = Approval(
-            page=row["page"],
-            fields=row["needs"] or ["page link"],
-            receivers=row["domains"],
-        )
-        batch.append(item)
-        print(f"\n  {row['name']}  {_shows(row)}")
-        print(f"    needs: {', '.join(item.fields)}")
-        print(f"    goes to: {', '.join(item.receivers)}")
-    said = ask("\nDo you want to send these requests? [y]es [n]o:", "yn")
-    return batch if said == "y" else []
+        _show(row)
+    return ask("\nDo you want to send these requests? [y]es [n]o:", "yn") == "y"
 
 
 def _write(row: Row) -> None:

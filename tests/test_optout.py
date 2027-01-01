@@ -9,7 +9,7 @@ from eidolon import config, fix
 from eidolon.app import optouts, runner
 from eidolon.core import repository, subjects
 from eidolon.core.authorization import Authorization
-from eidolon.core.optout import FOLLOWS, SEARCHED, Approval, OptOut
+from eidolon.core.optout import FOLLOWS, SEARCHED, OptOut
 from eidolon.core.pages import SeenPage
 from eidolon.core.playbooks import playbook_of, rank, version
 from eidolon.core.request import ScanRequest
@@ -106,11 +106,27 @@ def all_searched(scan_id):
     remember(scan_id, *(OptOut(site=site).to("not found") for site in links))
 
 
-def add(scan_id, url, mine=True, address="12 Oak St, Albany"):
-    page = SeenPage(url=url, name="Jane Quackenbush", addresses=[address])
+def add(scan_id, url, mine=True, address="12 Oak St, Albany", days=0):
+    when = date.today() - timedelta(days=days)
+    page = SeenPage(url=url, name="Jane Quackenbush", addresses=[address], seen_on=when)
     server.add_page(scan_id, page)
     if mine:
         server.update_plan(scan_id, mine=[url])
+
+
+def say(scan_id, *yes, no=(), later=()):
+    """The user answers for their pages, and the run gives the next step."""
+    said = dict.fromkeys(yes, True) | dict.fromkeys(no, False) | dict.fromkeys(later)
+    steps = asked(scan_id)
+    answers = {(steps[page], page): value for page, value in said.items()}
+    optouts.answer(repository.load(scan_id), answers)
+    return server.get_run(scan_id)
+
+
+def asked(scan_id):
+    """page -> what the one question asks about it"""
+    rows = optouts.to_answer(repository.load(scan_id))
+    return {x["page"]: x["step"] for x in rows}
 
 
 def sites(run):
@@ -147,25 +163,26 @@ def test_the_worst_sites_that_one_request_closes_come_first(scan_id):
 def test_each_page_gets_the_step_of_its_status(scan_id):
     all_searched(scan_id)
     add(scan_id, NUWBER, mine=False)
-    run = server.get_run(scan_id)
-    assert (run["step"], sites(run)) == ("ask", ["nuwber.com"])
-    assert run["sites"][0]["shows"]["name"] == "Jane Quackenbush"
+    assert server.get_run(scan_id)["step"] == "approve"
+    assert asked(scan_id) == {NUWBER: "ask"}
     server.update_plan(scan_id, mine=[NUWBER])
     page = OptOut(site="nuwber.com", page=NUWBER, status="found")
     run = server.get_run(scan_id)
-    assert run["step"] == "approve" and run["sites"][0]["form"].endswith("/link")
+    # the server shows the pages to the user itself
+    assert run["step"] == "approve" and "sites" not in run
+    assert asked(scan_id) == {NUWBER: "approve"}
     # nobody visited this site yet, so the user must be there for its form
     for status, step, need in (
-        ("approved", "list", "send"),
-        ("sent", "confirm", None),
-        ("confirmed", "wait", None),
-        ("refused", "list", "write"),
+        ("approved", "list", ["send"]),
+        ("sent", "confirm", []),
+        ("confirmed", "wait", []),
+        ("refused", "list", ["write"]),
     ):
         page = page.to(status, days=7)
         remember(scan_id, page)
         run = server.get_run(scan_id)
         assert run["step"] == step
-        assert [x.get("step") for x in run.get("sites", [{}])] == [need]
+        assert [x["step"] for x in run.get("sites", []) if "user" in x] == need
 
 
 def test_a_ready_page_waits_for_nothing_that_the_user_does(scan_id):
@@ -178,17 +195,14 @@ def test_a_ready_page_waits_for_nothing_that_the_user_does(scan_id):
     rest = set(site_links(repository.load(scan_id))) - {"spokeo.com", "nuwber.com"}
     for site in rest:
         run = server.update_run(scan_id, site, "needs user", reason="Blocked")
-    assert (run["step"], len(run["sites"])) == ("approve", 20)
-    assert run["left"] == {"approve": 20, "ask": 1, "list": len(rest)}
-    fields = {"fields": ["page link", "email"], "receivers": ["spokeo.com"]}
-    run = server.approve_batch(scan_id, [Approval(page=p, **fields) for p in pages])
+    assert (run["step"], run["left"]) == ("approve", {"approve": 21, "list": len(rest)})
+    assert asked(scan_id) == dict.fromkeys(pages, "approve") | {NUWBER: "ask"}
+    run = say(scan_id, *pages, no=[NUWBER])
     assert (run["step"], len(run["sites"])) == ("send", 5)
     remember(scan_id, *(approved(p, "spokeo.com").to("sent") for p in pages))
     assert server.get_run(scan_id)["step"] == "confirm"
     done = OptOut(site="spokeo.com", status="sent").model_copy
     remember(scan_id, *(done(update={"page": p}).to("confirmed") for p in pages))
-    assert server.get_run(scan_id)["step"] == "ask"
-    server.update_plan(scan_id, not_mine=[NUWBER])
     run = server.get_run(scan_id)
     assert (run["step"], run["left"]) == ("list", {"list": len(rest)})
     first = run["sites"][0]
@@ -302,8 +316,8 @@ def test_a_request_gets_a_new_search_after_its_waiting_time(scan_id):
     page = OptOut(site="nuwber.com", page=NUWBER, status="sent").to("confirmed")
     remember(scan_id, page.model_copy(update={"check_on": date.today()}))
     # the user looked today and the page is still there
-    run = server.get_run(scan_id)
-    assert (run["step"], run["sites"][0]["status"]) == ("approve", "back")
+    assert server.get_run(scan_id)["step"] == "approve"
+    assert status_of(scan_id) == "back"
     tomorrow = date.today() + timedelta(days=1)
     remember(scan_id, page.model_copy(update={"check_on": tomorrow}))
     assert server.get_run(scan_id)["step"] == "wait"
@@ -320,8 +334,8 @@ def test_a_page_that_comes_back_starts_again(scan_id):
     old = OptOut(site="nuwber.com", page=NUWBER, status="sent").to("gone")
     early = old.changed_at - timedelta(days=30)
     remember(scan_id, old.model_copy(update={"changed_at": early}))
-    run = server.get_run(scan_id)
-    assert (run["step"], run["sites"][0]["status"]) == ("approve", "back")
+    assert server.get_run(scan_id)["step"] == "approve"
+    assert status_of(scan_id) == "back"
 
 
 def test_a_page_that_is_gone_asks_for_one_more_search(scan_id):
@@ -361,9 +375,12 @@ def test_a_request_goes_from_the_search_to_the_proof(scan_id):
     assert (
         server.update_run(scan_id, "nuwber.com", "confirmed", NUWBER)["step"] == "wait"
     )
-    server.update_run(scan_id, "www.nuwber.com", "not found")
+    run = server.update_run(scan_id, "www.nuwber.com", "not found")
+    # only the user says that a page is gone
+    assert (status_of(scan_id), run["step"]) == ("confirmed", "approve")
+    assert asked(scan_id) == {NUWBER: "gone"}
+    assert say(scan_id, NUWBER)["step"] == "wait"
     assert status_of(scan_id) == "gone"
-    assert server.get_run(scan_id)["step"] == "wait"
 
 
 def test_a_page_has_its_state_only_in_the_requests(scan_id):
@@ -372,6 +389,7 @@ def test_a_page_has_its_state_only_in_the_requests(scan_id):
     add(scan_id, "https://radaris.com/p/1", mine=False, address="1 Elm St, Troy")
     remember(scan_id, approved().to("sent"))
     server.update_run(scan_id, "nuwber.com", "gone", NUWBER + "2")
+    say(scan_id, NUWBER + "2")
     plan = server.get_plan(scan_id)
     assert plan["pages"] == {"yours?": 1, "ready": 1, "sent": 1, "gone": 1}
     assert plan["pages"] == runner.result_of(repository.load(scan_id)).pages
@@ -444,14 +462,61 @@ def test_a_page_that_the_user_saw_gone_needs_only_one_more_search(scan_id):
     add(scan_id, NUWBER)
     remember(scan_id, approved().to("sent"))
     server.add_page(scan_id, SeenPage(url=NUWBER, gone=True))
+    assert asked(scan_id) == {NUWBER: "gone"}
+    assert say(scan_id, NUWBER)["step"] == "search"
     assert status_of(scan_id) == "gone"
-    assert server.get_run(scan_id)["step"] == "search"
     assert server.update_run(scan_id, "nuwber.com", "not found")["step"] == "wait"
 
 
-def said(page=NUWBER, **more):
-    batch = {"page": page, "fields": ["page link"], "receivers": ["nuwber.com"]}
-    return Approval(**batch | more)
+def test_twenty_searches_that_find_nothing_give_one_question(scan_id):
+    all_searched(scan_id)
+    pages = [
+        f"https://{site}/p/1"
+        for site in list(site_links(repository.load(scan_id)))[:20]
+    ]
+    for page in pages:
+        add(scan_id, page, days=9)
+        site = playbook_of(page.split("/")[2]).site
+        late = approved(page, site).to("sent").to("confirmed")
+        remember(scan_id, late.model_copy(update={"check_on": date.today()}))
+    for page in pages:
+        assert server.get_run(scan_id)["step"] == "search"
+        server.update_run(scan_id, page.split("/")[2], "not found")
+    assert server.get_run(scan_id)["left"] == {"approve": 20}
+    assert set(asked(scan_id).values()) == {"gone"}
+    # the user still sees one of them, and it gets a new search later on
+    run = say(scan_id, *pages[1:], no=pages[:1])
+    assert (run["step"], server.get_plan(scan_id)["pages"]) == (
+        "wait",
+        {"sent": 1, "gone": 19},
+    )
+    assert run["next_search"] > f"{date.today()}"
+
+
+def test_a_page_that_a_later_search_finds_is_not_gone(scan_id):
+    add(scan_id, NUWBER)
+    server.update_run(scan_id, "nuwber.com", "not found")
+    assert asked(scan_id) == {NUWBER: "gone"}
+    server.update_run(scan_id, "nuwber.com", "found")
+    assert asked(scan_id) == {NUWBER: "approve"}
+
+
+def test_a_page_without_an_answer_goes_to_the_list(scan_id):
+    all_searched(scan_id)
+    add(scan_id, NUWBER)
+    add(scan_id, SPOKEO)
+    add(scan_id, NUWBER + "2", mine=False, address="1 Elm St, Troy")
+    run = say(scan_id, NUWBER, no=[SPOKEO], later=[NUWBER + "2"])
+    assert run["left"] == {"list": 3} and status_of(scan_id) == "approved"
+    remember(scan_id, approved().to("sent").to("confirmed"))
+    assert asked(scan_id) == {SPOKEO: "approve", NUWBER + "2": "ask"}
+    # a new scan does not ask again
+    second = runner.verify_scan(scan_id, Authorization.unattested()).scan_id
+    assert server.get_run(second)["left"] == {"list": 2}
+    run = say(second, SPOKEO, NUWBER + "2")
+    assert status_of(second, SPOKEO) == status_of(second, NUWBER + "2") == "approved"
+    with pytest.raises(ValueError, match="no page waits for an answer"):
+        asked(second)
 
 
 def test_only_what_the_user_approved_can_be_sent(scan_id):
@@ -459,7 +524,7 @@ def test_only_what_the_user_approved_can_be_sent(scan_id):
     second = NUWBER + "2"
     add(scan_id, NUWBER)
     add(scan_id, second)
-    run = server.approve_batch(scan_id, [said()])
+    run = say(scan_id, NUWBER)
     assert run["step"] == "approve" and run["left"] == {"list": 1, "approve": 1}
     server.update_run(scan_id, "nuwber.com", "sent", NUWBER)
     with pytest.raises(ValueError, match="cannot become 'sent'"):
@@ -468,47 +533,22 @@ def test_only_what_the_user_approved_can_be_sent(scan_id):
     assert (kept.fields, kept.receivers) == (["page link"], ["nuwber.com"])
 
 
-@pytest.mark.parametrize(
-    "item, error",
-    [
-        (said(page=NUWBER + "9"), "not in this run"),
-        (said(receivers=["evil.test"]), "does not name evil.test"),
-        (said(page="https://www.spokeo.com/p/1", fields=["phone"]), "not need: phone"),
-        (said(page="https://radaris.com/p/1"), "cannot become 'approved'"),
-    ],
-)
-def test_a_wrong_batch_approves_nothing(scan_id, item, error):
-    add(scan_id, NUWBER)
-    add(scan_id, "https://www.spokeo.com/p/1")
-    # nobody said yet that this page is about the user
-    add(scan_id, "https://radaris.com/p/1", mine=False, address="1 Elm St, Troy")
-    if "radaris" in item.page:
-        item.receivers = ["radaris.com"]
-    with pytest.raises(ValueError, match=error):
-        server.approve_batch(scan_id, [said(), item])
-    assert subjects.everyone()[0].optouts == []
-
-
-def test_a_batch_names_only_known_fields():
-    for wrong in ({"fields": ["ID number"]}, {"fields": []}, {"receivers": []}):
-        with pytest.raises(ValueError):
-            said(**wrong)
-
-
 def test_a_site_is_done_when_a_new_search_shows_no_record(scan_id):
     all_searched(scan_id)
     second = NUWBER + "2"
     for page in (NUWBER, second):
         add(scan_id, page)
-    server.approve_batch(scan_id, [said(), said(second)])
+    say(scan_id, NUWBER, second)
     server.update_run(scan_id, "nuwber.com", "sent", NUWBER)
-    run = server.update_run(scan_id, "nuwber.com", "gone", NUWBER)
+    server.update_run(scan_id, "nuwber.com", "gone", NUWBER)
+    run = say(scan_id, NUWBER)
     # each record has its own state, and the next one continues
     assert (status_of(scan_id), status_of(scan_id, second)) == ("gone", "approved")
     assert run["left"] == {"list": 1, "search": 1}
     server.update_run(scan_id, "nuwber.com", "found")
     server.update_run(scan_id, "nuwber.com", "sent", second)
-    run = server.update_run(scan_id, "nuwber.com", "not found")
+    server.update_run(scan_id, "nuwber.com", "not found")
+    run = say(scan_id, second)
     assert (run["step"], status_of(scan_id, second)) == ("wait", "gone")
 
 
@@ -567,7 +607,7 @@ def test_the_loop_asks_only_about_the_pages_of_the_sites(
 ):
     all_searched(scan_id)
     add(scan_id, NUWBER, mine=False)
-    given = iter([answer, "y", "q"])
+    given = iter([answer, "q"])
     monkeypatch.setattr("builtins.input", lambda _: next(given))
     fix.main(["optout", scan_id])
     out = capsys.readouterr().out
@@ -575,7 +615,7 @@ def test_the_loop_asks_only_about_the_pages_of_the_sites(
     if status == "approved":
         assert status_of(scan_id) == "approved"
     else:
-        assert "THE BATCH" not in out and next(given) == "y"
+        assert "THE BATCH" not in out and next(given) == "q"
         assert ("for later" in out) == (answer == "l")
 
 
@@ -585,11 +625,10 @@ def test_a_page_without_a_link_can_be_decided():
     # a scan before 2026-12-28 can have a result with only the domain of a site
     for site in ("nuwber.com", "spokeo.com"):
         add(scan_id, f"https://{site}/", mine=False)
-    run = server.get_run(scan_id)
-    assert run["step"] == "ask" and len(run["sites"]) == 2
-    server.update_plan(scan_id, mine=[x["value"] for x in run["sites"]])
-    run = server.get_run(scan_id)
-    assert run["step"] == "approve" and len(run["sites"]) == 2
+    pages = asked(scan_id)
+    assert set(pages.values()) == {"ask"} and len(pages) == 2
+    say(scan_id, *pages)
+    assert {status_of(scan_id, page) for page in pages} == {"approved"}
 
 
 @pytest.mark.parametrize(
@@ -607,8 +646,8 @@ def test_a_site_without_a_form_gets_an_email(scan_id, monkeypatch, capsys):
     page = "https://www.yellowpages.com/albany-ny/mip/jane-1"
     all_searched(scan_id)
     add(scan_id, page)
-    [row] = server.get_run(scan_id)["sites"]
-    assert row["needs"] == ["page link", "name"] and "thryv.com" in row["domains"]
+    [row] = optouts.to_answer(repository.load(scan_id))
+    assert row["needs"] == ["page link", "name"] and row["write_to"] == "dpo@thryv.com"
     given = iter(["y", "q"])
     monkeypatch.setattr("builtins.input", lambda _: next(given))
     fix.main(["optout", scan_id])
@@ -624,9 +663,12 @@ def test_a_batch_has_the_pages_of_one_person():
     )
     add(jane.scan_id, NUWBER)
     assert status_of(jane.scan_id) == "found"
-    with pytest.raises(ValueError, match="not in this run"):
-        server.approve_batch(mark.scan_id, [said()])
-    server.approve_batch(jane.scan_id, [said()])
+    with pytest.raises(ValueError, match="no page waits"):
+        asked(mark.scan_id)
+    with pytest.raises(ValueError, match="changed during the question"):
+        optouts.answer(repository.load(mark.scan_id), {("approve", NUWBER): True})
+    assert status_of(jane.scan_id) == "found"
+    say(jane.scan_id, NUWBER)
     assert status_of(jane.scan_id) == "approved"
     assert all(not x.optouts for x in subjects.everyone() if "mark" in str(x.signs))
 
@@ -700,11 +742,10 @@ def test_the_whole_loop_needs_no_key(monkeypatch):
     all_searched(scan_id)
     add(scan_id, SPOKEO)
     remember(scan_id, OptOut(site="spokeo.com", page=SPOKEO, status="found"))
-    row = server.get_run(scan_id)["sites"][0]
-    item = Approval(page=SPOKEO, fields=row["needs"], receivers=row["domains"])
-    assert server.approve_batch(scan_id, [item])["step"] == "send"
+    assert say(scan_id, SPOKEO)["step"] == "send"
     server.update_run(scan_id, "spokeo.com", "sent", SPOKEO)
     server.update_run(scan_id, "spokeo.com", "confirmed", SPOKEO)
     server.update_run(scan_id, "spokeo.com", "gone", SPOKEO)
+    say(scan_id, SPOKEO)
     new = runner.verify_scan(scan_id, Authorization.unattested()).scan_id
     assert server.get_plan(new)["pages"] == {"gone": 1}

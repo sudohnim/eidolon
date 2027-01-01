@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from eidolon.core.findings import BrokerExposure, BrokerRecord, Confidence
 from eidolon.core.pages import SOURCE
-from eidolon.core.playbooks import Domain, Need, playbook_of
+from eidolon.core.playbooks import playbook_of
 from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
 
@@ -65,18 +65,6 @@ SEARCHED: tuple[SiteStatus, ...] = ("found", "not found", "broken")
 SEARCH_AGAIN = 120
 
 
-class Approval(BaseModel):
-    """One request of a batch, as the user saw it."""
-
-    page: str = Field(description="The link of the page, as get_run gives it")
-    fields: list[Need] = Field(
-        min_length=1, description="The names of the fields that the site gets"
-    )
-    receivers: list[Domain] = Field(
-        min_length=1, description="The domains that get the data"
-    )
-
-
 class OptOut(BaseModel):
     """One page of the person, or without a page the search on the site."""
 
@@ -93,8 +81,10 @@ class OptOut(BaseModel):
     receivers: list[str] = []
     #: what the site said when it refused
     reason: str = ""
-    #: the site showed a check for a person, or it refused the agent
+    #: the site needs a person, or the user left the page out
     by_user: bool = False
+    #: since when a search does not show it, until the user says that it is gone
+    missing: datetime | None = None
 
     @property
     def no_record(self) -> bool:
@@ -122,6 +112,7 @@ class OptOut(BaseModel):
             "check_on": look if status in waits else None,
             "reason": "",
             "by_user": False,
+            "missing": None,
         }
         return self.model_copy(update=update | more)
 
@@ -152,8 +143,13 @@ def seen_pages(state: ScanState) -> list[tuple[OptOut, BrokerRecord, bool]]:
 
 def _now(was: OptOut | None, seen: OptOut, by_person: bool) -> OptOut:
     """The state of a page that the results show."""
-    if was is None or was.status in ("undecided", "found"):
+    if was is None:
         return seen
+    if was.status in ("undecided", "found"):
+        if was.status != seen.status:
+            return seen
+        missing = None if seen.changed_at > was.changed_at else was.missing
+        return seen.model_copy(update={"by_user": was.by_user, "missing": missing})
     # a page of the browser has a day, and no time
     day = seen.changed_at.date()
     newer = day > was.day if by_person else seen.changed_at > was.changed_at

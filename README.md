@@ -76,7 +76,7 @@ For the opt-outs, put `eidolon-browser` in front of its browser: see [the checkl
 | `get_playbook` | Gives the opt-out steps of one people-search site |
 | `check_link` | Says if a link in an email leads to the site |
 | `get_run` | Gives the next step of the opt-outs, a few sites at a time |
-| `approve_batch` | Records your OK for a batch of requests |
+| `approve` | Asks you one question for all pages: which requests can go, which pages are yours, and which are gone |
 | `update_run` | Records what a site did with a request |
 | `update_plan` | Records your answers and the changes that you made |
 | `add_page` | Records a page that you found in a browser |

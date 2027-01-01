@@ -7,9 +7,9 @@ from datetime import date
 import httpx
 import pytest
 
-from eidolon.app import runner
-from eidolon.core import playbooks, subjects
-from eidolon.core.optout import Approval, OptOut
+from eidolon.app import optouts, runner
+from eidolon.core import playbooks, repository, subjects
+from eidolon.core.optout import OptOut
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
@@ -80,11 +80,14 @@ def test_the_loop_removes_each_record_and_proves_it(site, peek):
     server.update_plan(scan_id, mine=links)
     run = server.update_run(scan_id, "peek.localhost", "found")
     assert run["step"] == "approve"
-    batch = [
-        Approval(page=x["page"], fields=x["needs"], receivers=x["domains"])
-        for x in run["sites"]
-    ]
-    run = server.approve_batch(scan_id, batch)
+
+    def say_yes():
+        rows = optouts.to_answer(repository.load(scan_id))
+        yes = {(x["step"], x["page"]): True for x in rows}
+        optouts.answer(repository.load(scan_id), yes)
+        return server.get_run(scan_id)
+
+    run = say_yes()
     while run["step"] in ("send", "confirm"):
         row = run["sites"][0]
         if run["step"] == "send":
@@ -96,6 +99,7 @@ def test_the_loop_removes_each_record_and_proves_it(site, peek):
     assert server.get_plan(scan_id)["pages"] == {"sent": len(links)}
     assert "No results" in site("https://peek.localhost/same/search")[1]
     server.update_run(scan_id, "peek.localhost", "not found")
+    assert say_yes()["step"] == "wait"
     assert server.get_plan(scan_id)["pages"] == {"gone": len(links)}
     [person] = subjects.everyone()
     assert all(isinstance(x, OptOut) for x in person.optouts)

@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from eidolon.app import runner
+from eidolon.app import optouts, runner
 from eidolon.core import repository, subjects
 from eidolon.core.findings import BrokerExposure, BrokerRecord
 from eidolon.core.pages import SeenPage, with_pages
@@ -42,7 +42,9 @@ def test_the_next_scan_keeps_the_page_until_the_user_says_that_it_is_gone(scan_i
     assert server.update_plan(scan_id, mine=[NUWBER])["pages"] == {"ready": 1}
     second = runner.run_scan(ScanRequest(**JANE)).scan_id
     assert server.get_plan(second)["pages"] == {"ready": 1}
-    assert add(second, gone=True)["pages"] == {"gone": 1}
+    assert add(second, gone=True)["pages"] == {"ready": 1}
+    optouts.answer(repository.load(second), {("gone", NUWBER): True})
+    assert server.get_plan(second)["pages"] == {"gone": 1}
     third = runner.run_scan(ScanRequest(**JANE)).scan_id
     assert server.get_plan(third)["pages"] == {"gone": 1}
 

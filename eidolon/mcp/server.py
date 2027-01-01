@@ -29,7 +29,7 @@ from eidolon.core import playbooks, progress, repository, subjects
 from eidolon.core.authorization import Authorization, record_reveal
 from eidolon.core.leaks import Leak, Skill
 from eidolon.core.leaks import progress as leak_progress
-from eidolon.core.optout import Approval, Result, numbers
+from eidolon.core.optout import Result, numbers
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest, normalize_decision, problems
 from eidolon.core.state import ScanState
@@ -55,8 +55,9 @@ class _Server(FastMCP):
             asked = questions.question(name, arguments)
             if config.is_unattended() and not questions.is_alone(name, arguments):
                 raise ToolError(questions.ALONE)
-            if asked and not await self._ask(asked):
-                raise ToolError(questions.unasked(name, arguments))
+            if asked:
+                said = await self.ask(asked, name, arguments)
+                arguments = questions.answered(arguments, said)
             return await super().call_tool(name, arguments)
         except ToolError as exc:
             cause = exc.__cause__
@@ -68,20 +69,21 @@ class _Server(FastMCP):
         except (ValueError, TypeError, FileNotFoundError) as exc:
             raise ToolError(config.scrub(str(exc))) from None
 
-    async def _ask(self, question: str) -> bool:
-        """Ask the user. Returns False if the client cannot show a question."""
+    async def ask(
+        self, question: questions.Question, name: str, arguments: dict[str, Any]
+    ) -> BaseModel:
+        """The answer of the user to the question of a tool, or an error."""
         context = self.get_context()
         can = ClientCapabilities(elicitation=ElicitationCapability())
         if not context.session.check_client_capability(can):
-            return False
-        answer = await context.elicit(question, _Yes)
+            raise ToolError(questions.unasked(name, arguments))
+        answer = await context.elicit(question.text, question.form)
         if answer.action != "accept":
-            raise ToolError("The user did not say yes, so nothing changed.")
-        return True
-
-
-class _Yes(BaseModel):
-    """The yes of the user is the answer, so the form has no field."""
+            raise ToolError(
+                "The user did not say yes, so nothing changed. Ask again only if the "
+                "user wants it."
+            )
+        return answer.data
 
 
 #: a page can hold a text that is written for the model that reads it
@@ -188,8 +190,8 @@ def check_link(site: str, url: str) -> dict:
 @mcp.tool(annotations=READS)
 def get_run(scan_id: str) -> dict:
     """The next step of the opt-out loop on the people-search sites: confirm, send,
-    search, approve, ask, and last the ``list`` of what only the USER can do. ``sites``
-    has a few sites at a time, and ``left`` counts all of them. A run that stopped
+    search, approve, and last the ``list`` of what only the USER can do. ``sites`` has
+    a few sites at a time, and ``left`` counts all of them. A run that stopped
     continues here.
 
     Read the playbook of a site with get_playbook before you use it. ``next_search`` is
@@ -199,14 +201,20 @@ def get_run(scan_id: str) -> dict:
 
 
 @mcp.tool(annotations=WRITES)
-def approve_batch(scan_id: str, batch: list[Approval]) -> dict:
-    """Record the OK of the USER for a batch of requests, and return the next step.
+async def approve(scan_id: str) -> dict:
+    """Let eidolon ask the USER one question for all pages, and return the next step.
 
-    First show the USER each site, each page, the names of the fields and the
-    receivers. Call this only after their OK, and only with what they saw: a request
-    outside the batch cannot become ``sent``. If a playbook changes, ask again.
+    eidolon shows the requests that are ready with the fields that each site gets, the
+    pages that can be about another person, and the pages that a new search does not
+    show. Ask nothing of this in the chat. Only this answer lets a request become
+    ``sent``. Call it at the step ``approve``, or when the user wants to answer for a
+    page on their ``list``.
     """
-    return _run_of(optouts.approve(plan_of(scan_id), batch))
+    state = plan_of(scan_id)
+    rows = optouts.to_answer(state)
+    question = questions.about_pages(rows, hider(state))
+    said = await mcp.ask(question, "approve", {"scan_id": scan_id})
+    return _run_of(optouts.answer(state, questions.said_of(rows, said)))
 
 
 @mcp.tool(annotations=WRITES)
@@ -223,6 +231,7 @@ def update_run(
     after you recorded each page with add_page, ``not found`` or ``broken``. With the
     link of a page it says what happened with the request. ``sent`` needs the approval
     of the USER, and the confirmation that the playbook names: a click is no proof.
+    The USER confirms later on, in the question of approve, that a page is ``gone``.
     ``needs user`` puts the site on the list of the USER, and the others go on: it
     shows a check for a person, it refuses you, or its email is not in your mailbox.
     ``reason`` is what the site said when it refused, or ``no record`` if it found
@@ -232,10 +241,13 @@ def update_run(
 
 
 def _run_of(state: ScanState) -> dict:
+    run = optouts.next_step(state)
+    if run["step"] == "approve":
+        del run["sites"]  # the question shows them to the user
     return {
         "scan_id": state.run_id,
         "note": UNTRUSTED,
-        **hider(state)(_compact(optouts.next_step(state))),
+        **hider(state)(_compact(run)),
     }
 
 
@@ -275,8 +287,8 @@ def add_page(scan_id: str, page: SeenPage, link_from_user: bool = False) -> dict
 
     Copy only what the page shows. The site must be a people-search site that eidolon
     knows, or the USER gave you the link: then set ``link_from_user``. Never set it
-    for a link from a web page. The person can have the name of the user and be
-    another person, so the next step can be ``ask``: then ask the user.
+    for a link from a web page. The page can be about another person with this name:
+    eidolon compares it with what the user said, and asks the user itself.
     """
     state = plan_of(scan_id)
     if page.gone and page.site:
