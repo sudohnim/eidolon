@@ -4,42 +4,46 @@ from __future__ import annotations
 
 import argparse
 import sys
-import textwrap
 
 from pydantic import ValidationError
 
-from eidolon.app import batch, runner
-from eidolon.core import repository
+from eidolon.app import batch, optouts, runner
 from eidolon.core.authorization import Authorization
+from eidolon.core.findings import Severity
 from eidolon.core.logging import configure_logging, get_logger
 from eidolon.core.request import ScanRequest, problems
-from eidolon.report import render
-from eidolon.report.text import INCOMPLETE
+from eidolon.core.state import ScanState
+from eidolon.core.streets import hider
+from eidolon.pipeline.look import site_links
+from eidolon.report.sanitize import sanitize_inline
+from eidolon.utils import counted
 
 configure_logging()
 logger = get_logger(__name__)
 
 
-def _print_report(scan_id: str) -> None:
-    print(render(repository.load(scan_id)))
-    print(f"Saved to: {repository.scan_path(scan_id)}")
-
-
-def _print_skipped(sources: list[str]) -> None:
-    if not sources:
-        return
-    red, reset = ("\033[1;31m", "\033[0m") if sys.stdout.isatty() else ("", "")
-    bar = "=" * 78
-    print(f"\n{red}{bar}\nSKIPPED SOURCES: {len(sources)}\n{bar}{reset}")
-    print(textwrap.fill(INCOMPLETE, 78) + "\n")
-    for source in sources:
-        print(f"{red}[SKIPPED]{reset} {source.replace(' SKIPPED.', '', 1)}")
-    print(f"{red}{bar}{reset}")
-
-
-def _print_failed(sources: list[str]) -> None:
-    for source in sources:
-        print(f"[FAILED] {source.replace(' FAILED.', '', 1)}")
+def _print_end(state: ScanState) -> None:
+    """The counts, the three worst leaks and the next commands."""
+    result, hide, order = runner.result_of(state), hider(state), [*Severity]
+    leaks = [x for x in state.leaks if x.status == "open"]
+    leaks.sort(key=lambda x: order.index(x.severity))
+    critical = sum(x.severity == Severity.CRITICAL for x in leaks)
+    count = f"{counted(len(leaks), 'open leak')}, {critical} critical"
+    print(f"\n{result.identifier}: {count}")
+    for number, leak in enumerate(leaks[:3], 1):
+        print(f"  {number}. {sanitize_inline(hide(leak.leak))}")
+    if unclear := sum(x.status == "undecided" for x in state.leaks):
+        print(f"{unclear} more can be about another person.")
+    if missed := len(result.skipped_sources + result.failed_sources):
+        print(
+            f"{counted(missed, 'source')} gave no answer, so there can be more leaks."
+        )
+    sites = bool(site_links(state))
+    if sites:
+        print("\nPeople-search sites:", *optouts.counts(state), sep="\n  ")
+    optout = f", then eidolon optout {state.run_id}" * sites
+    print(f"\nNext: eidolon fix {state.run_id}{optout}")
+    print(f"For the report: eidolon report {state.run_id}")
 
 
 def _run_batch(args: argparse.Namespace) -> None:
@@ -75,9 +79,7 @@ def _run_batch(args: argparse.Namespace) -> None:
             state.run_id,
             len(state.findings),
         )
-        _print_report(state.run_id)
-    _print_failed(list(dict.fromkeys(x for s in states for x in s.failed_sources())))
-    _print_skipped(list(dict.fromkeys(x for s in states for x in s.skipped_sources())))
+        _print_end(state)
     if len(states) < len(targets):
         sys.exit(f"{len(targets) - len(states)} of {len(targets)} scans failed")
 
@@ -99,10 +101,8 @@ def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
     for c in request.identifiers():
         logger.info("  input: %s", c.type)
 
-    result = runner.run_scan(
+    state = runner.scan_person(
         request, Authorization(operator=args.authorized_by, reason=args.reason)
     )
-    logger.info("Pipeline complete (scan_id=%s)", result.scan_id)
-    _print_report(result.scan_id)
-    _print_failed(result.failed_sources)
-    _print_skipped(result.skipped_sources)
+    logger.info("Pipeline complete (scan_id=%s)", state.run_id)
+    _print_end(state)

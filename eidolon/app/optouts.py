@@ -222,7 +222,7 @@ def _names(pages: list[OptOut]) -> list[str]:
 
 
 def status(state: ScanState) -> str:
-    """What waits for the user, the shortest time first, and how far the run is."""
+    """What waits for the user, the shortest time first."""
     todo = _todo(state, ())
     waits: dict[tuple[str, str, str], list[str]] = {}
     for page in [*todo["approve"], *todo["list"]]:
@@ -234,23 +234,23 @@ def status(state: ScanState) -> str:
         until, shown, do = row
         names = ", ".join(dict.fromkeys(waits[row]))
         lines.append(f"| {names} | {shown} | {do} | {until} |")
+    head = lines if waits else ["Nothing waits for you."]
+    return "\n".join([*head, "", *counts(state)])
+
+
+def counts(state: ScanState) -> list[str]:
+    """How far the run is."""
+    todo, pages = _todo(state, ()), subjects.requests_of(state)
     words = {"confirm": ("email",), "send": ("form",), "search": ("search", "searches")}
     left = [counted(len(todo[x]), *word) for x, word in words.items() if todo[x]]
-    pages = subjects.requests_of(state)
-    counts = [f"{n} {word}" for word, n in numbers(pages).items()]
+    shown = [f"{n} {word}" for word, n in numbers(pages).items()]
     facts = {
         "Left to do": ", ".join(left) or "nothing",
-        "Your pages": ", ".join(counts) or "none",
+        "Your pages": ", ".join(shown) or "none",
         "Came back": ", ".join(_names([p for p in pages if p.status == "back"])),
         "Next search": next_search(state),
     }
-    return "\n".join(
-        [
-            *(lines if waits else ["Nothing waits for you."]),
-            "",
-            *(f"{name}: {text}." for name, text in facts.items() if text),
-        ]
-    )
+    return [f"{name}: {text}." for name, text in facts.items() if text]
 
 
 def _until(page: OptOut, playbook: Playbook) -> str:

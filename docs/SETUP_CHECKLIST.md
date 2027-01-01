@@ -58,6 +58,9 @@ A name needs a city, a state or a zip code.
 uv run eidolon --name "Your Name" --state CA --authorized-by "you" --reason "self"
 ```
 
+The scan ends with the three worst leaks.
+`uv run eidolon report` has all of them.
+
 Go through the leaks, one at a time:
 
 ```bash

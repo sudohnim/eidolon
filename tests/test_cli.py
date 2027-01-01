@@ -1,5 +1,6 @@
 """The commands of the CLI."""
 
+import re
 import subprocess
 import sys
 
@@ -57,10 +58,35 @@ def test_report_prints_the_newest_scan(tmp_path, monkeypatch, capsys):
         fix.main(["report", "nope"])
 
 
-def test_only_a_locked_source_asks_for_a_key(capsys):
-    commands._print_skipped(["name_search: SKIPPED. it needs a city or a state"])
+def test_a_scan_ends_with_a_few_lines(monkeypatch, capsys):
+    monkeypatch.setenv("HIBP_API_KEY", "")
+    who = ["--authorized-by", "op", "--reason", "test"]
+    name = ["--name", "Jane Quackenbush", "--city", "Albany", "--state", "NY"]
+    monkeypatch.setattr("sys.argv", ["eidolon", "--email", "a@b.com", *name, *who])
+    cli.main()
     out = capsys.readouterr().out
-    assert "THIS REPORT IS INCOMPLETE" in out and ".env" not in out
+    assert len(out.splitlines()) <= 15
+    assert "a@b.com: " in out and " 3 critical\n" in out
+    assert "  3. Your password from EatStreet is public in plain text\n" in out
+    assert "gave no answer, so there can be more leaks.\n" in out
+    assert re.search(r"Left to do: \d+ searches\.\n", out)
+    # each command that it names works
+    monkeypatch.setattr("builtins.input", lambda _: "q")
+    commands = re.findall(r"eidolon (\w+) (\w+)", out)
+    assert [name for name, _ in commands] == ["fix", "optout", "report"]
+    for command in commands:
+        fix.main([*command])
+
+
+def test_a_scan_that_knows_no_name_has_no_people_search_sites(capsys):
+    commands._print_end(ScanState(run_id="r1"))
+    assert capsys.readouterr().out.splitlines() == [
+        "",
+        "unknown: 0 open leaks, 0 critical",
+        "",
+        "Next: eidolon fix r1",
+        "For the report: eidolon report r1",
+    ]
 
 
 def test_missing_targets_file_exits_nonzero(tmp_path, monkeypatch, capsys):

@@ -37,14 +37,10 @@ TRAINING_PILE_INTRO = (
     "model used them."
 )
 
-INCOMPLETE = (
-    "THIS REPORT IS INCOMPLETE. We did not search the places below, so we do not know "
-    "what they show about you."
-)
-
 LOCKED_INTRO = (
-    f"{INCOMPLETE} Each one needs its own account or paid plan. To include it, get a "
-    "key there, add the key to the .env file and scan again."
+    "THIS REPORT IS INCOMPLETE. We did not search the places below, so we do not know "
+    "what they show about you. Each one needs its own account or paid plan. To include "
+    "it, get a key there, add the key to the .env file and scan again."
 )
 
 
