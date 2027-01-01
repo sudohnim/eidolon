@@ -323,7 +323,6 @@ def _join(person: str, other: str) -> None:
 def delete(person: str) -> None:
     """Remove all data of a person."""
     with alone():
-        repository.forget(person)
         shutil.rmtree(repository.folder(person))
 
 

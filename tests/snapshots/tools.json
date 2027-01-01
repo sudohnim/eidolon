@@ -404,7 +404,7 @@
   },
   {
     "name": "get_report",
-    "description": "Return the report of the last scan. A street shows as its city, its state and a\nmark. The leaked passwords are not in it: reveal_credentials shows them.",
+    "description": "Return the report of the last scan. A street shows as its city, its state and a\nmark. The leaked passwords are not in it.",
     "inputSchema": {
       "properties": {
         "person": {
@@ -421,28 +421,6 @@
       "readOnlyHint": true,
       "destructiveHint": null,
       "idempotentHint": null,
-      "openWorldHint": false
-    }
-  },
-  {
-    "name": "reveal_credentials",
-    "description": "Return the leaked-credentials dossier of a person (plaintext passwords).\n\nThis is the explicit gate for the most sensitive output - only call it when\nthe user has clearly asked to see the actual leaked credentials. Each call is in\nthe log.",
-    "inputSchema": {
-      "properties": {
-        "person": {
-          "default": "",
-          "title": "Person",
-          "type": "string"
-        }
-      },
-      "title": "reveal_credentialsArguments",
-      "type": "object"
-    },
-    "annotations": {
-      "title": null,
-      "readOnlyHint": false,
-      "destructiveHint": false,
-      "idempotentHint": true,
       "openWorldHint": false
     }
   }

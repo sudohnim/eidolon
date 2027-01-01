@@ -81,7 +81,7 @@ def test_a_scan_runs_in_the_background():
     assert "scan" not in server.next_step()
 
 
-def test_get_report_redacts_dossier_but_reveal_exposes_it():
+def test_get_report_hides_the_leaked_records():
     res = scan_person(ScanRequest(email="test@example.com"))
 
     md = server.get_report(res.person)
@@ -89,9 +89,6 @@ def test_get_report_redacts_dossier_but_reveal_exposes_it():
     assert "The leaked records are hidden." in md
     # no record of the leaked data is there, and no masked password
     assert "********" not in md and "MD5" not in md
-
-    creds = server.reveal_credentials(res.person)
-    assert isinstance(creds, str)  # dossier or a "none on record" message
 
 
 def test_nobody_has_to_name_the_only_person():
@@ -174,15 +171,14 @@ def test_three_scans_run_and_the_others_wait(monkeypatch):
     assert sorted(running) == sorted(started)
 
 
-@pytest.mark.parametrize("tool", ["get_report", "reveal_credentials"])
-def test_a_person_without_a_scan_has_no_report(tool):
+def test_a_person_without_a_scan_has_no_report():
     remember(ScanRequest(email="a@b.com"))
     with pytest.raises(ToolError) as caught:
-        call(tool)
+        call("get_report")
     assert str(caught.value) == "there is no scan of this person yet"
 
 
-OF_A_SCAN = ["status", "next_step", "get_steps", "get_report", "reveal_credentials"]
+OF_A_SCAN = ["status", "next_step", "get_steps", "get_report"]
 
 
 @pytest.mark.parametrize("tool", OF_A_SCAN)

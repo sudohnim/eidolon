@@ -19,10 +19,6 @@ from pydantic import ValidationError
 from eidolon import config
 from eidolon.core.state import ScanState
 
-#: person -> the newest scan of this process. The files have no plaintext password
-_live: dict[str, ScanState] = {}
-
-
 _KEY_LOCK = threading.Lock()
 
 LOG_NAME = "log.jsonl"
@@ -54,17 +50,6 @@ def scans(person: str) -> list[Path]:
     return sorted(folder(person).glob("scan_*.json"))
 
 
-def keep(state: ScanState) -> None:
-    """Keep a scan of this session in memory: its file has no password."""
-    _live[state.person] = state
-    while len(_live) > 20:
-        _live.pop(next(iter(_live)))
-
-
-def forget(person: str) -> None:
-    _live.pop(person, None)
-
-
 def save(state: ScanState) -> Path:
     data = _pack(state.model_dump(mode="json", exclude=_COPIES))
     return write(path_of(state), json.dumps(data, indent=2, ensure_ascii=False))
@@ -94,8 +79,8 @@ def _unpack(data: dict) -> dict:
 
 
 def log(person: str, event: str) -> None:
-    """One line for a scan, or for a look at the leaked passwords. It raises OSError:
-    without the line, the event does not happen."""
+    """One line for an event. It raises OSError: without the line, the event does
+    not happen."""
     line = {"event": event, "at": datetime.now(timezone.utc).isoformat()}
     with (folder(person) / LOG_NAME).open("a", encoding="utf-8") as file:
         file.write(json.dumps(line) + "\n")
@@ -120,10 +105,6 @@ def private_mark(text: str) -> str:
             write(path, secrets.token_hex(32))
         key = path.read_text().encode()
     return hmac.new(key, text.encode(), "sha256").hexdigest()[:16]
-
-
-def live_state(person: str) -> ScanState | None:
-    return _live.get(person)
 
 
 def load(person: str) -> ScanState:

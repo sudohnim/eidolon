@@ -32,7 +32,7 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 
 - Malware on the computer DESKTOP-A1B2C3 copied the saved passwords and logins. A stranger can sign in to the accounts, also with two-step login, because this malware copies the open sessions too. Fix: Clean the computer DESKTOP-A1B2C3, then change each saved password. Do not type a new password on it. Use a clean device, start with the email and the bank, and sign out of all devices. Ask the phone company for a SIM PIN
 - Malware on the computer LAPTOP-D4E5F6 copied the saved passwords and logins. A stranger can sign in to the accounts, also with two-step login, because this malware copies the open sessions too. Fix: Clean the computer LAPTOP-D4E5F6, then change each saved password. Do not type a new password on it. Use a clean device, start with the email and the bank, and sign out of all devices. Ask the phone company for a SIM PIN
-- The password from EatStreet is public in plain text. A stranger can try this password on the other accounts. Fix: Change the password for EatStreet, and on each site with the same one
+- The password from EatStreet is public in plain text (7 characters, the first is h). A stranger can try this password on the other accounts. Fix: Change the password for EatStreet, and on each site with the same one
 - A stranger who knows the email can find the home address through the domain testuserconsulting.com. Fix: Turn on WHOIS privacy for testuserconsulting.com. Do it at the registrar. Old copies of the entry stay for sale
 - A stranger who knows the phone, the name and the area, the email and the username can find the home address and phone number through Nuwber. Fix: Ask Nuwber to remove the page. The page is in the list of the requests: https://nuwber.com/removal/link
 - A stranger who knows the email can find the phone number, and no change closes this path. Fix: No change removes the data from a leak of the email
@@ -148,11 +148,11 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 
 ## Your Actual Leaked Data
 
-Criminals share 4 records with your email, from 4 leaks. We hide the passwords here, and no file has them. To see them, ask your AI assistant to scan, then to reveal the credentials.
+Criminals share 4 records with your email, from 4 leaks. No file has the passwords.
 
 ### Adobe
 
-- username: testuser  ·  hash: ******** (SHA-1)
+- username: testuser  ·  scrambled password (SHA-1)
 
 ### Apollo
 
@@ -160,11 +160,11 @@ Criminals share 4 records with your email, from 4 leaks. We hide the passwords h
 
 ### EatStreet
 
-- password: ********  ·  address: San Francisco, CA (address afc37e)  ·  phone: +14155551234
+- password: 7 characters, the first is h  ·  address: San Francisco, CA (address afc37e)  ·  phone: +14155551234
 
 ### LinkedIn
 
-- username: testuser  ·  hash: ******** (MD5)
+- username: testuser  ·  scrambled password (MD5)
 
 ---
 

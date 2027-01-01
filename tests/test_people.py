@@ -145,7 +145,7 @@ def test_the_requests_start_without_a_scan():
 def test_delete_removes_all_data_of_a_person(output_folder, monkeypatch, capsys):
     jane = {"name": "Jane Quackenbush", "city": "Albany", "state": "NY"}
     jane |= {"email": "jane.q@example.com"}
-    person = scan_person(ScanRequest(**jane)).person
+    scan_person(ScanRequest(**jane))
     other = scan(email="other@b.com").person
     monkeypatch.setattr("builtins.input", lambda _: "n")
     fix.main(["delete", "jane"])
@@ -155,7 +155,6 @@ def test_delete_removes_all_data_of_a_person(output_folder, monkeypatch, capsys)
         "Deleted: all data of Jane Quackenbush, Albany, NY" in capsys.readouterr().out
     )
     assert [x.id for x in people.everyone()] == [other]
-    assert repository.live_state(person) is None
     for path in output_folder.rglob("*"):
         if path.is_file():
             text = path.read_bytes().lower()

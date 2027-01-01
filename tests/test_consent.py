@@ -163,12 +163,11 @@ def test_a_site_gets_the_name_of_the_helper(monkeypatch):
     assert server.next_step()["values"] == {"email": JANE.email}
 
 
-def test_each_scan_and_each_look_at_the_passwords_is_in_the_log():
+def test_each_scan_is_in_the_log():
     person = scan_person(ScanRequest(email="test@example.com")).person
-    assert "hunter2" in server.reveal_credentials()
     text = (repository.folder(person) / repository.LOG_NAME).read_text()
     rows = [json.loads(line) for line in text.splitlines()]
-    assert [x.pop("event") for x in rows] == ["scan", "reveal_credentials"]
+    assert [x.pop("event") for x in rows] == ["scan"]
     assert all({*x} == {"at"} for x in rows)
 
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, Field
 
 
 class ReportHeader(BaseModel):
@@ -22,36 +22,20 @@ class KnownGroup(BaseModel):
 
 
 class DossierRecord(BaseModel):
-    """One leaked credential record, cleaned for display.
-
-    ``password`` stays SecretStr - masked in every serialization of the
-    model. The plaintext surfaces only through ``display()``, the dossier
-    reveal path (the one caller of ``get_secret_value()``).
-    """
+    """One leaked record, without its password and its hash."""
 
     username: str = ""
-    password: SecretStr | None = None
-    password_hash: str = ""
-    hash_algo: str = ""
+    #: what it says about the password, or about its hash
+    password: str = ""
     address: str = ""
     phone: str = ""
 
-    def display(self, reveal: bool = False) -> str:
-        """One line. Only ``reveal_credentials`` asks for the password."""
+    def display(self) -> str:
         parts: list[str] = []
         if self.username:
             parts.append(f"username: {self.username}")
-        if self.password is not None and self.password.get_secret_value():
-            if reveal:
-                parts.append(f"password: {self.password.get_secret_value()}")
-            else:
-                parts.append("password: ********")
-        elif self.password_hash:
-            # a plain hash of a common password is as good as the password
-            shown = self.password_hash if reveal else "********"
-            parts.append(
-                f"hash: {shown}" + (f" ({self.hash_algo})" if self.hash_algo else "")
-            )
+        if self.password:
+            parts.append(self.password)
         if self.address:
             parts.append(f"address: {self.address}")
         if self.phone:

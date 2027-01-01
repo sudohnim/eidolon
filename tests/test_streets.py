@@ -14,7 +14,6 @@ from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.core.streets import hider, home, is_street, label, resolve, streets
 from eidolon.mcp import server
-from eidolon.report import dossier_lines
 from tests.invented import decide, scan_person
 
 HOME = "12-34 31st Ave Apt 2, Astoria, NY 11101"
@@ -52,8 +51,6 @@ def test_no_report_and_no_tool_shows_a_street(capsys, monkeypatch):
         json.dumps(server.next_step(result.person)),
         server.status(result.person),
         server.get_report(result.person),
-        server.reveal_credentials(result.person),
-        "\n".join(dossier_lines(state)),
     ]
     monkeypatch.setattr("builtins.input", lambda _: "l")
     fix.main(["fix", "--all"])

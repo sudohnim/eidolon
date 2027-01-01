@@ -98,6 +98,8 @@ def passwords(state: ScanState) -> Iterator[Leak]:
         how, severity = "", Severity.MEDIUM
         if any(c.password for c in leaked):
             text = f"The password from {site} is public in plain text"
+            if hints := sorted({c.hint for c in leaked if c.hint}):
+                text += f" ({'; '.join(hints)})"
             severity = Severity.CRITICAL
         elif leaked:
             text = f"The password from {site} is public in a scrambled form that "

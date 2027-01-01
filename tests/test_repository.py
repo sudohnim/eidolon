@@ -36,7 +36,6 @@ def test_a_file_has_each_result_one_time_and_loses_nothing(output_folder):
     first = json.loads(path.read_text())["found"]["findings"]
     assert len(first) == len(state.found.findings)
     assert sum("title" in row for row in first) < len(first) / 2
-    repository._live.clear()
     again = repository.load(state.person)
     assert again.found.model_dump(mode="json") == state.found.model_dump(mode="json")
 

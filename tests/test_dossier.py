@@ -4,7 +4,7 @@ from pydantic import SecretStr
 
 from eidolon.core.findings import Credential
 from eidolon.core.state import ScanState
-from eidolon.report import dossier_lines
+from eidolon.report import render
 from eidolon.report.text import (
     clean_cred_address,
     clean_cred_hash,
@@ -49,9 +49,7 @@ def _cred_state(entries: list[dict]) -> ScanState:
                 dedup_key=f"credential:{e['database_name']}:x@example.com:u:{i}",
                 source_breach=e["database_name"],
                 username=e.get("username", ""),
-                password=(
-                    SecretStr(e["password"]) if e.get("password") else None
-                ),  # type: ignore[arg-type]
+                password=SecretStr(e["password"]) if e.get("password") else None,
             )
             for i, e in enumerate(entries)
         ],
@@ -66,12 +64,8 @@ def test_dossier_renders_real_records():
             {"database_name": "Empty", "ip_address": "1.2.3.4"},  # nothing juicy
         ]
     )
-    out = "\n".join(dossier_lines(state))
+    out = render(state)
     assert "## Your Actual Leaked Data" in out
-    assert "password: nichole" in out
+    assert "password: in plain text" in out and "nichole" not in out
     assert "username: sunshineaura7" in out
-    assert "Empty" not in out  # record with no credential is skipped
-
-
-def test_dossier_empty_when_no_credentials():
-    assert dossier_lines(ScanState()) == []
+    assert "### Empty" not in out  # record with no credential is skipped

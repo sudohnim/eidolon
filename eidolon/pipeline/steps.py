@@ -64,7 +64,6 @@ def save_node(state: ScanState) -> ScanState:
     with people.edit(state.person) as person:
         person.leaks = state.leaks
         repository.save(state)
-    repository.keep(state)
     return state
 
 

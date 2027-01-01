@@ -81,7 +81,7 @@ Eidolon never asks for a thing that it can find or do itself.
 | `scan` | Starts a scan of the person, also the second one | `scan_target`, `verify_plan` |
 | `status` | Gives one page: what is open, sent and gone, and what the user does until when | `scan_status`, `list_scans`, `get_report` |
 
-These tools go without a new one: `cancel_scan`, `get_evidence`, `reveal_credentials` and `check_link`.
+These tools go without a new one: `cancel_scan`, `get_evidence` and `check_link`.
 
 ### The words
 
@@ -119,7 +119,7 @@ One thing has one name in each text for the user.
 | Sites and companies on the list of Optery that Eidolon covers | 197 of 639 | 300, and 639 with the letters |
 | Answers in the terminal before the first request | 137 | 3 |
 | Values that the model types | All | 0 |
-| Tools of the server | 18, and 10 after CUT-02 | 7 |
+| Tools of the server | 18, and 9 after CUT-03 | 7 |
 | Skills | 9, and 2 after CUT-17 | 1 |
 | Lines of code | 16,620 | Less than 14,000 |
 | Packages | 130 (264 MB) | 115 (160 MB) or fewer |
@@ -208,7 +208,7 @@ The user can say "yes to all", or answer one row at a time.
 |---|---|---|---|---|
 | USER-21 | done | Do GHunt, Blackbird and Docker stay? | None of the six real scans used them. GHunt needs its own image, a patch and a Google login, and its token stays on the disk. It holds Pillow below 11. They have 217 lines of code, 417 of scripts and 200 of tests | Decided on 2027-01-01: remove all three. Robustness: one way to install, and no patched program |
 | USER-22 | done | Does the scan of many people at one time stay? | `scan_batch` and `--targets-file` have 239 lines. Each person must agree and give their details, so a list of people does not fit the product | Decided on 2027-01-01: remove it. Simplicity: one person, one way |
-| USER-23 | user | Does Eidolon show a leaked password in plain text? | The tool and the list for it have 146 lines. The chat keeps the password on the disk and sends it to the provider of the model | Remove it. Show the first character, the length and the breach: the person knows which password it is. Quality: the tool must not make a new leak |
+| USER-23 | done | Does Eidolon show a leaked password in plain text? | The tool and the list for it have 146 lines. The chat keeps the password on the disk and sends it to the provider of the model | Decided on 2027-01-01: remove it. Show the first character, the length and the breach: the person knows which password it is. Quality: the tool must not make a new leak |
 | USER-24 | user | Do the paths from a known fact to a private fact stay (`--hide`, `--from`)? | They have 625 lines of code and 412 of tests. In six real scans, `--hide` was used one time and `--from` never | Remove them. Simplicity: this is a large function with the least use. The idea stays in Git |
 | USER-25 | user | Do the company and court sources stay? | They have 774 lines of code and 431 of tests. In five scans they gave one weak lead. A person cannot remove a court record with a request | Remove them. Maintainability: each source must find a leak that a person can close |
 | USER-26 | user | Do the registers of the states, of phone numbers and of donations stay? | They have 771 lines of code, 756 of data and 568 of tests. They gave 2 leaks and 4 questions | Keep them until three more people are done. Then keep only what found a leak. Quality: two people prove too little |
@@ -253,7 +253,7 @@ The column "Lines" has what I measured: first the code, and then scripts, data o
 |---|---|---|---|---|---|---|
 | CUT-01 | done | `eidolon/sources/ghunt.py`, `eidolon/sources/blackbird.py`, `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `bin/run.sh`, `bin/check.sh`, `bin/ghunt-login.sh`, `bin/patch-ghunt.py` | No real scan used them. 17 packages came only with GHunt, such as SciPy and NumPy | Remove these files, their tests and their text in the documents. Remove `ghunt` and the override of Pillow from `pyproject.toml`, and require `pillow>=13`, because `uvx` ignores an override | 217, 417 scripts, 200 tests | `uv.lock` has no GHunt. The user deletes its Google login and its image |
 | CUT-02 | done | `eidolon/app/batch.py`, `eidolon/app/jobs.py`, `eidolon/mcp/server.py`, `eidolon/commands.py` | Three scans of single people can run at the same time, so the list added nothing | Remove the scan of many people | 239, 143 tests | No file names a batch scan |
-| CUT-03 | later | `eidolon/report/builders.py`, `eidolon/report/sections.py`, `eidolon/mcp/server.py` | After USER-23 | Remove `reveal_credentials` and the list of passwords behind it | 146 | No tool returns a password in plain text |
+| CUT-03 | done | `eidolon/report/builders.py`, `eidolon/report/sections.py`, `eidolon/mcp/server.py` | The chat kept the password, and the provider of the model got it | Remove `reveal_credentials` and the list of passwords behind it. The leak shows the length and the first character. A password of less than 6 characters shows only its length | 146 | No tool returns a password in plain text |
 | CUT-04 | later | `eidolon/pipeline/paths.py`, `eidolon/pipeline/closing.py` | After USER-24 | Remove the paths, `--hide` and `--from` | 625, 412 tests | The list of leaks needs no plan of changes |
 | CUT-05 | later | `eidolon/pipeline/orgs.py`, `eidolon/sources/public_records.py`, `eidolon/sources/opencorporates.py`, `eidolon/sources/ny_corporations.py`, `eidolon/sources/courtlistener.py`, `eidolon/sources/sec.py` | After USER-25 | Remove the company and court sources and their keys | 774, 431 tests | The registry has only sources that find a leak to close |
 | CUT-06 | later | `eidolon/sources/state_registers.py`, `eidolon/sources/phone_registers.py`, `eidolon/sources/fec.py`, `eidolon/data/registers.json` | After USER-26 and TRY-03 | Keep only what found a leak | 771, 756 data, 568 tests | The registry names the leak that each of these sources found |
@@ -266,10 +266,10 @@ The column "Lines" has what I measured: first the code, and then scripts, data o
 | CUT-13 | done | `bin/mutate.py`, `bin/setup.sh`, `.githooks/pre-commit` | Nothing uses `mutate.py` (139 lines). `setup.sh` has 110 lines for three commands. The hook of Git repeats `bin/lint.sh` | Remove the first two, and write the three commands in the readme. The hook of Git calls `bin/lint.sh` | 249 scripts | Each file in `bin/` has a caller or a line in the documents |
 | CUT-14 | later | `eidolon/core/repository.py`: `is_personal`, `_read`, `eidolon/app/runner.py`: `plan_of` | After SEC-16. The program reads the formats of old versions, and no version was released | Remove this code, and the line in `close` (`eidolon/pipeline/closing.py`) for the pages of an older list. The old scans go with SEC-16 | About 60 | A scan of an old version gives one clear error |
 | CUT-15 | later | `eidolon/fix.py`, `eidolon/optout.py` | After USER-28 and UX-10. Three modules have nearly the same name: `core/optout.py`, `app/optouts.py` and `optout.py` | Remove both loops, the change of a GitHub profile, `undo` and `mail-filter`. One module stays for the model and one for the loop | 610 | The terminal has four commands |
-| CUT-16 | later | `eidolon/mcp/server.py`, `eidolon/mcp/questions.py` | After USER-23, WEB-04 and UX-13. 18 tools had 22,999 characters of text, and each chat with Eidolon loads it. 11 tools were left before CUT-02, with 13,700 characters. The leaks are in the loop now | Remove the last three: `reveal_credentials` (USER-23), `check_link` (WEB-04) and `get_report` (UX-13) | 45, and the old tools | The server has 7 tools with less than 8,000 characters of text |
+| CUT-16 | later | `eidolon/mcp/server.py`, `eidolon/mcp/questions.py` | After WEB-04 and UX-13. 18 tools had 22,999 characters of text, and each chat with Eidolon loads it. 11 tools were left before CUT-02, with 13,700 characters. The leaks are in the loop now | Remove the last two: `check_link` (WEB-04) and `get_report` (UX-13) | 45, and the old tools | The server has 7 tools with less than 8,000 characters of text |
 | CUT-17 | later | `eidolon/skills/` | After CUT-16 and WEB-04. Nine skills had 614 lines, and copied 6 rules 32 times. `close-leaks` has the steps of all leaks now, and `update-playbook` is in `.claude/skills/`. `broker-optout` stays alone until WEB-04, because its hook asks the user for each other site | One skill `eidolon`: the rules one time, and one file for each type of fix | 614 | Each rule is in one place |
 
-The rows that wait for USER-23 to USER-28 remove 2,155 lines of code, and 771 more if no register finds a leak.
+The rows that wait for USER-24 to USER-28 remove 2,009 lines of code, and 771 more if no register finds a leak.
 The form, the folder, the mailbox and the full lock add a few hundred lines.
 Only nine names in the code have no second use, and all of them are validators or tools, so I found no other dead code.
 
@@ -305,7 +305,7 @@ So this table does not have the questions that Claude Code itself can ask in its
 | UX-10 | later | `eidolon/main.py`, new command `answer` | After USER-28. A client that cannot show a question sends the user to `eidolon optout`. It needs 56 searches and 80 typed lines before the first request | `eidolon answer` shows only the questions of the server that are open: the details, "yours?", the OK and "gone?" | 20 pages need three answers |
 | UX-11 | later | `eidolon/main.py` | After USER-28. `eidolon --help` shows 21 options and none of the 7 commands | Real commands: `scan`, `answer`, `status` and `delete`. `eidolon` alone does `status` | `--help` names each command in at most 25 lines |
 | UX-12 | done | `eidolon/commands.py` | A scan prints 285 lines, and ends with about 55 long links | End with the counts, the three worst leaks and the next command | A scan ends with at most 15 lines |
-| UX-13 | later | `eidolon/report/` (1,106 lines) | After CUT-03 and CUT-05. The report has 10 sections, and one breach is in five of them. Its texts say "you" also for a person who agreed | One page: what is open, sent and gone, what did not run, and who got the data (USER-19). `status` is this page | No leak is in the page two times |
+| UX-13 | later | `eidolon/report/` (1,106 lines) | After CUT-05. The report has 10 sections, and one breach is in five of them. Its texts say "you" also for a person who agreed | One page: what is open, sent and gone, what did not run, and who got the data (USER-19). `status` is this page | No leak is in the page two times |
 | UX-14 | done | `eidolon/skills/broker-optout/SKILL.md`, "After you send the form" | Two sites found no record with the values of the person. The skill names no state for this | Record `refused` with the reason `no record`. Correct the values with the user, and put the page into the next batch | `tests/agent_trial.py` has this case |
 | UX-15 | done | The 33 playbooks with a search through Google | 33 of 56 searches use only Google. It shows other sites when it finds nothing, so it cannot prove that a page is gone | Find the search link of the site, without personal data. If the site has none, the second search opens the link of the page itself | Each of the 33 playbooks has its own search link, or the reason why not |
 | UX-16 | done | Each text for the user | The code had 33 words for states, and one thing had several names. The leaks said "your" also for a person who agreed | Use only the words and the states of section 3. The report follows with UX-13 | `tests/snapshots/instructions.md` and the skill have no other word |

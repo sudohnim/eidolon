@@ -11,7 +11,7 @@ from typing import Any, NamedTuple, get_args
 from pydantic import BaseModel, Field, ValidationError, create_model
 
 from eidolon.app.optouts import SiteResult, of_user
-from eidolon.core import people, repository
+from eidolon.core import people
 from eidolon.core.details import Details, field_of
 from eidolon.core.playbooks import Need, playbooks
 from eidolon.core.request import problems
@@ -348,14 +348,6 @@ def _links(sites: Any = None, **_: Any) -> Question | None:
     return Question("\n".join(map(sanitize_inline, lines))) if lines else None
 
 
-def _passwords(person: str, **_: Any) -> Question:
-    repository.load(person)
-    return Question(
-        "Show your leaked passwords in this chat? The AI service then gets them too."
-    )
-
-
 _QUESTIONS: dict[str, Callable[..., Question | None]] = {
     "record": _links,
-    "reveal_credentials": _passwords,
 }

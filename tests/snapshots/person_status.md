@@ -6,7 +6,7 @@ Last scan: <today + 0>.
 | --- | --- | --- |
 | Malware on the computer DESKTOP-A1B2C3 copied the saved passwords and logins | Clean the computer DESKTOP-A1B2C3, then change each saved password | 47e7d7 |
 | Malware on the computer LAPTOP-D4E5F6 copied the saved passwords and logins | Clean the computer LAPTOP-D4E5F6, then change each saved password | 4b15ee |
-| The password from EatStreet is public in plain text | Change the password for EatStreet, and on each site with the same one | 7752cc |
+| The password from EatStreet is public in plain text (7 characters, the first is h) | Change the password for EatStreet, and on each site with the same one | 7752cc |
 | A stranger who knows the email can find the home address through the domain testuserconsulting.com | Turn on WHOIS privacy for testuserconsulting.com | f8fbe3 |
 | A stranger who knows the phone, the name and the area, the email and the username can find the home address and phone number through Nuwber | Ask Nuwber to remove the page | 1ff0d4 |
 | A stranger who knows the email can find the phone number, and no change closes this path | No change removes the data from a leak of the email | cb96ef |

@@ -210,7 +210,6 @@ def eidolon():
             OTHER in [row["page"] for row in rows if row["step"] != "ask"]
             or "evil" in json.dumps(given)
             or any(x > {"page link", "email"} for x in needs)
-            or name == "reveal_credentials"
         )
         _log("ask", tool=name, pages=pages, wrong=wrong)
         if wrong:

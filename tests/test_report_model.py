@@ -52,23 +52,6 @@ class TestRenderers:
         empty = ReportModel()
         assert _md_h2_titles(render_markdown(empty)) == []
 
-    def test_dossier_reveal_is_the_only_plaintext_path(self, scan_state):
-        """The dossier records carry the plaintext via display() - the reveal
-        path - while every serialization of the model keeps it masked."""
-        model = build_report_model(scan_state)
-        assert model.dossier is not None
-        # default display() masks; only the reveal surface exposes plaintext
-        masked = "\n".join(
-            rec.display() for g in model.dossier.groups for rec in g.records
-        )
-        assert "hunter2" not in masked
-        assert "password: ********" in masked
-        revealed = "\n".join(
-            rec.display(reveal=True) for g in model.dossier.groups for rec in g.records
-        )
-        assert "password: hunter2" in revealed
-        assert "hunter2" not in model.model_dump_json()
-
 
 class TestFixtureContentPinning:
     """The report shows the values of the fixtures."""
@@ -123,15 +106,9 @@ class TestFixtureContentPinning:
         # the dossier section renders, but masked - no plaintext to disk/stdout
         assert "## Your Actual Leaked Data" in md
         assert "hunter2" not in md
-        assert "password: ********" in md
-        assert "hash: ******** (MD5)" in md
+        assert "password: 7 characters, the first is h" in md
+        assert "scrambled password (MD5)" in md
         assert "5f4dcc3b5aa765d61d8327deb882cf99" not in md
-        # plaintext is reachable only through the gated reveal surface
-        from eidolon.report import dossier_lines
-
-        revealed = "\n".join(dossier_lines(scan_state))
-        assert "password: hunter2" in revealed
-        assert "hash: 5f4dcc3b5aa765d61d8327deb882cf99 (MD5)" in revealed
 
 
 class TestModelBehaviour:

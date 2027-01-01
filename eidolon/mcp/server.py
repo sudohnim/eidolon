@@ -1,6 +1,6 @@
 """The MCP server: the same scans as the CLI, for any MCP client.
 
-A tool never returns a leaked password. Only ``reveal_credentials`` does.
+No tool returns a leaked password.
 """
 
 from __future__ import annotations
@@ -407,39 +407,12 @@ def _leak(leak: Leak) -> dict:
 @mcp.tool(annotations=READS)
 def get_report(person: str = "") -> str:
     """Return the report of the last scan. A street shows as its city, its state and a
-    mark. The leaked passwords are not in it: reveal_credentials shows them.
+    mark. The leaked passwords are not in it.
     """
     from eidolon.report import render
 
     report = render(repository.load(people.named(person).id), credentials=False)
     return f"{report}\n\n_{UNTRUSTED}_\n"
-
-
-@mcp.tool(annotations=WRITES)
-def reveal_credentials(person: str = "") -> str:
-    """Return the leaked-credentials dossier of a person (plaintext passwords).
-
-    This is the explicit gate for the most sensitive output - only call it when
-    the user has clearly asked to see the actual leaked credentials. Each call is in
-    the log.
-    """
-
-    from eidolon.report import dossier_lines
-
-    one = people.named(person).id
-    live = repository.live_state(one)
-    state = live or repository.load(one)
-    lines = dossier_lines(state)
-    if not lines:
-        return "This person has no leaked password."
-    repository.log(one, "reveal_credentials")
-    lines.append(
-        "Passwords show exactly as they leaked."
-        if live
-        else "Passwords show as ******** because they are never stored on disk. "
-        "To see them, scan the person again in this session."
-    )
-    return "\n".join(lines)
 
 
 def _compact(node: Any) -> Any:

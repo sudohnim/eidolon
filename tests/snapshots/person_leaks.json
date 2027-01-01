@@ -81,7 +81,7 @@
   },
   {
     "id": "7752cc",
-    "leak": "The password from EatStreet is public in plain text",
+    "leak": "The password from EatStreet is public in plain text (7 characters, the first is h)",
     "harm": "A stranger can try this password on the other accounts",
     "proof": [
       {

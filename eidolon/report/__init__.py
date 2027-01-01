@@ -7,39 +7,11 @@ from eidolon.core.streets import hider
 from eidolon.report.builders import build_report_model
 from eidolon.report.markdown import render_markdown
 from eidolon.report.sections import Dossier
-from eidolon.utils import counted
 
 HIDDEN_INTRO = (
-    "The leaked records are hidden. The tool reveal_credentials shows them, if the "
-    "user asks for it."
+    "The leaked records are hidden. `eidolon report` shows them in a terminal, "
+    "without the passwords."
 )
-
-
-def dossier_lines(state: ScanState) -> list[str]:
-    """The leaked-credentials dossier as markdown lines (the reveal surface).
-
-    This is the gated path MCP ``reveal_credentials`` calls - the only caller
-    of ``DossierRecord.display()`` outside the renderers. Returns [] when the
-    scan surfaced no leaked credentials.
-    """
-    model = build_report_model(state)
-    if model.dossier is None or not model.dossier.groups:
-        return []
-    records = counted(sum(len(g.records) for g in model.dossier.groups), "record")
-    sources = counted(len(model.dossier.groups), "source")
-    intro = (
-        "_Actual records found in breach dumps for this exact mailbox - "
-        f"{records} across {sources}._"
-    )
-    hide = hider(state)
-    lines = ["---", "", "## Your Actual Leaked Data", "", intro, ""]
-    for group in model.dossier.groups:
-        lines += (
-            [f"### {group.source}", ""]
-            + [f"- {hide(rec.display(reveal=True))}" for rec in group.records]
-            + [""]
-        )
-    return lines
 
 
 def render(

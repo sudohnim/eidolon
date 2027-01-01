@@ -42,7 +42,7 @@ def test_scrub_removes_a_key_outside_a_url(monkeypatch):
     assert config.scrub("bad key sekret-key") == "bad key ***"
 
 
-def test_the_file_and_the_report_have_no_leaked_value_and_reveal_shows_them():
+def test_the_file_and_the_report_have_no_leaked_value():
     res = scan_person(ScanRequest(email="test@example.com"))
     text = server.get_report(res.person)
     hashes = [e["hashed_password"] for e in load_fixture("dehashed")["entries"]]
@@ -50,11 +50,3 @@ def test_the_file_and_the_report_have_no_leaked_value_and_reveal_shows_them():
     saved = repository.scans(res.person)[-1].read_text()
     for value in filter(None, [*hashes, "hunter2"]):
         assert value not in text and value not in saved
-    shown = server.reveal_credentials(res.person)
-    assert "hunter2" in shown and "exactly as they leaked" in shown
-
-    repository._live.clear()
-    after = server.reveal_credentials(res.person)
-    assert "hunter2" not in after and "never stored on disk" in after
-    assert "exactly as they leaked" not in after
-    assert "hash: ******** (MD5)" in after

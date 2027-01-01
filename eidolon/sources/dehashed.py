@@ -28,6 +28,7 @@ from eidolon.core.repository import private_mark
 from eidolon.sources._http import client
 from eidolon.sources.base import Tool
 from eidolon.sources.inputs import EmailInput
+from eidolon.utils import counted
 
 
 class DehashedEntry(BaseModel):
@@ -66,6 +67,13 @@ def hash_type(h: str) -> str:
     if len(h) == 128:
         return "SHA-512"
     return "unknown"
+
+
+def hint(password: str) -> str:
+    """A short password shows only its length: one character tells too much of it."""
+    length = counted(len(password), "character")
+    first = password[:1]
+    return f"{length}, the first is {first}" * (len(password) > 5) or length
 
 
 #: each value of a list is a fact of its own, also a second password
@@ -111,6 +119,7 @@ class Dehashed(Tool[EmailInput, DehashedOutput]):
                     username=e.username,
                     email=e.email,
                     password=SecretStr(e.password) if e.password else None,
+                    hint=hint(e.password) if e.password else "",
                     password_hash=e.hashed_password,
                     hash_algo=(
                         hash_type(e.hashed_password) if e.hashed_password else ""

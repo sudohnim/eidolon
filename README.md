@@ -29,7 +29,7 @@ More about the scan:
 ## What leaves your computer
 
 - A source gets only the identifier that it searches for, such as the email or the name. The report lists the hosts of each source, but not the hosts of the profile pictures and not the sites that Maigret checks.
-- **In an MCP client, the model of the client reads what the tools return.** With Claude, the leaks and the reports go to Anthropic. Your details go there only after your OK for a request, and only those that its form needs. Leaked passwords do not: only `reveal_credentials` returns them, and only after your yes.
+- **In an MCP client, the model of the client reads what the tools return.** With Claude, the leaks and the reports go to Anthropic. Your details go there only after your OK for a request, and only those that its form needs. Leaked passwords do not: a tool gives only the length and the first character.
 - The command line sends nothing to a model.
 - Eidolon has no telemetry.
 
@@ -77,7 +77,6 @@ For the people-search sites, put `eidolon-browser` in front of its browser: see 
 | `get_steps` | Gives a leak with its proof and the steps that close it |
 | `check_link` | Says if a link in an email leads to the site |
 | `get_report` | Gives the full report |
-| `reveal_credentials` | Gives your leaked passwords |
 
 ### Command line
 
@@ -165,7 +164,7 @@ In a clone of this repository, the skill `update-playbook` also corrects the ste
 ## Intended use
 
 Eidolon is for **you**, or for a person who **agreed**.
-It shows real secrets, such as leaked passwords in plain text.
+It shows private facts, such as which of your passwords leaked.
 **Do not use it to profile or watch people without their consent.**
 Eidolon asks one time for each person if this is you, or a person who agreed. Without your answer, it does not search.
 You must obey the law, and the terms of the data sources that you configure.
@@ -179,7 +178,7 @@ This is what stops a wrong use today:
 |---|---|---|
 | A violent ex-partner who knows a name and a city | Find pages that show a new address | No report and no tool shows a street. They can still open the pages, or read the files on their own computer. |
 | The same person, with your phone or email | Find the accounts and the usernames that you use | Nothing |
-| A thief who has your email address | See your leaked passwords | A paid key of DeHashed. With a key, nothing. |
+| A thief who has your email address | See your leaked passwords | Eidolon shows only the length and the first character. |
 | A person who has your computer | Read your scans and your answers | The login and the disk encryption of your computer. `eidolon delete` removes all data of a person. |
 | An employer or a landlord | Check a person without their consent | The law of some places, such as the FCRA in the US. Eidolon asks for the consent, but it cannot check the answer. |
 | The author of a false page or email | Give orders to your AI agent, or send it to a false site | Nothing stops the order itself. Eidolon tells the agent that a page is only data, and it limits a wrong step. The server asks you before it scans a new person, and for each batch, and `check_link` refuses a link outside the playbook. In Claude Code, the skill `broker-optout` has a hook. It asks you before another site, and before each click and each typed text until you give the OK for a batch. It refuses each script, except one that only reads the forms. The other skills have no hook. In another client, `eidolon-browser` does the same, if you put it in front of the browser. It also stops a form that sends to another site. |

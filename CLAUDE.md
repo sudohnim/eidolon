@@ -133,7 +133,7 @@ The hook `.githooks/pre-commit` runs `bin/lint.sh` before each commit. `git conf
 - No API key in the code. `.env` only, and Git ignores it.
 - No request to a host that is not a source.
 - Never write a result to stdout of the server or to a log.
-- No file and no report has a leaked password. Only `reveal_credentials` shows it.
+- No file, report or tool has a leaked password. The leak shows its length and its first character.
 - No telemetry, no analytics, no external error report.
 - No face recognition. PimEyes and FaceCheck.ID stay out.
 - No output shows a street that Eidolon found (`eidolon/core/streets.py`): use `hider()`.

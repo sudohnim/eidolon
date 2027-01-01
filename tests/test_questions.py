@@ -65,7 +65,6 @@ CALLS = [
     ("approve", {}, "1 page can be about another person"),
     ("record", results("gone", "club.example", page=CLUB), "Is this page gone?"),
     ("record", results("found", **LINK), "Did you give this link?"),
-    ("reveal_credentials", {}, "leaked passwords"),
 ]
 
 

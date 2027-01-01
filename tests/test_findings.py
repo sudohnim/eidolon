@@ -74,10 +74,6 @@ class TestSecretStrRedaction:
     def test_model_dump_json_masks_plaintext(self):
         assert "hunter2" not in self._cred().model_dump_json()
 
-    def test_reveal_path_is_the_only_reader(self):
-        assert self._cred().password is not None
-        assert self._cred().password.get_secret_value() == "hunter2"
-
     def test_default_has_no_password(self):
         assert Credential().password is None
 

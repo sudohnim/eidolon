@@ -141,8 +141,7 @@ class Breach(Finding):
 class Credential(Finding):
     """An actual leaked credential record (DeHashed).
 
-    ``password`` is ``SecretStr`` - masked in every renderer by construction;
-    the dossier reveal is the only caller of ``get_secret_value()``.
+    ``password`` is ``SecretStr``, so each dump masks it, and nothing shows it.
     """
 
     kind: Literal["credential"] = "credential"
@@ -150,6 +149,8 @@ class Credential(Finding):
     #: address on the leaked record (may be a dot/+alias of the target)
     email: str = ""
     password: SecretStr | None = None
+    #: what tells the person which password it is
+    hint: str = ""
     password_hash: str = ""
     hash_algo: str = ""
     #: the breach database the record came from

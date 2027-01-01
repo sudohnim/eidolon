@@ -27,7 +27,7 @@ Start with the free ones.
 | [`COURTLISTENER_API_TOKEN`](https://www.courtlistener.com) | Free account | Court records |
 | [`OPENCORPORATES_API_KEY`](https://opencorporates.com/api_access) | Free or paid plan | Company records |
 | [`HIBP_API_KEY`](https://haveibeenpwned.com/API/Key) | Paid subscription | Breaches and pastes with your email |
-| [`DEHASHED_API_KEY`](https://dehashed.com) | Paid subscription | Your leaked passwords |
+| [`DEHASHED_API_KEY`](https://dehashed.com) | Paid subscription | Which of your passwords leaked |
 | [`WHOXY_API_KEY`](https://www.whoxy.com) | Paid credits | Domains that your email registered |
 
 The other variables are in [`.env.example`](../.env.example), each with a comment.

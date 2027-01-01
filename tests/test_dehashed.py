@@ -30,6 +30,7 @@ def test_each_password_is_a_finding(leaks):
     }
     found = leaks(record).findings
     assert [f.password.get_secret_value() for f in found] == ["one", "two"]
+    assert [f.hint for f in found] == ["3 characters"] * 2
     assert {f.email for f in found} == {"jane@b.com"}
     assert len({f.dedup_key for f in found}) == 2
 

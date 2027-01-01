@@ -53,12 +53,7 @@ from eidolon.utils import counted
 
 
 def _build_dossier(findings: list[Finding]) -> Dossier | None:
-    """The leaked-credentials dossier, grouped by source breach.
-
-    The reveal path is ``DossierRecord.display()`` - nothing else reads the
-    SecretStr. Values are cleaned at build time (display cleaning is content
-    derivation); the plaintext surfaces only at render time.
-    """
+    """The leaked records, grouped by their breach."""
     by_db: dict[str, list[DossierRecord]] = {}
     for f in findings:
         if not isinstance(f, Credential):
@@ -68,11 +63,14 @@ def _build_dossier(findings: list[Finding]) -> Dossier | None:
         )
         if raw_hash == "********":
             algo = f.hash_algo
+        secret = ""
+        if f.password:
+            secret = f"password: {f.hint or 'in plain text'}"
+        elif raw_hash:
+            secret = f"scrambled password ({algo})" if algo else "scrambled password"
         record = DossierRecord(
             username=clean_cred_username(f.username),
-            password=f.password,
-            password_hash=raw_hash,
-            hash_algo=algo,
+            password=secret,
             address=clean_cred_address(f.address),
             phone=f.phone,
         )
@@ -86,9 +84,7 @@ def _build_dossier(findings: list[Finding]) -> Dossier | None:
     return Dossier(
         intro=(
             f"Criminals share {counted(n, 'record')} with your email, from "
-            f"{counted(len(groups), 'leak')}. We hide the passwords here, and no file "
-            "has them. To see them, ask your AI assistant to scan, then to reveal the "
-            "credentials."
+            f"{counted(len(groups), 'leak')}. No file has the passwords."
         ),
         groups=groups,
     )
