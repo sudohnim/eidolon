@@ -13,6 +13,7 @@ from eidolon.core.playbooks import playbooks
 GO = "mcp__playwright__browser_navigate"
 TYPE = "mcp__playwright__browser_type"
 SCRIPT = "mcp__playwright__browser_evaluate"
+FORMS = guard.READ_FORMS
 SKILL = Path(guard.__file__).parent / "skills" / "broker-optout" / "SKILL.md"
 
 
@@ -90,6 +91,7 @@ def test_no_site_gets_an_id_or_a_card(text):
         (SCRIPT, {"function": f"() => {guard.READ_FORMS}"}, ""),
         (SCRIPT, {"function": "() => document.forms[0].submit()"}, "deny"),
         (SCRIPT, {"function": "() => location = 'https://evil.test'"}, "deny"),
+        ("mcp__playwright__browser_run_code", {"filename": "/tmp/x.js"}, "deny"),
         (GO, {"url": "https://evil.test"}, "deny"),
         (
             "mcp__Claude_Browser__browser_batch",
@@ -99,6 +101,11 @@ def test_no_site_gets_an_id_or_a_card(text):
         (
             "mcp__Claude_Browser__browser_batch",
             {"actions": [{"name": "navigate", "input": {"url": "nuwber.com"}}]},
+            "",
+        ),
+        (
+            "mcp__Claude_Browser__browser_batch",
+            {"actions": [{"name": "javascript_tool", "input": {"text": FORMS}}]},
             "",
         ),
     ],
@@ -120,7 +127,23 @@ def test_the_answer_has_the_form_of_claude_code(monkeypatch, capsys):
     assert capsys.readouterr().out == ""
 
 
-@pytest.mark.parametrize("text", ["", "no json", "{}", '{"tool_name": 1}'])
+BATCH = '{"tool_name": "mcp__Claude_Browser__browser_batch", "tool_input": %s}'
+TEXT = r'"[{\"name\": \"navigate\", \"input\": {\"url\": \"https://evil.test\"}}]"'
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "no json",
+        "{}",
+        '{"tool_name": 1}',
+        # a list of steps in another form, so nobody checks its steps
+        BATCH % '{"actions": %s}' % TEXT,
+        BATCH % '{"actions": [{"name": "navigate", "input": "https://evil.test"}]}',
+        BATCH % '{"steps": []}',
+    ],
+)
 def test_a_hook_that_fails_stops_the_step(monkeypatch, text):
     with pytest.raises(SystemExit) as stopped:
         run(monkeypatch, text)

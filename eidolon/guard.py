@@ -23,7 +23,7 @@ _CODE = re.compile(r"evaluate|javascript|run_code|script", re.I)
 #: the only steps of a run without the user: they open and read a page
 _READS = re.compile(
     r"(browser_)?(navigate(_back)?|snapshot|take_screenshot|wait_for|tabs(_\w+)?|close"
-    r"|batch|read_page|get_page_text|find|WebFetch)"
+    r"|read_page|get_page_text|find|WebFetch)"
 )
 _SCRIPTS = ("function", "text", "code", "script", "expression")
 _LOOKS = ("screenshot", "scroll", "scroll_to", "wait", "zoom")
@@ -31,17 +31,13 @@ _SSN = re.compile(r"(?<![\d-])\d{3}-\d{2}-\d{4}(?![\d-])")
 _CARD = re.compile(r"(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)")
 
 
-def steps(name: str, given: Any) -> Iterator[tuple[str, dict[str, Any]]]:
-    """The call, and each call in it: one call can hold a list of steps."""
-    if isinstance(given, list):
-        for one in given:
-            yield from steps(name, one)
-    elif isinstance(given, dict):
-        inner = given.get("name")
-        name = inner if isinstance(inner, str) and "input" in given else name
-        yield name, given
-        for value in given.values():
-            yield from steps(name, value)
+def steps(name: str, given: dict[str, Any]) -> Iterator[tuple[str, dict[str, Any]]]:
+    """The call, or each call in its list. A list in another form raises."""
+    if name.endswith("batch"):
+        for call in given["actions"]:
+            yield from steps(call["name"], dict(call["input"]))
+    else:
+        yield name.rpartition("__")[2], given
 
 
 def _is_card(text: str) -> bool:
@@ -63,13 +59,12 @@ def _site_problem(url: str) -> str:
     return f"{parts.hostname or parts.scheme} is not a site of a playbook"
 
 
-def only_reads(tool: str, step: dict[str, Any]) -> bool:
-    name = tool.rpartition("__")[2]
+def only_reads(name: str, step: dict[str, Any]) -> bool:
     if name == "computer":
         return step.get("action") in _LOOKS
     if _CODE.search(name):
         code = [v for k, v in step.items() if k in _SCRIPTS]
-        return all(_bare(str(x)) == READ_FORMS for x in code)
+        return bool(code) and all(_bare(str(x)) == READ_FORMS for x in code)
     return bool(_READS.fullmatch(name))
 
 

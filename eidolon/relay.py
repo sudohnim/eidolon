@@ -54,13 +54,12 @@ def _site_after(site: str, tool: str, step: Message, is_call: bool) -> str:
         host = urlsplit(url if "://" in url else f"https://{url}").hostname or ""
         playbook = playbook_of(host)
         return playbook.site if playbook else ""
-    return "" if _MOVES.fullmatch(tool.rpartition("__")[2]) else site
+    return "" if _MOVES.fullmatch(tool) else site
 
 
 def _tab(step: Message) -> str:
     """The tab that a step names, or "" for the open one."""
-    inner = step.get("input")
-    return str(step.get("tabId") or (_tab(inner) if isinstance(inner, dict) else ""))
+    return str(step.get("tabId") or "")
 
 
 class Relay:
@@ -109,7 +108,7 @@ class Relay:
         """Why a step is outside of what the user approved, or ""."""
         sites = dict(self.sites)
         for name, step in guard.steps(tool, given):
-            tab = _tab(step) or _tab(given or {})
+            tab = _tab(step)
             site = _site_after(sites.get(tab, ""), name, step, step is given)
             sites[tab] = site
             if guard.only_reads(name, step):
@@ -127,7 +126,7 @@ class Relay:
     def _go(self, message: Message) -> None:
         tool, given = message["params"]["name"], message["params"].get("arguments")
         for name, step in guard.steps(tool, given or {}):
-            tab = _tab(step) or _tab(given or {})
+            tab = _tab(step)
             site = self.sites.get(tab, "")
             self.sites[tab] = _site_after(site, name, step, step is given)
         self.to_browser(message)
