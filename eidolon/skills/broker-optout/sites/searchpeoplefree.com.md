@@ -1,7 +1,7 @@
 +++
 site = "searchpeoplefree.com"
 name = "SearchPeopleFree"
-level = "assist"
+human_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.searchpeoplefree.com/find/{slug}/{state}/{city}"

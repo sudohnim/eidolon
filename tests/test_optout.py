@@ -135,11 +135,13 @@ def test_a_run_starts_with_a_few_searches_and_continues_after_them(scan_id):
 def test_the_worst_sites_that_one_request_closes_come_first(scan_id):
     links = list(site_links(repository.load(scan_id)))
     assert links == sorted(links, key=lambda x: rank(playbook_of(x)))
-    assert "infotracer.com" in links[:5] and "privatereports.com" in links[:5]
-    assert playbook_of(links[-1]).level == "broken"
+    assert "familytreenow.com" in links[:10] and "radaris.com" not in links[:10]
+    # nobody can leave a site that does not work
+    assert playbook_of("xlek.com").broken and "xlek.com" not in links
     spokeo = playbook_of("spokeo.com")
-    phone = spokeo.model_copy(update={"harm": "phone", "level": "auto"})
-    assert rank(spokeo) < rank(phone)
+    phone = spokeo.model_copy(update={"harm": "phone"})
+    user = spokeo.model_copy(update={"human_check": "always"})
+    assert rank(spokeo) < rank(user) < rank(phone)
 
 
 def test_each_page_gets_the_step_of_its_status(scan_id):
@@ -183,7 +185,7 @@ def test_the_sites_that_need_the_user_come_last_and_in_small_groups(
         site = playbook_of(link.split("/")[2]).site
         remember(scan_id, OptOut(site=site, page=link, status="approved"))
     changed = {
-        "nuwber.com": playbook_of("nuwber.com").model_copy(update={"level": "auto"}),
+        "nuwber.com": playbook_of("spydialer.com"),
         "spokeo.com": playbook_of("spokeo.com").model_copy(update={"link_minutes": 10}),
     }
     monkeypatch.setattr(

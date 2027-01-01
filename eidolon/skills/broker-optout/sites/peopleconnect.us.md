@@ -10,7 +10,7 @@ covers = [
     "ussearch.com",
     "zabasearch.com",
 ]
-level = "assist"
+human_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Aaddresses.com+OR+site%3Ainstantcheckmate.com+OR+site%3Aintelius.com+OR+site%3Apeoplefinder.com+OR+site%3Atruthfinder.com+OR+site%3Aussearch.com+OR+site%3Azabasearch.com+{quoted}"

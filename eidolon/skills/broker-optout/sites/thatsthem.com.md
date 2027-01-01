@@ -1,7 +1,7 @@
 +++
 site = "thatsthem.com"
 name = "ThatsThem"
-level = "assist"
+human_check = "always"
 harm = "address"
 way = "form"
 search = "https://thatsthem.com/name/{dashed}/{city}-{state}"

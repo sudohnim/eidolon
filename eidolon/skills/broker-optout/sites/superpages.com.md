@@ -1,7 +1,6 @@
 +++
 site = "superpages.com"
 name = "Superpages"
-level = "assist"
 harm = "address"
 way = "email"
 optout = "https://www.superpages.com/privacy-policy"

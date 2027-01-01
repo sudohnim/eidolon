@@ -1,7 +1,7 @@
 +++
 site = "pipl.com"
 name = "Pipl"
-level = "assist"
+human_check = "always"
 harm = "address"
 way = "form"
 optout = "https://pipl.com/personal-information-removal-request"

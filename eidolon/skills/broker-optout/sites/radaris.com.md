@@ -1,7 +1,7 @@
 +++
 site = "radaris.com"
 name = "Radaris"
-level = "assist"
+human_check = "always"
 harm = "address"
 way = "form"
 search = "https://radaris.com/p/{first}/{last}/"

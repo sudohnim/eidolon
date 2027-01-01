@@ -1,7 +1,7 @@
 +++
 site = "peoplewin.com"
 name = "PeopleWin"
-level = "assist"
+human_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Apeoplewin.com+{quoted}"

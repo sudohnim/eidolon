@@ -118,7 +118,7 @@ covers = [
     "wyomingarrests.org",
     "wyomingcourtrecords.us",
 ]
-level = "assist"
+human_check = "always"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Ainfotracer.com+OR+site%3Arecordsfinder.com+{quoted}"

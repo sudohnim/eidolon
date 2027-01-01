@@ -72,7 +72,8 @@ def site_links(state: ScanState) -> dict[str, str]:
         "split": urlencode({"first": first, "last": last, "citystatezip": place}),
         "near": urlencode({"name": name} | ({"citystatezip": place} if place else {})),
     }
-    every = {p.site: p for p in sorted(playbooks().values(), key=rank) if p.search}
+    books = [p for p in playbooks().values() if p.search and not p.broken]
+    every = {p.site: p for p in sorted(books, key=rank)}
     missing = "|".join(x for x in ("city", "state") if not parts[x])
     # without the place, the link leads to all people with the name
     cut = rf"[/_-]?\{{({missing})\}}.*" if missing else "$^"

@@ -1,7 +1,7 @@
 +++
 site = "publicrecordreports.com"
 name = "PublicRecordReports"
-level = "assist"
+human_check = "always"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Apublicrecordreports.com+{quoted}"

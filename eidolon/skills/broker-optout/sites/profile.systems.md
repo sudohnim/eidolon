@@ -1,7 +1,7 @@
 +++
 site = "profile.systems"
 name = "Profile Systems"
-level = "broken"
+broken = "The site has no form, no address and no privacy page"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Aprofile.systems+{quoted}"

@@ -1,7 +1,6 @@
 +++
 site = "yellowpages.com"
 name = "YellowPages"
-level = "assist"
 harm = "address"
 way = "email"
 optout = "https://www.yellowpages.com/privacy"

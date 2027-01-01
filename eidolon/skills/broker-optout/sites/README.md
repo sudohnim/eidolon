@@ -6,7 +6,7 @@ You need only a browser.
 ## Do an opt-out
 
 1. Open the file of the site, such as `spokeo.com.md`. Look in `covers` too: one request can leave several sites.
-2. Look at the `level`. If it is `broken`, the site does not work now. If it is `unknown`, nobody tried the steps yet, so go slowly.
+2. Look at `broken`. If it has a reason, no request works on this site now. If `checked` is not there, nobody tried the steps yet, so go slowly.
 3. Open the link in `search`. Put your own data in place of the words in braces, and remove the braces:
 
    | Word | Put this | Example |
@@ -36,8 +36,8 @@ A form can change.
 Correct the file, and send the change to the project.
 
 1. Change `optout`, `needs` and the steps to what the site shows now.
-2. If the site now has a CAPTCHA, a phone check or a login, set the `level` to `assist`. Add no step that goes around it.
-3. If no way leads to the `goal`, set the `level` to `broken`. Never change the `goal`.
+2. If the form shows a CAPTCHA, correct `human_check`. For a phone check, set `confirm_by` to `phone call`. For a login, add `account` to `needs`. Add no step that goes around it.
+3. If no way leads to the `goal`, write the reason in `broken`. Never change the `goal`.
 4. Set `checked` to the day of your visit. Set `worked` only after a new search did not find your page.
 5. Write no data of a person in the file.
 6. Ask for no ID, payment or password. If the site can ask for one, end the sentence with `: stop, and ask the user.` Eidolon does not load a file that asks for it.
@@ -52,7 +52,7 @@ The check of the project marks such a change.
 |---|---|
 | `site`, `name` | The domain and the name of the site |
 | `covers` | Other sites that the same request leaves |
-| `level` | `auto` or `confirm`: a program can do it after your OK. `assist`: you must be there. `broken`: it does not work now. `unknown`: nobody tried it. |
+| `broken` | Why no request works on this site now |
 | `harm` | The worst thing that the site shows |
 | `way` | A form, an email or a phone call |
 | `write_to` | Who gets the request, if the way is an email |
@@ -60,6 +60,7 @@ The check of the project marks such a change.
 | `domains` | The only sites that a step can open |
 | `mail_from` | Who sends the confirmation |
 | `needs` | What the form asks for |
+| `human_check` | If the form shows a check for a person, such as a CAPTCHA: `never`, `sometimes` or `always`. Without this field, nobody knows it. |
 | `goal` | What proves that the request worked |
 | `confirmation`, `confirm_by` | What the site shows after the form, and how you confirm |
 | `records` | If one request removes one record or all of them |
@@ -78,7 +79,6 @@ The facts are between the two lines of `+++`, and the steps come after them.
 site = "example.com"
 name = "Example People Search"
 covers = ["clone-of-example.com"]
-level = "confirm"
 harm = "address"
 way = "form"
 search = "https://example.com/{dashed}"
@@ -86,6 +86,7 @@ optout = "https://example.com/optout"
 domains = ["example.com"]
 mail_from = ["mail.example.com"]
 needs = ["page link", "email"]
+human_check = "never"
 goal = "The page of the person is gone, and a new search does not find it"
 confirmation = "The page says: check your email"
 confirm_by = "email link"

@@ -1,7 +1,6 @@
 +++
 site = "thomsonreuters.com"
 name = "Thomson Reuters"
-level = "assist"
 harm = "address"
 way = "email"
 optout = "https://www.thomsonreuters.com/en/privacy-statement"

@@ -1,7 +1,7 @@
 +++
 site = "freepeopledirectory.com"
 name = "FreePeopleDirectory"
-level = "assist"
+human_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Afreepeopledirectory.com+{quoted}"

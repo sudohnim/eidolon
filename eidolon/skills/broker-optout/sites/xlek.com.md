@@ -1,7 +1,7 @@
 +++
 site = "xlek.com"
 name = "Xlek"
-level = "broken"
+broken = "The site gives no answer"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Axlek.com+{quoted}"

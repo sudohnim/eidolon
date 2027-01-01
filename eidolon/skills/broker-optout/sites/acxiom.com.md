@@ -1,7 +1,6 @@
 +++
 site = "acxiom.com"
 name = "Acxiom"
-level = "assist"
 harm = "marketing"
 way = "form"
 optout = "https://www.acxiom.com/optout/"

@@ -1,7 +1,7 @@
 +++
 site = "nationalpublicdata.com"
 name = "National Public Data"
-level = "assist"
+human_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Anationalpublicdata.com+{quoted}"

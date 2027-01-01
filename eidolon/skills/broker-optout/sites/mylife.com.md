@@ -2,7 +2,6 @@
 site = "mylife.com"
 name = "MyLife"
 covers = ["reunion.com"]
-level = "unknown"
 harm = "address"
 way = "phone"
 search = "https://www.google.com/search?q=site%3Amylife.com+OR+site%3Areunion.com+{quoted}"

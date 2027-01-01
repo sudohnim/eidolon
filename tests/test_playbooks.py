@@ -10,7 +10,7 @@ import pytest
 
 from eidolon import fix
 from eidolon.core import playbooks
-from eidolon.core.playbooks import Level, Playbook, link_problem, playbook_of, read
+from eidolon.core.playbooks import Playbook, link_problem, playbook_of, read
 from eidolon.utils import PROJECT_ROOT
 
 GUIDE = (playbooks.SITES / "README.md").read_text()
@@ -19,19 +19,15 @@ EXAMPLE = GUIDE.split("## An example")[1].split("```\n")[1]
 
 def test_the_example_of_the_guide_is_correct():
     playbook = read(EXAMPLE)
-    assert (playbook.site, playbook.level, playbook.days) == (
-        "example.com",
-        "confirm",
-        7,
-    )
+    assert (playbook.site, playbook.days) == ("example.com", 7)
     assert playbook.steps.startswith("The site can ask") and playbook.worked == ""
 
 
 @pytest.mark.parametrize(
     "field",
-    ["site", "name", "level", "harm", "way", "optout", "domains", "goal", "days"]
+    ["site", "name", "harm", "way", "optout", "domains", "goal", "days"]
     # a site that somebody visited has these too
-    + ["needs", "checked", "mail_from"],
+    + ["needs", "checked"],
 )
 def test_a_missing_field_is_an_error(field):
     without = re.sub(rf"^{field} = .*\n", "", EXAMPLE, flags=re.M)
@@ -43,7 +39,8 @@ def test_a_missing_field_is_an_error(field):
 @pytest.mark.parametrize(
     "old, new",
     [
-        ('level = "confirm"', 'level = "easy"'),
+        ('human_check = "never"', 'human_check = "often"'),
+        ('human_check = "never"', 'level = "auto"'),
         ('optout = "https:', 'optout = "http:'),
         ('site = "example.com"', 'site = "https://example.com"'),
         ("days = 7", "days = 0"),
@@ -183,8 +180,40 @@ def test_the_guide_for_a_person_names_each_field():
         assert f"`{name}`" in GUIDE, name
     for word in re.findall(r"\{\w+\}", "".join(f.read_text() for f in FILES)):
         assert f"`{word}`" in GUIDE, word
-    for level in get_args(Level):
-        assert f"`{level}`" in GUIDE
+    for word in get_args(Playbook.model_fields["human_check"].annotation)[:-1]:
+        assert f"`{word}`" in GUIDE
+
+
+@pytest.mark.parametrize(
+    "facts, alone",
+    [
+        ({}, True),
+        ({"human_check": "sometimes"}, True),
+        # the agent tries the form, and stops if it shows a check
+        ({"human_check": ""}, True),
+        ({"human_check": "always"}, False),
+        ({"broken": "The site gives no answer"}, False),
+        ({"checked": ""}, False),
+        ({"needs": ["account"]}, False),
+        ({"way": "phone"}, False),
+        ({"confirm_by": "phone call"}, False),
+        ({"confirm_by": "email code"}, False),
+        ({"confirm_by": "email link", "link_minutes": None}, False),
+        ({"confirm_by": "email link", "link_minutes": 15}, False),
+        ({"confirm_by": "email link", "link_minutes": 1440}, True),
+    ],
+)
+def test_the_facts_say_if_a_request_needs_the_user(facts, alone):
+    playbook = read(EXAMPLE).model_copy(update={"confirm_by": "page"} | facts)
+    assert playbook.alone is alone
+
+
+def test_the_sites_with_the_shared_form_need_nobody():
+    """10 of 11 requests there showed no check for a person."""
+    every = [read(file.read_text()) for file in FILES]
+    shared = [p for p in every if "peoplefinders.com" in (p.steps_of, p.site)]
+    assert len(shared) == 12
+    assert all(p.human_check == "sometimes" and p.alone for p in shared)
 
 
 PC = "suppression.peopleconnect.us"

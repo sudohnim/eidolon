@@ -1,7 +1,6 @@
 +++
 site = "unitedstatesphonebook.com"
 name = "United States Phone Book"
-level = "assist"
 harm = "address"
 way = "form"
 search = "https://www.unitedstatesphonebook.com/"

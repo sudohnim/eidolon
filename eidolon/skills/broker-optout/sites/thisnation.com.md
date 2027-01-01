@@ -2,7 +2,7 @@
 site = "thisnation.com"
 name = "ThisNation"
 covers = ["everyjoe.com"]
-level = "assist"
+human_check = "always"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Athisnation.com+{quoted}"

@@ -1,7 +1,6 @@
 +++
 site = "anywho.com"
 name = "AnyWho"
-level = "unknown"
 harm = "address"
 way = "form"
 search = "https://www.anywho.com/people/{path}"

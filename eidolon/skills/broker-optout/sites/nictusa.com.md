@@ -2,7 +2,7 @@
 site = "nictusa.com"
 name = "NICTUSA"
 covers = ["clustal.org"]
-level = "assist"
+human_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Anictusa.com+OR+site%3Aclustal.org+{quoted}"

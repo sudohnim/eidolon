@@ -1,7 +1,7 @@
 +++
 site = "menstoppingviolence.org"
 name = "Men Stopping Violence"
-level = "assist"
+human_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Amenstoppingviolence.org+{quoted}"

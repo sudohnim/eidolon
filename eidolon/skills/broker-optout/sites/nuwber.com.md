@@ -1,7 +1,6 @@
 +++
 site = "nuwber.com"
 name = "Nuwber"
-level = "unknown"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Anuwber.com+{quoted}"

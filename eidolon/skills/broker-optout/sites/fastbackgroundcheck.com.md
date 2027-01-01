@@ -1,7 +1,7 @@
 +++
 site = "fastbackgroundcheck.com"
 name = "FastBackgroundCheck"
-level = "assist"
+human_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.fastbackgroundcheck.com/people/{slug}/{city}-{state}"

@@ -1,7 +1,7 @@
 +++
 site = "publicinfoservices.com"
 name = "PublicInfoServices"
-level = "assist"
+human_check = "always"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Apublicinfoservices.com+{quoted}"

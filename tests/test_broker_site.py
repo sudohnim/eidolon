@@ -18,7 +18,6 @@ from tests import broker_site
 PEEK = f"""+++
 site = "peek.localhost"
 name = "Peek"
-level = "auto"
 harm = "address"
 way = "form"
 search = "https://peek.localhost/same/search?{{near}}"

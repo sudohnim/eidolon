@@ -1,7 +1,7 @@
 +++
 site = "truepeoplesearch.com"
 name = "TruePeopleSearch"
-level = "assist"
+human_check = "always"
 harm = "address"
 way = "form"
 search = "https://www.truepeoplesearch.com/results?{near}"

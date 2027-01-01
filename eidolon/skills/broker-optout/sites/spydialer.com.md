@@ -1,7 +1,7 @@
 +++
 site = "spydialer.com"
 name = "SpyDialer"
-level = "assist"
+human_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Aspydialer.com+{quoted}"

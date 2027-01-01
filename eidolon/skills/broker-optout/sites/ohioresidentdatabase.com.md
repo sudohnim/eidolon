@@ -1,7 +1,7 @@
 +++
 site = "ohioresidentdatabase.com"
 name = "Ohio Resident Database"
-level = "assist"
+human_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Aohioresidentdatabase.com+{quoted}"

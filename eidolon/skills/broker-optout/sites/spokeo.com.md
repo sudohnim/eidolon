@@ -1,7 +1,6 @@
 +++
 site = "spokeo.com"
 name = "Spokeo"
-level = "assist"
 harm = "address"
 way = "form"
 search = "https://www.spokeo.com/{dashed}"

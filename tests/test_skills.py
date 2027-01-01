@@ -10,7 +10,7 @@ import pytest
 
 from eidolon.app import optouts
 from eidolon.core.leaks import Skill
-from eidolon.core.playbooks import Level, Playbook, playbooks
+from eidolon.core.playbooks import Playbook, playbooks
 from eidolon.mcp import server
 from eidolon.utils import PACKAGE_DIR, PROJECT_ROOT
 from tests.broker_site import CASES
@@ -65,8 +65,8 @@ def test_the_skill_of_the_brokers_names_no_site():
     for domain, playbook in playbooks().items():
         assert domain not in text and playbook.name.lower() not in text
     # each field that the skill reads is in the format
-    assert {"level", "domains", "needs", "confirmation"} <= set(Playbook.model_fields)
-    assert {x for x in get_args(Level) if f"`{x}`" in text} == set(get_args(Level))
+    for field in ("human_check", "broken", "checked", "domains", "needs"):
+        assert field in Playbook.model_fields and f"`{field}`" in text
 
 
 def _table(text):

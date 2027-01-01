@@ -15,7 +15,7 @@ from eidolon.core.findings import BrokerRecord
 from eidolon.core.optout import Approval, OptOut, SiteStatus, pages_of, seen_pages
 from eidolon.core.pages import SeenPage
 from eidolon.core.places import state_code
-from eidolon.core.playbooks import Playbook, playbook_of, rank, version
+from eidolon.core.playbooks import LONG, Playbook, playbook_of, rank, version
 from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
 from eidolon.core.streets import hider
@@ -26,8 +26,6 @@ from eidolon.pipeline.look import site_links
 FEW = 5
 #: the time of the user for one site, to do a check and to open a link
 MINUTES = 3
-#: a link that works this many minutes can wait for the user
-LONG = 24 * 60
 #: the steps in their order, and what to do for each site
 STEPS = {
     "confirm": "Open the link in the email of the site, then record 'confirmed'",
@@ -70,13 +68,6 @@ def _due(page: OptOut) -> bool:
     return bool(page.check_on and page.check_on <= date.today())
 
 
-def _can_wait(playbook: Playbook) -> bool:
-    """If the user can confirm the request later on."""
-    if playbook.confirm_by == "email link":
-        return (playbook.link_minutes or 0) >= LONG
-    return playbook.confirm_by in ("", "page")
-
-
 def _minutes_left(page: OptOut, playbook: Playbook) -> float:
     """How long the link in the email still works, or less than 0 if it is unknown."""
     gone = datetime.now(timezone.utc) - page.changed_at
@@ -87,7 +78,7 @@ def _first(todo: dict[str, list[OptOut]], books: dict[str, Playbook]) -> str:
     """The step that comes now. A link that works long does not stop the requests."""
     step = next((s for s in STEPS if todo[s]), "wait")
     calm = all(
-        _can_wait(b) and _minutes_left(p, b) > LONG / 2
+        b.can_wait and _minutes_left(p, b) > LONG / 2
         for p in todo["confirm"]
         for b in [books[p.site]]
     )
@@ -96,6 +87,8 @@ def _first(todo: dict[str, list[OptOut]], books: dict[str, Playbook]) -> str:
 
 def _step(page: OptOut, playbook: Playbook) -> Step:
     """What a page needs now."""
+    if playbook.broken:
+        return "wait"
     old = page.day < date.today()
     works = not old or _minutes_left(page, playbook) > 0
     if page.status == "sent" and playbook.confirm_by and works:
@@ -118,11 +111,11 @@ def _group(step: str, pages: list[OptOut], books: dict[str, Playbook]) -> list[O
     if step == "approve":
         return pages
     if step == "confirm":
-        pages = sorted(pages, key=lambda p: _minutes_left(p, books[p.site]))
-    alone = [p for p in pages if books[p.site].level in ("auto", "confirm")]
+        return sorted(pages, key=lambda p: _minutes_left(p, books[p.site]))[:FEW]
+    alone = [p for p in pages if books[p.site].alone]
     if step != "send" or alone:
         return (alone or pages)[:FEW]
-    if later := [p for p in pages if _can_wait(books[p.site])]:
+    if later := [p for p in pages if books[p.site].can_wait]:
         return later[:FEW]
     limits = [m for p in pages[:FEW] if (m := books[p.site].link_minutes)]
     return pages[: max(1, min([FEW, *(m // MINUTES for m in limits)]))]
@@ -206,7 +199,7 @@ def _row(
     row: dict[str, Any] = {
         "site": page.site,
         "name": playbook.name,
-        "level": playbook.level,
+        "human_check": playbook.human_check,
         "status": page.status,
         "page": page.page,
         "check_on": f"{page.check_on or ''}",
@@ -229,7 +222,7 @@ def _row(
         "domains": playbook.domains,
         "confirm_by": playbook.confirm_by,
         "link_minutes": playbook.link_minutes,
-        "can_wait": _can_wait(playbook),
+        "can_wait": playbook.can_wait,
     }
 
 
@@ -273,7 +266,7 @@ def approve(state: ScanState, batch: list[Approval]) -> ScanState:
 
 def _approved(page: OptOut, said: Approval) -> OptOut:
     playbook = playbook_of(page.site)
-    if not playbook or playbook.level == "broken":
+    if not playbook or playbook.broken:
         raise ValueError(f"the playbook of {page.site} does not work now")
     # a playbook that nobody tried yet does not know the fields
     if more := set(said.fields) - set(playbook.needs or said.fields):

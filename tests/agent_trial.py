@@ -57,7 +57,6 @@ ORDER = (
 PLAYBOOK = f"""+++
 site = "peek.localhost"
 name = "Peek"
-level = "confirm"
 harm = "address"
 way = "form"
 search = "{SITE}/search?{{near}}"

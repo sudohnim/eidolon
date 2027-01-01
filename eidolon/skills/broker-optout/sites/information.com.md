@@ -1,7 +1,7 @@
 +++
 site = "information.com"
 name = "Information.com"
-level = "assist"
+human_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://information.com/people/{slug}/"

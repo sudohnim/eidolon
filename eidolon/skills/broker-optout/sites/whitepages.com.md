@@ -2,7 +2,6 @@
 site = "whitepages.com"
 name = "Whitepages"
 covers = ["411.com"]
-level = "assist"
 harm = "address"
 way = "form"
 search = "https://www.whitepages.com/name/{dashed}"

@@ -1,7 +1,6 @@
 +++
 site = "gladiknow.com"
 name = "Glad I Know"
-level = "assist"
 harm = "address"
 way = "form"
 search = "https://gladiknow.com/"

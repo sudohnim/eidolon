@@ -1,7 +1,6 @@
 +++
 site = "americaexplained.org"
 name = "America Explained"
-level = "assist"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Aamericaexplained.org+{quoted}"

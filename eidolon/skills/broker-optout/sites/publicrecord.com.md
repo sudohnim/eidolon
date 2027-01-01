@@ -1,7 +1,6 @@
 +++
 site = "publicrecord.com"
 name = "PublicRecord.com"
-level = "assist"
 harm = "address"
 way = "email"
 search = "https://www.google.com/search?q=site%3Apublicrecord.com+{quoted}"

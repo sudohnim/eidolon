@@ -1,7 +1,7 @@
 +++
 site = "checkpeople.com"
 name = "CheckPeople"
-level = "assist"
+human_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://checkpeople.com/name/{dashed}"

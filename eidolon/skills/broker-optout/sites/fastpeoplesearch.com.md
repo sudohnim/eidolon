@@ -1,7 +1,7 @@
 +++
 site = "fastpeoplesearch.com"
 name = "FastPeopleSearch"
-level = "assist"
+human_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.fastpeoplesearch.com/name/{slug}"

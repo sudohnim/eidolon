@@ -1,7 +1,7 @@
 +++
 site = "floridaresidentsdirectory.com"
 name = "Florida Residents Directory"
-level = "assist"
+human_check = "sometimes"
 harm = "address"
 way = "form"
 search = "https://www.google.com/search?q=site%3Afloridaresidentsdirectory.com+{quoted}"

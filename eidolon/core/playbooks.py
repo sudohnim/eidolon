@@ -21,15 +21,13 @@ from eidolon.utils import PACKAGE_DIR
 
 #: they count the clicks, and the link has its real target in its path
 MAIL_SERVICES = ("pstmrk.it", "awstrack.me")
+#: a link that works this many minutes can wait for the user
+LONG = 24 * 60
 SITES = PACKAGE_DIR / "skills" / "broker-optout" / "sites"
 
 Domain = Annotated[str, Field(pattern=r"^([a-z0-9-]+\.)+[a-z]{2,}$")]
 Link = Annotated[str, Field(pattern=r"^https://\S+$")]
 Text = Annotated[str, Field(min_length=1)]
-#: auto: the agent does all of it after the approval; confirm: it also opens a link
-#: from the mailbox; assist: the user does a check, a call or a login;
-#: broken: the site does not work now; unknown: nobody visited the site yet
-Level = Literal["auto", "confirm", "assist", "unknown", "broken"]
 #: what a form can get. An ID, a payment and a password are not in this list
 Need = Literal[
     "page link",
@@ -62,7 +60,8 @@ class Playbook(BaseModel):
     name: Text
     #: the other sites that this request also leaves
     covers: list[Domain] = []
-    level: Level
+    #: why no request works on this site now
+    broken: str = ""
     #: the worst thing that the site shows or sells
     harm: Literal["address", "phone", "credit", "marketing"]
     way: Literal["form", "email", "phone"]
@@ -76,6 +75,8 @@ class Playbook(BaseModel):
     #: who sends the confirmation
     mail_from: list[Domain] = []
     needs: list[Need] = []
+    #: if the form shows a check for a person, or "" if nobody saw it
+    human_check: Literal["never", "sometimes", "always", ""] = ""
     #: the end that proves the request. An update never changes it
     goal: Text
     #: what the site shows after a request that worked
@@ -96,12 +97,10 @@ class Playbook(BaseModel):
 
     @model_validator(mode="after")
     def _visited(self) -> Playbook:
-        if self.level in ("auto", "confirm", "assist"):
-            missing = [x for x in ("checked", "needs") if not getattr(self, x)]
-            if self.level == "confirm" and not self.mail_from:
-                missing.append("mail_from")
-            if missing:
-                raise ValueError(f"{self.site} needs {', '.join(missing)}")
+        seen = self.checked or self.human_check
+        missing = [x for x in ("checked", "needs") if not getattr(self, x)]
+        if seen and missing and not self.broken:
+            raise ValueError(f"{self.site} needs {', '.join(missing)}")
         texts = (self.steps, self.goal, self.confirmation)
         if asked := [x for text in texts for x in forbidden(text)]:
             raise ValueError(f"{self.site} asks for a forbidden value: {asked[0]}")
@@ -116,6 +115,20 @@ class Playbook(BaseModel):
     def own(self) -> list[str]:
         """The domains of the site, without the services that send its emails."""
         return [x for x in self.domains if x not in MAIL_SERVICES]
+
+    @property
+    def can_wait(self) -> bool:
+        """If the user can confirm the request later on."""
+        if self.confirm_by == "email link":
+            return (self.link_minutes or 0) >= LONG
+        return self.confirm_by in ("", "page")
+
+    @property
+    def alone(self) -> bool:
+        """If an agent can try the whole request without the user, after their OK."""
+        known = self.checked and not self.broken and "account" not in self.needs
+        form = self.way == "form" and self.human_check != "always"
+        return bool(known and form and self.can_wait)
 
     def owns(self, url: str) -> bool:
         """If a page or a form is on the site, with https."""
@@ -161,13 +174,13 @@ def playbooks() -> dict[str, Playbook]:
     return out
 
 
-def rank(playbook: Playbook) -> tuple[int, int, int, str]:
-    """The sites with an address first, then the ones that one request closes."""
+def rank(playbook: Playbook) -> tuple[int, bool, int, str]:
+    """The sites with an address first, then the ones that need nobody."""
     fields = Playbook.model_fields
     harms = get_args(fields["harm"].annotation)
     return (
         harms.index(playbook.harm),
-        get_args(Level).index(playbook.level),
+        not playbook.alone,
         -len(playbook.covers),
         playbook.site,
     )

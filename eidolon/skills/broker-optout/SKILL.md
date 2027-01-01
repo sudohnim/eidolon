@@ -84,11 +84,11 @@ Each site has a playbook with its form, its steps and its goal.
 Read only the playbook of the site that is next: `sites/<site>.md`, or `get_playbook(site)`.
 
 1. If `get_run` gives a `drop`, start there: one request goes to each data broker in the register of California. It does not cover every people-search site, so continue with the form.
-2. Look at the `level` of the playbook:
-   - `auto` and `confirm`: you do the steps after the OK for the batch.
-   - `assist`: the user must be there for a check, a call or a login.
-   - `broken`: the site does not work now. Say it, and go to the next site.
-   - `unknown`: nobody tried the steps yet. Give the link to the user, and do each step together.
+2. Look at the facts of the playbook:
+   - `human_check` is `never`, `sometimes` or not there: do the steps alone after the OK for the batch. If a check appears, the user does it.
+   - `human_check` is `always`, or `confirm_by` is `phone call`: the user must be there.
+   - `broken` has a reason: no request works on this site now. Say it, and go to the next site.
+   - `checked` is not there: nobody tried the steps yet. Do each step together with the user.
 3. Open only `https` links to the `domains` of the playbook. Stop at another domain. Never change a link to `http`, also not when the site gives an error: it shows the name of the user to others.
 4. Fill the form. Give only the fields in `needs`, with the values that the user approved. Never give an ID number, or a picture of an ID with its number visible.
 5. Compare the finished form with the batch. If the page, the fields and the receiver are the same, send it. If not, stop and ask.
@@ -108,7 +108,7 @@ A site can have several records of one person, such as one for each old address.
 
 ### The sites that need the user
 
-`get_run(scan_id)` gives a few sites at a time, and the sites with the level `assist` come last.
+`get_run(scan_id)` gives a few sites at a time, and the sites that need the user come last.
 
 1. Open each form of the group in its own tab, and keep the tabs open. Fill each form up to its check for a person, and send nothing.
 2. Show one list: each tab, and what the user does there. Say how many groups are left. Ask the user to do the checks in this order.

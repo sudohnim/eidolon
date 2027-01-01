@@ -11,7 +11,7 @@ covers = [
   "publicrecords.us",
   "mypublicrecords.us",
 ]
-level = "assist"
+human_check = "always"
 harm = "address"
 way = "form"
 search = "https://dashboard.courtrec.com/opt-out/records?{near}&city={city}&state={state}"
