@@ -83,6 +83,7 @@ covers = [
     "oregoncourtrecords.us",
     "pennsylvaniaarrests.org",
     "pennsylvaniacourtrecords.us",
+    "phonenumbers.org",
     "recordsfinder.com",
     "reversephonecheck.com",
     "rhodeislandcourtrecords.us",

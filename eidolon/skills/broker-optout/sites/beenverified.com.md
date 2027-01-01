@@ -12,6 +12,7 @@ covers = [
     "ownerly.com",
     "peoplelooker.com",
     "peoplesmart.com",
+    "phonenumberinfo.us",
     "publiclibraries.com",
     "reversephone.com",
     "yellowbook.com",

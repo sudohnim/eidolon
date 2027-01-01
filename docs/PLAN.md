@@ -396,7 +396,7 @@ Eidolon takes such a link already, and the skill `search-removal` has the steps.
 |---|---|---|---|---|---|
 | SITE-105 | done | `covers` in `eidolon/skills/broker-optout/sites/` | 22 of the missing sites belong to an owner that we know. For 18 of them, the directory names the form of this owner. The owner of `nevadaarrests.org` is a guess from its name. The register names 31 more sites of owners that we know. With `covers`, one request leaves them too, and a run gets no longer | Open the privacy page of each site, without personal data. If it leads to the form of the owner, add the site to `covers`. If it has its own form, write a playbook. If the first person has a page on one of these sites, search it again after the request of TRY-02. This proves `covers` | Each of the 53 sites is in a playbook, or the table says why not. The user said yes to each new `covers` |
 | SITE-106 | done | New files in `eidolon/skills/broker-optout/sites/` | 19 people-search sites have no playbook | Visit each site without personal data, as the skill `update-playbook` says, and write its playbook. If it shows no page of a person, move it to SITE-111 | Each site of the group is in a playbook, or the table says why not |
-| SITE-107 | open | The same | 9 sites that show who has a phone number have no playbook | As SITE-106. A search there can need the phone number of the person. Then it waits for the OK (WEB-03) | Each site of the group is in a playbook, or the table says why not |
+| SITE-107 | done | The same | 9 sites that show who has a phone number have no playbook | As SITE-106. A search there can need the phone number of the person. Then it waits for the OK (WEB-03) | Each site of the group is in a playbook, or the table says why not |
 | SITE-108 | open | The same | 26 sites show public records: voters (5), property (7), licenses and health workers (14). 10 of them have one owner and one structure | As SITE-106, with `steps_of` for the sites with one structure | Each site of the group is in a playbook, or the table says why not |
 | SITE-109 | open | The same | 16 other sites have no playbook. Three of them look like companies without a page: `adstradata.com`, `atdata.com` and `thedatatrust.com`. The owner of `dexknows.com` is the one of `yellowpages.com` | As SITE-106 | Each site of the group is in a playbook, or the table says why not |
 | SITE-110 | open | The same | For 13 sites the directory has no opt-out link. Some of them can be only an advertisement for another site | As SITE-106. If a site only leads to another site, write this in the table | Each site of the group is in a playbook, or the table says why not |
@@ -408,7 +408,6 @@ The sites of each row:
 
 | Group | Row | Sites |
 |---|---|---|
-| Phone numbers | SITE-107 | `callersmart.com confidentialphonelookup.com lookify.io numlookup.com phonenumberinfo.us phonenumbers.org revealphoneowner.com sync.me zlookup.com` |
 | Voters, property and licenses | SITE-108 | `alarmscalifornia.org californiabrokers.org californiaengineering.org californialicensing.org californianursing.org californiapharmacists.org coloradoresidentdirectory.com connecticutresidentdirectory.com contractorscalifornia.org dentistscalifornia.org firearmscalifornia.org floridaparcels.com floridavoterdirectory.com healthgrades.com michiganresidentdatabase.com mineralholders.com njpropertyrecords.com notariescalifornia.com npiprofile.com opengovwa.com opennpi.com propertychecker.com propertyiq.com propertyreach.com realtyhop.com voterrecords.com` |
 | Companies, schools and others | SITE-109 | `adstradata.com atdata.com birdeye.com city-data.com classmates.com dexknows.com dnb.com entitycheck.com heartbeat.ai importkey.com mapquest.com maxpreps.com patronview.com thedatatrust.com uloop.com yellowpagesdirectory.com` |
 | No opt-out link in the directory | SITE-110 | `backgroundcheckme.org backgroundchecks.me backgroundchecks.org localcrimenews.com newyorkpublicrecords.org oregonpublicrecords.org people-search.org peoplesearchexpert.com processingbordeaux.org publicrecordscenter.org publicrecordsreviews.com publicsrecords.com top4backgroundchecks.com` |
@@ -430,6 +429,8 @@ On none of them can a request remove a page of a person.
 | SITE-106 | `publicrecordcenter.com publicrecords.searchsystems.net` | They are lists of official sources |
 | SITE-106 | `californiacriminalrecords.org freebackgroundcheck.org` | They have no search that works |
 | SITE-106 | `open-public-records.com` | It has records of courts. It removes one only after a photo of an ID or an order of a court |
+| SITE-107 | `confidentialphonelookup.com` | It shows only a map for a number |
+| SITE-107 | `revealphoneowner.com` | It does not answer |
 
 These sites show no page of a person, so their row is now SITE-111: `openpeoplesearch.com`.
 
