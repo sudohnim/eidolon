@@ -30,7 +30,7 @@ Call `get_plan(scan_id)` first. If you have no scan id, call `list_scans`.
 Ask for everything before the first search, and never ask for it again:
 
 1. The name, the city and the state. The search sites get only these.
-2. The birth year, the middle name and earlier places. They tell the user apart from others.
+2. The birth year, the middle name, earlier places and the full names of two relatives. They tell the user apart from others: a page that agrees with them needs no question. The user can leave them out.
 3. For the forms: the email address, the phone number, the street, the ZIP code and the full birth date. Many forms want the street or the birth date. If the browser types values from a file, ask only if the file has them. The user must be able to open this mailbox, and a separate address is better.
 4. Who sends the requests: the person, or somebody who acts for them with their OK. Then ask for the name and the email address of this agent, and choose the agent in each form.
 
@@ -78,7 +78,7 @@ Do this part only if you have a browser that the user can see, or give the links
    If a site says "too many requests" or "rate limit", open nothing more on it today. Record `broken` for its search, with the text as the `reason`: `get_run` gives it again tomorrow.
 2. Open the full page of each person who can be the user. A list of results is not enough: it leaves out the facts that show another person.
 3. Compare the middle name, the birth month, the places and their years, and the relatives with what the user said. If a fact is different, say it when you ask. Never call a page a good match before this step.
-4. For each page that can be about the user, call `add_page(scan_id, page)` with only what the page shows.
+4. For each page that can be about the user, call `add_page(scan_id, page)` with only what the page shows: also the age, the relatives, and the address of today first. Eidolon decides if the page needs a question.
 5. If the next step is `ask`, use the skill `confirm-identity`.
 
 ## Remove a page

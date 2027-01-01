@@ -567,8 +567,10 @@ def test_a_page_without_a_link_can_be_decided():
     # a scan before 2026-12-28 can have a result with only the domain of a site
     for site in ("nuwber.com", "spokeo.com"):
         add(scan_id, f"https://{site}/", mine=False)
-    while (run := server.get_run(scan_id))["step"] == "ask":
-        server.update_plan(scan_id, mine=[run["sites"][0]["value"]])
+    run = server.get_run(scan_id)
+    assert run["step"] == "ask" and len(run["sites"]) == 2
+    server.update_plan(scan_id, mine=[x["value"] for x in run["sites"]])
+    run = server.get_run(scan_id)
     assert run["step"] == "approve" and len(run["sites"]) == 2
 
 

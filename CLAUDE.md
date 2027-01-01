@@ -3,8 +3,8 @@
 ## Purpose
 
 A local privacy audit tool.
-It scans a person (email, phone, name, username), gives one list of leaks, and helps to close them one at a time.
-The main interface is the MCP server with its skills. The command line does the same without a model.
+It scans a person (email, phone, name, username), gives one list of leaks, and helps to close them.
+The main interface is the MCP server with its skills. The command line works without a model.
 
 A scan uses no model.
 
@@ -58,11 +58,12 @@ Each key is optional.
 **Scheduler** (`eidolon/pipeline/schedule.py`): a `SourceSpec` names the sources that it waits for in `after`, and `early_kind` is the input that makes the wait unnecessary.
 Each source has its own time limit (`Tool.timeout_s`), and a source with many vendors keeps each answer that arrives.
 Follow-up searches (at most 5) start as soon as a result gives a lead. `eidolon/pipeline/correlate.py` chooses them.
-At the end, all results are applied again in a fixed order, so the order of arrival does not change how results merge.
+At the end, all results are applied again in a fixed order, so the order of arrival changes nothing.
 
-**Matching** (`eidolon/pipeline/people.py`, `eidolon/pipeline/matching.py`): each fact that two results share has a weight (`WEIGHTS`), and the number of people with the name (`eidolon/data/surnames.json`, US Census 2000) lowers the total.
+**Matching** (`eidolon/pipeline/people.py`, `eidolon/pipeline/matching.py`): each fact that two results share has a weight (`WEIGHTS`), and the number of people with the name (`eidolon/data/surnames.json`) lowers the total.
 Results that share enough are one person. A group that holds a proven result lifts the others.
-`tests/test_precision.py` measures it with invented people. A change must not lower its limits.
+A page needs no question if the name, the age and the city agree and nobody else fits.
+`tests/test_precision.py` measures it with invented people. Do not lower its limits.
 
 **Leaks** (`eidolon/pipeline/leaks/`, `eidolon/core/leaks.py`): a leak has a status, its proof, what a stranger can do with it (`harm`) and one fix. The fix names a skill and its inputs.
 Critical leaks come first, then the easiest fix.
@@ -112,7 +113,7 @@ It has all findings and the leaks. Passwords in it are masked.
 
 - `subjects/`: what the user said about each person.
 - `undo/`: the old values of a profile.
-- `lock.db`: an empty file. A program that changes an answer holds it, and the others wait.
+- `lock.db`: a program that changes an answer holds it, and the others wait.
 - `local.key`: the key for the marks that replace private values.
 
 `output/` can hold scans of other people. Do not open them.

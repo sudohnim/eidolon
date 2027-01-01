@@ -35,7 +35,11 @@ class SeenPage(BaseModel):
     url: str = Field(max_length=500, description="The link of the page")
     name: str = Field(default="", max_length=100, description="The name on the page")
     age: str = Field(default="", max_length=20)
-    addresses: list[str] = Field(default=[], max_length=20)
+    addresses: list[str] = Field(
+        default=[],
+        max_length=20,
+        description="The current one first, such as '1 Oak St, Reno, NV 89501'",
+    )
     phones: list[str] = Field(default=[], max_length=20)
     relatives: list[str] = Field(default=[], max_length=50)
     gone: bool = Field(

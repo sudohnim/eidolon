@@ -115,6 +115,7 @@ class KnownFacts(BaseModel):
     schools: list[str] = []
     #: a city, state or country where the target lived before
     past_places: list[str] = []
+    relatives: list[str] = []
     middle_name: str = ""
     birth_year: int | None = None
 

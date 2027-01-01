@@ -3,7 +3,7 @@
 **About:** testuser@example.com  
 **Date:** <today>
 
-**Progress:** 0 of 25 leaks closed
+**Progress:** 0 of 26 leaks closed
 
 ## In Short
 
@@ -34,6 +34,7 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 - Malware on the computer LAPTOP-D4E5F6 copied your saved passwords and logins. A stranger can sign in to your accounts as you, also with two-step login, because this malware copies the open sessions too. Fix: Clean the computer LAPTOP-D4E5F6, then change each saved password. Do not type a new password on it. Use a clean device, start with your email and your bank, and sign out of all devices. Ask your phone company for a SIM PIN
 - Your password from EatStreet is public in plain text. A stranger can try this password on your other accounts. Fix: Change your password for EatStreet, and on each site with the same one
 - A stranger who knows your email can find your home address through the domain testuserconsulting.com. Fix: Turn on WHOIS privacy for testuserconsulting.com. Do it at your registrar. Old copies of the entry stay for sale
+- A stranger who knows your phone, your name and area, your email and your username can find your home address and phone number through Nuwber. Fix: Ask Nuwber to remove your page. The page is in the list of the requests: https://nuwber.com/removal/link
 - A stranger who knows your email can find your phone number, and no change closes this path. Fix: No change removes your data from a leaked record of your email
 - A stranger who knows your email can find your home address, and no change closes this path. Fix: No change removes your data from the domain oldblog-testuser.net
 - Your password from Adobe is public in a scrambled form that criminals can often undo. A stranger can try this password on your other accounts. Fix: Change your password for Adobe, and on each site with the same one
@@ -226,7 +227,7 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - You know which results are yours, and the program cannot. Tell it, and the next report is more exact. It remembers your answers.
 - In an AI assistant, write for example: the first profile is mine, the second one is not, scan again.
 - On the command line, replace YOURS and NOT_YOURS with a link or an address from this report: uv run eidolon --email testuser@example.com --phone +14155552671 --name 'Test User' --username testuser --city 'San Francisco' --state CA --authorized-by unattested --reason 'no authorization supplied' --mine YOURS --not-mine NOT_YOURS
-- Also give facts that tell you apart from people with your name: --employer, --school, --past-place, --middle-name and --birth-year. They stay on this computer.
+- Also give facts that tell you apart from people with your name: --employer, --school, --past-place, --relative, --middle-name and --birth-year. They stay on this computer.
 
 ### Look for Yourself
 

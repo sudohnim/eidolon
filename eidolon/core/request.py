@@ -177,6 +177,7 @@ class ScanRequest(BaseModel):
     past_places: list[Text] = Field(
         default=[], description="Earlier cities, states or countries"
     )
+    relatives: list[Text] = Field(default=[], description="The full names of relatives")
     middle_name: Annotated[str, AfterValidator(_word)] = Field(
         default="", description="The middle name, or its first letter"
     )

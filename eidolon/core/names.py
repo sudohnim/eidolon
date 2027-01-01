@@ -48,16 +48,21 @@ NO_MIDDLE = frozenset(
 )
 
 
-def other_middle(name: str, listed: str) -> bool:
-    """Whether the entry shows a middle name that is not the one of the target."""
-    if len(words := name_words(name)) < 3:
-        return False
-    first, *middle, last = words
+def middle_name(name: str, listed: str) -> str:
+    """The middle name, or its first letter, that the entry shows for this person."""
+    first, *_, last = name_words(name) or ["", ""]
     for part in re.split(r"[&/]|\band\b", listed, flags=re.I):
         shown = name_words(part)
         at = next((shown.index(g) for g in given_names(first) if g in shown), None)
         after = shown[at + 1 :][:1] if at is not None else []
         if after and after[0] != last and after[0] not in NO_MIDDLE:
-            short, long = sorted((after[0], middle[0]), key=len)
-            return not long.startswith(short)
-    return False
+            return after[0]
+    return ""
+
+
+def other_middle(name: str, listed: str) -> bool:
+    """Whether the entry shows a middle name that is not the one of the target."""
+    if len(words := name_words(name)) < 3 or not (shown := middle_name(name, listed)):
+        return False
+    short, long = sorted((shown, words[1]), key=len)
+    return not long.startswith(short)

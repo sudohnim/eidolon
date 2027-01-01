@@ -693,7 +693,7 @@ def test_nothing_changes_when_the_old_values_are_not_saved(monkeypatch, github):
 def test_fix_names_the_command_for_the_pages_of_the_sites(monkeypatch, capsys):
     target = {"name": "Jane Quackenbush", "state": "NY", "hide": []}
     monkeypatch.setattr("builtins.input", lambda _: pytest.fail("it asked"))
-    repository.save(scan(broker(), **target))
+    repository.save(scan(broker("confirmed"), **target))
     fix.main(["fix"])
     shown = capsys.readouterr().out
     assert "PAGES ON PEOPLE-SEARCH SITES: 1 ready\n" in shown
@@ -813,7 +813,7 @@ def test_a_leak_that_takes_no_answer_gives_an_error(status):
 
 
 def test_the_plan_has_only_what_a_client_needs():
-    runner.replan(scan(account("GitHub", **NAMED), broker()))
+    runner.replan(scan(account("GitHub", **NAMED), broker("confirmed")))
     plan = server.get_plan("abcd1234")
     assert plan["pages"] == {"ready": 1}
     [first] = plan["leaks"]

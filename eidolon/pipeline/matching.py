@@ -12,21 +12,32 @@ import re
 from eidolon.core.findings import (
     Account,
     BrokerExposure,
+    BrokerRecord,
     Confidence,
     Finding,
     PersonRecord,
     confidence_rank,
 )
-from eidolon.core.names import name_words, other_middle, same_person
-from eidolon.core.places import STATES, place_names, places_in, state_code
+from eidolon.core.names import middle_name, name_words, other_middle, same_person
+from eidolon.core.places import (
+    STATES,
+    borough,
+    in_area,
+    place_names,
+    places_in,
+    state_code,
+)
 from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
+from eidolon.core.streets import home
 from eidolon.pipeline.people import (
+    CLEAR,
     SURE,
     Proof,
     _employer,
     _plain,
     _text,
+    _town,
     born,
     born_from_age,
     employer_kind,
@@ -159,7 +170,7 @@ def _facts(
         # people change jobs, but not their middle name
         against.append(f"middle name ({shown})")
         weight += 2
-    elif known.middle_name and len(name_words(shown)) > 2 and same_person(name, shown):
+    elif known.middle_name and middle_name(name, shown) and same_person(name, shown):
         proof.append(Proof("middle name", "your middle name"))
     return proof, against, weight
 
@@ -253,8 +264,71 @@ def _record(
     return r.model_copy(update={"confidence": level, "payload": payload}), proof
 
 
-def _broker(state: ScanState, b: BrokerExposure, name: str) -> BrokerExposure:
+def _home(state: ScanState, address: str) -> str | None:
+    """The city of the address, if the user lives or lived there."""
+    city, code = _town(address)
+    zip_code = (re.findall(r"\b(\d{5})(?:-\d{4})?\s*$", address) or [""])[0]
+    places = [(state.location_city, state.location_state, state.location_zip)]
+    past = (x.partition(",") for x in state.known.past_places)
+    for near, region, near_zip in [*places, *((a, b.strip(), "") for a, _, b in past)]:
+        near = near or ""
+        there = state_code(region) == code if region else not _is_state(near)
+        if code and there and in_area(city, zip_code, near, near_zip or ""):
+            return near
+    return None
+
+
+def _on_page(state: ScanState, name: str, page: BrokerRecord) -> list[Proof]:
+    """What the page shows that the user said, or that a page of theirs shows."""
+    if not same_person(name, page.name):
+        return []
+    known, yes = state.known, Confidence.CONFIRMED
+    pages = state.findings_of(BrokerExposure)
+    mine = [r for b in pages if b.confidence == yes for r in b.records]
+    clear = [r for b in pages if b.payload.get("clear") for r in b.records]
+    year, said = born_from_age(page.age), known.birth_year
+    years = [said] if said else [born_from_age(r.age) for r in mine]
+    middle = middle_name(name, page.name)[:1]
+    middles = [known.middle_name, *(middle_name(name, r.name) for r in mine)]
+    # only the first address is the one of today
+    homes = [_home(state, x) for x in page.addresses]
+    now = homes[0] if homes else None
+    family = [
+        x for x in known.relatives if any(same_person(x, y) for y in page.relatives)
+    ]
+    # a family has many people with one last name and a common first name
+    alone = [name_words(x)[-1] for x in family] == name_words(name)[-1:]
+    phones = {c.value for c in state.classifications if c.type == "phone"}
+    phones = phones.union(*(r.phones for r in mine + clear))
+    streets = {home(x) for r in mine + clear for x in r.addresses} - {None}
+    same = {
+        "age": year and any(x and abs(x - year) <= 2 for x in years),
+        "middle name": middle and middle in {x[:1].lower() for x in middles},
+        "large city" if borough(now or "") == "new york" else "city": now is not None,
+        "earlier city": now is not None and {*homes} - {None, now},
+        "relative with your last name": alone,
+        "relative": family and not alone,
+        "street address": streets & {home(x) for x in page.addresses},
+        "email or phone number": phones & {*page.phones},
+    }
+    return [Proof(kind, f"your {kind}") for kind, fits in same.items() if fits]
+
+
+def _is_clear(name: str, page: BrokerRecord, proof: list[Proof]) -> bool:
+    """If the name, the age and the city agree, and nobody else fits."""
+    kinds = {p.kind for p in proof}
+    if middle_name(name, page.name) and "middle name" not in kinds:
+        return False
+    here = "age" in kinds and kinds & {"city", "large city"}
+    return bool(here) and strength(name, proof) >= CLEAR
+
+
+def _broker(
+    state: ScanState, b: BrokerExposure, name: str
+) -> tuple[BrokerExposure, list[Proof]]:
     """Keep the people on the site who can be the target."""
+    if b.confidence == Confidence.CONFIRMED:
+        return b, []
     fits, signs = [], []
     for person in b.records:
         other = _birth(state, born_from_age(person.age))[1]
@@ -263,14 +337,16 @@ def _broker(state: ScanState, b: BrokerExposure, name: str) -> BrokerExposure:
         signs += other
         if not other:
             fits.append(person)
-    if not signs:
-        return b
-    if fits:
-        return b.model_copy(update={"records": fits})
-    payload = {**b.payload, "conflicts": signs}
-    return b.model_copy(
-        update={"confidence": Confidence.UNVERIFIED, "payload": payload}
-    )
+    if signs and not fits:
+        payload = {**b.payload, "conflicts": signs}
+        update = {"confidence": Confidence.UNVERIFIED, "payload": payload}
+        return b.model_copy(update=update), []
+    if len(fits) != 1:
+        return b.model_copy(update={"records": fits}), []
+    proof = _on_page(state, name, fits[0])
+    payload = {**b.payload, "clear": _is_clear(name, fits[0], proof)}
+    b = b.model_copy(update={"records": fits, "payload": payload})
+    return b.model_copy(update={"confidence": _level(b, name, proof, 0)}), proof
 
 
 def _level(
@@ -308,7 +384,7 @@ def _match(
     if isinstance(finding, PersonRecord):
         return _record(state, finding, name)
     if isinstance(finding, BrokerExposure):
-        return _broker(state, finding, name), []
+        return _broker(state, finding, name)
     return finding, []
 
 

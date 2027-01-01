@@ -161,6 +161,52 @@
     "back": false
   },
   {
+    "id": "1ff0d4",
+    "leak": "A stranger who knows your phone, your name and area, your email and your username can find your home address and phone number through Nuwber",
+    "harm": "",
+    "proof": [
+      {
+        "text": "Nuwber (your phone) shows your home address: 12 Oak St, San Francisco, CA",
+        "url": ""
+      }
+    ],
+    "is_it_you": "probable",
+    "status": "open",
+    "severity": "high",
+    "fix": {
+      "skill": "broker-optout",
+      "title": "Ask Nuwber to remove your page",
+      "how": "The page is in the list of the requests",
+      "inputs": {
+        "site": "Nuwber",
+        "form": "https://nuwber.com/removal/link"
+      },
+      "done_by": "the agent, after the OK of the user",
+      "effort": 3,
+      "days": 7
+    },
+    "paths": [
+      "fcd0dc",
+      "53c9bb",
+      "12a841",
+      "7682ab",
+      "ceaccd",
+      "c40c49",
+      "ed042e"
+    ],
+    "pages": [
+      "broker:nuwber.com/person/1"
+    ],
+    "sources": [
+      "browser"
+    ],
+    "searched": [],
+    "done_on": "",
+    "check_on": "",
+    "closed_on": "",
+    "back": false
+  },
+  {
     "id": "cb96ef",
     "leak": "A stranger who knows your email can find your phone number, and no change closes this path",
     "harm": "",

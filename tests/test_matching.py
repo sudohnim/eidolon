@@ -11,6 +11,7 @@ from eidolon.core.findings import (
     BrokerRecord,
     PersonRecord,
 )
+from eidolon.core.pages import SeenPage
 from eidolon.core.places import places_in
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
@@ -177,6 +178,79 @@ def test_a_person_of_another_age_leaves_the_broker_page():
     assert kept.records == [old] and broker_pages(match(page, birth_year=born))
     other = page.model_copy(update={"records": [young]})
     assert broker_pages(match(other, birth_year=born)) == []
+
+
+OAK, ELM = "12 Oak St, Albany, NY 12207", "1 Elm St, Reno, NV 89501"
+ROW = {"name": "Jane Lindqvist", "age": f"{date.today().year - 1985}"}
+JANE = {"name": "Jane Lindqvist", "city": "Albany", "state": "NY"}
+SMITH = {"name": "Jane Smith"}
+FAMILY = {**SMITH, "relatives": ["Ada B. Smith", "Bo Smith", "Ann Mercer"]}
+
+
+def page(link="https://nuwber.com/person/1", **shows):
+    return SeenPage(url=link, **{**ROW, "addresses": [OAK], **shows}).finding()
+
+
+@pytest.mark.parametrize(
+    "shows, knows, clear",
+    [
+        ({}, {}, True),
+        ({"age": ""}, {}, False),
+        ({"age": "born in 1985"}, {}, True),
+        ({"age": "20"}, {}, False),
+        ({"addresses": []}, {}, False),
+        # only the first address is the one of today
+        ({"addresses": [ELM, OAK]}, {}, False),
+        ({"addresses": [ELM]}, {"past_places": ["Reno, NV"]}, True),
+        ({"addresses": [ELM]}, {"past_places": ["Nevada"]}, False),
+        ({"addresses": ["1 Elm St, Paris, TX"]}, {"past_places": ["Paris, France"]}, 0),
+        ({"addresses": ["1 K St, Washington, DC"]}, {"past_places": ["Washington"]}, 0),
+        (
+            {"addresses": ["1 K St, Washington, DC"]},
+            {"past_places": ["Washington, DC"]},
+            True,
+        ),
+        ({"name": "Jane Q Lindqvist"}, {}, False),
+        ({"name": "Jane Q Lindqvist"}, {"middle_name": "Quinn"}, True),
+        ({"name": "Jane X Lindqvist"}, {"middle_name": "Quinn"}, False),
+        ({"name": "Ada Lindqvist"}, {}, False),
+        # thousands of people have this name
+        (SMITH, SMITH, False),
+        (FAMILY, SMITH, False),
+        # many of them have a relative with the name "Ada Smith"
+        (FAMILY, {**SMITH, "relatives": ["Ada Smith"]}, False),
+        (FAMILY, {**SMITH, "relatives": ["Ada Smith", "Bo Smith"]}, True),
+        (FAMILY, {**SMITH, "relatives": ["Ada Smith", "Cy Smith"]}, False),
+        (FAMILY, {**SMITH, "relatives": ["Ann Mercer"]}, True),
+        ({**SMITH, "phones": ["(518) 555-0142"]}, {**SMITH, "phone": "5185550142"}, 1),
+    ],
+)
+def test_a_page_is_clear_when_nobody_else_fits(shows, knows, clear):
+    state = match(page(**shows), **{**JANE, "birth_year": 1985, **knows})
+    assert bool(state.findings[0].payload.get("clear")) == bool(clear)
+
+
+@pytest.mark.parametrize(
+    "shows, clear",
+    [({}, True), ({"age": ""}, False), ({"age": "70"}, False), ({"name": "J Doe"}, 0)],
+)
+def test_a_page_of_the_user_makes_the_next_one_clear(shows, clear):
+    first = page(**SMITH, phones=["(518) 555-0142"])
+    second = page(
+        "https://www.spokeo.com/p/1", **{**SMITH, **shows}, phones=["5185550142"]
+    )
+    target = {**JANE, **SMITH}
+    assert not match(first, second, **target).findings[1].payload["clear"]
+    first = first.model_copy(update={"confidence": "confirmed"})
+    after = match(first, second, **target).findings[1]
+    assert after.payload.get("clear", False) == bool(clear)
+
+
+def test_the_answer_of_the_user_wins_over_an_age_that_differs():
+    state = match(page(), **JANE, birth_year=1950)
+    assert level(state) == "unverified"
+    mine = state.model_copy(update={"mine": [state.findings[0].records[0].url]})
+    assert level(match_node(decision_node(mine))) == "confirmed"
 
 
 def test_the_facts_are_remembered_and_go_to_no_source():

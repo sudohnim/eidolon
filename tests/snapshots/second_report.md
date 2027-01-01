@@ -220,7 +220,7 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - You know which results are yours, and the program cannot. Tell it, and the next report is more exact. It remembers your answers.
 - In an AI assistant, write for example: the first profile is mine, the second one is not, scan again.
 - On the command line, replace YOURS and NOT_YOURS with a link or an address from this report: uv run eidolon --email testuser@example.com --phone +14155552671 --name 'Test User' --username testuser --city 'San Francisco' --state CA --authorized-by unattested --reason 'no authorization supplied' --mine YOURS --not-mine NOT_YOURS
-- Also give facts that tell you apart from people with your name: --employer, --school, --past-place, --middle-name and --birth-year. They stay on this computer.
+- Also give facts that tell you apart from people with your name: --employer, --school, --past-place, --relative, --middle-name and --birth-year. They stay on this computer.
 
 ### Look for Yourself
 

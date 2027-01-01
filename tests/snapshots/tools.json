@@ -148,6 +148,15 @@
               "title": "Past Places",
               "type": "array"
             },
+            "relatives": {
+              "default": [],
+              "description": "The full names of relatives",
+              "items": {
+                "type": "string"
+              },
+              "title": "Relatives",
+              "type": "array"
+            },
             "middle_name": {
               "default": "",
               "description": "The middle name, or its first letter",
@@ -628,6 +637,7 @@
             },
             "addresses": {
               "default": [],
+              "description": "The current one first, such as '1 Oak St, Reno, NV 89501'",
               "items": {
                 "type": "string"
               },
@@ -882,6 +892,15 @@
                 "type": "string"
               },
               "title": "Past Places",
+              "type": "array"
+            },
+            "relatives": {
+              "default": [],
+              "description": "The full names of relatives",
+              "items": {
+                "type": "string"
+              },
+              "title": "Relatives",
               "type": "array"
             },
             "middle_name": {

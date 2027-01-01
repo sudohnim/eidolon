@@ -38,6 +38,10 @@ WEIGHTS = {
     "state": 1.3,
     "age": 1.3,
     "middle name": 1.3,
+    "earlier city": 1.3,
+    "relative with your last name": 1.3,
+    # one person in 40 lives in New York
+    "large city": 1.6,
     "city": 2.3,
     "large employer": 2.3,
     "school": 2.5,
@@ -51,6 +55,8 @@ WEIGHTS = {
 }
 #: less than one other person in 10 has this name and these facts
 SURE = 1.0
+#: less than one other person in 100: the page needs no question
+CLEAR = 2.0
 #: two results are about one person
 JOINED = 0.5
 #: two different pictures differ in 12 bits or more, a copy in 0 to 4
@@ -156,6 +162,9 @@ def born(profile: dict) -> int | None:
 
 
 def born_from_age(age: str) -> int | None:
+    """The birth year of "41" or "born in March 1985"."""
+    if year := born({"birth": age}):
+        return year
     years = re.search(r"\d+", age)
     return date.today().year - int(years[0]) if years else None
 

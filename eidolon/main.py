@@ -99,6 +99,7 @@ a ';' separates them. A key can come two times when its flag is repeatable.
             "past_places",
             "An earlier city, state or country (repeatable)",
         ),
+        ("--relative", "relatives", "A relative of the target (repeatable)"),
     ):
         facts.add_argument(flag, dest=dest, metavar="NAME", action="append", help=text)
     facts.add_argument(

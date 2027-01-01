@@ -132,7 +132,8 @@ def seen_pages(state: ScanState) -> list[tuple[OptOut, BrokerRecord, bool]]:
     for f in state.findings_of(BrokerExposure):
         if not (playbook := playbook_of(f.domain)):
             continue
-        sure = f.confidence in (Confidence.PROBABLE, Confidence.CONFIRMED)
+        # the user said so, or the name, the age and the city agree
+        sure = f.confidence == Confidence.CONFIRMED or f.payload.get("clear")
         for record in f.records or [BrokerRecord()]:
             page = OptOut(
                 site=playbook.site,

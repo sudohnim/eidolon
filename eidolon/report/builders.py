@@ -314,8 +314,8 @@ def _search_group(state: ScanState) -> list[KnownGroup]:
 
 _FACTS_HINT = [
     "Also give facts that tell you apart from people with your name: --employer, "
-    "--school, --past-place, --middle-name and --birth-year. They stay on this "
-    "computer."
+    "--school, --past-place, --relative, --middle-name and --birth-year. They stay "
+    "on this computer."
 ]
 
 
