@@ -160,6 +160,23 @@ def test_the_user_can_correct_an_answer(person):
     assert [p.page for p in people.requests_of(state)] == [other]
 
 
+def test_the_user_can_say_that_a_profile_is_of_another_person():
+    """The scan counts it, and no question had it."""
+    person = scan_person(ScanRequest(username="testuser", name="Test User")).person
+    link = "https://www.chess.com/member/testuser"
+    chess = "Chess shows your real name (Test User)"
+    assert chess in [x.leak for x in repository.load(person).leaks]
+    _, [asked] = call("approve", "accept", person=person, again=True)
+    yours = json.loads(asked.splitlines()[-1])["properties"]["yours"]
+    shown = {x["title"]: x["const"] for x in yours["items"]["anyOf"]}
+    ticked = [x for x in yours["default"] if x != shown[link]]
+    assert len(ticked) == len(yours["default"]) - 1
+
+    call("approve", "accept", {"yours": ticked}, person=person, again=True)
+    state = repository.load(person)
+    assert state.not_mine == [link] and chess not in [x.leak for x in state.leaks]
+
+
 def test_one_question_has_all_pages(person):
     """Twenty ready pages, two that are gone now, and three that can be of others."""
     sites = [x for x in site_links(repository.load(person)) if x != "nuwber.com"]

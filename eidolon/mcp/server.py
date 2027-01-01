@@ -296,7 +296,7 @@ async def approve(person: str = "", again: bool = False) -> dict:
     search does not show. Ask nothing of this in the chat. Only this answer lets a
     request become ``sent``. Call it at the step ``approve``, or when the user wants to
     answer for something on their ``list``. With ``again``, the user corrects which
-    pages are theirs.
+    pages, profiles and entries are theirs.
     """
     state = state_of(person)
     one = people.load(state.person)

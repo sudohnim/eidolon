@@ -17,7 +17,7 @@ from eidolon import config
 from eidolon.app.runner import add_pages, change, decide
 from eidolon.core import people
 from eidolon.core.details import Details, field_of
-from eidolon.core.findings import BrokerRecord
+from eidolon.core.findings import BrokerExposure, BrokerRecord, Finding
 from eidolon.core.leaks import Leak
 from eidolon.core.optout import OptOut, Result, numbers, pages_of, seen_pages
 from eidolon.core.pages import SeenPage
@@ -33,6 +33,7 @@ from eidolon.core.playbooks import (
 from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
 from eidolon.core.streets import hider, home
+from eidolon.pipeline.decisions import decision_value
 from eidolon.pipeline.leaks.brokers import DROP, deletion_request, deletion_right
 from eidolon.pipeline.leaks.common import some
 from eidolon.pipeline.look import site_links
@@ -365,10 +366,17 @@ def values_of(leak: Leak) -> list[str]:
 
 
 def answers(state: ScanState) -> dict[str, bool]:
-    """Each page or result that has an answer now -> if it is about the person."""
+    """Each page and each result of a leak that has an answer, or that needs none
+    -> if it is about the person."""
     one, ready = people.load(state.person), ("found", "approved", "back")
     clear = [p.page for p in people.requests_of(state) if p.status in ready]
-    said = dict.fromkeys(clear, True) | dict.fromkeys(one.mine, True)
+    sure = {page for x in state.leaks if x.status != "undecided" for page in x.pages}
+    clear += [
+        decision_value(f)
+        for f in state.findings_of(Finding)
+        if f.dedup_key in sure and not isinstance(f, BrokerExposure)
+    ]
+    said = dict.fromkeys(filter(None, [*clear, *one.mine]), True)
     return said | dict.fromkeys(one.not_mine, False)
 
 

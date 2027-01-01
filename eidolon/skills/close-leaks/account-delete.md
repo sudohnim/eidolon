@@ -5,7 +5,7 @@ A deleted account is gone. Ask before each one.
 ## Steps
 
 1. Show the list in `sites`, or the one `site`. Ask for each: delete, keep, or not mine.
-2. Record an account that is not theirs as not mine.
+2. If an account is not theirs, call `approve(again=True)`: the user removes its tick there.
 3. Before a deletion, check three things with the user:
    - what they want to save. Download it first.
    - if they sign in to other sites with this account. Change that first.

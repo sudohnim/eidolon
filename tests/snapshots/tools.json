@@ -198,7 +198,7 @@
   },
   {
     "name": "approve",
-    "description": "Let eidolon ask the USER one question for all pages, and return the next step.\n\neidolon shows the requests that are ready with the values that each site gets, the\npages and the leaks that can be about another person, and the pages that a new\nsearch does not show. Ask nothing of this in the chat. Only this answer lets a\nrequest become ``sent``. Call it at the step ``approve``, or when the user wants to\nanswer for something on their ``list``. With ``again``, the user corrects which\npages are theirs.",
+    "description": "Let eidolon ask the USER one question for all pages, and return the next step.\n\neidolon shows the requests that are ready with the values that each site gets, the\npages and the leaks that can be about another person, and the pages that a new\nsearch does not show. Ask nothing of this in the chat. Only this answer lets a\nrequest become ``sent``. Call it at the step ``approve``, or when the user wants to\nanswer for something on their ``list``. With ``again``, the user corrects which\npages, profiles and entries are theirs.",
     "inputSchema": {
       "properties": {
         "person": {
