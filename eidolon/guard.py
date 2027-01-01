@@ -14,7 +14,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from eidolon.config import is_unattended
-from eidolon.core import subjects
+from eidolon.core import people
 from eidolon.core.playbooks import link_problem, playbook_of, playbooks, version
 from eidolon.core.request import decision_key
 
@@ -106,7 +106,7 @@ def without_ok(step: dict[str, Any], is_call: bool, site: str | None = None) -> 
     """
     pages = {
         decision_key(p.page)
-        for person in subjects.everyone()
+        for person in people.everyone()
         for p in person.optouts
         if p.page
         and p.status in ("approved", "sent")

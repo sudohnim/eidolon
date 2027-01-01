@@ -7,7 +7,7 @@ import sys
 import pytest
 
 from eidolon import guard, relay
-from eidolon.core import subjects
+from eidolon.core import people
 from tests.test_guard import SCRIPTS
 
 FORM, PAGE = "https://nuwber.com/removal/link", "https://nuwber.com/person/1"
@@ -16,7 +16,7 @@ OTHER = "https://nuwber.com/person/2"
 
 @pytest.fixture
 def nobody(monkeypatch):
-    monkeypatch.setattr(subjects, "everyone", lambda: [])
+    monkeypatch.setattr(people, "everyone", lambda: [])
 
 
 class Client:
@@ -233,7 +233,7 @@ def test_a_client_that_shows_only_links_cannot_ask(nobody):
 
 
 def test_a_check_that_fails_stops_the_step(monkeypatch):
-    monkeypatch.setattr(subjects, "everyone", lambda: 1 / 0)
+    monkeypatch.setattr(people, "everyone", lambda: 1 / 0)
     client = Client("accept", elicitation={})
     client.step("browser_navigate", url=FORM)
     assert not client.step("browser_click", ref="e1")

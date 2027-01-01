@@ -30,7 +30,7 @@ from eidolon.core.places import (
 from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
 from eidolon.core.streets import home
-from eidolon.pipeline.people import (
+from eidolon.pipeline.groups import (
     CLEAR,
     SURE,
     Proof,

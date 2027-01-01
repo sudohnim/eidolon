@@ -76,8 +76,8 @@ class TestDecouplingProof:
             REGISTRY + (SourceSpec(FakeCorpTool, "fakecorp", fakecorp_input),),
         )
 
-        from eidolon.app.runner import scan_person
         from eidolon.core.request import ScanRequest
+        from tests.invented import scan_person
 
         return scan_person(
             ScanRequest(email="test@example.com", name="John Doe", state="CA")

@@ -4,13 +4,12 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from eidolon.core import subjects
 from eidolon.core.findings import Breach, Confidence, Finding, Severity
-from eidolon.core.monitoring import apply_temporal, previous_findings
+from eidolon.core.monitoring import apply_temporal, not_searched, previous_findings
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanDiff, ScanState, SourceResult
-from eidolon.pipeline.intake import intake
 from eidolon.pipeline.steps import monitoring_node, save_node
+from tests.invented import intake
 
 
 def _breach(name: str, first_seen: datetime | None = None) -> Breach:
@@ -141,7 +140,7 @@ def test_an_identifier_that_is_not_searched_resolves_nothing(
 def test_a_lead_of_the_last_scan_that_is_not_searched_now_resolves_nothing():
     old = {"selectors": [{"value": "JaneD92", "origin": "derived"}]}
     now = intake(ScanRequest(email="a@b.com"))
-    assert subjects.not_searched(old, now) == {"janed92"}
+    assert not_searched(old, now) == {"janed92"}
 
 
 def test_a_new_unverified_profile_is_no_news():

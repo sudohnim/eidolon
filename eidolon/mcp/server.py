@@ -22,8 +22,15 @@ from pydantic import BaseModel, Field, ValidationError
 
 from eidolon import config
 from eidolon.app import jobs, optouts
-from eidolon.app.runner import add_pages, answer, decide, plan_of, result_of
-from eidolon.core import playbooks, progress, repository, subjects
+from eidolon.app.runner import (
+    add_pages,
+    answer,
+    decide,
+    plan_of,
+    result_of,
+    state_of,
+)
+from eidolon.core import people, playbooks, progress, repository
 from eidolon.core.authorization import Authorization, record_reveal
 from eidolon.core.leaks import Leak, Skill
 from eidolon.core.leaks import progress as leak_progress
@@ -102,7 +109,8 @@ WORKFLOW = """eidolon finds what strangers see about a person, and helps to remo
 5. next_step removes the pages on people-search sites. Do what it gives, and call
    record with all results: it gives the next step.
 
-Scan only the user, or a person who agreed. """
+Scan only the user, or a person who agreed. Each tool takes the ``person``, as an id
+or a name. Leave it out if eidolon knows only one. """
 #: the longest text of a page in the JSON
 MAX_TEXT = 500
 
@@ -113,7 +121,7 @@ mcp = _Server(
 )
 
 
-#: a tool that only reads the scans on this disk
+#: a tool that only reads the files on this disk
 READS = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 #: a tool that sends the identifiers of the person to the sources
 SCANS = ToolAnnotations(
@@ -127,22 +135,24 @@ WRITES = ToolAnnotations(
 
 @mcp.tool(annotations=SCANS)
 def scan_target(authorized_by: str, reason: str, target: ScanRequest) -> dict:
-    """Start a scan of one person. Returns immediately with a scan_id.
+    """Start a scan of one person. Returns immediately with the id of the ``person``.
 
     ``authorized_by`` (the operator) and ``reason`` (why this person is scanned)
     are REQUIRED: a scan is about a real person, so each one is in the audit log.
 
     The scan runs in the background and usually takes less than a minute. Poll
-    scan_status(scan_id) until it reports "done", then call get_plan(scan_id).
-    At most 3 scans run at a time. Leaked credentials are never in the result:
-    use reveal_credentials(scan_id) for those.
+    scan_status until it reports "done", then call get_plan. At most 3 scans run at a
+    time. Leaked credentials are never in the result: use reveal_credentials for
+    those.
     """
     auth = Authorization(operator=authorized_by, reason=reason)
-    return jobs.start_scan(target, auth)
+    person = people.remember(target).id
+    jobs.start([person], auth)
+    return _status(person)
 
 
 @mcp.tool(annotations=READS)
-def get_plan(scan_id: str) -> dict:
+def get_plan(person: str = "") -> dict:
     """The leaks of one person: the critical ones first, then the easiest fix.
 
     Each leak has its proof, its status and one fix. The fix names the skill, its
@@ -157,7 +167,7 @@ def get_plan(scan_id: str) -> dict:
     ``look_at`` has a search link for each site that refuses a program. If you have a
     browser, open them with the USER, and record each page about them with add_page.
     """
-    return _plan_of(plan_of(scan_id))
+    return _plan_of(plan_of(person))
 
 
 @mcp.tool(annotations=READS)
@@ -179,7 +189,7 @@ def check_link(site: str, url: str) -> dict:
 
 
 @mcp.tool(annotations=READS)
-def next_step(scan_id: str) -> dict:
+def next_step(person: str = "") -> dict:
     """The next step of the requests to the people-search sites: confirm, send, search,
     approve, and last the ``list`` of what only the USER can do. ``sites`` has a few
     sites at a time, ``playbooks`` has their steps, and ``left`` counts all sites. A
@@ -188,18 +198,18 @@ def next_step(scan_id: str) -> dict:
     Do the step for all ``sites``, then call record one time: it also gives the next
     step. ``next_search`` is the day of the next run, when nothing is left.
     """
-    return _run_of(plan_of(scan_id))
+    return _run_of(state_of(person))
 
 
 @mcp.tool(annotations=READS)
-def status(scan_id: str) -> str:
+def status(person: str = "") -> str:
     """What waits for the USER on the people-search sites, and until when: one table,
     the shortest time first. It also counts the pages. Show it to the user as it is."""
-    return optouts.status(plan_of(scan_id))
+    return optouts.status(state_of(person))
 
 
 @mcp.tool(annotations=WRITES)
-async def approve(scan_id: str) -> dict:
+async def approve(person: str = "") -> dict:
     """Let eidolon ask the USER one question for all pages, and return the next step.
 
     eidolon shows the requests that are ready with the fields that each site gets, the
@@ -208,16 +218,16 @@ async def approve(scan_id: str) -> dict:
     ``sent``. Call it at the step ``approve``, or when the user wants to answer for a
     page on their ``list``.
     """
-    state = plan_of(scan_id)
+    state = state_of(person)
     rows = optouts.to_answer(state)
     question = questions.about_pages(rows, hider(state))
-    said = await mcp.ask(question, "approve", {"scan_id": scan_id})
+    said = await mcp.ask(question, "approve", {"person": state.person})
     return _run_of(optouts.answer(state, questions.said_of(rows, said)))
 
 
 @mcp.tool(annotations=WRITES)
 def record(
-    scan_id: str, results: Annotated[list[optouts.SiteResult], Field(min_length=1)]
+    results: Annotated[list[optouts.SiteResult], Field(min_length=1)], person: str = ""
 ) -> dict:
     """Record what happened on people-search sites, all of a step in one call, and
     return what ``changed`` and the next step. Record only what you saw.
@@ -231,7 +241,7 @@ def record(
     ``needs user`` puts a search or a request on the list of the USER: the site shows a
     check for a person, it refuses you, or its email is not in your mailbox.
     """
-    state = plan_of(scan_id)
+    state = state_of(person)
     changed: list[str] = []
     errors: list[str] = []
     for one in results:
@@ -252,7 +262,7 @@ def _run_of(state: ScanState, **more: list[str]) -> dict:
     # the text of a playbook is long, and no stranger wrote it
     texts = {"playbooks": run.pop("playbooks")}
     return {
-        "scan_id": state.run_id,
+        "person": state.person,
         "note": UNTRUSTED,
         **hider(state)(_compact(run)),
         **(texts if texts["playbooks"] else {}),
@@ -261,7 +271,7 @@ def _run_of(state: ScanState, **more: list[str]) -> dict:
 
 @mcp.tool(annotations=WRITES)
 def update_plan(
-    scan_id: str,
+    person: str = "",
     done: list[str] | None = None,
     not_wanted: list[str] | None = None,
     open_again: list[str] | None = None,
@@ -276,7 +286,7 @@ def update_plan(
     ``values`` of undecided leaks. The last answer counts, so each one can change.
     Never answer for the user. Sends nothing to any source.
     """
-    state = plan_of(scan_id)
+    state = state_of(person)
     if mine or not_mine:
         values = [normalize_decision(x) for x in [*(mine or []), *(not_mine or [])]]
         cut = len(mine or [])
@@ -289,7 +299,7 @@ def update_plan(
 
 
 @mcp.tool(annotations=WRITES)
-def add_page(scan_id: str, page: SeenPage, link_from_user: bool = False) -> dict:
+def add_page(page: SeenPage, link_from_user: bool = False, person: str = "") -> dict:
     """Record a page about the person that you or the USER opened in a browser, or
     that such a page is ``gone`` now, and return the new list of leaks.
 
@@ -298,7 +308,7 @@ def add_page(scan_id: str, page: SeenPage, link_from_user: bool = False) -> dict
     for a link from a web page. The page can be about another person with this name:
     eidolon compares it with what the user said, and asks the user itself.
     """
-    state = plan_of(scan_id)
+    state = state_of(person)
     if page.gone and page.site:
         gone = optouts.SiteResult(site=page.site.site, status="gone", page=page.url)
         return _plan_of(optouts.record(state, gone))
@@ -306,14 +316,15 @@ def add_page(scan_id: str, page: SeenPage, link_from_user: bool = False) -> dict
 
 
 @mcp.tool(annotations=SCANS)
-def verify_plan(authorized_by: str, reason: str, scan_id: str) -> dict:
-    """Scan the same person again, to prove which paths of a plan are closed.
-    Returns a new scan_id at once: poll scan_status, then call get_plan with it.
-    ``authorized_by`` and ``reason`` are REQUIRED and audit-logged.
+def verify_plan(authorized_by: str, reason: str, person: str = "") -> dict:
+    """Scan the same person again, to prove which leaks are closed. Returns at once:
+    poll scan_status, then call get_plan. ``authorized_by`` and ``reason`` are
+    REQUIRED and audit-logged.
     """
     auth = Authorization(operator=authorized_by, reason=reason)
-    plan_of(scan_id)
-    return jobs.start_verify(scan_id, auth)
+    one = people.named(person).id
+    jobs.start([one], auth)
+    return _status(one)
 
 
 def _leak(leak: Leak) -> dict:
@@ -329,9 +340,9 @@ def _leak(leak: Leak) -> dict:
 
 def _plan_of(state: ScanState) -> dict:
     hide = hider(state)
-    pages = numbers(subjects.requests_of(state))
+    pages = numbers(people.requests_of(state))
     return {
-        "scan_id": state.run_id,
+        "person": state.person,
         "note": UNTRUSTED,
         **({"no_way": hide(text)} if (text := no_way(state)) else {}),
         "progress": leak_progress(state.leaks),
@@ -342,110 +353,65 @@ def _plan_of(state: ScanState) -> dict:
 
 
 @mcp.tool(annotations=SCANS)
-def scan_batch(
-    authorized_by: str,
-    reason: str,
-    targets: list[ScanRequest],
-    max_concurrency: int = 3,
-) -> dict:
-    """Start a batch of privacy-OSINT scans. Returns immediately with a batch_id.
+def scan_batch(authorized_by: str, reason: str, targets: list[ScanRequest]) -> dict:
+    """Start the scans of many people. Returns immediately with their ids.
 
     ``authorized_by`` (operator) and ``reason`` are REQUIRED and cover the whole
     batch; each target's scan is audit-logged individually.
 
-    At most 3 scans or batches run at a time. scan_status(batch_id) shows each
-    target with its result or its error; read a target that is done with
-    get_report(scan_id), also while the others still run.
+    At most 3 scans run at a time, and the others wait. scan_status without a person
+    shows each scan; read a person who is done with get_report(person), also while the
+    others still run.
     """
     auth = Authorization(operator=authorized_by, reason=reason)
-    return jobs.start_batch(targets, max_concurrency, auth)
+    found = list(dict.fromkeys(people.remember(x).id for x in targets))
+    jobs.start(found, auth)
+    return {"scans": [_status(x) for x in found]}
 
 
 @mcp.tool(annotations=READS)
-def scan_status(scan_id: str) -> dict:
-    """Check a scan or batch started by a scan_* tool: status is
-    running | done | error. While a scan runs, ``progress`` tells its
-    stage and the sources that still run.
+def scan_status(person: str = "") -> dict:
+    """Check a scan that a scan_* tool started: status is waiting | running | done |
+    error. While a scan runs, ``progress`` tells its stage and the sources that still
+    run. Without a person, it shows each scan that this server started.
 
-    For a single target scan: when done, includes the headline result (the summary,
-    the top risks and how many leaks are closed). ``skipped_sources`` in it has what
-    did not run and which subscription or key turns it on. ALWAYS show that list to
-    the user, because a skipped source is unknown, not clean. Do the same with
-    ``failed_sources``.
-    For a batch id, ``scans`` has the status, scan_id and result of each target.
-    Then call get_report(scan_id).
+    When done, it includes the headline result (the summary, the top risks and how
+    many leaks are closed). ``skipped_sources`` in it has what did not run and which
+    subscription or key turns it on. ALWAYS show that list to the user, because a
+    skipped source is unknown, not clean. Do the same with ``failed_sources``.
+    Then call get_report.
     """
-    batch = jobs.get_batch(scan_id)
-    if batch is not None:
-        return _batch_status(batch)
-    job = jobs.get_job(scan_id)
-    if job is None:
-        # the server started again after the scan
-        state = repository.load(scan_id)
-        return {
-            "scan_id": scan_id,
-            "status": "done",
-            "result": result_of(state).model_dump(),
-        }
-    out: dict = {"scan_id": scan_id, "status": job["status"]}
-    if job["status"] == "running":
-        out["progress"] = progress.get(scan_id)
-    elif job["status"] == "done":
-        out["result"] = job["result"]
-    elif job["status"] == "error":
-        out["error"] = job["error"]
-    return out
+    known = [x.id for x in people.everyone() if x.id in jobs.JOBS]
+    if not person and len(known) > 1:
+        return {"scans": [_status(x) for x in known]}
+    return _status(people.named(person).id)
 
 
-def _batch_status(batch: jobs.BatchJob) -> dict:
-    """Each target of a batch, with its headline result as soon as it is done."""
-    scans = []
-    for scan in batch["scans"]:
-        row: dict = {"target": scan["target"], "status": scan["status"]}
-        if scan["scan_id"]:
-            row["scan_id"] = scan["scan_id"]
-        if scan["status"] == "running":
-            row["stage"] = progress.get(scan["scan_id"])["stage"]
-        if result := scan["result"]:
-            row |= {
-                "progress": result.progress,
-                "failed_sources": result.failed_sources,
-            }
-        if scan["error"]:
-            row["error"] = scan["error"]
-        scans.append(row)
-    out: dict = {
-        "batch_id": batch["batch_id"],
-        "status": batch["status"],
-        "total": len(scans),
-        "done": sum(scan["status"] == "done" for scan in scans),
-        "scans": scans,
-    }
-    if batch["error"]:
-        out["error"] = batch["error"]
-    return out
+def _status(person: str) -> dict:
+    # without a job, the server started again after the scan
+    job = jobs.JOBS.get(person, jobs.Job("done"))
+    out = {"person": person, "status": job.status}
+    if job.status == "running":
+        return out | {"progress": progress.get(person)}
+    if job.status == "done":
+        return out | {"result": result_of(repository.load(person)).model_dump()}
+    return out | ({"error": job.error} if job.error else {})
 
 
 @mcp.tool(annotations=READS)
-def list_scans() -> list[dict]:
-    """List previously run scans (newest first): scan_id, identifier, date, paths."""
-    return [ref.model_dump() for ref in repository.list_scans()]
-
-
-@mcp.tool(annotations=READS)
-def get_report(scan_id: str) -> str:
-    """Return the report of a scan. A street shows as its city, its state and a mark.
-    The leaked passwords are not in it: reveal_credentials(scan_id) shows them.
+def get_report(person: str = "") -> str:
+    """Return the report of the last scan. A street shows as its city, its state and a
+    mark. The leaked passwords are not in it: reveal_credentials shows them.
     """
     from eidolon.report import render
 
-    report = render(repository.load(scan_id), credentials=False)
+    report = render(repository.load(people.named(person).id), credentials=False)
     return f"{report}\n\n_{UNTRUSTED}_\n"
 
 
 @mcp.tool(annotations=WRITES)
-def reveal_credentials(scan_id: str) -> str:
-    """Return the leaked-credentials dossier for a scan (plaintext passwords).
+def reveal_credentials(person: str = "") -> str:
+    """Return the leaked-credentials dossier of a person (plaintext passwords).
 
     This is the explicit gate for the most sensitive output - only call it when
     the user has clearly asked to see the actual leaked credentials. Each call is in
@@ -454,12 +420,13 @@ def reveal_credentials(scan_id: str) -> str:
 
     from eidolon.report import dossier_lines
 
-    live = repository.live_state(scan_id)
-    state = live or repository.load(scan_id)
+    one = people.named(person).id
+    live = repository.live_state(one)
+    state = live or repository.load(one)
     lines = dossier_lines(state)
     if not lines:
-        return f"No leaked credentials on record for scan {scan_id}."
-    record_reveal(state.authorization or Authorization.unattested(), scan_id=scan_id)
+        return "No leaked credentials on record."
+    record_reveal(state.authorization or Authorization.unattested(), person=one)
     lines.append(
         "Passwords show exactly as they leaked."
         if live

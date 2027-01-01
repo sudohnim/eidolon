@@ -182,7 +182,7 @@ def test_a_hung_register_does_not_lose_the_others(real, monkeypatch):
 
 def test_the_order_of_arrival_changes_nothing(monkeypatch, tmp_path):
     from eidolon.core.request import ScanRequest
-    from eidolon.pipeline.intake import intake
+    from tests.invented import intake
 
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
     request = ScanRequest(email="jane.doe@gmail.com", name="Jane Doe", state="NY")

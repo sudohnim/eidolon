@@ -18,6 +18,7 @@ from eidolon.core.state import ScanState
 from eidolon.pipeline.leaks import NO_LEAK, leaks_of
 from eidolon.sources import websites
 from eidolon.sources.registry import REGISTRY
+from tests.invented import scan_person
 
 
 def leak(name, days=None, effort=2, **fields):
@@ -57,7 +58,7 @@ def full():
         email="test@example.com", name="John Smith", state="CA", phone="+14155550100"
     )
     page = SeenPage(url="https://nuwber.com/person/1", name="John Smith", age="41")
-    return runner.add_pages(runner.scan_person(target), [page])
+    return runner.add_pages(scan_person(target), [page])
 
 
 def test_each_open_leak_says_what_a_stranger_can_do(full):
@@ -92,7 +93,7 @@ def test_each_source_finds_a_leak_that_a_person_can_close(monkeypatch):
         **{"email": "test@example.com", "username": "testuser", "name": "Test User"},
         **{"phone": "+14155552671", "city": "San Francisco", "state": "CA"},
     )
-    leaks = runner.scan_person(target).leaks
+    leaks = scan_person(target).leaks
     reasons = {source for leak in leaks for source in leak.sources}
     assert {spec.name for spec in REGISTRY} <= reasons
 

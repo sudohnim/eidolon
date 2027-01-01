@@ -12,7 +12,7 @@ from typing import cast
 from urllib.parse import urlsplit
 
 from eidolon.analysis.sites import deletion_url
-from eidolon.core import subjects
+from eidolon.core import people, repository
 from eidolon.core.findings import Account, BrokerExposure, Severity
 from eidolon.core.leaks import (
     AGENT,
@@ -24,6 +24,7 @@ from eidolon.core.leaks import (
     in_order,
     next_status,
 )
+from eidolon.core.monitoring import not_searched
 from eidolon.core.pages import SOURCE
 from eidolon.core.request import decision_key
 from eidolon.core.state import (
@@ -35,12 +36,12 @@ from eidolon.core.state import (
 )
 from eidolon.pipeline import paths as search
 from eidolon.pipeline.decisions import decision_node, decision_value
+from eidolon.pipeline.groups import of_account
 from eidolon.pipeline.leaks import leaks_of
 from eidolon.pipeline.leaks.brokers import broker_fix
 from eidolon.pipeline.leaks.common import leak_id, listed, make, page_id
 from eidolon.pipeline.leaks.profiles import FACETS, GITHUB, shown_facts
 from eidolon.pipeline.paths import Fix, Page, Tie
-from eidolon.pipeline.people import of_account
 from eidolon.sources.registry import resolve_name
 
 logger = logging.getLogger(__name__)
@@ -470,11 +471,10 @@ def close(
 
 def closing_node(state: ScanState) -> ScanState:
     try:
-        last = subjects.last_scan(state)
-        with subjects.edit(state) as subject:
-            before = subject.leaks
+        last = repository.last_scan(state)
+        before = people.load(state.person).leaks
         paths = [LeakPath.model_validate(p) for p in last.get("paths") or []]
-        return close(state, paths, before, skipped=subjects.not_searched(last, state))
+        return close(state, paths, before, skipped=not_searched(last, state))
     except Exception as exc:
         # the report must still come out
         logger.error("closing: no plan - %s", type(exc).__name__)

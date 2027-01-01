@@ -11,8 +11,8 @@ from eidolon.core.findings import (
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import InputClassification, ScanState, SourceResult
 from eidolon.pipeline import orgs
-from eidolon.pipeline.intake import intake
 from eidolon.report.builders import build_report_model
+from tests.invented import intake
 
 IP = "93.184.216.34"
 

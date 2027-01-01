@@ -7,7 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from eidolon.app import runner
-from eidolon.core import repository
+from eidolon.core import people, repository
 from eidolon.core.request import ScanRequest, problems
 from eidolon.pipeline.intake import intake
 from eidolon.report import render
@@ -58,10 +58,9 @@ def test_the_same_scan_again_has_the_same_request(tmp_path, monkeypatch):
         hide=["address"],
         start_from=["janed"],
     )
-    first = intake(request)
-    assert intake(ScanRequest.of(first), first.run_id) == first.model_copy(
-        update={"scanned_at": ANY}
-    )
+    first = intake(people.remember(request))
+    again = intake(people.load(first.person))
+    assert again == first.model_copy(update={"scanned_at": ANY})
 
 
 # ── run_scan + repository round-trip ──────────────────────────────────────────
@@ -69,18 +68,9 @@ def test_the_same_scan_again_has_the_same_request(tmp_path, monkeypatch):
 
 def test_run_scan_returns_result_and_writes_one_file():
     res = runner.run_scan(ScanRequest(email="test@example.com"))
-    assert res.scan_id  # run_id minted by intake
     assert res.identifier == "test@example.com"
-    assert Path(res.path).exists()
-    assert len(list(Path(res.path).parent.glob(f"*{res.scan_id}*"))) == 1
-
-
-def test_repository_load_and_list():
-    res = runner.run_scan(ScanRequest(email="test@example.com"))
-    assert "# Your Privacy Report" in render(repository.load(res.scan_id))
-
-    scans = repository.list_scans()
-    assert any(s.scan_id == res.scan_id for s in scans)
+    assert repository.scans(res.person) == [Path(res.path)]
+    assert "# Your Privacy Report" in render(repository.load(res.person))
 
 
 def test_repository_missing_scan_raises():

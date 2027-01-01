@@ -8,7 +8,7 @@ description: Handle an entry in a public register, such as property, votes, lice
 Most registers keep their entries by law.
 This skill says what stays, changes what can change, and prevents the next entry.
 
-Call `get_plan(scan_id)` first. If you have no scan id, call `list_scans`.
+Call `get_plan()` first.
 
 ## Rules
 
@@ -39,5 +39,5 @@ Call `get_plan(scan_id)` first. If you have no scan id, call `list_scans`.
 
 ## Record it
 
-1. Call `update_plan(scan_id, done=[id])` after the change. If the user does not want it, use `not_wanted=[id]`.
+1. Call `update_plan(done=[id])` after the change. If the user does not want it, use `not_wanted=[id]`.
 2. If the leak has a `check_on` date, tell it to the user, and call `verify_plan` on that day. Without a date, no scan can prove the change.

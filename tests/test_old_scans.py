@@ -1,4 +1,6 @@
-"""A scan of an older version still opens. Each file comes from that version."""
+"""The files of an older version: each person of them gets a folder, and each scan
+still opens. The files in fixtures/scans come from these versions.
+"""
 
 import json
 from pathlib import Path
@@ -7,62 +9,86 @@ import pytest
 
 from eidolon import fix
 from eidolon.app import runner
-from eidolon.core import repository
-from eidolon.core.authorization import Authorization
+from eidolon.core import people, repository
+from eidolon.core.optout import OptOut
 from eidolon.mcp import server
 from eidolon.report import render
 
 FOLDER = Path(__file__).parent / "fixtures/scans"
+PAGE = OptOut(site="nuwber.com", page="https://nuwber.com/person/1", status="sent")
 
 
-def _copy(name, folder):
-    scan_id = "old" + name.replace("-", "")[2:]
-    text = (FOLDER / f"{name}.json").read_text()
-    (folder / f"{name}_{scan_id}.json").write_text(text)
-    return scan_id
+def _old_files(folder, *days):
+    """What the version of December 2026 wrote for one person."""
+    scans = {f"0000000{n}": f"{day}T10:00:00Z" for n, day in enumerate(days)}
+    for scan, time in scans.items():
+        text = (FOLDER / f"{time[:10]}.json").read_text()
+        (folder / f"{time[:10]}_{scan}.json").write_text(text)
+        (folder / f"testuser_{time[:10]}_{scan}.pdf").write_text("a report")
+    person = {
+        "id": "abcd1234",
+        "changed_at": "2026-12-27T00:00:00Z",
+        "signs": ["email:testuser@example.com"],
+        "not_mine": ["1 Oak St"],
+        "optouts": [PAGE.model_dump(mode="json")],
+        "scans": scans,
+    }
+    (folder / "subjects").mkdir()
+    (folder / "subjects/abcd1234.json").write_text(json.dumps(person))
 
 
-@pytest.fixture(params=["2026-12-24", "2026-12-25", "2026-12-26"])
-def old(request, output_folder):
-    return _copy(request.param, output_folder)
+def test_the_old_files_of_a_person_go_into_one_folder(output_folder):
+    _old_files(output_folder, "2026-12-24", "2026-12-26")
+    [person] = people.everyone()
+    assert (person.id, person.label) == ("abcd1234", "Test User, San Francisco, CA")
+    assert (person.not_mine, person.optouts) == (["1 Oak St"], [PAGE])
+    left = [x for x in output_folder.rglob("*") if x.is_file()]
+    assert sorted(x.name for x in left if x.name != "lock.db") == [
+        "person.json",
+        "scan_2026-12-24T100000_000000.json",
+        "scan_2026-12-24T100000_000000.pdf",
+        "scan_2026-12-26T100000_000000.json",
+        "scan_2026-12-26T100000_000000.pdf",
+    ]
+    assert {x.parent for x in left} - {output_folder} == {repository.folder("abcd1234")}
+    assert repository.load("abcd1234").scanned_at.day == 26
+
+
+def test_a_move_that_stopped_in_the_middle_continues(output_folder, monkeypatch):
+    _old_files(output_folder, "2026-12-24", "2026-12-26")
+    move, moved = Path.rename, []
+
+    def rename(path, to):
+        if len(moved) == 3:
+            raise ValueError("the computer stops")
+        moved.append(path)
+        return move(path, to)
+
+    monkeypatch.setattr(Path, "rename", rename)
+    people.everyone()
+    monkeypatch.undo()
+    monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(output_folder))
+    [person] = people.everyone()
+    assert person.label == "Test User, San Francisco, CA"
+    assert len(repository.scans("abcd1234")) == 2
+    assert not [*output_folder.glob("subjects/*"), *output_folder.glob("*.pdf")]
+
+
+@pytest.mark.parametrize("day", ["2026-12-24", "2026-12-25", "2026-12-26"])
+def test_an_old_scan_has_a_report_and_a_plan(output_folder, day):
+    _old_files(output_folder, day)
+    report = render(repository.load(people.named().id))
+    assert "testuser@example.com" in report and "EatStreet" in report
+    assert "hunter2" not in report
+    assert len(server.get_plan()["leaks"]) > 5
+    # a new scan compares itself with it
+    assert runner.scan_person("abcd1234").diff.compared
 
 
 def test_a_scan_of_the_first_format_asks_for_a_new_scan(output_folder):
-    scan_id = _copy("2026-06-24", output_folder)
-    assert [s.scan_id for s in repository.list_scans()] == [scan_id]
+    _old_files(output_folder, "2026-06-24")
     for read in (server.get_plan, server.get_report):
         with pytest.raises(ValueError, match="old version of eidolon: scan again"):
-            read(scan_id)
-
-
-def test_an_old_scan_has_a_report_and_a_plan(old):
-    assert [s.scan_id for s in repository.list_scans()] == [old]
-    report = render(repository.load(old))
-    assert "testuser@example.com" in report and "EatStreet" in report
-    assert "hunter2" not in report
-    assert len(server.get_plan(old)["leaks"]) > 5
-
-
-def test_a_new_scan_compares_itself_with_an_old_one(old):
-    new = runner.verify_scan(old, Authorization.unattested()).scan_id
-    diff = repository.load(new).diff
-    assert diff and diff.compared
-
-
-def test_an_old_scan_of_a_company_says_so_and_can_be_deleted(output_folder, capsys):
-    scan_id = _copy("2026-12-26", output_folder)
-    (path,) = output_folder.glob("*.json")
-    data = json.loads(path.read_text())
-    staff = _copy("2026-12-25", output_folder)
-    data |= {
-        "classifications": [{"type": "company", "value": "Example LLC"}],
-        "staff": [{"email": "jane@example.com", "scan_id": staff}],
-    }
-    path.write_text(json.dumps(data))
-    for read in (server.get_plan, server.get_report):
-        with pytest.raises(ValueError, match="eidolon now scans only people"):
-            read(scan_id)
-    fix.main(["report"])
-    assert "testuser@example.com" in capsys.readouterr().out
-    fix.main(["delete", scan_id, "--person", "--yes"])
-    assert repository.list_scans() == []
+            read()
+    fix.main(["delete", "test user", "--yes"])
+    assert people.everyone() == []

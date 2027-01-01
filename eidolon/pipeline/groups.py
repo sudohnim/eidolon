@@ -87,7 +87,7 @@ class Proof(NamedTuple):
 
 
 @dataclass(eq=False)
-class Person:
+class Sketch:
     """One result, as the facts that it shows about somebody."""
 
     finding: Finding
@@ -203,10 +203,10 @@ def strength(name: str, proofs: list[Proof]) -> float:
     return sum(found.values()) - namesakes(name)
 
 
-def of_account(a: Account) -> Person:
+def of_account(a: Account) -> Sketch:
     profile = a.payload.get("profile") or {}
     company = _employer(str(profile.get("company") or ""))
-    return Person(
+    return Sketch(
         finding=a,
         label=a.platform,
         name="" if a.title == "Website" else str(profile.get("fullname") or ""),
@@ -227,7 +227,7 @@ def _at(address: str) -> dict:
     return {"homes": [lives] if lives else [], "places": {town} if town[1] else set()}
 
 
-def _people(state: ScanState, name: str, findings: list[Finding]) -> list[Person]:
+def _people(state: ScanState, name: str, findings: list[Finding]) -> list[Sketch]:
     mailboxes = {mailbox(c.value) for c in state.classifications if c.type == "email"}
     people = []
     for f in findings:
@@ -235,12 +235,12 @@ def _people(state: ScanState, name: str, findings: list[Finding]) -> list[Person
             people.append(of_account(f))
         elif isinstance(f, PersonRecord):
             jobs = {_employer(j.rpartition(" at ")[2]) for j in f.jobs if " at " in j}
-            person = Person(f, f.register_name, _in_order(f.person), **_at(f.address))
+            person = Sketch(f, f.register_name, _in_order(f.person), **_at(f.address))
             person.jobs = jobs - {""}
             people.append(person)
         elif isinstance(f, BrokerExposure):
             for r in f.records:
-                person = Person(f, f.broker, r.name, born=born_from_age(r.age))
+                person = Sketch(f, f.broker, r.name, born=born_from_age(r.age))
                 for address in r.addresses:
                     person.homes += _at(address)["homes"]
                     person.places |= _at(address)["places"]
@@ -252,7 +252,7 @@ def _people(state: ScanState, name: str, findings: list[Finding]) -> list[Person
             if name and " " in shown and not same_person(name, shown):
                 continue  # an old owner of the address, or a typing error
             phone = e164(f.phone)
-            person = Person(f, "a leaked record of your email", name, **_at(f.address))
+            person = Sketch(f, "a leaked record of your email", name, **_at(f.address))
             person.contacts = {phone} - {""}
             people.append(person)
     return people
@@ -263,13 +263,13 @@ _same_name = cache(same_person)
 _other_middle = cache(other_middle)
 
 
-def _sure(person: Person) -> bool:
+def _sure(person: Sketch) -> bool:
     return not person.rejected and confidence_rank(
         person.finding.confidence
     ) >= confidence_rank(Confidence.PROBABLE)
 
 
-def shared(name: str, a: Person, b: Person) -> list[Proof]:
+def shared(name: str, a: Sketch, b: Sketch) -> list[Proof]:
     """The facts that both results show."""
     found = []
 
@@ -297,7 +297,7 @@ def shared(name: str, a: Person, b: Person) -> list[Proof]:
     return found
 
 
-def _differ(a: Person, b: Person) -> bool:
+def _differ(a: Sketch, b: Sketch) -> bool:
     """A fact that one person cannot have twice."""
     if a.born and b.born and abs(a.born - b.born) > 2:
         return True
@@ -308,7 +308,7 @@ def _differ(a: Person, b: Person) -> bool:
     return _other_middle(a.name, b.name) or _other_middle(b.name, a.name)
 
 
-def _candidates(name: str, people: list[Person]) -> list[tuple[Person, Person]]:
+def _candidates(name: str, people: list[Sketch]) -> list[tuple[Sketch, Sketch]]:
     """The pairs that can share enough. A scan can have 100,000 pairs."""
     jobs = {job for p in people for job in p.jobs}
     rare = bool(name) and WEIGHTS["city"] - namesakes(name) >= JOINED
@@ -326,7 +326,7 @@ def _candidates(name: str, people: list[Person]) -> list[tuple[Person, Person]]:
     return [(people[a], people[b]) for a, b in sorted(pairs)]
 
 
-def group(name: str, people: list[Person]) -> list[tuple[list[Person], dict]]:
+def group(name: str, people: list[Sketch]) -> list[tuple[list[Sketch], dict]]:
     """The people, and for each pair in a group the facts that tie it together."""
     pairs = []
     for a, b in _candidates(name, people):
@@ -359,7 +359,7 @@ def group(name: str, people: list[Person]) -> list[tuple[list[Person], dict]]:
     ]
 
 
-def _same_as(person: Person, members: list[Person], ties: dict) -> dict[str, list[str]]:
+def _same_as(person: Sketch, members: list[Sketch], ties: dict) -> dict[str, list[str]]:
     """{"employer": ["GitHub"]}: the results with the same fact."""
     out: dict[str, set[str]] = {}
     for other in members:
@@ -419,7 +419,7 @@ def group_results(
     return [updates.get(id(f), f) for f in state.findings]
 
 
-def _level(person: Person) -> Confidence:
+def _level(person: Sketch) -> Confidence:
     """A leaked record of the target's own mailbox is about the target."""
     if isinstance(person.finding, Credential):
         return Confidence.CONFIRMED

@@ -79,7 +79,7 @@ class TestHostileMarkdownRender:
         return ReportModel(
             header=ReportHeader(
                 generated="2026-01-01",
-                run_id="RUNID",
+                person="RUNID",
                 target="victim@example.com\x00\x1brun",
                 progress="1 of 2\n## INJECT",
             ),

@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from eidolon import config
 from eidolon.app.runner import add_pages, change, decide
-from eidolon.core import subjects
+from eidolon.core import people
 from eidolon.core.findings import BrokerRecord
 from eidolon.core.optout import OptOut, Result, numbers, pages_of, seen_pages
 from eidolon.core.pages import SeenPage
@@ -205,7 +205,7 @@ def _in_one_go(pages: list[OptOut], books: dict[str, Playbook]) -> list[OptOut]:
 
 def _todo(state: ScanState, later: Collection[str]) -> dict[str, list[OptOut]]:
     """step -> its pages and searches, the worst sites first."""
-    past = subjects.person_of(state).optouts
+    past = people.load(state.person).optouts
     pages = pages_of(state, past)
     every = [*_searches(state, pages, past), *pages]
     books = {p.site: b for p in every if (b := playbook_of(p.site))}
@@ -240,7 +240,7 @@ def status(state: ScanState) -> str:
 
 def counts(state: ScanState) -> list[str]:
     """How far the run is."""
-    todo, pages = _todo(state, ()), subjects.requests_of(state)
+    todo, pages = _todo(state, ()), people.requests_of(state)
     words = {"confirm": ("email",), "send": ("form",), "search": ("search", "searches")}
     left = [counted(len(todo[x]), *word) for x, word in words.items() if todo[x]]
     shown = [f"{n} {word}" for word, n in numbers(pages).items()]
@@ -265,8 +265,8 @@ def _until(page: OptOut, playbook: Playbook) -> str:
 
 def results(state: ScanState) -> list[OptOut]:
     """What happened on each site: its searches and its pages."""
-    searches = [x for x in subjects.person_of(state).optouts if not x.page]
-    every = [*subjects.requests_of(state), *searches]
+    searches = [x for x in people.load(state.person).optouts if not x.page]
+    every = [*people.requests_of(state), *searches]
     return sorted(every, key=lambda x: (x.site, x.changed_at))
 
 
@@ -367,7 +367,7 @@ def record(state: ScanState, said: SiteResult) -> ScanState:
 
 
 def _request(state: ScanState, playbook: Playbook, said: SiteResult) -> ScanState:
-    here = [p for p in subjects.requests_of(state) if p.site == playbook.site]
+    here = [p for p in people.requests_of(state) if p.site == playbook.site]
     was = _page(state, here, said.page)
     if said.status == "needs user":
         if was.status not in ("approved", "sent"):
@@ -395,7 +395,7 @@ def _search(state: ScanState, playbook: Playbook, said: SiteResult) -> ScanState
         raise ValueError(f"{wrong[0]} is not a page of {playbook.site}")
     if said.pages:
         state = add_pages(state, said.pages)
-    past = subjects.person_of(state).optouts
+    past = people.load(state.person).optouts
     search = next((x for x in past if x.key == (playbook.site, "")), None)
     search = search or OptOut(site=playbook.site)
     if said.status == "needs user":
@@ -421,7 +421,7 @@ def _search(state: ScanState, playbook: Playbook, said: SiteResult) -> ScanState
 
 def outcome(state: ScanState, said: SiteResult) -> list[str]:
     """What the pages of a result are now."""
-    now = {decision_key(p.page): p.status for p in subjects.requests_of(state)}
+    now = {decision_key(p.page): p.status for p in people.requests_of(state)}
     links = [x.url for x in said.pages] or [said.page] * bool(said.page)
     pages = [f"{x}: {now.get(decision_key(x), 'another person')}" for x in links]
     return pages or [f"{said.site}: {said.status}"]
@@ -450,7 +450,7 @@ def answer(state: ScanState, said: Mapping[tuple[str, str], bool | None]) -> Sca
 
 
 def _asked(state: ScanState, pages: Collection[str]) -> list[OptOut]:
-    return [p for p in subjects.requests_of(state) if p.page in pages]
+    return [p for p in people.requests_of(state) if p.page in pages]
 
 
 def _value(page: str, record: BrokerRecord | None) -> str:
@@ -490,8 +490,8 @@ def _page(state: ScanState, pages: list[OptOut], page: str) -> OptOut:
 
 def _save(state: ScanState, new: list[OptOut]) -> ScanState:
     """Save the pages. The results lose those that are gone."""
-    with subjects.edit(state) as subject:
-        subject.add(subjects.Subject(optouts=new))
+    with people.edit(state.person) as person:
+        person.add(people.Person(optouts=new))
     links = [x.page for x in new if x.status == "gone" and "/" in x.page]
     gone = [SeenPage(url=link, gone=True) for link in links]
     return add_pages(state, gone) if gone else state

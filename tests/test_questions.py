@@ -9,7 +9,7 @@ from mcp.types import ElicitResult
 
 from eidolon.app import optouts, runner
 from eidolon.app.optouts import SiteResult
-from eidolon.core import repository, subjects
+from eidolon.core import people, repository
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
@@ -20,12 +20,12 @@ HOME = "12 Oak St, Albany, NY 12207"
 
 
 @pytest.fixture
-def scan_id():
+def person():
     who = ScanRequest(name="Jane Quackenbush", city="Albany", state="NY")
-    scan_id = runner.run_scan(who).scan_id
+    person = runner.run_scan(who).person
     page = SeenPage(url=NUWBER, name="Jane Quackenbush", addresses=[HOME])
-    server.add_page(scan_id, page)
-    return scan_id
+    server.add_page(page, person=person)
+    return person
 
 
 def call(name, answer, said=None, **arguments):
@@ -46,9 +46,9 @@ def call(name, answer, said=None, **arguments):
     return asyncio.run(run()), asked
 
 
-def statuses(scan_id):
-    state = repository.load(scan_id)
-    return state.mine, [p.status for p in subjects.person_of(state).optouts]
+def statuses(person):
+    state = repository.load(person)
+    return state.mine, [p.status for p in people.load(state.person).optouts]
 
 
 def results(status, site="nuwber.com", **more):
@@ -72,50 +72,50 @@ CALLS = [
 @pytest.mark.parametrize("answer", ["decline", "cancel"])
 @pytest.mark.parametrize("name, arguments, text", CALLS)
 def test_without_the_yes_of_the_user_nothing_changes(
-    scan_id, name, arguments, text, answer
+    person, name, arguments, text, answer
 ):
-    before = statuses(scan_id), repository.load(scan_id).leaks
-    result, [asked] = call(name, answer, scan_id=scan_id, **arguments)
+    before = statuses(person), repository.load(person).leaks
+    result, [asked] = call(name, answer, person=person, **arguments)
     assert result.isError and "did not say yes" in result.content[0].text
     assert text in asked and "Oak" not in asked
-    assert (statuses(scan_id), repository.load(scan_id).leaks) == before
+    assert (statuses(person), repository.load(person).leaks) == before
 
 
-def test_the_yes_of_the_user_lets_the_call_go_on(scan_id):
-    result, asked = call("update_plan", "accept", scan_id=scan_id, mine=[NUWBER])
+def test_the_yes_of_the_user_lets_the_call_go_on(person):
+    result, asked = call("update_plan", "accept", person=person, mine=[NUWBER])
     assert not result.isError and len(asked) == 1 and len(result.content) == 1
-    call("approve", "accept", scan_id=scan_id)
-    assert statuses(scan_id) == ([NUWBER], ["approved"])
+    call("approve", "accept", person=person)
+    assert statuses(person) == ([NUWBER], ["approved"])
 
 
-def test_one_question_has_all_pages(scan_id):
+def test_one_question_has_all_pages(person):
     """Twenty ready pages, two that are gone now, and three that can be of others."""
-    sites = [x for x in site_links(repository.load(scan_id)) if x != "nuwber.com"]
+    sites = [x for x in site_links(repository.load(person)) if x != "nuwber.com"]
     links = [f"https://{site}/p/1" for site in sites[:24]]
     for link in links:
         mine = link not in links[22:]
         home = HOME if mine else "1 Elm St, Troy, NY 12180"
         page = SeenPage(url=link, name="Jane Quackenbush", addresses=[home])
-        server.add_page(scan_id, page)
-    server.update_plan(scan_id, mine=links[:22])
+        server.add_page(page, person=person)
+    server.update_plan(person, mine=links[:22])
     for link in links[20:22]:
         # a second search asks nothing
         lost = [{"site": link[8:-4], "status": "not found"}]
-        result, asked = call("record", "", scan_id=scan_id, results=lost)
+        result, asked = call("record", "", person=person, results=lost)
         assert not result.isError and asked == []
 
-    rows = optouts.to_answer(repository.load(scan_id))
+    rows = optouts.to_answer(repository.load(person))
     at = {row["page"]: f"{n}" for n, row in enumerate(rows)}
     said = {f"page_{at[links[22]]}": True, f"page_{at[links[23]]}": False}
     said |= {"send": [at[x] for x in links[1:20]], "gone": [at[links[20]]]}
-    result, [asked] = call("approve", "accept", said, scan_id=scan_id)
+    result, [asked] = call("approve", "accept", said, person=person)
     for text in ("remove your pages (20)", "another person (3)", "your pages (2)"):
         assert text in asked
     assert links[22] in asked and "Troy, NY" in asked
     assert "Elm" not in asked and "Oak" not in asked
 
-    state = repository.load(scan_id)
-    status = {p.page: p.status for p in subjects.requests_of(state)}
+    state = repository.load(person)
+    status = {p.page: p.status for p in people.requests_of(state)}
     assert [status.pop(x) for x in links[1:20]] == ["approved"] * 19
     assert status == {
         links[0]: "found",  # the user left it out
@@ -128,34 +128,34 @@ def test_one_question_has_all_pages(scan_id):
     assert (left["approve"], left["list"] > 1) == (1, True)
 
 
-def test_an_answer_counts_only_for_its_question(scan_id):
+def test_an_answer_counts_only_for_its_question(person):
     """An agent changes the page while the user reads the question."""
-    server.record(scan_id, [SiteResult(site="nuwber.com", status="not found")])
+    server.record([SiteResult(site="nuwber.com", status="not found")], person)
 
     async def user(context, params):
         page = SeenPage(url=NUWBER, name="Jane Quackenbush", addresses=[HOME])
         again = SiteResult(site="nuwber.com", status="found", pages=[page])
-        server.record(scan_id, [again])
+        server.record([again], person)
         return ElicitResult(action="accept", content={})
 
     async def run():
         async with connect(server.mcp._mcp_server, elicitation_callback=user) as client:
-            return await client.call_tool("approve", {"scan_id": scan_id})
+            return await client.call_tool("approve", {"person": person})
 
     result = asyncio.run(run())
     assert result.isError and "changed" in result.content[0].text
-    state = repository.load(scan_id)
+    state = repository.load(person)
     assert state.mine == []
-    assert [p.status for p in subjects.requests_of(state)] == ["undecided"]
+    assert [p.status for p in people.requests_of(state)] == ["undecided"]
 
 
-def test_each_field_has_what_a_client_can_show(scan_id):
+def test_each_field_has_what_a_client_can_show(person):
     """Claude Code refuses a form with two types for one field. It cuts a title after
     50 characters, and a text after three lines."""
     page = SeenPage(url="https://www.yellowpages.com/jane", name="Jane Quackenbush")
-    server.add_page(scan_id, page)
-    server.update_plan(scan_id, mine=[page.url])
-    _, [asked] = call("approve", "decline", scan_id=scan_id)
+    server.add_page(page, person=person)
+    server.update_plan(person, mine=[page.url])
+    _, [asked] = call("approve", "decline", person=person)
     *text, schema = asked.splitlines()
     fields = json.loads(schema)["properties"]
     assert len(text) <= 3 and len(fields) == 2
@@ -167,17 +167,15 @@ def test_each_field_has_what_a_client_can_show(scan_id):
     assert "required" not in json.loads(schema)
 
 
-def test_the_user_can_take_out_a_value_of_the_agent(scan_id):
+def test_the_user_can_take_out_a_value_of_the_agent(person):
     other = "https://radaris.com/p/1"
     page = SeenPage(url=other, name="Jane Quackenbush", addresses=["1 Elm St, Troy"])
-    server.add_page(scan_id, page)
-    call(
-        "update_plan", "accept", {"mine": ["1"]}, scan_id=scan_id, mine=[NUWBER, other]
-    )
-    assert repository.load(scan_id).mine == [other]
+    server.add_page(page, person=person)
+    call("update_plan", "accept", {"mine": ["1"]}, person=person, mine=[NUWBER, other])
+    assert repository.load(person).mine == [other]
 
 
-def test_a_call_that_decides_nothing_asks_nothing(scan_id):
+def test_a_call_that_decides_nothing_asks_nothing(person):
     for name, arguments in (
         ("get_plan", {}),
         ("update_plan", {"done": []}),
@@ -187,42 +185,42 @@ def test_a_call_that_decides_nothing_asks_nothing(scan_id):
         ("add_page", {"page": {"url": NUWBER, "gone": True}}),
         ("add_page", {"page": {"url": NUWBER + "2", "name": "Jane Quackenbush"}}),
     ):
-        result, asked = call(name, "decline", scan_id=scan_id, **arguments)
+        result, asked = call(name, "decline", person=person, **arguments)
         assert not result.isError and asked == []
 
 
 @pytest.mark.parametrize("name, arguments, _", CALLS)
 def test_a_client_without_questions_cannot_answer_for_the_user(
-    scan_id, name, arguments, _
+    person, name, arguments, _
 ):
-    before = statuses(scan_id), repository.load(scan_id).leaks
-    result, _ = call(name, None, scan_id=scan_id, **arguments)
+    before = statuses(person), repository.load(person).leaks
+    result, _ = call(name, None, person=person, **arguments)
     [text] = result.content
     assert result.isError and "cannot show the question" in text.text
-    command = "" if name == "reveal_credentials" else f"`eidolon optout {scan_id}`"
+    command = "" if name == "reveal_credentials" else "`eidolon optout`"
     assert command in text.text and ("`eidolon" in text.text) == bool(command)
-    assert (statuses(scan_id), repository.load(scan_id).leaks) == before
-    assert not call("get_plan", None, scan_id=scan_id)[0].isError
+    assert (statuses(person), repository.load(person).leaks) == before
+    assert not call("get_plan", None, person=person)[0].isError
 
 
-def test_an_answer_about_another_page_has_its_own_command(scan_id):
+def test_an_answer_about_another_page_has_its_own_command(person):
     said = ["https://github.com/jane"]
-    result, _ = call("update_plan", None, scan_id=scan_id, mine=said)
-    assert f"`eidolon fix {scan_id}`" in result.content[0].text
+    result, _ = call("update_plan", None, person=person, mine=said)
+    assert "`eidolon fix`" in result.content[0].text
 
 
-def test_the_user_sees_what_a_text_argument_does(scan_id):
+def test_the_user_sees_what_a_text_argument_does(person):
     text = f'["{NUWBER}"]'
-    _, [asked] = call("update_plan", "accept", scan_id=scan_id, not_mine=text)
+    _, [asked] = call("update_plan", "accept", person=person, not_mine=text)
     assert "About another person" in asked and NUWBER in asked
 
 
-def test_a_wrong_call_gives_an_error_and_no_question(scan_id):
-    server.update_plan(scan_id, not_mine=[NUWBER])
-    result, asked = call("approve", "accept", scan_id=scan_id)
+def test_a_wrong_call_gives_an_error_and_no_question(person):
+    server.update_plan(person, not_mine=[NUWBER])
+    result, asked = call("approve", "accept", person=person)
     assert "no page waits" in result.content[0].text
     assert result.isError and asked == []
-    result, asked = call("update_plan", "accept", scan_id="nope", mine=["x"])
+    result, asked = call("update_plan", "accept", person="nope", mine=["x"])
     assert result.isError and asked == []
 
 
@@ -236,17 +234,17 @@ def test_a_wrong_call_gives_an_error_and_no_question(scan_id):
         ("verify_plan", {"authorized_by": "me", "reason": "self"}),
     ],
 )
-def test_a_run_without_the_user_can_only_search(scan_id, monkeypatch, name, arguments):
+def test_a_run_without_the_user_can_only_search(person, monkeypatch, name, arguments):
     monkeypatch.setenv("EIDOLON_UNATTENDED", "true")
-    before = statuses(scan_id), repository.load(scan_id).leaks
+    before = statuses(person), repository.load(person).leaks
     # also when the client would say yes
-    result, asked = call(name, "accept", scan_id=scan_id, **arguments)
+    result, asked = call(name, "accept", person=person, **arguments)
     assert result.isError and "without the user" in result.content[0].text
     assert asked == []
-    assert (statuses(scan_id), repository.load(scan_id).leaks) == before
+    assert (statuses(person), repository.load(person).leaks) == before
 
 
-def test_a_run_without_the_user_records_what_it_finds(scan_id, monkeypatch):
+def test_a_run_without_the_user_records_what_it_finds(person, monkeypatch):
     monkeypatch.setenv("EIDOLON_UNATTENDED", "true")
     page = {"url": "https://www.spokeo.com/p/1", "name": "Jane Quackenbush"}
     for name, arguments in (
@@ -255,6 +253,6 @@ def test_a_run_without_the_user_records_what_it_finds(scan_id, monkeypatch):
         # a client can send the list as a text
         ("record", {"results": json.dumps(results("broken")["results"])}),
     ):
-        result, _ = call(name, "", scan_id=scan_id, **arguments)
+        result, _ = call(name, "", person=person, **arguments)
         assert not result.isError, result.content[0].text
-    assert statuses(scan_id)[1] == ["found", "broken"]
+    assert statuses(person)[1] == ["found", "broken"]

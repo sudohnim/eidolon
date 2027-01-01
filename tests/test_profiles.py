@@ -7,12 +7,12 @@ import pytest
 
 from eidolon.core.request import ScanRequest
 from eidolon.pipeline.collect import apply_selector_confidence
-from eidolon.pipeline.intake import intake
 from eidolon.report.builders import build_report_model
 from eidolon.sources import maigret
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import UsernameInput
 from eidolon.sources.maigret import Maigret, MaigretOutput, MaigretProfile
+from tests.invented import intake
 
 SITES = {
     "Real": "https://real.com/{}",

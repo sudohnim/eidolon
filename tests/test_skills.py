@@ -35,11 +35,11 @@ def test_a_skill_is_correct(file):
     assert set(fields) == {"name", "description"} | alone
     assert fields["name"] == file.parent.name
     assert len(fields["description"]) < 1024 and ": " not in fields["description"]
-    # a call such as `update_plan(scan_id, done=[id])`
+    # a call such as `update_plan(done=[id])`
     for name, args in re.findall(r"`([a-z_]+)\(([^`]*)\)`", text):
         known = TOOLS[name]["properties"]
-        given = [a.split("=")[0].strip() for a in re.split(r",(?![^\[]*\])", args)]
-        assert set(given) <= set(known), name
+        given = {a.split("=")[0].strip() for a in re.split(r",(?![^\[]*\])", args)}
+        assert given - {""} <= set(known), name
     # a name such as `get_plan`, but not an input such as `sites`
     names = set(re.findall(r"`([a-z]+_[a-z_]+)`", text))
     assert names <= {

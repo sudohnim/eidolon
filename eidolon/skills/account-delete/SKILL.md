@@ -7,7 +7,7 @@ description: Delete online accounts that the user does not need. Use it for a le
 
 A deleted account is gone. Ask before each one.
 
-Call `get_plan(scan_id)` first. If you have no scan id, call `list_scans`.
+Call `get_plan()` first.
 
 ## Rules
 
@@ -39,5 +39,5 @@ Call `get_plan(scan_id)` first. If you have no scan id, call `list_scans`.
 
 ## Record it
 
-1. Call `update_plan(scan_id, done=[id])` after the change. If the user does not want it, use `not_wanted=[id]`.
+1. Call `update_plan(done=[id])` after the change. If the user does not want it, use `not_wanted=[id]`.
 2. Tell the user the `check_on` date. On that day, call `verify_plan`: only a new scan closes the leak. For a group, record it as done only when each account has an answer.

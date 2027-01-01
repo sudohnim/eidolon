@@ -7,8 +7,8 @@ from datetime import date
 from eidolon.core.findings import Account, BrokerExposure, BrokerRecord, PersonRecord
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
-from eidolon.pipeline.intake import intake
 from eidolon.pipeline.matching import match_node
+from tests.invented import intake
 
 COMMON = "Smith Johnson Nguyen Garcia Lee Brown"
 RARE = "Doe Mercer Quackenbush Okafor Zzyzx Lindqvist"

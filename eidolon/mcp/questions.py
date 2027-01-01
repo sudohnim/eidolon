@@ -11,8 +11,8 @@ from urllib.parse import urlsplit
 from pydantic import BaseModel, Field, create_model
 
 from eidolon.app.optouts import SiteResult
-from eidolon.app.runner import plan_of
-from eidolon.core import repository
+from eidolon.app.runner import state_of
+from eidolon.core import people, repository
 from eidolon.core.pages import SeenPage
 from eidolon.core.playbooks import Need, playbook_of
 from eidolon.core.streets import hider, town
@@ -46,12 +46,11 @@ def parsed(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
 
 def question(name: str, arguments: dict[str, Any]) -> Question | None:
     """The question that a call needs."""
-    if name not in _QUESTIONS or not (scan_id := arguments.get("scan_id")):
+    if name not in _QUESTIONS:
         return None
-    # a wrong scan gives its error before the user gets a question
-    repository.load(str(scan_id))
-    rest = {k: v for k, v in arguments.items() if k != "scan_id"}
-    return _QUESTIONS[name](str(scan_id), **rest)
+    # a wrong person gives its error before the user gets a question
+    person = people.named(str(arguments.get("person") or "")).id
+    return _QUESTIONS[name](**arguments | {"person": person})
 
 
 def answered(arguments: dict[str, Any], said: BaseModel) -> dict[str, Any]:
@@ -65,7 +64,7 @@ def answered(arguments: dict[str, Any], said: BaseModel) -> dict[str, Any]:
 
 #: what a run without the user can call: it searches and prepares
 _SEARCHES = (
-    *("list_scans", "get_plan", "get_steps", "next_step", "check_link"),
+    *("get_plan", "get_steps", "next_step", "check_link"),
     *("add_page", "record", "status"),
 )
 ALONE = (
@@ -84,7 +83,7 @@ def is_alone(name: str, arguments: dict[str, Any]) -> bool:
 
 def unasked(name: str, arguments: dict[str, Any]) -> str:
     """The error for a client that cannot show the question of a call."""
-    scan_id = arguments["scan_id"]
+    person = people.hint(people.named(str(arguments.get("person") or "")).id)
     said = [*(arguments.get("mine") or []), *(arguments.get("not_mine") or [])]
     about_pages = any(playbook_of(urlsplit(x).hostname or "") for x in said)
     error = (
@@ -99,7 +98,7 @@ def unasked(name: str, arguments: dict[str, Any]) -> str:
         else ("optout", "next_step")
     )
     return (
-        f"{error} Ask the user to run `eidolon {command} {scan_id}` in a terminal, and "
+        f"{error} Ask the user to run `eidolon {command}{person}` in a terminal, and "
         f"to answer there. Then call {then}. Never run it yourself."
     )
 
@@ -192,9 +191,9 @@ def _line(row: Row) -> str:
 
 
 def _decisions(
-    scan_id: str, mine: Any = None, not_mine: Any = None, **_: Any
+    person: str, mine: Any = None, not_mine: Any = None, **_: Any
 ) -> Question | None:
-    hide = hider(plan_of(scan_id))
+    hide = hider(state_of(person))
     said = {
         "mine": ("About you", mine),
         "not_mine": ("About another person", not_mine),
@@ -209,9 +208,7 @@ def _decisions(
     return Question("Is this correct?", create_model("Said", **fields))
 
 
-def _page(
-    _: str, page: Any, link_from_user: bool = False, **__: Any
-) -> Question | None:
+def _page(page: Any, link_from_user: bool = False, **_: Any) -> Question | None:
     seen = SeenPage.model_validate(page)
     if seen.gone and not seen.site:
         return Question(f"Is this page gone?\n{sanitize_inline(seen.url)}")
@@ -220,7 +217,8 @@ def _page(
     return None
 
 
-def _passwords(_: str, **__: Any) -> Question:
+def _passwords(person: str, **_: Any) -> Question:
+    repository.load(person)
     return Question(
         "Show your leaked passwords in this chat? The AI service then gets them too."
     )

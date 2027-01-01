@@ -55,13 +55,13 @@ async def _call(session, tool, **args):
     return json.loads(result.content[0].text)
 
 
-async def _wait(session, scan_id):
+async def _wait(session, person):
     with anyio.fail_after(60):
-        while (await _call(session, "scan_status", scan_id=scan_id))[
-            "status"
-        ] == "running":
+        while True:
+            status = await _call(session, "scan_status", person=person)
+            if status["status"] not in ("waiting", "running"):
+                return status
             await anyio.sleep(0.1)
-    return await _call(session, "scan_status", scan_id=scan_id)
 
 
 @asynccontextmanager
@@ -77,33 +77,34 @@ async def _client(command, folder):
 
 async def _start(folder):
     async with _client(SERVER, folder) as session:
-        assert not (await session.call_tool("list_scans")).isError
+        empty = await session.call_tool("status")
+        assert "there is no person yet" in empty.content[0].text
 
 
 async def _use(folder):
     async with _client(INVENTED, folder) as session:
         target = {"email": "test@example.com", "name": "John Smith", "state": "CA"}
         scan = await _call(session, "scan_target", target=target, **WHO)
-        done = await _wait(session, scan["scan_id"])
+        done = await _wait(session, scan["person"])
         assert done["status"] == "done", done
 
-        plan = await _call(session, "get_plan", scan_id=scan["scan_id"])
+        plan = await _call(session, "get_plan", person=scan["person"])
         leak = next(x for x in plan["leaks"] if x["status"] == "open")
         steps = await session.call_tool("get_steps", {"skill": leak["fix"]["skill"]})
         assert steps.content[0].text.startswith("# ")
         plan = await _call(
-            session, "update_plan", scan_id=scan["scan_id"], done=[leak["id"]]
+            session, "update_plan", person=scan["person"], done=[leak["id"]]
         )
         [after] = [x for x in plan["leaks"] if x["id"] == leak["id"]]
         assert after["status"] == "done"
 
-        again = await _call(session, "verify_plan", scan_id=scan["scan_id"], **WHO)
-        assert (await _wait(session, again["scan_id"]))["status"] == "done"
-        plan = await _call(session, "get_plan", scan_id=again["scan_id"])
+        again = await _call(session, "verify_plan", **WHO)
+        assert (await _wait(session, again["person"]))["status"] == "done"
+        plan = await _call(session, "get_plan")
         assert leak["id"] in {x["id"] for x in plan["leaks"]}
 
-        wrong = await session.call_tool("get_plan", {"scan_id": "nothing"})
-        assert wrong.isError and "no scan" in wrong.content[0].text
+        wrong = await session.call_tool("get_plan", {"person": "nothing"})
+        assert wrong.isError and "no person" in wrong.content[0].text
 
 
 def test_the_command_of_the_plugin_starts_the_server(tmp_path):

@@ -63,7 +63,7 @@ class _Schedule:
         tool = spec.tool()
         limit = tool.limit_s()
         self.searched.add(tool.input_value(inp).lower())
-        progress.started(self.state.run_id, spec.name)
+        progress.started(self.state.person, spec.name)
         call = _Call(spec.name, limit, time.monotonic() + limit, pivot)
         self.running[daemon_future(collect, tool, inp)] = call
 
@@ -107,7 +107,7 @@ class _Schedule:
         for future, call in list(self.running.items()):
             if future.done() or call.deadline <= now:
                 del self.running[future]
-                progress.finished(self.state.run_id, call.name)
+                progress.finished(self.state.person, call.name)
                 self.finished.append((call, _outcome(future, call)))
                 self.state = _apply(self.state, *self.finished[-1])
 

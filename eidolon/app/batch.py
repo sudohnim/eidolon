@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import logging
-import uuid
-from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
@@ -12,14 +10,12 @@ from pydantic import ValidationError
 
 from eidolon import config
 from eidolon.app.runner import scan_person
+from eidolon.core import people
 from eidolon.core.authorization import Authorization
 from eidolon.core.request import ScanRequest, problems
 from eidolon.core.state import ScanState
 
 logger = logging.getLogger(__name__)
-
-#: (position of the target, scan id, None at the start and then the outcome)
-OnChange = Callable[[int, str, ScanState | Exception | None], None]
 
 _SHORT = {"zip": "zip_code", "from": "start_from"}
 
@@ -49,7 +45,6 @@ def run_batch(
     targets: list[ScanRequest],
     max_concurrency: int = 3,
     authorization: Authorization | None = None,
-    on_change: OnChange = lambda number, run_id, outcome: None,
 ) -> list[ScanState]:
     """The finished scans in the order of the targets, without those that died.
     Raises only if every scan died. ``authorization`` covers each target."""
@@ -57,22 +52,20 @@ def run_batch(
         return []
     if max_concurrency < 1:
         raise ValueError("max_concurrency must be >= 1")
+    found = [people.remember(target).id for target in targets]
+    if len({*found}) < len(found):
+        raise ValueError("two targets are the same person")
 
-    def _one(number: int) -> ScanState | Exception:
-        run_id = uuid.uuid4().hex[:8]
-        outcome: ScanState | Exception
+    def _one(person: str) -> ScanState | Exception:
         try:
-            on_change(number, run_id, None)
-            outcome = scan_person(targets[number], authorization, run_id)
+            return scan_person(person, authorization)
         except Exception as exc:
-            logger.error("target %d failed: %s", number + 1, config.scrub(str(exc)))
-            outcome = exc
-        on_change(number, run_id, outcome)
-        return outcome
+            logger.error("the scan of %s failed: %s", person, config.scrub(str(exc)))
+            return exc
 
     logger.info("batch: %d targets, %d at a time", len(targets), max_concurrency)
     with ThreadPoolExecutor(max_workers=max_concurrency) as pool:
-        outcomes = list(pool.map(_one, range(len(targets))))
+        outcomes = list(pool.map(_one, found))
     states = [x for x in outcomes if isinstance(x, ScanState)]
     if not states:
         raise next(x for x in outcomes if isinstance(x, Exception))

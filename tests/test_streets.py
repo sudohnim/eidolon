@@ -39,31 +39,31 @@ def state_with(*addresses, links=()):
 
 def test_no_report_and_no_tool_shows_a_street(capsys, monkeypatch):
     result = runner.run_scan(PERSON)
-    state = repository.load(result.scan_id)
+    state = repository.load(result.person)
     assert len(streets(state)) > 3
-    plan = server.get_plan(result.scan_id)
+    plan = server.get_plan(result.person)
     outputs = [
         result.model_dump_json(),
         json.dumps(plan),
-        json.dumps(server.next_step(result.scan_id)),
-        json.dumps(server.scan_status(result.scan_id)),
-        server.get_report(result.scan_id),
-        server.reveal_credentials(result.scan_id),
+        json.dumps(server.next_step(result.person)),
+        json.dumps(server.scan_status(result.person)),
+        server.get_report(result.person),
+        server.reveal_credentials(result.person),
         "\n".join(dossier_lines(state)),
     ]
     monkeypatch.setattr("builtins.input", lambda _: "l")
     fix.main(["fix", "--all"])
     optout.run(state, lambda question, answers: "l" if "l" in answers else "n")
-    fix.main(["report", result.scan_id])
+    fix.main(["report", result.person])
     for text in [*outputs, capsys.readouterr().out]:
         assert not FOUND.findall(text)
     # the results on the disk keep it, so that later scans can compare
-    assert FOUND.search(repository.scan_path(result.scan_id).read_text())
+    assert FOUND.search(repository.scans(result.person)[-1].read_text())
 
 
 def test_the_user_answers_with_the_mark_or_with_their_own_street():
-    scan_id = runner.run_scan(PERSON).scan_id
-    leaks = server.get_plan(scan_id)["leaks"]
+    person = runner.run_scan(PERSON).person
+    leaks = server.get_plan(person)["leaks"]
     values = [
         v
         for x in leaks
@@ -71,13 +71,13 @@ def test_the_user_answers_with_the_mark_or_with_their_own_street():
         for v in x["fix"]["inputs"]["values"]
     ]
     mark = next(v for v in values if "(address " in v)
-    server.update_plan(scan_id, not_mine=[mark])
-    [address] = repository.load(scan_id).not_mine
+    server.update_plan(person, not_mine=[mark])
+    [address] = repository.load(person).not_mine
     assert is_street(address) and label(address) == mark
-    server.update_plan(scan_id, mine=[address.upper()])
-    assert repository.load(scan_id).mine == [address]
+    server.update_plan(person, mine=[address.upper()])
+    assert repository.load(person).mine == [address]
     with pytest.raises(ValueError, match="no result has this address"):
-        server.update_plan(scan_id, mine=["77 Nowhere Rd, Reno, NV"])
+        server.update_plan(person, mine=["77 Nowhere Rd, Reno, NV"])
 
 
 @pytest.mark.parametrize(

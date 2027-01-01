@@ -8,7 +8,7 @@ from mcp.shared.memory import create_connected_server_and_client_session as conn
 from mcp.types import ElicitResult
 
 from eidolon.app import runner
-from eidolon.core import repository, subjects
+from eidolon.core import people, repository
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
 from eidolon.pipeline.look import site_links
@@ -34,8 +34,8 @@ SHOWN = {
 class Agent:
     """A program that does each step at once, and a user who says yes."""
 
-    def __init__(self, scan_id):
-        self.scan_id = scan_id
+    def __init__(self, person):
+        self.person = person
         self.calls: list[str] = []
         self.questions: list[str] = []
         self.size = 0
@@ -53,7 +53,7 @@ class Agent:
         async with client as session:
 
             async def call(name, **given):
-                given["scan_id"] = self.scan_id
+                given["person"] = self.person
                 answer = await session.call_tool(name, given)
                 text = answer.content[0].text
                 assert not answer.isError, text
@@ -83,19 +83,19 @@ class Agent:
 
 
 def test_twenty_pages_need_few_calls_and_little_text():
-    scan_id = runner.run_scan(WHO).scan_id
-    sites = list(site_links(repository.load(scan_id)))
+    person = runner.run_scan(WHO).person
+    sites = list(site_links(repository.load(person)))
     pages = {
         site: f"https://{site}/jane-quackenbush/albany-ny/1" for site in sites[:20]
     }
-    agent = Agent(scan_id)
+    agent = Agent(person)
     agent.run(pages)
-    assert server.get_plan(scan_id)["pages"] == {"sent": 20}
+    assert server.get_plan(person)["pages"] == {"sent": 20}
     # the waiting time of each site is over, and no page is there
-    with subjects.edit(repository.load(scan_id)) as person:
-        for page in person.optouts:
+    with people.edit(person) as one:
+        for page in one.optouts:
             page.check_on = date.today() if page.page else page.check_on
     last = agent.run({})
-    assert server.get_plan(scan_id)["pages"] == {"gone": 20}
+    assert server.get_plan(person)["pages"] == {"gone": 20}
     assert last["next_search"] and len(agent.questions) == 2
     assert len(agent.calls) < 30 and agent.size < 100_000

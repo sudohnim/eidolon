@@ -15,9 +15,9 @@ from eidolon.core.findings import (
 from eidolon.core.request import ScanRequest, decision_key
 from eidolon.pipeline.correlate import new_pivots
 from eidolon.pipeline.decisions import decision_node
-from eidolon.pipeline.intake import intake
 from eidolon.pipeline.steps import judge_node, save_node
 from eidolon.report.builders import build_report_model
+from tests.invented import intake
 
 PROFILE = "https://www.github.com/jane.doe"
 ADDRESS = "1 Oak St, Astoria, NY 11102"
@@ -155,7 +155,7 @@ def test_an_answer_can_change():
     assert "gh" not in levels(no) and levels(no)["b"] == "unverified"
     assert levels(decide(no, [PROFILE], [])) == levels(yes)
     # the scan on the disk can change too, and nothing of the old answer stays
-    again = repository.load_scan_state(state.run_id)
+    again = repository.read(repository.path_of(state))
     assert again["found"]["findings"][0]["confidence"] == first["gh"]
 
 

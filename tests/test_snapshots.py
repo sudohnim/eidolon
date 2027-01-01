@@ -13,12 +13,12 @@ from pathlib import Path
 
 import pytest
 
-from eidolon.app import runner
 from eidolon.core import repository
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
 from eidolon.report import render
+from tests.invented import scan_person
 
 SNAPSHOTS = Path(__file__).parent / "snapshots"
 PERSON = ScanRequest(
@@ -46,9 +46,8 @@ def same_marks(output_folder):
     (output_folder / "local.key").write_bytes(b"0" * 32)
 
 
-def _same_each_day(text, ids):
-    for number, scan_id in enumerate(ids, 1):
-        text = text.replace(scan_id, f"<scan {number}>")
+def _same_each_day(text, person):
+    text = text.replace(person, "<person>")
     text = re.sub(rf"{datetime.now(timezone.utc):%Y-%m-%d}T[\d:.]+Z?", "<now>", text)
     today = date.today()
     text = text.replace(f"{today:%B} {today.day}, {today.year}", "<today>")
@@ -60,9 +59,9 @@ def _same_each_day(text, ids):
     return re.sub(r"\b20\d\d-[01]\d-[0-3]\d\b", relative, text)
 
 
-def _check(name, value, *ids):
+def _check(name, value, person="<person>"):
     text = value if isinstance(value, str) else json.dumps(value, indent=2)
-    text = _same_each_day(text, ids).rstrip() + "\n"
+    text = _same_each_day(text, person).rstrip() + "\n"
     path = SNAPSHOTS / name
     if os.environ.get("UPDATE_SNAPSHOTS"):
         path.write_text(text)
@@ -71,23 +70,22 @@ def _check(name, value, *ids):
 
 @pytest.mark.parametrize("kind, request_", [("person", PERSON), ("name", NAME)])
 def test_a_scan_gives_the_same_leaks_plan_and_report(kind, request_):
-    scan_id = runner.scan_person(request_).run_id
-    server.add_page(scan_id, PAGE)
-    state = repository.load(scan_id)
+    person = scan_person(request_).person
+    server.add_page(PAGE, person=person)
+    state = repository.load(person)
     _check(f"{kind}_leaks.json", [x.model_dump(mode="json") for x in state.leaks])
-    _check(f"{kind}_plan.json", server.get_plan(scan_id), scan_id)
-    _check(f"{kind}_report.md", render(state, "md"), scan_id)
+    _check(f"{kind}_plan.json", server.get_plan(person), person)
+    _check(f"{kind}_report.md", render(state), person)
 
 
 def test_a_second_scan_gives_the_same_changes():
-    first = runner.scan_person(PERSON).run_id
-    leaks = server.get_plan(first)["leaks"]
-    of = {x["status"]: x for x in leaks}
-    server.update_plan(first, done=[of["open"]["id"]])
-    server.update_plan(first, not_mine=of["undecided"]["fix"]["inputs"]["values"])
-    second = runner.scan_person(PERSON).run_id
-    _check("second_plan.json", server.get_plan(second), first, second)
-    _check("second_report.md", render(repository.load(second), "md"), first, second)
+    person = scan_person(PERSON).person
+    of = {x["status"]: x for x in server.get_plan()["leaks"]}
+    server.update_plan(done=[of["open"]["id"]])
+    server.update_plan(not_mine=of["undecided"]["fix"]["inputs"]["values"])
+    state = scan_person(PERSON)
+    _check("second_plan.json", server.get_plan(), person)
+    _check("second_report.md", render(state), person)
 
 
 def test_each_tool_keeps_its_name_its_inputs_and_its_text():

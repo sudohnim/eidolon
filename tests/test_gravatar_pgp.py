@@ -11,12 +11,12 @@ from eidolon.core.state import ScanState, SourceResult
 from eidolon.pipeline import collect as mod
 from eidolon.pipeline import schedule
 from eidolon.pipeline.correlate import new_pivots
-from eidolon.pipeline.intake import intake
 from eidolon.sources.base import collect
 from eidolon.sources.gravatar import Gravatar
 from eidolon.sources.inputs import EmailInput
 from eidolon.sources.pgp import Pgp, PgpOutput
 from eidolon.sources.registry import resolve_name
+from tests.invented import intake
 
 pytestmark = pytest.mark.usefixtures("real")
 

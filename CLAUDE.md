@@ -60,7 +60,7 @@ Each source has its own time limit (`Tool.timeout_s`), and a source with many ve
 Follow-up searches (at most 5) start as soon as a result gives a lead. `eidolon/pipeline/correlate.py` chooses them.
 At the end, all results are applied again in a fixed order, so the order of arrival changes nothing.
 
-**Matching** (`eidolon/pipeline/people.py`, `eidolon/pipeline/matching.py`): each fact that two results share has a weight (`WEIGHTS`), and the number of people with the name (`eidolon/data/surnames.json`) lowers the total.
+**Matching** (`eidolon/pipeline/groups.py`, `eidolon/pipeline/matching.py`): each fact that two results share has a weight (`WEIGHTS`), and the number of people with the name (`eidolon/data/surnames.json`) lowers the total.
 Results that share enough are one person. A group that holds a proven result lifts the others.
 A page needs no question if the name, the age and the city agree and nobody else fits.
 `tests/test_precision.py` measures it with invented people. Do not lower its limits.
@@ -105,14 +105,14 @@ For a new source: write the fixture `tests/fixtures/<name>_response.json`, the c
 
 ## Output
 
-One JSON file for each scan in `RESULTS_OUTPUT_PATH`: `YYYY-MM-DD_<scan_id>.json`.
-It has all findings and the leaks. Passwords in it are masked.
-`eidolon/report/` makes the Markdown report from it on request. The report names the hosts that got data of the person.
+`RESULTS_OUTPUT_PATH` has one folder for each person, `people/<id>/`. Each tool and command takes the person, and nobody has to name the only one.
 
-- `subjects/`: what the user said about each person.
-- `undo/`: the old values of a profile.
-- `lock.db`: a program that changes an answer holds it, and the others wait.
-- `local.key`: the key for the marks that replace private values.
+- `person.json`: the details, the answers of the user and the requests.
+- `scan_<time>.json`: all findings and the leaks. Passwords in it are masked.
+- `github-<login>.json`: the old values of a profile.
+
+`eidolon/report/` makes the Markdown report on request. It names the hosts that got data of the person.
+Next to the folders, `lock.db` lets one program at a time change a person, and `local.key` makes the marks that replace private values.
 
 `output/` can hold scans of other people. Do not open them.
 

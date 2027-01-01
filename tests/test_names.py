@@ -3,8 +3,8 @@
 import pytest
 
 from eidolon.core.request import ScanRequest
-from eidolon.pipeline.intake import intake
 from eidolon.sources.registry import REGISTRY
+from tests.invented import intake
 
 WHO = {"email": "jane.doe@b.com", "name": "Jane Doe", "state": "NY"}
 

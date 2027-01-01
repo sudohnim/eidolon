@@ -195,7 +195,8 @@ class ScanState(BaseModel):
     ``results`` carries the per-source run envelopes (coverage + summaries).
     """
 
-    run_id: str = ""
+    #: the folder of the person
+    person: str = ""
     scanned_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     authorization: Authorization | None = None
     classifications: list[InputClassification] = []

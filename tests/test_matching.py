@@ -16,10 +16,10 @@ from eidolon.core.places import places_in
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.pipeline.decisions import decision_node
-from eidolon.pipeline.intake import intake
 from eidolon.pipeline.matching import match_node
 from eidolon.report.builders import build_report_model
 from eidolon.sources.registry import REGISTRY
+from tests.invented import intake
 
 
 @pytest.fixture(autouse=True)

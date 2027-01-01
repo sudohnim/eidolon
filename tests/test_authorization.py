@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from eidolon.core import repository
+from eidolon.core import people, repository
 from eidolon.core.authorization import (
     AUDIT_LOG_NAME,
     Authorization,
@@ -38,16 +38,16 @@ def test_unattested_is_recorded_not_blocked():
 def test_record_writes_append_only_audit_without_secrets(real, tmp_path, monkeypatch):
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
     auth = Authorization(operator="analyst", reason="authorized IR")
-    record_authorization(auth, scan_id="abcd1234", target="a@b.com")
-    record_authorization(auth, scan_id="efef5656", target="c@d.com")
+    record_authorization(auth, person="abcd1234", target="a@b.com")
+    record_authorization(auth, person="efef5656", target="c@d.com")
 
     log = tmp_path / AUDIT_LOG_NAME
     rows = [json.loads(ln) for ln in log.read_text().splitlines()]
-    assert [r["scan_id"] for r in rows] == ["abcd1234", "efef5656"]  # append-only
+    assert [r["person"] for r in rows] == ["abcd1234", "efef5656"]  # append-only
     assert rows[0]["operator"] == "analyst" and rows[0]["attested"] is True
     # audit never carries scan results / secrets - only the attestation + target
     assert set(rows[0]) == {
-        "scan_id",
+        "person",
         "target",
         "operator",
         "reason",
@@ -73,14 +73,15 @@ def test_each_reveal_is_in_the_audit_log(real, tmp_path, monkeypatch):
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
     found = Credential(dedup_key="c", database="Shop", password="hunter2")
     who = Authorization(operator="analyst", reason="IR case 42")
-    repository.keep(ScanState(run_id="abcd1234", findings=[found], authorization=who))
+    person = people.remember(ScanRequest(email="a@b.com")).id
+    repository.keep(ScanState(person=person, findings=[found], authorization=who))
     log = tmp_path / AUDIT_LOG_NAME
-    assert "hunter2" in server.reveal_credentials("abcd1234")
-    server.reveal_credentials("abcd1234")
+    assert "hunter2" in server.reveal_credentials()
+    server.reveal_credentials()
     rows = [json.loads(line) for line in log.read_text().splitlines()]
     assert [r["event"] for r in rows] == ["reveal_credentials"] * 2
     assert rows[0]["operator"] == "analyst" and "hunter2" not in log.read_text()
     log.unlink()
     log.mkdir()  # nobody can write to it
     with pytest.raises(OSError):
-        server.reveal_credentials("abcd1234")
+        server.reveal_credentials()

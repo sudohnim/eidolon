@@ -26,10 +26,10 @@ from eidolon.core.playbooks import playbook_of
 from eidolon.core.state import HideKind, InputClassification, ScanState
 from eidolon.core.streets import home
 from eidolon.pipeline.decisions import _handle
-from eidolon.pipeline.people import (
+from eidolon.pipeline.groups import (
     WEIGHTS,
-    Person,
     Proof,
+    Sketch,
     _at,
     _people,
     _plain,
@@ -65,7 +65,7 @@ class Page:
     """One result, as a stranger sees it."""
 
     key: str
-    person: Person
+    person: Sketch
     usernames: set[str] = field(default_factory=set)
     #: private fact -> how the page shows it
     shows: dict[str, str] = field(default_factory=dict)
@@ -96,7 +96,7 @@ _COSTS = {"google": 2, "edit": 2, "whois": 2, "optout": 3, "delete": 5, "ask": 6
 def start_page(state: ScanState, given: InputClassification) -> Page:
     """What a stranger knows before the first search."""
     label = f"your {given.type}"
-    person = Person(Finding(kind="start"), label)
+    person = Sketch(Finding(kind="start"), label)
     page = Page("start", person)
     if given.type == "username":
         page.usernames = {given.value.lower()}
@@ -111,7 +111,7 @@ def start_page(state: ScanState, given: InputClassification) -> Page:
     return page
 
 
-def _shown(person: Person, address: str = "") -> dict[str, str]:
+def _shown(person: Sketch, address: str = "") -> dict[str, str]:
     mails = sorted(c for c in person.contacts if "@" in c)
     phones = sorted(c for c in person.contacts if "@" not in c)
     facts = {
@@ -125,7 +125,7 @@ def _shown(person: Person, address: str = "") -> dict[str, str]:
     return {kind: value for kind, value in facts.items() if value}
 
 
-def _raw_address(person: Person) -> str:
+def _raw_address(person: Sketch) -> str:
     f = person.finding
     if isinstance(f, BrokerExposure):
         found = [
@@ -139,19 +139,19 @@ def _raw_address(person: Person) -> str:
     return getattr(f, "address", "")
 
 
-def _others(f: Finding) -> Person | None:
+def _others(f: Finding) -> Sketch | None:
     """The results that the matching of people does not use."""
     if isinstance(f, CorporateRecord):
-        person = Person(f, f.company_name, **_at(f.address))
+        person = Sketch(f, f.company_name, **_at(f.address))
         person.jobs = {_plain(f.company_name)} - {""}
         return person
     if isinstance(f, GoogleFootprint) and f.account_name:
-        return Person(f, "Google", f.account_name)
+        return Sketch(f, "Google", f.account_name)
     if isinstance(f, Breach):
-        return Person(f, f"the {f.title} leak")
+        return Sketch(f, f"the {f.title} leak")
     if f.kind == "registered_domain":
         address = str(f.payload.get("address") or "")
-        return Person(f, f"the domain {f.title}", **_at(address))
+        return Sketch(f, f"the domain {f.title}", **_at(address))
     return None
 
 

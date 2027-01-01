@@ -12,7 +12,7 @@ from eidolon.mcp import server
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import EmailInput
 from eidolon.sources.whoxy import Whoxy
-from tests.invented import load_fixture
+from tests.invented import load_fixture, scan_person
 
 
 def test_a_failed_request_does_not_show_the_key_or_the_target(real, monkeypatch):
@@ -29,7 +29,7 @@ def test_a_failed_request_does_not_show_the_key_or_the_target(real, monkeypatch)
 def test_the_log_counts_the_results_and_names_none(caplog):
     caplog.set_level("INFO")
     who = {"email": "test@example.com", "phone": "+12025550143", "name": "Test User"}
-    state = runner.scan_person(ScanRequest(**who, state="NV"))
+    state = scan_person(ScanRequest(**who, state="NV"))
     log = "\n".join(r.getMessage() for r in caplog.records)
     assert "github: an account, 1 emails in its commits" in log
     facts = {"username", "email", "name", "phone", "address", "domain", "company_name"}
@@ -47,17 +47,17 @@ def test_scrub_removes_a_key_outside_a_url(monkeypatch):
 
 def test_the_file_and_the_report_have_no_leaked_value_and_reveal_shows_them():
     res = runner.run_scan(ScanRequest(email="test@example.com"))
-    text = server.get_report(res.scan_id)
+    text = server.get_report(res.person)
     hashes = [e["hashed_password"] for e in load_fixture("dehashed")["entries"]]
     assert any(hashes)
-    saved = repository.scan_path(res.scan_id).read_text()
+    saved = repository.scans(res.person)[-1].read_text()
     for value in filter(None, [*hashes, "hunter2"]):
         assert value not in text and value not in saved
-    shown = server.reveal_credentials(res.scan_id)
+    shown = server.reveal_credentials(res.person)
     assert "hunter2" in shown and "exactly as they leaked" in shown
 
     repository._live.clear()
-    after = server.reveal_credentials(res.scan_id)
+    after = server.reveal_credentials(res.person)
     assert "hunter2" not in after and "never stored on disk" in after
     assert "exactly as they leaked" not in after
     assert "hash: ******** (MD5)" in after
@@ -71,11 +71,11 @@ def test_the_audit_entry_is_written_before_the_scan(monkeypatch, many):
     log = []
 
     def broken(state):
-        log.append(("scan", state.run_id))
+        log.append(("scan", state.person))
         raise RuntimeError("scan died")
 
-    def record(auth, *, scan_id, target):
-        log.append((target, scan_id))
+    def record(auth, *, person, target):
+        log.append((target, person))
 
     monkeypatch.setattr(authorization, "record_authorization", record)
     monkeypatch.setattr(steps, "run_steps", broken)

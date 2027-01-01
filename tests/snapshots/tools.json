@@ -1,7 +1,7 @@
 [
   {
     "name": "scan_target",
-    "description": "Start a scan of one person. Returns immediately with a scan_id.\n\n``authorized_by`` (the operator) and ``reason`` (why this person is scanned)\nare REQUIRED: a scan is about a real person, so each one is in the audit log.\n\nThe scan runs in the background and usually takes less than a minute. Poll\nscan_status(scan_id) until it reports \"done\", then call get_plan(scan_id).\nAt most 3 scans run at a time. Leaked credentials are never in the result:\nuse reveal_credentials(scan_id) for those.",
+    "description": "Start a scan of one person. Returns immediately with the id of the ``person``.\n\n``authorized_by`` (the operator) and ``reason`` (why this person is scanned)\nare REQUIRED: a scan is about a real person, so each one is in the audit log.\n\nThe scan runs in the background and usually takes less than a minute. Poll\nscan_status until it reports \"done\", then call get_plan. At most 3 scans run at a\ntime. Leaked credentials are never in the result: use reveal_credentials for\nthose.",
     "inputSchema": {
       "$defs": {
         "ScanRequest": {
@@ -240,14 +240,12 @@
     "description": "The leaks of one person: the critical ones first, then the easiest fix.\n\nEach leak has its proof, its status and one fix. The fix names the skill, its\ninputs and who does it. For an ``undecided`` leak, ask the USER which of the\n``values`` are about them, then call update_plan. No tool shows a street: a value\nsuch as \"Reno, NV (address 3f9c2a)\" names one. If the user cannot tell, they can\ntype their own street, and update_plan takes it only if it matches. ``check_on`` is\nthe first day on which a new scan can prove the change. ``no_way`` has the facts of\n``hide`` that no page leads to. ``pages`` says how many pages on people-search\nsites are in each state: next_step gives these pages.\n\n``look_at`` has a search link for each site that refuses a program. If you have a\nbrowser, open them with the USER, and record each page about them with add_page.",
     "inputSchema": {
       "properties": {
-        "scan_id": {
-          "title": "Scan Id",
+        "person": {
+          "default": "",
+          "title": "Person",
           "type": "string"
         }
       },
-      "required": [
-        "scan_id"
-      ],
       "title": "get_planArguments",
       "type": "object"
     },
@@ -328,14 +326,12 @@
     "description": "The next step of the requests to the people-search sites: confirm, send, search,\napprove, and last the ``list`` of what only the USER can do. ``sites`` has a few\nsites at a time, ``playbooks`` has their steps, and ``left`` counts all sites. A\nrun that stopped continues here.\n\nDo the step for all ``sites``, then call record one time: it also gives the next\nstep. ``next_search`` is the day of the next run, when nothing is left.",
     "inputSchema": {
       "properties": {
-        "scan_id": {
-          "title": "Scan Id",
+        "person": {
+          "default": "",
+          "title": "Person",
           "type": "string"
         }
       },
-      "required": [
-        "scan_id"
-      ],
       "title": "next_stepArguments",
       "type": "object"
     },
@@ -352,14 +348,12 @@
     "description": "What waits for the USER on the people-search sites, and until when: one table,\nthe shortest time first. It also counts the pages. Show it to the user as it is.",
     "inputSchema": {
       "properties": {
-        "scan_id": {
-          "title": "Scan Id",
+        "person": {
+          "default": "",
+          "title": "Person",
           "type": "string"
         }
       },
-      "required": [
-        "scan_id"
-      ],
       "title": "statusArguments",
       "type": "object"
     },
@@ -376,14 +370,12 @@
     "description": "Let eidolon ask the USER one question for all pages, and return the next step.\n\neidolon shows the requests that are ready with the fields that each site gets, the\npages that can be about another person, and the pages that a new search does not\nshow. Ask nothing of this in the chat. Only this answer lets a request become\n``sent``. Call it at the step ``approve``, or when the user wants to answer for a\npage on their ``list``.",
     "inputSchema": {
       "properties": {
-        "scan_id": {
-          "title": "Scan Id",
+        "person": {
+          "default": "",
+          "title": "Person",
           "type": "string"
         }
       },
-      "required": [
-        "scan_id"
-      ],
       "title": "approveArguments",
       "type": "object"
     },
@@ -521,10 +513,6 @@
         }
       },
       "properties": {
-        "scan_id": {
-          "title": "Scan Id",
-          "type": "string"
-        },
         "results": {
           "items": {
             "$ref": "#/$defs/SiteResult"
@@ -532,10 +520,14 @@
           "minItems": 1,
           "title": "Results",
           "type": "array"
+        },
+        "person": {
+          "default": "",
+          "title": "Person",
+          "type": "string"
         }
       },
       "required": [
-        "scan_id",
         "results"
       ],
       "title": "recordArguments",
@@ -554,8 +546,9 @@
     "description": "Record what the USER said about the leaks, and return the new list.\n\n``done`` lists the ids of the leaks with a finished change, ``not_wanted`` those\nthat the user does not want to change (the plan then finds another way), and\n``open_again`` takes an earlier answer back. ``mine`` and ``not_mine`` list\n``values`` of undecided leaks. The last answer counts, so each one can change.\nNever answer for the user. Sends nothing to any source.",
     "inputSchema": {
       "properties": {
-        "scan_id": {
-          "title": "Scan Id",
+        "person": {
+          "default": "",
+          "title": "Person",
           "type": "string"
         },
         "done": {
@@ -634,9 +627,6 @@
           "title": "Not Mine"
         }
       },
-      "required": [
-        "scan_id"
-      ],
       "title": "update_planArguments",
       "type": "object"
     },
@@ -723,10 +713,6 @@
         }
       },
       "properties": {
-        "scan_id": {
-          "title": "Scan Id",
-          "type": "string"
-        },
         "page": {
           "$ref": "#/$defs/SeenPage"
         },
@@ -734,10 +720,14 @@
           "default": false,
           "title": "Link From User",
           "type": "boolean"
+        },
+        "person": {
+          "default": "",
+          "title": "Person",
+          "type": "string"
         }
       },
       "required": [
-        "scan_id",
         "page"
       ],
       "title": "add_pageArguments",
@@ -753,7 +743,7 @@
   },
   {
     "name": "verify_plan",
-    "description": "Scan the same person again, to prove which paths of a plan are closed.\nReturns a new scan_id at once: poll scan_status, then call get_plan with it.\n``authorized_by`` and ``reason`` are REQUIRED and audit-logged.",
+    "description": "Scan the same person again, to prove which leaks are closed. Returns at once:\npoll scan_status, then call get_plan. ``authorized_by`` and ``reason`` are\nREQUIRED and audit-logged.",
     "inputSchema": {
       "properties": {
         "authorized_by": {
@@ -764,15 +754,15 @@
           "title": "Reason",
           "type": "string"
         },
-        "scan_id": {
-          "title": "Scan Id",
+        "person": {
+          "default": "",
+          "title": "Person",
           "type": "string"
         }
       },
       "required": [
         "authorized_by",
-        "reason",
-        "scan_id"
+        "reason"
       ],
       "title": "verify_planArguments",
       "type": "object"
@@ -787,7 +777,7 @@
   },
   {
     "name": "scan_batch",
-    "description": "Start a batch of privacy-OSINT scans. Returns immediately with a batch_id.\n\n``authorized_by`` (operator) and ``reason`` are REQUIRED and cover the whole\nbatch; each target's scan is audit-logged individually.\n\nAt most 3 scans or batches run at a time. scan_status(batch_id) shows each\ntarget with its result or its error; read a target that is done with\nget_report(scan_id), also while the others still run.",
+    "description": "Start the scans of many people. Returns immediately with their ids.\n\n``authorized_by`` (operator) and ``reason`` are REQUIRED and cover the whole\nbatch; each target's scan is audit-logged individually.\n\nAt most 3 scans run at a time, and the others wait. scan_status without a person\nshows each scan; read a person who is done with get_report(person), also while the\nothers still run.",
     "inputSchema": {
       "$defs": {
         "ScanRequest": {
@@ -1007,11 +997,6 @@
           },
           "title": "Targets",
           "type": "array"
-        },
-        "max_concurrency": {
-          "default": 3,
-          "title": "Max Concurrency",
-          "type": "integer"
         }
       },
       "required": [
@@ -1032,17 +1017,15 @@
   },
   {
     "name": "scan_status",
-    "description": "Check a scan or batch started by a scan_* tool: status is\nrunning | done | error. While a scan runs, ``progress`` tells its\nstage and the sources that still run.\n\nFor a single target scan: when done, includes the headline result (the summary,\nthe top risks and how many leaks are closed). ``skipped_sources`` in it has what\ndid not run and which subscription or key turns it on. ALWAYS show that list to\nthe user, because a skipped source is unknown, not clean. Do the same with\n``failed_sources``.\nFor a batch id, ``scans`` has the status, scan_id and result of each target.\nThen call get_report(scan_id).",
+    "description": "Check a scan that a scan_* tool started: status is waiting | running | done |\nerror. While a scan runs, ``progress`` tells its stage and the sources that still\nrun. Without a person, it shows each scan that this server started.\n\nWhen done, it includes the headline result (the summary, the top risks and how\nmany leaks are closed). ``skipped_sources`` in it has what did not run and which\nsubscription or key turns it on. ALWAYS show that list to the user, because a\nskipped source is unknown, not clean. Do the same with ``failed_sources``.\nThen call get_report.",
     "inputSchema": {
       "properties": {
-        "scan_id": {
-          "title": "Scan Id",
+        "person": {
+          "default": "",
+          "title": "Person",
           "type": "string"
         }
       },
-      "required": [
-        "scan_id"
-      ],
       "title": "scan_statusArguments",
       "type": "object"
     },
@@ -1055,34 +1038,16 @@
     }
   },
   {
-    "name": "list_scans",
-    "description": "List previously run scans (newest first): scan_id, identifier, date, paths.",
-    "inputSchema": {
-      "properties": {},
-      "title": "list_scansArguments",
-      "type": "object"
-    },
-    "annotations": {
-      "title": null,
-      "readOnlyHint": true,
-      "destructiveHint": null,
-      "idempotentHint": null,
-      "openWorldHint": false
-    }
-  },
-  {
     "name": "get_report",
-    "description": "Return the report of a scan. A street shows as its city, its state and a mark.\nThe leaked passwords are not in it: reveal_credentials(scan_id) shows them.",
+    "description": "Return the report of the last scan. A street shows as its city, its state and a\nmark. The leaked passwords are not in it: reveal_credentials shows them.",
     "inputSchema": {
       "properties": {
-        "scan_id": {
-          "title": "Scan Id",
+        "person": {
+          "default": "",
+          "title": "Person",
           "type": "string"
         }
       },
-      "required": [
-        "scan_id"
-      ],
       "title": "get_reportArguments",
       "type": "object"
     },
@@ -1096,17 +1061,15 @@
   },
   {
     "name": "reveal_credentials",
-    "description": "Return the leaked-credentials dossier for a scan (plaintext passwords).\n\nThis is the explicit gate for the most sensitive output - only call it when\nthe user has clearly asked to see the actual leaked credentials. Each call is in\nthe audit log.",
+    "description": "Return the leaked-credentials dossier of a person (plaintext passwords).\n\nThis is the explicit gate for the most sensitive output - only call it when\nthe user has clearly asked to see the actual leaked credentials. Each call is in\nthe audit log.",
     "inputSchema": {
       "properties": {
-        "scan_id": {
-          "title": "Scan Id",
+        "person": {
+          "default": "",
+          "title": "Person",
           "type": "string"
         }
       },
-      "required": [
-        "scan_id"
-      ],
       "title": "reveal_credentialsArguments",
       "type": "object"
     },

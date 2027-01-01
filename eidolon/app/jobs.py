@@ -1,185 +1,51 @@
-"""The scans that run in the background: start one, and ask for its status.
+"""The scans that run in the background: start them, and ask for their status.
 
-A scan takes longer than an MCP client waits for an answer, so each start returns an
-id at once. The jobs are in the memory of this process: when the server stops, a scan
-that still runs is lost. A finished scan is on the disk.
+A scan takes longer than an MCP client waits for an answer. The jobs are in the memory
+of this process: when the server stops, a scan that still runs is lost. A finished
+scan is on the disk.
 """
 
 from __future__ import annotations
 
 import threading
-import uuid
-from copy import deepcopy
-from functools import partial
-from typing import Callable, Literal, TypedDict, cast
+from typing import Literal, NamedTuple
 
 from eidolon import config
-from eidolon.app.batch import run_batch
-from eidolon.app.runner import (
-    ScanResult,
-    result_of,
-    run_scan,
-    verify_scan,
-)
+from eidolon.app.runner import scan_person
 from eidolon.core import progress
 from eidolon.core.authorization import Authorization
-from eidolon.core.request import ScanRequest
-from eidolon.core.state import ScanState
-
-JobStatus = Literal["running", "done", "error"]
 
 
-class Job(TypedDict):
-    scan_id: str
-    status: JobStatus
-    result: dict | None  # ScanResult.model_dump() when done
-    error: str | None  # message when status == "error"
-
-
-class BatchScan(TypedDict):
-    target: str
+class Job(NamedTuple):
     status: Literal["waiting", "running", "done", "error"]
-    scan_id: str
-    result: ScanResult | None
-    error: str
+    error: str = ""
 
 
-class BatchJob(TypedDict):
-    batch_id: str
-    status: JobStatus
-    scans: list[BatchScan]  # in the order of the targets
-    error: str | None
-
-
-_JOBS: dict[str, Job] = {}
-_BATCHES: dict[str, BatchJob] = {}
+#: person -> their last scan in this process
+JOBS: dict[str, Job] = {}
 _LOCK = threading.Lock()
-MAX_RUNNING = 3
-#: a finished job stays readable until this number of newer ones
-MAX_KEPT = 50
+#: at most 3 scans run, and the others wait
+_SLOTS = threading.Semaphore(3)
 
 
-def _run(job_id: str, job: Job | BatchJob, work: Callable[[], None]) -> None:
-    """Do the work on a thread of its own, and record how it ends."""
+def start(people: list[str], authorization: Authorization) -> None:
+    """Scan these people, each one on a background thread."""
+    with _LOCK:
+        for person in people:
+            if JOBS.get(person, Job("done")).status in ("waiting", "running"):
+                raise ValueError("a scan of this person is already running")
+        JOBS.update(dict.fromkeys(people, Job("waiting")))
+    for person in people:
+        given = (person, authorization)
+        threading.Thread(target=_scan, args=given, daemon=True).start()
 
-    def _work() -> None:
-        status: JobStatus = "done"
-        error = None
+
+def _scan(person: str, authorization: Authorization) -> None:
+    with _SLOTS:
+        JOBS[person] = Job("running")
         try:
-            work()
+            scan_person(person, authorization)
+            JOBS[person] = Job("done")
         except Exception as exc:  # never let the thread die silently
-            status, error = "error", config.scrub(str(exc))
-        with _LOCK:
-            job["status"], job["error"] = status, error
-        progress.forget(job_id)
-
-    threading.Thread(target=_work, daemon=True, name=f"scan-{job_id}").start()
-
-
-def _forget_old() -> None:
-    """Drop the oldest finished jobs. Call it with the lock."""
-    for jobs in (_JOBS, _BATCHES):
-        finished = [k for k, j in jobs.items() if j["status"] != "running"]
-        for job_id in finished[: max(0, len(finished) - MAX_KEPT)]:
-            del jobs[job_id]
-
-
-def _check_capacity() -> None:
-    """Raise if no scan can start now. Call it with the lock."""
-    running = [
-        *(j["scan_id"] for j in _JOBS.values() if j["status"] == "running"),
-        *(b["batch_id"] for b in _BATCHES.values() if b["status"] == "running"),
-    ]
-    if len(running) >= MAX_RUNNING:
-        raise RuntimeError(
-            f"{len(running)} scans are already running ({', '.join(running)}). "
-            "Poll scan_status until one finishes."
-        )
-
-
-def start_scan(request: ScanRequest, authorization: Authorization) -> dict:
-    return _start(partial(run_scan, request, authorization))
-
-
-def start_verify(scan_id: str, authorization: Authorization) -> dict:
-    return _start(partial(verify_scan, scan_id, authorization))
-
-
-def _start(scan: Callable[..., ScanResult]) -> dict:
-    """Start a scan on a background thread, and return its scan_id at once."""
-    with _LOCK:
-        _check_capacity()
-        _forget_old()
-        scan_id = uuid.uuid4().hex[:8]
-        job = _JOBS[scan_id] = {
-            "scan_id": scan_id,
-            "status": "running",
-            "result": None,
-            "error": None,
-        }
-
-    def _scan() -> None:
-        job["result"] = scan(run_id=scan_id).model_dump()
-
-    _run(scan_id, job, _scan)
-    return {"scan_id": scan_id, "status": "running"}
-
-
-def start_batch(
-    targets: list[ScanRequest], max_concurrency: int, authorization: Authorization
-) -> dict:
-    """Start the scans of many targets, and return the ``batch_id`` at once."""
-
-    def _change(
-        number: int, run_id: str, outcome: ScanState | Exception | None
-    ) -> None:
-        result = result_of(outcome) if isinstance(outcome, ScanState) else None
-        with _LOCK:
-            scan = _BATCHES[batch_id]["scans"][number]
-            scan["scan_id"], scan["result"] = run_id, result
-            scan["status"] = "done" if result else "running"
-            if isinstance(outcome, Exception):
-                scan["status"] = "error"
-                scan["error"] = config.scrub(str(outcome))
-        if outcome is not None:
-            progress.forget(run_id)
-
-    with _LOCK:
-        _check_capacity()
-        _forget_old()
-        batch_id = uuid.uuid4().hex[:8]
-        batch = _BATCHES[batch_id] = {
-            "batch_id": batch_id,
-            "status": "running",
-            "scans": [
-                {
-                    "target": target.label,
-                    "status": "waiting",
-                    "scan_id": "",
-                    "result": None,
-                    "error": "",
-                }
-                for target in targets
-            ],
-            "error": None,
-        }
-
-    def _scans() -> None:
-        run_batch(targets, max_concurrency, authorization, _change)
-
-    _run(batch_id, batch, _scans)
-    return {"batch_id": batch_id, "status": "running", "total": len(targets)}
-
-
-def get_job(scan_id: str) -> Job | None:
-    """Current state of a scan job, or None if unknown to this process."""
-    with _LOCK:
-        job = _JOBS.get(scan_id)
-        return cast(Job, dict(job)) if job else None  # copy so callers can't mutate
-
-
-def get_batch(batch_id: str) -> BatchJob | None:
-    """Current aggregate state of a batch, or None if unknown to this process."""
-    with _LOCK:
-        job = _BATCHES.get(batch_id)
-        return deepcopy(job) if job else None  # copy so callers can't mutate
+            JOBS[person] = Job("error", config.scrub(str(exc)))
+        progress.forget(person)

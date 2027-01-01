@@ -1,37 +1,25 @@
-"""The scans on the disk, one JSON file for each scan.
+"""The scans on the disk, one JSON file for each scan in the folder of its person.
 
-Only this module knows where a scan is. ``scan_id`` is the ``run_id`` of the scan.
+Only this module knows where a scan is.
 """
 
 from __future__ import annotations
 
 import hmac
 import json
-import re
 import secrets
 import tempfile
 import threading
-import uuid
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import BaseModel, ValidationError
+from pydantic import ValidationError
 
 from eidolon import config
 from eidolon.core.state import ScanState
 
-_IDENTIFIER_PRIORITY = ("email", "phone", "name", "username", "org", "scope", "company")
-
-
-class ScanRef(BaseModel):
-    scan_id: str
-    identifier: str
-    date: str
-    path: str
-
-
-#: unmasked states of this process; the files on disk hold no plaintext password
+#: person -> the newest scan of this process. The files have no plaintext password
 _live: dict[str, ScanState] = {}
 
 
@@ -45,22 +33,39 @@ def output_dir() -> Path:
     return Path(config.get("RESULTS_OUTPUT_PATH"))
 
 
+def folder(person: str) -> Path:
+    """All data of one person."""
+    return output_dir() / "people" / person
+
+
+def file_name(when: datetime) -> str:
+    """The names of the scans have the same order as their times."""
+    return f"scan_{when.astimezone(timezone.utc):%Y-%m-%dT%H%M%S_%f}.json"
+
+
+def path_of(state: ScanState) -> Path:
+    return folder(state.person) / file_name(state.scanned_at)
+
+
+def scans(person: str) -> list[Path]:
+    """The scans of a person, the oldest first."""
+    return sorted(folder(person).glob("scan_*.json"))
+
+
 def keep(state: ScanState) -> None:
     """Keep a scan of this session in memory: its file has no password."""
-    _live[state.run_id] = state
+    _live[state.person] = state
     while len(_live) > 20:
         _live.pop(next(iter(_live)))
 
 
+def forget(person: str) -> None:
+    _live.pop(person, None)
+
+
 def save(state: ScanState) -> Path:
-    state.run_id = state.run_id or uuid.uuid4().hex[:8]
-    old = scan_path(state.run_id)
-    name = f"{state.scanned_at.astimezone():%Y-%m-%d}_{state.run_id}.json"
     data = _pack(state.model_dump(mode="json", exclude=_COPIES))
-    path = write(output_dir() / name, json.dumps(data, indent=2, ensure_ascii=False))
-    if old and old != path:
-        old.unlink()
-    return path
+    return write(path_of(state), json.dumps(data, indent=2, ensure_ascii=False))
 
 
 def _pack(data: dict) -> dict:
@@ -107,59 +112,29 @@ def private_mark(text: str) -> str:
     return hmac.new(key, text.encode(), "sha256").hexdigest()[:16]
 
 
-def live_state(scan_id: str) -> ScanState | None:
-    return _live.get(scan_id)
+def live_state(person: str) -> ScanState | None:
+    return _live.get(person)
 
 
-def load(scan_id: str) -> ScanState:
-    """A finished scan. Raises an error that the user can read."""
-    data = load_scan_state(scan_id)
-    if not is_personal(data):
-        raise ValueError(
-            f"the scan {scan_id!r} is about a company or its hosts, and eidolon now "
-            "scans only people"
-        )
+def load(person: str) -> ScanState:
+    """The newest scan of a person. Raises an error that the user can read."""
+    if not (paths := scans(person)):
+        raise FileNotFoundError("there is no scan of this person yet")
+    data = read(paths[-1])
     try:
         data["findings"]  # the first format has no list of results
-        return ScanState.model_validate(data)
+        return ScanState.model_validate(data | {"person": person})
     except (KeyError, ValidationError):
         raise ValueError(
-            f"the scan {scan_id!r} is from an old version of eidolon: scan again"
+            "the last scan of this person is from an old version of eidolon: scan again"
         ) from None
 
 
-def is_personal(data: dict) -> bool:
-    """False for a scan of a company or of hosts, which an old version made."""
-    given = data.get("classifications") or []
-    return not any(c.get("type") in ("scope", "company") for c in given)
-
-
-def scan_path(scan_id: str) -> Path | None:
-    out = output_dir()
-    # "*" is a pattern, and must not give the scan of another person
-    if not re.fullmatch("[0-9a-zA-Z]+", scan_id) or not out.exists():
-        return None
-    return max(out.glob(f"*_{scan_id}.json"), default=None)
-
-
-def files(scan_id: str) -> list[Path]:
-    """The scan, and the reports that an older version wrote next to it."""
-    path = scan_path(scan_id)
-    return sorted(path.parent.glob(f"*_{scan_id}[._]*")) if path else []
-
-
-def delete(scan_id: str) -> None:
-    _live.pop(scan_id, None)
-    for path in files(scan_id):
-        path.unlink()
-
-
-def load_scan_state(scan_id: str) -> dict:
-    """The file of a scan, as it is on the disk."""
-    path = scan_path(scan_id)
-    if path is None:
-        raise FileNotFoundError(f"no scan {scan_id!r}")
-    return _read(path)
+def last_scan(state: ScanState) -> dict:
+    """The scan of the same person before this one, or {}."""
+    now = path_of(state).name
+    older = [path for path in scans(state.person) if path.name < now]
+    return read(older[-1]) if older else {}
 
 
 @lru_cache(maxsize=4)
@@ -168,53 +143,6 @@ def _text(path: Path, changed: int) -> str:
     return path.read_text()
 
 
-def _read(path: Path) -> dict:
-    """A scan as a dict. Raises ValueError if the file is not a scan."""
-    data = json.loads(_text(path, path.stat().st_mtime_ns))
-    if not isinstance(data, dict) or not data.get("run_id"):
-        raise ValueError(f"{path.name} is not a scan")
-    if not data.get("scanned_at"):  # a scan of version 0.1
-        runs = (data.get("results") or {}).values()
-        times = [(run.get("evidence") or {}).get("retrieved_at") for run in runs]
-        written = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
-        data["scanned_at"] = max(filter(None, times), default=written.isoformat())
-    return _unpack(data)
-
-
-def _best_identifier(classifications: list) -> str:
-    by_type: dict[str, str] = {}
-    for c in classifications:
-        if isinstance(c, dict) and c.get("type") and c.get("value"):
-            by_type.setdefault(str(c["type"]), str(c["value"]))
-    for kind in _IDENTIFIER_PRIORITY:
-        if by_type.get(kind):
-            return by_type[kind]
-    return "unknown"
-
-
-@lru_cache(maxsize=10_000)
-def _listed(path: Path, changed: int) -> tuple[datetime, ScanRef]:
-    data = _read(path)
-    when = datetime.fromisoformat(data["scanned_at"]).astimezone()
-    ref = ScanRef(
-        scan_id=str(data["run_id"]),
-        identifier=_best_identifier(data.get("classifications") or []),
-        date=f"{when:%Y-%m-%d}",
-        path=str(path),
-    )
-    return when, ref
-
-
-def list_scans() -> list[ScanRef]:
-    """All scans on the disk, newest first. Another JSON file is not an error."""
-    out = output_dir()
-    if not out.exists():
-        return []
-    dated: list[tuple[datetime, ScanRef]] = []
-    for path in out.glob("*.json"):
-        try:
-            dated.append(_listed(path, path.stat().st_mtime_ns))
-        except (OSError, ValueError):
-            continue
-    dated.sort(key=lambda t: t[0], reverse=True)
-    return [ref for _, ref in dated]
+def read(path: Path) -> dict:
+    """The file of a scan, as it is on the disk."""
+    return _unpack(json.loads(_text(path, path.stat().st_mtime_ns)))

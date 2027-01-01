@@ -6,13 +6,13 @@ import pytest
 from eidolon.core.names import same_person
 from eidolon.core.request import ScanRequest
 from eidolon.pipeline.collect import apply_selector_confidence
-from eidolon.pipeline.intake import intake
 from eidolon.report.accounts import clues
 from eidolon.sources import github
 from eidolon.sources import name_search as ns
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import NameInput
 from eidolon.sources.registry import name_input
+from tests.invented import intake
 
 GITHUB_USERS = {
     "janecodes": {"name": "Jane B. Doe", "location": "Brooklyn, NYC"},

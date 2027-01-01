@@ -7,8 +7,8 @@ from datetime import datetime, timedelta, timezone
 
 from eidolon.core.findings import Credential, Finding, FindingAdapter
 from eidolon.core.merge import merge_findings
+from eidolon.core.repository import last_scan
 from eidolon.core.state import ScanState
-from eidolon.core.subjects import last_scan
 
 logger = logging.getLogger(__name__)
 

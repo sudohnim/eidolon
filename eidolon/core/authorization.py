@@ -52,7 +52,7 @@ class Authorization(BaseModel):
         return self.operator != "unattested"
 
 
-def record_authorization(auth: Authorization, *, scan_id: str, target: str) -> None:
+def record_authorization(auth: Authorization, *, person: str, target: str) -> None:
     """Append one authorization to the append-only audit log.
 
     Never writes scan results or secrets. Best-effort: an audit-write failure is
@@ -60,7 +60,7 @@ def record_authorization(auth: Authorization, *, scan_id: str, target: str) -> N
     """
     try:
         _append(
-            scan_id=scan_id,
+            person=person,
             target=target,
             operator=auth.operator,
             reason=auth.reason,
@@ -71,11 +71,11 @@ def record_authorization(auth: Authorization, *, scan_id: str, target: str) -> N
         logger.warning("could not write authorization audit entry: %s", exc)
 
 
-def record_reveal(auth: Authorization, *, scan_id: str) -> None:
+def record_reveal(auth: Authorization, *, person: str) -> None:
     """Raises OSError: without a line in the log, nobody sees the passwords."""
     _append(
         event="reveal_credentials",
-        scan_id=scan_id,
+        person=person,
         operator=auth.operator,
         reason=auth.reason,
     )

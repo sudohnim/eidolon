@@ -23,7 +23,7 @@ from pydantic import (
 from eidolon.core.domains import domain_of
 from eidolon.core.phones import e164
 from eidolon.core.places import similar_states, state_code
-from eidolon.core.state import HideKind, InputClassification, KnownFacts, ScanState
+from eidolon.core.state import HideKind, InputClassification, KnownFacts
 
 _EMAIL_RE = re.compile(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}")
 
@@ -134,11 +134,8 @@ Decision = Annotated[str, AfterValidator(normalize_decision)]
 Hide = Annotated[HideKind, BeforeValidator(lambda v: str(v).strip().lower())]
 
 
-class ScanRequest(BaseModel):
-    """One person to scan. Give an email, a phone, a name or a username. A name
-    alone also needs a city, a state or a zip code."""
-
-    model_config = ConfigDict(extra="forbid")
+class Details(BaseModel):
+    """Who a person is."""
 
     email: Annotated[str, AfterValidator(_email)] | None = None
     phone: Annotated[str, AfterValidator(_phone)] | None = None
@@ -153,6 +150,23 @@ class ScanRequest(BaseModel):
         default=None, description="A state, such as CA or California"
     )
     zip_code: Annotated[str, AfterValidator(_zip)] | None = None
+
+    def identifiers(self) -> list[InputClassification]:
+        """The values that a scan searches, the most exact one first."""
+        given = [(k, getattr(self, k)) for k in ("email", "phone", "name", "username")]
+        return [
+            InputClassification.model_validate({"type": kind, "value": value})
+            for kind, value in given
+            if value
+        ]
+
+
+class ScanRequest(Details):
+    """One person to scan. Give an email, a phone, a name or a username. A name
+    alone also needs a city, a state or a zip code."""
+
+    model_config = ConfigDict(extra="forbid")
+
     orgs: list[Annotated[str, AfterValidator(_org)]] = Field(
         default=[],
         description="Companies and websites that the USER confirmed as the person's "
@@ -225,36 +239,9 @@ class ScanRequest(BaseModel):
                 continue
         raise ValueError(f"the start must be an identifier of the scan: {fact!r}")
 
-    def identifiers(self) -> list[InputClassification]:
-        """The values that the scan searches, the most exact one first."""
-        given = [(k, getattr(self, k)) for k in ("email", "phone", "name", "username")]
-        given += [("org", org) for org in self.orgs]
-        return [
-            InputClassification.model_validate({"type": kind, "value": value})
-            for kind, value in given
-            if value
-        ]
-
-    @property
-    def label(self) -> str:
-        """The most exact identifier."""
-        return self.identifiers()[0].value
-
     @property
     def known(self) -> KnownFacts:
         return KnownFacts(**self.model_dump(include=set(KnownFacts.model_fields)))
-
-    @classmethod
-    def of(cls, state: ScanState) -> ScanRequest:
-        """The same scan again. The file of the person has what the user said."""
-        given: dict[str, Any] = {c.type: c.value for c in state.classifications}
-        given["orgs"] = [c.value for c in state.classifications if c.type == "org"]
-        return cls(
-            **{k: v for k, v in given.items() if k in cls.model_fields},
-            city=state.location_city,
-            state=state.location_state,
-            zip_code=state.location_zip,
-        )
 
 
 def problems(error: ValidationError) -> str:

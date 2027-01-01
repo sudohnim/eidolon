@@ -1,6 +1,6 @@
-from eidolon.app.runner import scan_person
 from eidolon.core import repository
 from eidolon.core.request import ScanRequest
+from tests.invented import scan_person
 
 
 class TestFullPipeline:
@@ -42,7 +42,7 @@ class TestFullPipeline:
 
     def test_the_scan_is_saved(self):
         result = scan_person(ScanRequest(email="test@example.com"))
-        assert repository.scan_path(result.run_id)
+        assert repository.scans(result.person)
 
     def test_name_input_classifies_correctly(self):
         result = scan_person(ScanRequest(name="John Doe", state="CA"))

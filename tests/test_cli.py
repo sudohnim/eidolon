@@ -8,9 +8,11 @@ import pytest
 
 from eidolon import commands, fix
 from eidolon import main as cli
-from eidolon.core import repository
+from eidolon.core import people, repository
+from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.report import render
+from tests.invented import scan_person
 
 
 def _fixture(tmp_path):
@@ -38,21 +40,30 @@ def test_targets_file_writes_one_scan_per_target(tmp_path, monkeypatch):
 
     commands.run(args, cli.build_parser())
 
-    scans = repository.list_scans()
-    assert len({s.scan_id for s in scans}) == len(list(out.glob("*.json"))) == 3
-    for scan in scans:
-        assert "# Your Privacy Report" in render(repository.load(scan.scan_id))
+    everyone = people.everyone()
+    assert len(everyone) == len(list(out.rglob("scan_*.json"))) == 3
+    for person in everyone:
+        assert "# Your Privacy Report" in render(repository.load(person.id))
 
 
-def test_report_prints_the_newest_scan(tmp_path, monkeypatch, capsys):
-    monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
-    with pytest.raises(SystemExit, match="there is no scan"):
+def test_a_command_takes_the_id_or_the_name_of_a_person(capsys):
+    with pytest.raises(SystemExit, match="there is no person yet: start with a scan"):
         fix.main(["report"])
-    state = ScanState(run_id="r1")
-    repository.save(state)
+    jane = scan_person(ScanRequest(name="Jane Doe", city="Reno", state="NV")).person
     fix.main(["report"])
     assert "# Your Privacy Report" in capsys.readouterr().out
-    with pytest.raises(SystemExit, match="no scan 'nope'"):
+    john = people.remember(ScanRequest(name="John Doe", state="CA")).id
+    for name in (jane, "jane", "reno"):
+        fix.main(["report", name])
+        assert "# Your Privacy Report" in capsys.readouterr().out
+    with pytest.raises(SystemExit, match="there is no scan of this person yet"):
+        fix.main(["report", john])
+    both = f"  {jane}  Jane Doe, Reno, NV\n  {john}  John Doe, CA"
+    for name, problem in (("", "name the person"), ("doe", "name the person")):
+        with pytest.raises(SystemExit) as caught:
+            fix.main(["report", name])
+        assert str(caught.value) == f"Error: {problem}. Eidolon knows:\n{both}"
+    with pytest.raises(SystemExit, match="there is no person 'nope'. Eidolon knows:"):
         fix.main(["report", "nope"])
 
 
@@ -70,20 +81,20 @@ def test_a_scan_ends_with_a_few_lines(monkeypatch, capsys):
     assert re.search(r"Left to do: \d+ searches\.\n", out)
     # each command that it names works
     monkeypatch.setattr("builtins.input", lambda _: "q")
-    commands = re.findall(r"eidolon (\w+) (\w+)", out)
-    assert [name for name, _ in commands] == ["fix", "optout", "report"]
+    commands = re.findall(r"eidolon (\w+)", out)
+    assert commands == ["fix", "optout", "report"]
     for command in commands:
-        fix.main([*command])
+        fix.main([command])
 
 
 def test_a_scan_that_knows_no_name_has_no_people_search_sites(capsys):
-    commands._print_end(ScanState(run_id="r1"))
+    commands._print_end(ScanState(person="r1"))
     assert capsys.readouterr().out.splitlines() == [
         "",
         "unknown: 0 open leaks, 0 critical",
         "",
-        "Next: eidolon fix r1",
-        "For the report: eidolon report r1",
+        "Next: eidolon fix",
+        "For the report: eidolon report",
     ]
 
 

@@ -15,10 +15,10 @@ from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.pipeline import pictures
 from eidolon.pipeline.collect import apply_selector_confidence
-from eidolon.pipeline.intake import intake
 from eidolon.pipeline.matching import match_node
 from eidolon.pipeline.steps import judge_node
 from eidolon.report.accounts import clues
+from tests.invented import intake
 
 
 def picture(seed, size=320, kind="PNG"):

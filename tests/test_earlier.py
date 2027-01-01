@@ -8,9 +8,9 @@ from eidolon.core.findings import Credential, PersonRecord, Provenance
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import SourceResult
 from eidolon.pipeline.earlier import carry_node
-from eidolon.pipeline.intake import intake
 from eidolon.pipeline.steps import save_node
 from eidolon.report.builders import build_report_model
+from tests.invented import intake
 
 JANE = ScanRequest(name="Jane Doe", city="Queens", state="NY")
 

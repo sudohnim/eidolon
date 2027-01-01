@@ -31,10 +31,11 @@ from eidolon.mcp import server
 from eidolon.pipeline import paths as search
 from eidolon.pipeline.closing import close, due
 from eidolon.pipeline.decisions import decision_node
-from eidolon.pipeline.intake import intake
 from eidolon.pipeline.paths import Fix, cheapest
+from eidolon.pipeline.steps import save_node
 from eidolon.report.builders import build_report_model
 from eidolon.report.markdown import render_markdown
+from tests.invented import intake
 
 HOME = "12 Oak St, Albany, NY 12207"
 
@@ -81,7 +82,7 @@ def record(level="confirmed"):
 def scan(*findings, old=None, ran=("maigret", "broker_scan"), failed=(), **target):
     target = target or {"username": "nightowl"}
     request = ScanRequest(**({"hide": ["address"]} | target))
-    state = intake(request, run_id="abcd1234")
+    state = intake(request)
     results = {n: SourceResult(name=n) for n in ran}
     results |= {n: SourceResult(name=n, status="error") for n in failed}
     state = state.model_copy(update={"findings": list(findings), "results": results})
@@ -206,7 +207,7 @@ def test_a_leak_shows_the_address_and_cannot_be_closed():
 
 def test_a_result_for_the_exact_email_is_sure():
     request = ScanRequest(email="testuser@example.com", hide=["address"])
-    state = repository.load(runner.run_scan(request).scan_id)
+    state = repository.load(runner.run_scan(request).person)
     ways = {p.steps[-1].label: p.status for p in state.paths}
     assert ways["the domain testuserconsulting.com"] == "open"
     assert ways["a leaked record of your email"] == "open"
@@ -650,7 +651,7 @@ def test_fix_asks_before_each_change(monkeypatch, capsys, github):
     repository.save(state)
     fix.main(["fix"])
     assert github["name"] == ""
-    saved = repository.load("abcd1234")
+    saved = runner.plan_of()
     assert titles(saved, "done") == ["Remove your real name from GitHub"]
     assert "eidolon verify" in capsys.readouterr().out
     fix.main(["undo"])
@@ -678,7 +679,7 @@ def test_fix_clears_a_plain_profile(monkeypatch, capsys, github, email, status):
         assert "[a]pply" not in asked[1]
         assert "Still on the page: your email address. " in capsys.readouterr().out
     else:
-        state = repository.load("abcd1234")
+        state = runner.plan_of()
     assert {x.id: x.status for x in state.leaks}[leak.id] == status
 
 
@@ -687,7 +688,7 @@ def test_nothing_changes_when_the_old_values_are_not_saved(monkeypatch, github):
         raise OSError("disk full")
 
     monkeypatch.setattr(repository, "write", full)
-    assert not fix._github(["name"]) and github["name"] == "Jane Doe"
+    assert not fix._github("abcd1234", ["name"]) and github["name"] == "Jane Doe"
 
 
 def test_fix_names_the_command_for_the_pages_of_the_sites(monkeypatch, capsys):
@@ -697,7 +698,7 @@ def test_fix_names_the_command_for_the_pages_of_the_sites(monkeypatch, capsys):
     fix.main(["fix"])
     shown = capsys.readouterr().out
     assert "PAGES ON PEOPLE-SEARCH SITES: 1 ready\n" in shown
-    assert "'eidolon optout abcd1234'" in shown
+    assert "'eidolon optout'" in shown
 
 
 def test_fix_asks_which_pages_are_about_the_user(monkeypatch, capsys):
@@ -709,7 +710,7 @@ def test_fix_asks_which_pages_are_about_the_user(monkeypatch, capsys):
     fix.main(["fix"])
     out = capsys.readouterr().out
     assert "1. https://chess.com/nightowl\n  2. https://reddit.com/nightowl" in out
-    levels = {f.platform: f.confidence for f in repository.load("abcd1234").findings}
+    levels = {f.platform: f.confidence for f in runner.plan_of().findings}
     assert levels == {"Chess": "unverified", "Reddit": "confirmed"}
 
 
@@ -717,7 +718,7 @@ def test_fix_does_not_choose_between_two_people(monkeypatch):
     for name in ("John Smith", "Mary Jones"):
         runner.run_scan(ScanRequest(name=name, state="CA"))
     monkeypatch.setattr("builtins.input", lambda _: pytest.fail("it asked"))
-    with pytest.raises(SystemExit, match="more than one person"):
+    with pytest.raises(SystemExit, match="name the person"):
         fix.main(["fix"])
 
 
@@ -738,40 +739,38 @@ def test_fix_never_changes_the_github_account_of_somebody_else(monkeypatch):
 def test_a_full_scan_writes_the_plan_and_the_next_one_continues_it():
     john = ScanRequest(name="John Smith", state="CA")
     first = runner.run_scan(john.model_copy(update={"hide": ["address"]}))
-    second = runner.verify_scan(first.scan_id, Authorization.unattested())
-    state = repository.load(second.scan_id)
+    state = runner.scan_person(first.person)
     assert state.hide == ["address"]
-    assert state.run_id != first.scan_id
+    assert len(repository.scans(first.person)) == 2
     text = render_markdown(build_report_model(state))
     assert "## How to Close the Leaks" in text
-    third = runner.run_scan(john)
-    assert repository.load(third.scan_id).hide == ["address"]
+    assert runner.run_scan(john).person == first.person
+    assert repository.load(first.person).hide == ["address"]
 
 
 def test_verify_has_a_new_permission():
     john = ScanRequest(name="John Smith", state="CA", hide=["address"])
     old = datetime(2020, 1, 1, tzinfo=timezone.utc)
     auth = Authorization(operator="op", reason="audit", authorized_at=old)
-    first = runner.run_scan(john, auth)
-    fix.main(["verify", first.scan_id, "--reason", "check"])
-    last = repository.load(repository.list_scans()[0].scan_id)
-    assert last.run_id != first.scan_id
+    runner.run_scan(john, auth)
+    fix.main(["verify", "--reason", "check"])
+    last = runner.plan_of()
     assert (last.authorization.operator, last.authorization.reason) == ("op", "check")
     assert last.authorization.authorized_at > old and last.diff.compared
 
 
 def test_the_mcp_tools_show_and_change_the_plan():
     first = scan(account("GitHub", **NAMED), broker())
-    runner.replan(first)
-    first = server.get_plan("abcd1234")["leaks"][0]
-    after = server.update_plan("abcd1234", done=[first["id"]])
+    save_node(first)
+    first = server.get_plan()["leaks"][0]
+    after = server.update_plan(done=[first["id"]])
     assert {x["id"]: x["status"] for x in after["leaks"]}[first["id"]] == "done"
     with pytest.raises(ValueError, match="no leak nope"):
-        server.update_plan("abcd1234", done=["nope"])
-    server.update_plan("abcd1234", not_mine=[HOME])
-    after = repository.load("abcd1234")
+        server.update_plan(done=["nope"])
+    server.update_plan(not_mine=[HOME])
+    after = runner.plan_of()
     assert after.paths == [] and titles(after) == []
-    with pytest.raises(FileNotFoundError):
+    with pytest.raises(ValueError, match="no person 'missing'"):
         server.get_plan("missing")
 
 
@@ -782,10 +781,10 @@ def test_a_private_fact_that_no_page_leads_to_gets_an_answer():
     for state, says in ((safe, True), (known, True), (found, False)):
         assert (text in render_markdown(build_report_model(state))) == says
         repository.save(state)
-        assert (server.get_plan("abcd1234").get("no_way") == text) == says
+        assert (server.get_plan().get("no_way") == text) == says
     same = scan(username=None, email="jane@b.com", hide=["email"])
     repository.save(same)
-    assert "no_way" not in server.get_plan("abcd1234")
+    assert "no_way" not in server.get_plan("jane")
 
 
 def test_an_answer_about_a_person_takes_no_id():
@@ -793,7 +792,7 @@ def test_an_answer_about_a_person_takes_no_id():
     repository.save(state)
     [leak] = state.leaks
     with pytest.raises(ValueError, match=f"{leak.id} is a leak: give its values"):
-        server.update_plan("abcd1234", mine=[leak.id])
+        server.update_plan(mine=[leak.id])
 
 
 @pytest.mark.parametrize("status", ["undecided", "closed"])
@@ -808,13 +807,13 @@ def test_a_leak_that_takes_no_answer_gives_an_error(status):
     )
     [leak] = state.leaks
     with pytest.raises(ValueError, match=f"{leak.id} is {status}"):
-        server.update_plan("abcd1234", not_wanted=[leak.id])
-    assert repository.load("abcd1234").leaks[0].status == status
+        server.update_plan(not_wanted=[leak.id])
+    assert runner.plan_of().leaks[0].status == status
 
 
 def test_the_plan_has_only_what_a_client_needs():
-    runner.replan(scan(account("GitHub", **NAMED), broker("confirmed")))
-    plan = server.get_plan("abcd1234")
+    save_node(scan(account("GitHub", **NAMED), broker("confirmed")))
+    plan = server.get_plan()
     assert plan["pages"] == {"ready": 1}
     [first] = plan["leaks"]
     assert first == {
@@ -847,11 +846,11 @@ def test_the_plan_has_only_what_a_client_needs():
 
 
 def test_each_answer_can_change():
-    runner.replan(scan(account("GitHub", **NAMED), broker()))
-    first = server.get_plan("abcd1234")["leaks"][0]["id"]
+    save_node(scan(account("GitHub", **NAMED), broker()))
+    first = server.get_plan()["leaks"][0]["id"]
 
     def after(**said):
-        leaks = server.update_plan("abcd1234", **said)["leaks"]
+        leaks = server.update_plan(**said)["leaks"]
         return {x["id"]: x["status"] for x in leaks}
 
     for key, status in (
@@ -861,19 +860,19 @@ def test_each_answer_can_change():
         ("done", "done"),
     ):
         assert after(**{key: [first]})[first] == status
-    assert len(repository.load("abcd1234").paths) == 1
+    assert len(runner.plan_of().paths) == 1
     after(not_mine=[HOME])
-    assert repository.load("abcd1234").paths == []
+    assert runner.plan_of().paths == []
     after(mine=[HOME])
-    assert len(repository.load("abcd1234").paths) == 1
+    assert len(runner.plan_of().paths) == 1
 
 
 def test_the_command_and_the_mcp_tool_show_the_same_leaks(monkeypatch, capsys):
-    runner.replan(scan(account("GitHub", **NAMED), broker(), account("Chess")))
+    save_node(scan(account("GitHub", **NAMED), broker(), account("Chess")))
     monkeypatch.setattr("builtins.input", lambda _: "l")
-    fix.main(["fix", "abcd1234"])
+    fix.main(["fix"])
     out = capsys.readouterr().out
-    leaks = server.get_plan("abcd1234")["leaks"]
+    leaks = server.get_plan()["leaks"]
     assert len(leaks) == 2
     for leak in leaks:
         assert f"\n{leak['leak']}." in out and leak["fix"]["title"] in out
@@ -881,10 +880,10 @@ def test_the_command_and_the_mcp_tool_show_the_same_leaks(monkeypatch, capsys):
 
 def test_fix_can_change_an_answer(monkeypatch):
     page = account("GitHub", **NAMED)
-    first = runner.replan(scan(page, hide=[], username="nightowl"))
+    first = save_node(scan(page, hide=[], username="nightowl"))
     runner.answer(first, [first.leaks[0].id], "accepted")
     monkeypatch.setattr("builtins.input", lambda _: pytest.fail("it asked"))
-    fix.main(["fix", "abcd1234"])
+    fix.main(["fix"])
     monkeypatch.setattr("builtins.input", lambda _: "r")
-    fix.main(["fix", "abcd1234", "--all"])
-    assert repository.load("abcd1234").leaks[0].status == "open"
+    fix.main(["fix", "--all"])
+    assert runner.plan_of().leaks[0].status == "open"

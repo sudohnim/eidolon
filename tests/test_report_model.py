@@ -5,7 +5,6 @@ import shutil
 
 import pytest
 
-from eidolon.app.runner import scan_person
 from eidolon.core.findings import Provenance
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import CorrelationRun, ScanState, SourceResult
@@ -15,6 +14,7 @@ from eidolon.report import (
 )
 from eidolon.report.sections import ReportModel
 from eidolon.sources.registry import LABELS
+from tests.invented import scan_person
 
 REQUEST = ScanRequest(email="test@example.com", name="John Doe", state="CA")
 

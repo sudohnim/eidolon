@@ -16,6 +16,7 @@ from eidolon.core.findings import (
 from eidolon.core.leaks import AGENT, Leak, LeakFix
 from eidolon.core.state import ScanState
 from eidolon.pipeline import paths as search
+from eidolon.pipeline.groups import Sketch, of_account
 from eidolon.pipeline.leaks.common import (
     ask,
     leak_id,
@@ -25,7 +26,6 @@ from eidolon.pipeline.leaks.common import (
     seen,
     some,
 )
-from eidolon.pipeline.people import Person, of_account
 from eidolon.sources.registry import resolve_name
 
 FACETS = {
@@ -53,7 +53,7 @@ GITHUB = {
 _JOINS = "A stranger can join these facts with other pages, and learn more about you"
 
 
-def shown_facts(person: Person) -> dict[str, str]:
+def shown_facts(person: Sketch) -> dict[str, str]:
     """facet -> what a profile shows"""
     profile = person.finding.payload.get("profile") or {}
     places = profile.get("location") or profile.get("city")

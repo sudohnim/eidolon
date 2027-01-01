@@ -6,7 +6,7 @@ stable identity of a fact across scans, and this module is what finally uses it:
 match the current findings against the previous scan's by key, carry ``first_seen``
 forward, and report what appeared and what disappeared.
 
-The last scan is the last one of the same person (``core/subjects.py``).
+The last scan is the last one of the same person (``core/repository.py``).
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from eidolon.core.findings import Finding, FindingAdapter
-from eidolon.core.state import ScanDiff
+from eidolon.core.state import ScanDiff, ScanState
 
 
 def previous_findings(old: dict) -> list[Finding]:
@@ -27,6 +27,14 @@ def previous_findings(old: dict) -> list[Finding]:
         except ValueError:  # a finding of an old version must not stop the rest
             continue
     return out
+
+
+def not_searched(old: dict, state: ScanState) -> set[str]:
+    """The identifiers of an ``old`` scan that this scan does not search."""
+    place = ("location_city", "location_state", "location_zip")
+    moved = any((old.get(k) or "") != (getattr(state, k) or "") for k in place)
+    now = {s.value.lower() for s in state.selectors if not (moved and s.kind == "name")}
+    return {s["value"].lower() for s in old.get("selectors") or []} - now
 
 
 def apply_temporal(

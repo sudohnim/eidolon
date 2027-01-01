@@ -4,8 +4,8 @@ import logging
 from collections.abc import Callable
 
 from eidolon.analysis.summary import analysis_node
-from eidolon.core import progress, repository, subjects
-from eidolon.core.monitoring import apply_temporal, previous_findings
+from eidolon.core import people, progress, repository
+from eidolon.core.monitoring import apply_temporal, not_searched, previous_findings
 from eidolon.core.pages import with_pages
 from eidolon.core.state import Found, ScanState
 from eidolon.pipeline.closing import closing_node
@@ -30,15 +30,14 @@ def judge_node(state: ScanState) -> ScanState:
 
 def page_node(state: ScanState) -> ScanState:
     """Add the pages that the user opened and that were not gone."""
-    with subjects.edit(state) as subject:
-        pages = [p for p in subject.pages if not p.gone]
+    pages = [p for p in people.load(state.person).pages if not p.gone]
     return with_pages(state, pages)[0]
 
 
 def monitoring_node(state: ScanState) -> ScanState:
     """Compare this scan with the last one of the same person."""
     try:
-        old = subjects.last_scan(state)
+        old = repository.last_scan(state)
     except Exception as exc:
         logger.warning("monitoring: no earlier scan - %s", type(exc).__name__)
         old = {}
@@ -49,7 +48,7 @@ def monitoring_node(state: ScanState) -> ScanState:
         list(state.findings),
         now=state.scanned_at,
         finished=finished,
-        not_searched=subjects.not_searched(old, state),
+        not_searched=not_searched(old, state),
     )
     if diff.compared:
         logger.info(
@@ -62,15 +61,10 @@ def monitoring_node(state: ScanState) -> ScanState:
 
 
 def save_node(state: ScanState) -> ScanState:
-    repository.save(state)
+    with people.edit(state.person) as person:
+        person.leaks = state.leaks
+        repository.save(state)
     repository.keep(state)
-    said = subjects.Subject(
-        signs=sorted(subjects.signs(state)),
-        scans={state.run_id: state.scanned_at},
-    )
-    with subjects.edit(state) as subject:
-        subject.add(said)
-        subject.leaks = state.leaks
     return state
 
 
@@ -94,7 +88,7 @@ STEPS: tuple[tuple[str, Step], ...] = (
 def run_steps(state: ScanState) -> ScanState:
     for stage, step in STEPS:
         if stage:
-            progress.stage(state.run_id, stage)
+            progress.stage(state.person, stage)
         state = step(state)
     return state
 

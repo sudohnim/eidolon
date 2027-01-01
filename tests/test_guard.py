@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from eidolon import guard
-from eidolon.core import subjects
+from eidolon.core import people
 from eidolon.core.playbooks import playbooks
 
 GO = "mcp__playwright__browser_navigate"
@@ -83,8 +83,8 @@ def test_an_ok_covers_only_its_page(approved, hook):
 
 @pytest.mark.parametrize("change", [{"playbook": "old"}, {"status": "found"}])
 def test_an_old_ok_does_not_count(monkeypatch, approved, hook, change):
-    person = subjects.Subject(optouts=[approved.model_copy(update=change)])
-    monkeypatch.setattr(subjects, "everyone", lambda: [person])
+    person = people.Person(optouts=[approved.model_copy(update=change)])
+    monkeypatch.setattr(people, "everyone", lambda: [person])
     assert hook(*CLICK) == "ask"
 
 

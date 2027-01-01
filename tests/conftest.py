@@ -12,7 +12,7 @@ import pytest
 os.environ["RESULTS_OUTPUT_PATH"] = tempfile.mkdtemp(prefix="eidolon-tests-")
 
 from eidolon import config  # noqa: E402
-from eidolon.core import subjects  # noqa: E402
+from eidolon.core import people  # noqa: E402
 from eidolon.core.optout import OptOut  # noqa: E402
 from eidolon.core.playbooks import version  # noqa: E402
 from tests import invented  # noqa: E402
@@ -37,8 +37,8 @@ def approved(monkeypatch):
         status="approved",
         playbook=version("nuwber.com"),
     )
-    person = subjects.Subject(optouts=[page])
-    monkeypatch.setattr(subjects, "everyone", lambda: [person])
+    person = people.Person(optouts=[page])
+    monkeypatch.setattr(people, "everyone", lambda: [person])
     return page
 
 

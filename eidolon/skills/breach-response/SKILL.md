@@ -8,7 +8,7 @@ description: Respond to a leaked password, a data breach, or malware that copied
 No change removes leaked data.
 This skill makes the data useless.
 
-Call `get_plan(scan_id)` first. If you have no scan id, call `list_scans`.
+Call `get_plan()` first.
 
 ## Rules
 
@@ -63,5 +63,5 @@ These steps are for the US. In another country, ask its credit agencies.
 
 ## Record it
 
-1. Call `update_plan(scan_id, done=[id])` after the change. If the user does not want it, use `not_wanted=[id]`.
+1. Call `update_plan(done=[id])` after the change. If the user does not want it, use `not_wanted=[id]`.
 2. No scan can prove this change, so the leak stays `done`.

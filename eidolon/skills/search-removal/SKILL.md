@@ -5,7 +5,7 @@ description: Remove a page about the user from a website, from the search result
 
 # Remove a page from search and archives
 
-Call `get_plan(scan_id)` first. If you have no scan id, call `list_scans`.
+Call `get_plan()` first.
 
 Work in this order, because a search result comes back while the page exists.
 
@@ -44,5 +44,5 @@ Disallow: /
 
 ## Record it
 
-1. Call `update_plan(scan_id, done=[id])` after the change. If the user does not want it, use `not_wanted=[id]`.
+1. Call `update_plan(done=[id])` after the change. If the user does not want it, use `not_wanted=[id]`.
 2. If the leak has a `check_on` date, tell it to the user, and call `verify_plan` on that day. A copy in an archive stays, so no scan closes it.

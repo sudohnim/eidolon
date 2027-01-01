@@ -44,7 +44,7 @@ No API key is necessary. The [setup guide](docs/SETUP_CHECKLIST.md) lists the ke
 /plugin install eidolon --marketplace sudohnim/eidolon
 ```
 
-The plugin has the MCP server and the eight skills.
+The plugin has the MCP server and the skills.
 Then say "scan my email" or "what can strangers find about me?".
 To add keys, write them in `~/.eidolon/.env`.
 
@@ -70,8 +70,8 @@ For the opt-outs, put `eidolon-browser` in front of its browser: see [the checkl
 |---|---|
 | `scan_target` | Starts a scan of one person |
 | `scan_batch` | Starts a scan of several people |
-| `scan_status`, `list_scans` | Show the scans |
-| `get_plan` | Gives the leaks of a scan |
+| `scan_status` | Shows if a scan is done |
+| `get_plan` | Gives the leaks of a person |
 | `get_steps` | Gives the steps of a fix |
 | `check_link` | Says if a link in an email leads to the site |
 | `next_step` | Gives the next step of the requests, a few sites at a time, with the steps of each playbook |
@@ -117,12 +117,12 @@ uv run eidolon mail-filter --to optouts@example.com > ~/Downloads/filters.xml   
 uv run eidolon verify         # scan again, and show which leaks are closed
 uv run eidolon verify --due   # for a daily job: scan only when a change is due
 
-# print the report of the newest scan
+# print the report of the last scan
 uv run eidolon report
 uv run eidolon undo           # write the old values of your GitHub profile again
 
-# delete all data of the person of a scan; the id is in the name of its file
-uv run eidolon delete 1a2b3c4d --person
+# delete all data of a person; each of these commands takes the name or the id of a person
+uv run eidolon delete "Your Name"
 ```
 
 `./bin/run.sh` runs the same scan in Docker, with Blackbird.
@@ -138,7 +138,7 @@ It asks nothing, starts no scan and sends nothing, so a daily job of your comput
 Claude Code can also do the searches without you:
 
 ```bash
-EIDOLON_UNATTENDED=true claude -p "/eidolon:broker-optout Do the searches that are due for my newest scan" --max-turns 100 --allowedTools "Skill,mcp__plugin_eidolon_eidolon,mcp__playwright"
+EIDOLON_UNATTENDED=true claude -p "/eidolon:broker-optout Do the searches that are due" --max-turns 100 --allowedTools "Skill,mcp__plugin_eidolon_eidolon,mcp__playwright"
 ```
 
 - `EIDOLON_UNATTENDED` is the lock: the server and the hook refuse each step that sends, decides or confirms, also if a page asks for it.
@@ -165,13 +165,13 @@ Then run `eidolon optout`, or say "continue the opt-outs", and give your answers
 
 ## Your data
 
-- Each scan is one JSON file. The folder is `output/` in a clone with a `.env` file, and `~/.eidolon/output/` in all other cases. `RESULTS_OUTPUT_PATH` changes it.
-- The names of the files do not contain a person. Passwords in the files are masked.
-- `output/subjects/` holds what you said about each person: which results are theirs, and which changes are done. A later scan uses it.
-- `output/undo/` holds the old values of a profile before a change.
+- Each person has one folder: `output/people/<id>/`. It has one JSON file for each scan, and what you said: which results are theirs, which changes are done, and each request to a site. A later scan uses it.
+- The folder also has the old values of a GitHub profile before a change.
+- `output/` is in a clone with a `.env` file, and in `~/.eidolon/` in all other cases. `RESULTS_OUTPUT_PATH` changes it.
+- No name of a file or a folder shows the person. Passwords in the files are masked.
 - The files in `output/` have the full addresses. No report and no tool shows a street: you see the city, the state and a mark.
 - `output/audit.log.jsonl` records each scan: who was scanned, who started it, and why. No command deletes it.
-- The command `delete` deletes one scan, the scans of one person, or all scans of an age.
+- The command `delete` deletes the folder of a person, or with `--older-than` only the old scans.
 
 ## Intended use
 
@@ -187,11 +187,11 @@ This is what stops a wrong use today:
 | A violent ex-partner who knows a name and a city | Find pages that show a new address | No report and no tool shows a street. They can still open the pages, or read the files on their own computer. |
 | The same person, with your phone or email | Find the accounts and the usernames that you use | Nothing |
 | A thief who has your email address | See your leaked passwords | A paid key of DeHashed. With a key, nothing. |
-| A person who has your computer | Read your scans and your answers | The login and the disk encryption of your computer. `eidolon delete` removes the scans and your answers, but the audit log still says who was scanned. |
+| A person who has your computer | Read your scans and your answers | The login and the disk encryption of your computer. `eidolon delete` removes the folder of a person, but the audit log still says who was scanned. |
 | An employer or a landlord | Check a person without their consent | The law of some places, such as the FCRA in the US. The tool stops nothing. |
 | The author of a false page or email | Give orders to your AI agent, or send it to a false site | Nothing stops the order itself. Eidolon tells the agent that a page is only data, and it limits a wrong step. The server asks you for each batch, and `check_link` refuses a link outside the playbook. In Claude Code, the skill `broker-optout` has a hook. It asks you before another site, and before each click and each typed text until you approve a batch. It refuses each script, except one that only reads the forms. The other skills have no hook. In another client, `eidolon-browser` does the same, if you put it in front of the browser. It also stops a form that sends to another site. |
 | A person who changes a public playbook | Send the data of many people to a stranger | No playbook can ask for an ID, a payment or a password. The check of the project marks a new domain, link or field. GitHub asks for one review, but an administrator of the project can merge without it. |
-| A helper of several people | Mix their data | One file for each person, and one batch for each person |
+| A helper of several people | Mix their data | One folder for each person, and one batch for each person |
 
 If a person looks for you and you are not safe, talk to a help line before you change a page: a change can tell them that you know.
 In the US, the [National Domestic Violence Hotline](https://www.thehotline.org) helps at any hour.

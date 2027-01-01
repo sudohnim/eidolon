@@ -1,6 +1,6 @@
 from eidolon.core.request import ScanRequest
-from eidolon.pipeline.intake import intake
 from eidolon.sources.registry import name_input
+from tests.invented import intake
 
 
 def test_location_reaches_the_broker_search():

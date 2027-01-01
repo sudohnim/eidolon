@@ -4,7 +4,7 @@ import pytest
 
 from eidolon.core.findings import Account, Confidence, PersonRecord
 from eidolon.core.state import ScanState
-from eidolon.pipeline.people import group_results
+from eidolon.pipeline.groups import group_results
 from eidolon.report import build_report_model
 
 

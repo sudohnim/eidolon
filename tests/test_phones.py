@@ -7,8 +7,8 @@ from eidolon.core.phones import e164, numbers_in, shows
 from eidolon.core.request import ScanRequest
 from eidolon.pipeline.collect import apply_selector_confidence
 from eidolon.pipeline.correlate import new_pivots
-from eidolon.pipeline.intake import intake
-from eidolon.pipeline.people import contacts
+from eidolon.pipeline.groups import contacts
+from tests.invented import intake
 
 OWN = "+14155550100"
 

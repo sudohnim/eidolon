@@ -8,13 +8,13 @@ from eidolon.core.places import in_area
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.pipeline.decisions import key_of
-from eidolon.pipeline.intake import intake
 from eidolon.report.builders import _record_groups
 from eidolon.sources import state_registers as sr
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import NameInput
 from eidolon.sources.registry import name_input
 from eidolon.utils import load_data
+from tests.invented import intake
 
 ROWS = {
     "e9ss-239a": [

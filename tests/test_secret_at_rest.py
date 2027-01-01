@@ -29,7 +29,7 @@ def scanned(tmp_path, monkeypatch):
 def test_no_plaintext_secret_in_json_or_md(scanned, capsys):
     res, out = scanned
     assert SECRET not in capsys.readouterr().out
-    report = render(repository.load(res.scan_id))
+    report = render(repository.load(res.person))
     assert SECRET not in Path(res.path).read_text() and SECRET not in report
     # the masked marker is what shows instead
     assert "********" in report

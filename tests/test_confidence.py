@@ -23,8 +23,8 @@ from eidolon.core.merge import merge_findings
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState, Selector
 from eidolon.pipeline.collect import apply_selector_confidence
-from eidolon.pipeline.intake import intake
 from eidolon.sources.inputs import EmailInput
+from tests.invented import intake
 
 
 def _prov(source: str) -> Provenance:

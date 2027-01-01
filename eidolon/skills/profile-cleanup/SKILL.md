@@ -5,7 +5,7 @@ description: Remove private facts from a public profile, separate a username, or
 
 # Clean a profile
 
-Call `get_plan(scan_id)` first. If you have no scan id, call `list_scans`.
+Call `get_plan()` first.
 
 ## Rules
 
@@ -44,5 +44,5 @@ One username on many sites connects them.
 
 ## Record it
 
-1. Call `update_plan(scan_id, done=[id])` after the change. If the user does not want it, use `not_wanted=[id]`.
+1. Call `update_plan(done=[id])` after the change. If the user does not want it, use `not_wanted=[id]`.
 2. If the leak has a `check_on` date, tell it to the user, and call `verify_plan` on that day. Without a date, no scan can prove the change.

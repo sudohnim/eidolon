@@ -5,8 +5,8 @@ from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState, SourceResult
 from eidolon.pipeline import schedule
 from eidolon.pipeline.correlate import new_pivots, pivot_selector
-from eidolon.pipeline.intake import intake
 from eidolon.report import build_report_model, render_markdown
+from tests.invented import intake
 
 
 def _scan(*credentials: Credential) -> ScanState:

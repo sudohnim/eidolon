@@ -17,9 +17,9 @@ from eidolon.core.findings import (
 )
 from eidolon.core.leaks import Leak, progress
 from eidolon.core.optout import SHOWN
+from eidolon.core.people import hint, requests_of
 from eidolon.core.playbooks import playbook_of
 from eidolon.core.state import ScanState, WhatIsKnown
-from eidolon.core.subjects import requests_of
 from eidolon.pipeline.closing import no_way
 from eidolon.pipeline.leaks.common import some
 from eidolon.pipeline.look import places_to_look
@@ -286,7 +286,7 @@ def _pages(state: ScanState) -> list[str]:
         f"{word.capitalize()}: {len(sites[word])} ({some(sites[word], 10)})"
         for word in SHOWN
         if word in sites
-    ] + [f"For the next step, run: eidolon optout {state.run_id}"]
+    ] + [f"For the next step, run: eidolon optout{hint(state.person)}"]
 
 
 def _missing_group(state: ScanState) -> list[KnownGroup]:

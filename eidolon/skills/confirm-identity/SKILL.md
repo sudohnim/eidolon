@@ -8,7 +8,7 @@ description: Ask the user which pages and records of an eidolon scan are about t
 A page with the same name or username can belong to another person.
 No fix starts before the user says that the page is theirs.
 
-Call `get_plan(scan_id)` first. If you have no scan id, call `list_scans`.
+Call `get_plan()` first.
 
 ## Rules
 
@@ -25,7 +25,7 @@ Call `get_plan(scan_id)` first. If you have no scan id, call `list_scans`.
 2. For each one, show the `leak`, each `proof` with its link, and the `values`. If you opened the page, also show the middle name, the birth month and the places, and each fact that does not fit the user.
 3. Ask at most 5 questions at a time. The answers are: mine, not mine, I do not know.
 4. If a page is not clear, let the user open its link.
-5. Call `update_plan(scan_id, mine=[...], not_mine=[...])` with the exact `values`. Leave out what the user does not know.
+5. Call `update_plan(mine=[...], not_mine=[...])` with the exact `values`. Leave out what the user does not know.
 6. Look at the new list. An answer can change other leaks, so read it again before the next questions.
 7. Stop when the user wants to stop. The other pages stay `undecided`.
 

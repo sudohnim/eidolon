@@ -5,6 +5,11 @@ import os
 from pathlib import Path
 
 from eidolon import config
+from eidolon.app import runner
+from eidolon.core import people
+from eidolon.core.request import ScanRequest
+from eidolon.core.state import ScanState
+from eidolon.pipeline import intake as first
 from eidolon.pipeline import pictures
 from eidolon.sources.base import Tool
 from eidolon.sources.blackbird import Blackbird
@@ -15,6 +20,15 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 def load_fixture(name):
     return json.loads((FIXTURES / f"{name}_response.json").read_text())
+
+
+def intake(request: ScanRequest) -> ScanState:
+    """The first state of a scan of this person."""
+    return first.intake(people.remember(request))
+
+
+def scan_person(request: ScanRequest) -> ScanState:
+    return runner.scan_person(people.remember(request).id)
 
 
 def _answer(source, inp):

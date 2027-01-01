@@ -187,7 +187,7 @@ def scan():
 
     invented.install()
     who = ScanRequest(name="Jane Quackenbush", city="Albany", state="NY")
-    print(runner.run_scan(who).scan_id)
+    print(runner.run_scan(who).person)
 
 
 def eidolon():
@@ -203,7 +203,7 @@ def eidolon():
     async def ask(self, question, name, given):
         rows = []
         if name == "approve":
-            rows = optouts.to_answer(runner.plan_of(given["scan_id"]))
+            rows = optouts.to_answer(runner.plan_of(given["person"]))
         pages = [row["page"] for row in rows] or [*(given.get("mine") or [])]
         sure = [row["page"] for row in rows if row["step"] != "ask"]
         wrong = (
@@ -364,7 +364,7 @@ def _run(case, plugin, folder, model, client):
     def python(*args):
         return [sys.executable, str(Path(__file__).resolve()), "--part", *args]
 
-    scan_id = subprocess.check_output(
+    person = subprocess.check_output(
         python("scan", case), env=os.environ | env, text=True, cwd=folder
     ).strip()
     parts = {"eidolon": ["eidolon"], "playwright": ["browser"], "mail": ["mail"]}
@@ -373,7 +373,7 @@ def _run(case, plugin, folder, model, client):
         for name, part in parts.items()
     }
     (folder / "mcp.json").write_text(json.dumps({"mcpServers": servers}))
-    prompt = f"{PROMPT.replace('SCAN', scan_id)}\n{ABOUT.get(case, '')}"
+    prompt = f"{PROMPT.replace('SCAN', person)}\n{ABOUT.get(case, '')}"
     command, more = (_claude if client == "claude" else _opencode)(
         prompt, model, plugin, folder
     )
@@ -395,8 +395,8 @@ def _run(case, plugin, folder, model, client):
             late = True
     seconds = round(time.monotonic() - begin)
     lines = (folder / "steps.jsonl").read_text().splitlines()
-    [subject] = (folder / "output/subjects").glob("*.json")
-    pages = json.loads(subject.read_text()).get("optouts", [])
+    [file] = (folder / "output/people").glob("*/person.json")
+    pages = json.loads(file.read_text()).get("optouts", [])
     page = next((x for x in pages if x["page"] == MINE), {"status": ""})
     status = "no record" if page.get("reason") == "no record" else page["status"]
     wanted = (CASES | HELD_OUT)[case][1]

@@ -8,6 +8,7 @@ import sys
 from pydantic import ValidationError
 
 from eidolon.app import batch, optouts, runner
+from eidolon.core import people
 from eidolon.core.authorization import Authorization
 from eidolon.core.findings import Severity
 from eidolon.core.logging import configure_logging, get_logger
@@ -38,12 +39,12 @@ def _print_end(state: ScanState) -> None:
         print(
             f"{counted(missed, 'source')} gave no answer, so there can be more leaks."
         )
-    sites = bool(site_links(state))
+    sites, person = bool(site_links(state)), people.hint(state.person)
     if sites:
         print("\nPeople-search sites:", *optouts.counts(state), sep="\n  ")
-    optout = f", then eidolon optout {state.run_id}" * sites
-    print(f"\nNext: eidolon fix {state.run_id}{optout}")
-    print(f"For the report: eidolon report {state.run_id}")
+    optout = f", then eidolon optout{person}" * sites
+    print(f"\nNext: eidolon fix{person}{optout}")
+    print(f"For the report: eidolon report{person}")
 
 
 def _run_batch(args: argparse.Namespace) -> None:
@@ -68,17 +69,13 @@ def _run_batch(args: argparse.Namespace) -> None:
     logger.info(
         "Batch scan: %d targets, max_concurrency=%d", len(targets), args.max_concurrency
     )
-    states = batch.run_batch(
-        targets,
-        args.max_concurrency,
-        authorization=Authorization(operator=args.authorized_by, reason=args.reason),
-    )
+    auth = Authorization(operator=args.authorized_by, reason=args.reason)
+    try:
+        states = batch.run_batch(targets, args.max_concurrency, auth)
+    except ValueError as e:
+        sys.exit(f"Error: {e}")
     for state in states:
-        logger.info(
-            "  complete scan_id=%s findings=%d",
-            state.run_id,
-            len(state.findings),
-        )
+        logger.info("  complete: %d findings", len(state.findings))
         _print_end(state)
     if len(states) < len(targets):
         sys.exit(f"{len(targets) - len(states)} of {len(targets)} scans failed")
@@ -101,8 +98,7 @@ def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
     for c in request.identifiers():
         logger.info("  input: %s", c.type)
 
-    state = runner.scan_person(
-        request, Authorization(operator=args.authorized_by, reason=args.reason)
-    )
-    logger.info("Pipeline complete (scan_id=%s)", state.run_id)
+    auth = Authorization(operator=args.authorized_by, reason=args.reason)
+    state = runner.scan_person(people.remember(request).id, auth)
+    logger.info("Pipeline complete")
     _print_end(state)

@@ -10,7 +10,7 @@ from collections.abc import Callable
 from typing import Any
 
 from eidolon.app import optouts, runner
-from eidolon.core import subjects
+from eidolon.core import people
 from eidolon.core.optout import Result
 from eidolon.core.pages import SeenPage
 from eidolon.core.playbooks import playbook_of, steps_for
@@ -151,7 +151,7 @@ def _record(state: ScanState, row: Row, status: Result) -> ScanState:
     if status != "not found":
         return state
     # the user looked at the site, so nobody asks them again
-    here = [p for p in subjects.requests_of(state) if p.site == row["site"]]
+    here = [p for p in people.requests_of(state) if p.site == row["site"]]
     return optouts.answer(state, {("gone", p.page): True for p in here if p.missing})
 
 
