@@ -25,9 +25,7 @@ class TestFullPipeline:
             "github",
             "pgp",
             "holehe",
-            "blackbird",
             "maigret",
-            "ghunt",
             "commoncrawl",
         ):
             assert name in results, f"{name} missing from results"

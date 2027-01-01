@@ -140,10 +140,7 @@ def _change(fix: Fix, page: Page, pages: list[Page]) -> LeakFix:
         )
     inputs: dict[str, str | list[str]] = {"site": site, "page": url}
     how, effort = "", 2
-    if fix.method == "google":
-        title = "Change the name on the Google account"
-        inputs["form"] = "https://myaccount.google.com/profile/name"
-    elif fix.facet == "username":
+    if fix.facet == "username":
         title = f"Change the username on {site}"
         how, effort = "Do not use a name that another account has", 4
     else:

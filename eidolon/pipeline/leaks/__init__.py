@@ -12,7 +12,7 @@ from eidolon.core.leaks import Leak
 from eidolon.core.state import ScanState
 from eidolon.pipeline.leaks.breaches import other_breaches, passwords, stolen_logins
 from eidolon.pipeline.leaks.domains import archives, domains
-from eidolon.pipeline.leaks.profiles import accounts, google
+from eidolon.pipeline.leaks.profiles import accounts
 from eidolon.pipeline.leaks.records import phone_and_keys, records
 
 #: the kinds of results that give no leak, and why
@@ -22,7 +22,7 @@ NO_LEAK = {
 }
 #: what makes the leaks. A new type of leak has its place here
 _MAKERS = (
-    *(stolen_logins, passwords, other_breaches, google),
+    *(stolen_logins, passwords, other_breaches),
     *(records, phone_and_keys, domains, archives),
 )
 

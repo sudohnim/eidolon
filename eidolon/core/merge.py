@@ -26,7 +26,6 @@ _SEVERITY_RANK: dict[Severity, int] = {
 _ORIGIN = {
     "xposedornot": "hibp",  # both list the public breaches
     "username_apis": "maigret",  # both read the same public profiles
-    "blackbird": "maigret",
 }
 
 

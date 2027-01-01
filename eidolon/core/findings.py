@@ -38,7 +38,7 @@ class Confidence(str, Enum):
 
     * ``CONFIRMED``  - the source verified the exact selector (a password-reset
       probe proving this email is registered; the email present in a breach
-      corpus; a Google account resolved for this address).
+      corpus).
     * ``PROBABLE``   - strong indirect tie, or a POSSIBLE fact corroborated by a
       second independent source.
     * ``POSSIBLE``   - plausible but unverified identity (name + location match).
@@ -166,9 +166,9 @@ class Credential(Finding):
 
 
 class Account(Finding):
-    """An account the target holds on a platform (Holehe / Blackbird / Maigret).
+    """An account the target holds on a platform (Holehe / Maigret).
 
-    ``active`` marks confirmed-live registrations (Holehe / Blackbird probing);
+    ``active`` marks confirmed-live registrations (Holehe probing);
     a username-claim hit (Maigret) is a found profile, not a confirmed account.
     """
 
@@ -276,20 +276,6 @@ class PersonRecord(Finding):
         return self.address or "; ".join(self.jobs)
 
 
-class GoogleFootprint(Finding):
-    """What a Google account shows to everybody (GHunt)."""
-
-    kind: Literal["google_footprint"] = "google_footprint"
-    account_name: str = ""
-    photo_url: str = ""
-    services: list[str] = Field(default_factory=list)
-    #: the reviews, ratings and photos on Google Maps, and their page
-    maps_entries: int = 0
-    maps_url: str = ""
-    games_name: str = ""
-    public_calendar: bool = False
-
-
 #: each type of finding, in the order of the report
 FINDING_TYPES: tuple[type[Finding], ...] = (
     Breach,
@@ -301,7 +287,6 @@ FINDING_TYPES: tuple[type[Finding], ...] = (
     CourtRecord,
     CorporateRecord,
     PersonRecord,
-    GoogleFootprint,
 )
 
 #: Discriminated union with a base-class fallback - validate/dump a mixed

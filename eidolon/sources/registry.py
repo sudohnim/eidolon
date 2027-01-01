@@ -12,12 +12,10 @@ from pydantic import BaseModel
 
 from eidolon.core.state import ScanState
 from eidolon.sources.base import Tool
-from eidolon.sources.blackbird import Blackbird
 from eidolon.sources.commoncrawl import CommonCrawl, CommonCrawlInput
 from eidolon.sources.dehashed import Dehashed
 from eidolon.sources.email_apis import EmailApis
 from eidolon.sources.fec import Fec
-from eidolon.sources.ghunt import Ghunt
 from eidolon.sources.github import Github, GithubInput
 from eidolon.sources.gravatar import Gravatar
 from eidolon.sources.hibp import Hibp
@@ -95,17 +93,12 @@ def resolve_name(state: ScanState) -> str | None:
 
     Priority:
     1. Explicit --name input from the user
-    2. GHunt display name (most reliable - pulled from Google account)
-    3. The name on a Gravatar profile, a PGP key or a register of the phone
+    2. The name on a Gravatar profile, a PGP key or a register of the phone
     """
     if name := _given(state, "name"):
         return name
 
-    from eidolon.core.findings import GoogleFootprint, confidence_rank
-
-    for g in state.findings_of(GoogleFootprint):
-        if g.account_name:
-            return g.account_name
+    from eidolon.core.findings import confidence_rank
 
     names = [
         f
@@ -167,7 +160,7 @@ def commoncrawl_input(state: ScanState) -> CommonCrawlInput | None:
 
 
 #: the sources that can give the name of the target
-NAMING = ("gravatar", "github", "pgp", "phone_registers", "ghunt")
+NAMING = ("gravatar", "github", "pgp", "phone_registers")
 
 #: the sources that find accounts
 ACCOUNTS = (
@@ -175,7 +168,6 @@ ACCOUNTS = (
     "github",
     "holehe",
     "email_apis",
-    "blackbird",
     "maigret",
     "username_apis",
     "name_search",
@@ -198,10 +190,8 @@ REGISTRY: tuple[SourceSpec, ...] = (
     SourceSpec(Pgp, "PGP keys", email_input),
     SourceSpec(Holehe, "Holehe", email_input),
     SourceSpec(EmailApis, "Email sign-up checks", email_input),
-    SourceSpec(Blackbird, "Blackbird", email_input),
     SourceSpec(Maigret, "Username search (Maigret)", username_input),
     SourceSpec(UsernameApis, "Username in public APIs", username_input),
-    SourceSpec(Ghunt, "GHunt", email_input),
     SourceSpec(PublicRecords, "Court and company records", name_input, NAMING, "name"),
     SourceSpec(Fec, "US election donations", name_input, NAMING, "name"),
     SourceSpec(Sec, "US securities filings", name_input, NAMING, "name"),

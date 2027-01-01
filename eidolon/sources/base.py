@@ -52,7 +52,7 @@ class Tool(ABC, Generic[TIn, TOut]):
     #: default availability check and the user-facing "skipped" message.
     requires: ClassVar[list[str]] = []
     #: vendor host for provenance (evidence chain). Single-vendor HTTP tools
-    #: set it; "" for offline tools, subprocess tools, and composites that fan
+    #: set it; "" for offline tools and composites that fan
     #: out across many vendors. Host only - never the full URL, so no target
     #: value ever leaks into evidence.
     vendor: ClassVar[str] = ""

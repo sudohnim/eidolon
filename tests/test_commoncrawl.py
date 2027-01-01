@@ -121,7 +121,7 @@ class TestTargetDerivation:
         )
         assert "https://github.com/jdoe" in self._targets(state)
 
-    def test_blackbird_probe_urls_filtered(self):
+    def test_probe_urls_filtered(self):
         # Internal API probe URLs (api., /lookup, ?email=) are dropped by _clean_url.
         state = ScanState(
             findings=[

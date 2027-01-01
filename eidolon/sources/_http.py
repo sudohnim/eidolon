@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import email.utils
 import ipaddress
-import os
 import random
 import re
 import socket
@@ -202,18 +201,6 @@ def proxy() -> str | None:
     if not address and config.is_on("EIDOLON_REQUIRE_PROXY"):
         raise httpx.ProxyError("a proxy is necessary, and there is none")
     return address
-
-
-#: what a program needs to start; it must not see a key
-_CHILD_VARIABLES = ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "TZ", "SSL_CERT_FILE")
-
-
-def child_env(**own: str) -> dict[str, str]:
-    """The variables of a child process: the common ones, its own, and the proxy."""
-    env = {k: os.environ[k] for k in _CHILD_VARIABLES if k in os.environ} | own
-    if address := proxy():
-        env |= dict.fromkeys(("HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY"), address)
-    return env
 
 
 @cache

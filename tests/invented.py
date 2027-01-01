@@ -17,8 +17,6 @@ from eidolon.mcp import questions
 from eidolon.pipeline import intake as first
 from eidolon.pipeline import pictures
 from eidolon.sources.base import Tool
-from eidolon.sources.blackbird import Blackbird
-from eidolon.sources.ghunt import Ghunt
 
 FIXTURES = Path(__file__).parent / "fixtures"
 #: a person who gave each value that a form can ask for
@@ -95,8 +93,6 @@ def _answer(source, inp):
 
 _FAKE = {
     (Tool, "run"): _answer,
-    (Blackbird, "available"): lambda source: True,
-    (Ghunt, "available"): lambda source: True,
     (pictures, "_fetch"): lambda url: None,
 }
 REAL = {(owner, name): getattr(owner, name) for owner, name in _FAKE}

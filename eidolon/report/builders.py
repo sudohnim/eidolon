@@ -175,8 +175,8 @@ def _receivers(state: ScanState) -> list[str]:
     if items:
         items.append(
             "Each one got only the identifier that it searched for. The hosts of the "
-            "profile pictures, and the sites that Maigret and Blackbird check, are "
-            "not in this list."
+            "profile pictures, and the sites that Maigret checks, are not in this "
+            "list."
         )
     return items
 

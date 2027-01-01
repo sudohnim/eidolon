@@ -6,7 +6,6 @@ import inspect
 import json
 import pkgutil
 import re
-import runpy
 import ssl
 import sys
 import tomllib
@@ -17,8 +16,6 @@ import eidolon
 from eidolon import config
 
 ROOT = Path(__file__).resolve().parents[1]
-#: a scan starts these as programs
-PROGRAMS = {"ghunt"}
 
 
 def _imports() -> set[str]:
@@ -37,7 +34,7 @@ def test_the_dependencies_are_the_imports():
     listed = {re.split(r"[<>=\[]", d)[0] for d in project["dependencies"]}
     owners = packages_distributions()
     found = {owners[name][0].lower().replace("_", "-") for name in _imports()}
-    assert listed == found | PROGRAMS
+    assert listed == found
 
 
 def test_each_module_loads():
@@ -61,25 +58,6 @@ def test_each_tool_uses_the_python_of_the_package():
         "requires-python"
     ].startswith(">=3.12")
     assert "3.11" not in text and "py311" not in text
-
-
-def test_each_image_has_a_fixed_version():
-    stages: set[str] = set()
-    for line in re.findall("^FROM (.+)$", (ROOT / "Dockerfile").read_text(), re.M):
-        image, _, stage = line.partition(" AS ")
-        assert image in stages or "@sha256:" in image
-        stages.add(stage)
-    for script in (ROOT / "bin").glob("*.sh"):
-        for line in re.findall("docker run .*", script.read_text()):
-            assert "--pull never" in line, script.name
-
-
-def test_the_patches_of_ghunt_apply():
-    patches = runpy.run_path(str(ROOT / "bin/patch-ghunt.py"))["PATCHES"]
-    for path, old, new, description in patches:
-        source = path.read_text()
-        assert old in source or new in source, description
-        compile(source.replace(old, new), path, "exec")
 
 
 def test_the_patch_of_maigret_applies(monkeypatch):

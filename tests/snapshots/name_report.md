@@ -71,7 +71,7 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 - Search by real name: hosts not recorded
 - Websites at the name: hosts not recorded
 - Pages that you opened: hosts not recorded
-- Each one got only the identifier that it searched for. The hosts of the profile pictures, and the sites that Maigret and Blackbird check, are not in this list.
+- Each one got only the identifier that it searched for. The hosts of the profile pictures, and the sites that Maigret checks, are not in this list.
 
 ---
 

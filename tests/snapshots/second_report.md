@@ -3,11 +3,11 @@
 **About:** testuser@example.com  
 **Date:** <today>
 
-**Progress:** 0 of 25 leaks closed
+**Progress:** 0 of 24 leaks closed
 
 ## In Short
 
-Malware on a computer of yours copied the saved passwords. Your data is in 3 known breaches: 3 lost passwords (1 in plain text). Leaked records show your passwords: 1 in plain text, 2 scrambled. You have accounts on 6 sites. Accounts on Chess, Instagram, Reddit, Stack Overflow may be yours, but we cannot prove it. Public records show your phone number 1 time. The FCC has 3 complaints about calls from +14155551234. Public records show 1 entry for a person with your name in your area. It can be you or another person with the same name. The first thing to do: Clean the computer DESKTOP-A1B2C3, then change each saved password.
+Malware on a computer of yours copied the saved passwords. Your data is in 3 known breaches: 3 lost passwords (1 in plain text). Leaked records show your passwords: 1 in plain text, 2 scrambled. You have accounts on 4 sites. Accounts on Chess, Instagram, Reddit, Stack Overflow may be yours, but we cannot prove it. Public records show your phone number 1 time. The FCC has 3 complaints about calls from +14155551234. Public records show 1 entry for a person with your name in your area. It can be you or another person with the same name. The first thing to do: Clean the computer DESKTOP-A1B2C3, then change each saved password.
 
 ---
 
@@ -38,7 +38,6 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 - People complain about calls that show +14155552671. People can block the number, or blame the person for these calls. Fix: If the person did not make the calls, tell the phone company. Somebody shows this number in place of their own. The FCC takes a complaint too: https://consumercomplaints.fcc.gov
 - Apollo and Paste on Pastebin leaked the email address and other data. A stranger who knows these sites can send a false message that looks real. Fix: Turn on the alerts for new breaches, and expect false emails. No change removes this data: https://haveibeenpwned.com/NotifyMe
 - GitHub shows the real name (Test User), the email address (test@old.example) and the place (Reno, NV). A stranger can join these facts with other pages, and learn more. Fix: Remove the real name, the email address and the place from GitHub: https://github.com/testuser
-- Google shows the name Test User, the picture and 12 reviews and photos on Maps to each person who has testuser@example.com. A stranger who has only the email can learn who it is. Fix: Hide or change what the Google account shows: https://myaccount.google.com/profile
 - Gravatar shows the real name (Test User) and the place (Reno, NV). A stranger can join these facts with other pages, and learn more. Fix: Remove the real name and the place from Gravatar: https://gravatar.com/testuser
 - Stack Overflow shows the real name (Test User) and the place (Reno, NV). A stranger can join these facts with other pages, and learn more. Fix: Remove the real name and the place from Stack Overflow: https://stackoverflow.com/users/1/test-user
 - Chess shows the real name (Test User). A stranger can join these facts with other pages, and learn more. Fix: Remove the real name from Chess: https://www.chess.com/member/testuser
@@ -57,7 +56,7 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 
 ### Changes That Wait for Proof
 
-- Adobe, Duolingo, Instagram, Reddit, Spotify and 1 more have an account of this person. Look again on <today + 30>
+- Instagram, Reddit, Spotify and Twitter have an account of this person. Look again on <today + 30>
 
 ---
 
@@ -70,7 +69,7 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 
 ### Accounts Found
 
-- Adobe, Chess, Duolingo, GitHub, Gravatar, Stack Overflow, Instagram, Reddit, Spotify, Twitter
+- Chess, GitHub, Gravatar, Stack Overflow, Instagram, Reddit, Spotify, Twitter
 
 ### What a Site Shows Before the Login
 
@@ -88,13 +87,6 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 - Adobe: 1 leaked password
 - EatStreet: 1 leaked password
 - LinkedIn: 1 leaked password
-
-### Your Google Account
-
-- Name: Test User
-- Profile picture: https://lh3.googleusercontent.com/a/example
-- 12 reviews and photos on Google Maps: https://www.google.com/maps/contrib/100000000000000000001
-- Active services: Youtube, Maps, Photos
 
 ### Data Breaches
 
@@ -196,10 +188,8 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - PGP keys: keyserver.ubuntu.com
 - Holehe: hosts not recorded
 - Email sign-up checks: hosts not recorded
-- Blackbird: hosts not recorded
 - Username search (Maigret): hosts not recorded
 - Username in public APIs: hosts not recorded
-- GHunt: google.com
 - Court and company records: hosts not recorded
 - US election donations: api.open.fec.gov
 - US securities filings: efts.sec.gov
@@ -209,7 +199,7 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - Common Crawl: index.commoncrawl.org
 - New York register: Test User Consulting LLC: data.ny.gov
 - Whoxy: Test User Consulting LLC: api.whoxy.com
-- Each one got only the identifier that it searched for. The hosts of the profile pictures, and the sites that Maigret and Blackbird check, are not in this list.
+- Each one got only the identifier that it searched for. The hosts of the profile pictures, and the sites that Maigret checks, are not in this list.
 
 ---
 

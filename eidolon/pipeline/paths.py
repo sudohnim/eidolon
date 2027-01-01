@@ -18,7 +18,6 @@ from eidolon.core.findings import (
     CorporateRecord,
     Credential,
     Finding,
-    GoogleFootprint,
     PersonRecord,
 )
 from eidolon.core.places import state_code
@@ -83,14 +82,14 @@ class Tie(NamedTuple):
 
 
 class Fix(NamedTuple):
-    #: edit, delete, optout, google, whois or ask
+    #: edit, delete, optout, whois or ask
     method: str
     #: the page, or the link of an opt-out that covers several pages
     target: str
     facet: str = ""
 
 
-_COSTS = {"google": 2, "edit": 2, "whois": 2, "optout": 3, "delete": 5, "ask": 6}
+_COSTS = {"edit": 2, "whois": 2, "optout": 3, "delete": 5, "ask": 6}
 
 
 def start_page(state: ScanState, given: InputClassification) -> Page:
@@ -145,8 +144,6 @@ def _others(f: Finding) -> Sketch | None:
         person = Sketch(f, f.company_name, **_at(f.address))
         person.jobs = {_plain(f.company_name)} - {""}
         return person
-    if isinstance(f, GoogleFootprint) and f.account_name:
-        return Sketch(f, "Google", f.account_name)
     if isinstance(f, Breach):
         return Sketch(f, f"the {f.title} leak")
     if f.kind == "registered_domain":
@@ -271,8 +268,6 @@ def _whole(page: Page) -> Fix | None:
 
 
 def _edit(page: Page, facet: str) -> Fix | None:
-    if isinstance(page.finding, GoogleFootprint):
-        return Fix("google", page.key, facet) if facet == "name" else None
     if isinstance(page.finding, Account) and page.finding.title != "Website":
         return Fix("edit", page.key, facet)
     return None

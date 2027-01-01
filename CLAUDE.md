@@ -13,7 +13,6 @@ A scan uses no model.
 - Python 3.12 and later, uv, pydantic 2, httpx
 - `mcp` (FastMCP) for the server, over stdio
 - pytest and hypothesis, black, isort, flake8, mypy
-- Docker only for `bin/run.sh`, which adds Blackbird
 
 No model, graph or print library. Do not add them back.
 
@@ -29,8 +28,6 @@ uv run eidolon verify   # scan again, and close the leaks that are gone
 uv run eidolon report
 uv run eidolon undo     # the old values of the GitHub profile
 uv run eidolon delete --older-than 90
-./bin/run.sh --email you@example.com
-./bin/check.sh          # is Docker ready?
 ```
 
 Eidolon asks one time for each person: is it the user, or a person who agreed? No scan starts without this `Consent`.
@@ -172,6 +169,5 @@ The hook `.githooks/pre-commit` runs `bin/lint.sh` before each commit. `git conf
 - **OpenCorporates** puts each record in `{"officer": {"company": {}}}`.
 - **Scrapfly** and **Apify** got around the bot protection of people-search sites. Do not add them back.
 - **Numverify** gives the carrier of a number, and no leak. Do not add it back.
-- **GHunt** needs one login (`bin/ghunt-login.sh`), and `bin/patch-ghunt.py` corrects it in the image.
-- **Blackbird** is not on PyPI. The image has it, with a fixed commit.
+- **GHunt** needs a Google login and a patch, and **Blackbird** needs Docker. Do not add them back.
 - **Fake leads**: a phone number such as 234-567-8901 and a private IP address start no follow-up search.

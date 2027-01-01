@@ -34,16 +34,7 @@ The other variables are in [`.env.example`](../.env.example), each with a commen
 
 Without a key, the scan still searches XposedOrNot, Hudson Rock (your own email or username), Holehe, Maigret (only with a username), GitHub, Gravatar, PGP keys, the public registers and Common Crawl.
 
-## 3. Google account (optional)
-
-GHunt shows what a Google account makes public.
-It needs one login, in Docker:
-
-```bash
-./bin/ghunt-login.sh
-```
-
-## 4. Scan
+## 3. Scan
 
 Give your details one time.
 Each later command uses them, and you can also change them in the file that it names:
@@ -76,7 +67,7 @@ Go through the leaks, one at a time:
 uv run eidolon fix
 ```
 
-## 5. MCP server
+## 4. MCP server
 
 The [readme](../README.md#install) has the plugin and the configuration for each client.
 
@@ -84,7 +75,7 @@ The [readme](../README.md#install) has the plugin and the configuration for each
 uv run eidolon-mcp
 ```
 
-## 6. A browser for the people-search sites (optional)
+## 5. A browser for the people-search sites (optional)
 
 The skill `broker-optout` fills forms with a browser that your AI client can move.
 The browser of the client works. After your OK, eidolon then gives the model the values that each form needs.
@@ -152,7 +143,7 @@ The names hide the values in most replies, but this is no protection against the
 
 So let the agent take no picture of a full form, and read no list of requests.
 
-## 7. A mailbox for the answers of the sites (optional)
+## 6. A mailbox for the answers of the sites (optional)
 
 Many sites confirm a request with a link in an email.
 Your AI client can open it, but do not connect your main mailbox: it has password resets and mail of your bank.
@@ -173,7 +164,7 @@ Make a second mailbox that gets only the mail of the sites.
 Still type your real address in the forms, because a site can use it to find your page.
 Without this mailbox, you open the links yourself.
 
-## 8. Tests
+## 7. Tests
 
 The tests use fixtures and send nothing.
 

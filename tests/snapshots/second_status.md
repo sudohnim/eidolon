@@ -1,6 +1,6 @@
 Last scan: <today + 0>.
 
-0 of 25 leaks closed.
+0 of 24 leaks closed.
 From <today + 30> on, a new scan can prove 1 change.
 
 | Leak | You do | Id |
@@ -18,7 +18,6 @@ From <today + 30> on, a new scan can prove 1 change.
 | People complain about calls that show +14155552671 | If the person did not make the calls, tell the phone company | 268725 |
 | Apollo and Paste on Pastebin leaked the email address and other data | Turn on the alerts for new breaches, and expect false emails | f69afe |
 | GitHub shows the real name (Test User), the email address (test@old.example) and the place (Reno, NV) | Remove the real name, the email address and the place from GitHub | a4a875 |
-| Google shows the name Test User, the picture and 12 reviews and photos on Maps to each person who has testuser@example.com | Hide or change what the Google account shows | b0c195 |
 | Gravatar shows the real name (Test User) and the place (Reno, NV) | Remove the real name and the place from Gravatar | 2f76f5 |
 | Stack Overflow shows the real name (Test User) and the place (Reno, NV) | Remove the real name and the place from Stack Overflow | 019ff6 |
 | Chess shows the real name (Test User) | Remove the real name from Chess | efe43e |

@@ -19,7 +19,6 @@ from eidolon.core.findings import (
     BrokerRecord,
     CorporateRecord,
     Finding,
-    GoogleFootprint,
     PersonRecord,
 )
 from eidolon.core.leaks import NEXT, next_status
@@ -279,18 +278,6 @@ def test_the_link_goes_from_the_page_that_has_it(site):
         old = answered(state, "accepted")
         state = scan(first, second, old=old, hide=["name"], username="nightowl")
     assert [x for x in seen if "links" in x] == [change_of_link]
-
-
-def test_an_email_leads_to_the_name_of_a_google_account():
-    page = GoogleFootprint(
-        dedup_key="google",
-        account_name="Jane Quackenbush",
-        selector="j@b.com",
-        confidence="confirmed",
-        sources=["ghunt"],
-    )
-    state = scan(page, email="j@b.com", hide=["name"])
-    assert titles(state) == ["Change the name on the Google account"]
 
 
 def test_the_address_of_a_domain_leads_to_a_register():

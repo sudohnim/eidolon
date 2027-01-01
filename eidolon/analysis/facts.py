@@ -14,7 +14,6 @@ from eidolon.core.findings import (
     BrokerExposure,
     Confidence,
     Credential,
-    GoogleFootprint,
     InfostealerLog,
     PersonRecord,
     confidence_rank,
@@ -281,17 +280,6 @@ def what_is_known(state: ScanState) -> WhatIsKnown:
     for c in state.findings_of(Credential):
         if c.password or c.password_hash:
             leaks[c.source_breach] = leaks.get(c.source_breach, 0) + 1
-    google: list[str] = []
-    for g in state.findings_of(GoogleFootprint):
-        google += [f"Name: {g.account_name}"] if g.account_name else []
-        google += [f"Profile picture: {g.photo_url}"] if g.photo_url else []
-        if g.maps_entries:
-            shown = f"{g.maps_entries} reviews and photos on Google Maps"
-            google.append(f"{shown}: {g.maps_url}")
-        google += [f"Name in Play Games: {g.games_name}"] if g.games_name else []
-        google += ["Public calendar"] if g.public_calendar else []
-        if g.services:
-            google.append(f"Active services: {', '.join(g.services)}")
     return WhatIsKnown(
         handles_and_usernames=_handles(state),
         platforms_with_accounts=_active_accounts(state),
@@ -306,7 +294,6 @@ def what_is_known(state: ScanState) -> WhatIsKnown:
             f"{breach or 'Unknown source'}: {counted(n, 'leaked password')}"
             for breach, n in leaks.items()
         ],
-        google_footprint=google,
         breach_history=[described(b) for b in worst_breaches(state)],
     )
 

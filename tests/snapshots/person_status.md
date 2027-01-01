@@ -1,6 +1,6 @@
 Last scan: <today + 0>.
 
-0 of 26 leaks closed.
+0 of 25 leaks closed.
 
 | Leak | You do | Id |
 | --- | --- | --- |
@@ -18,7 +18,6 @@ Last scan: <today + 0>.
 | People complain about calls that show +14155552671 | If the person did not make the calls, tell the phone company | 268725 |
 | Apollo and Paste on Pastebin leaked the email address and other data | Turn on the alerts for new breaches, and expect false emails | f69afe |
 | GitHub shows the real name (Test User), the email address (test@old.example) and the place (Reno, NV) | Remove the real name, the email address and the place from GitHub | a4a875 |
-| Google shows the name Test User, the picture and 12 reviews and photos on Maps to each person who has testuser@example.com | Hide or change what the Google account shows | b0c195 |
 | Gravatar shows the real name (Test User) and the place (Reno, NV) | Remove the real name and the place from Gravatar | 2f76f5 |
 | Stack Overflow shows the real name (Test User) and the place (Reno, NV) | Remove the real name and the place from Stack Overflow | 019ff6 |
 | Chess shows the real name (Test User) | Remove the real name from Chess | efe43e |
@@ -29,7 +28,7 @@ Last scan: <today + 0>.
 | The old domain tuser-dev.io ended | Remove the email addresses of tuser-dev.io from each account | cf019b |
 | A server for PGP keys shows Test User and test.user@example.org next to the email | Make the next PGP key without the name | 72f5c6 |
 | Common Crawl has copies of https://github.com/janedoe and janedoe.com | Stop new copies of these pages | de848a |
-| Adobe, Duolingo, Instagram, Reddit, Spotify and 1 more have an account of this person | Delete the accounts that are not in use | bc62a3 |
+| Instagram, Reddit, Spotify and Twitter have an account of this person | Delete the accounts that are not in use | bc62a3 |
 | New York attorneys shows the phone number with Test User, New York, NY (address 60c1cf). It can be about another person | Say if this is the right person | 74a090 |
 | A company register shows the name as officer, director or promoter at Example Robotics, Inc. It can be about another person | Say if this is the right person | f8765f |
 | 4 public records have the name, but nothing else matches | Say which of these are the right person | 9ac750 |

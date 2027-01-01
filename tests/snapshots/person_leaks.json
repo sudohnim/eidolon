@@ -610,52 +610,6 @@
     "back": false
   },
   {
-    "id": "b0c195",
-    "leak": "Google shows the name Test User, the picture and 12 reviews and photos on Maps to each person who has testuser@example.com",
-    "harm": "A stranger who has only the email can learn who it is",
-    "proof": [
-      {
-        "text": "The public Google profile",
-        "url": "https://www.google.com/maps/contrib/100000000000000000001"
-      }
-    ],
-    "is_it_you": "confirmed",
-    "status": "open",
-    "severity": "medium",
-    "fix": {
-      "skill": "profile-cleanup",
-      "title": "Hide or change what the Google account shows",
-      "how": "",
-      "inputs": {
-        "site": "Google",
-        "page": "https://myaccount.google.com/profile",
-        "maps": "https://www.google.com/maps/contrib/100000000000000000001",
-        "facts": [
-          "the name Test User",
-          "the picture",
-          "12 reviews and photos on Maps"
-        ]
-      },
-      "done_by": "the agent, after the OK of the user",
-      "effort": 2,
-      "days": 1
-    },
-    "paths": [],
-    "pages": [
-      "google:100000000000000000001"
-    ],
-    "sources": [
-      "ghunt"
-    ],
-    "searched": [
-      "testuser@example.com"
-    ],
-    "done_on": "",
-    "check_on": "",
-    "closed_on": "",
-    "back": false
-  },
-  {
     "id": "2f76f5",
     "leak": "Gravatar shows the real name (Test User) and the place (Reno, NV)",
     "harm": "A stranger can join these facts with other pages, and learn more",
@@ -816,7 +770,6 @@
       "account:twitter"
     ],
     "sources": [
-      "blackbird",
       "holehe"
     ],
     "searched": [
@@ -857,7 +810,6 @@
       "account:twitter:test@old.example"
     ],
     "sources": [
-      "blackbird",
       "holehe"
     ],
     "searched": [
@@ -1085,28 +1037,28 @@
   },
   {
     "id": "bc62a3",
-    "leak": "Adobe, Duolingo, Instagram, Reddit, Spotify and 1 more have an account of this person",
+    "leak": "Instagram, Reddit, Spotify and Twitter have an account of this person",
     "harm": "Each account can leak its data later",
     "proof": [
       {
-        "text": "Adobe: an account",
-        "url": ""
-      },
-      {
-        "text": "Adobe: an account",
-        "url": ""
-      },
-      {
-        "text": "Duolingo: an account",
-        "url": ""
-      },
-      {
-        "text": "Duolingo: an account",
-        "url": ""
-      },
-      {
         "text": "Instagram: an account",
         "url": "https://www.instagram.com/testuser"
+      },
+      {
+        "text": "Reddit: an account",
+        "url": "https://www.reddit.com/user/testuser"
+      },
+      {
+        "text": "Spotify: an account",
+        "url": ""
+      },
+      {
+        "text": "Spotify: an account",
+        "url": ""
+      },
+      {
+        "text": "Twitter: an account",
+        "url": ""
       }
     ],
     "is_it_you": "confirmed",
@@ -1118,8 +1070,6 @@
       "how": "Save what must stay first. In the accounts that stay, turn on two-step login with an app",
       "inputs": {
         "sites": [
-          "Adobe: https://www.adobe.com/privacy/privacy-contact.html",
-          "Duolingo: https://support.duolingo.com/hc/en-us/articles/6098980847501",
           "Instagram: https://help.instagram.com/370452623275442",
           "Reddit: https://www.reddit.com/settings/account",
           "Spotify: https://support.spotify.com/article/gdpr-article-17/",
@@ -1132,10 +1082,6 @@
     },
     "paths": [],
     "pages": [
-      "account:adobe",
-      "account:adobe:test@old.example",
-      "account:duolingo",
-      "account:duolingo:test@old.example",
       "account:instagram",
       "account:reddit",
       "account:spotify",
@@ -1145,7 +1091,6 @@
       "account:twitter:testuser"
     ],
     "sources": [
-      "blackbird",
       "email_apis",
       "holehe",
       "maigret"

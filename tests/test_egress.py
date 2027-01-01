@@ -1,6 +1,5 @@
-"""How the sources reach the network: one proxy for all, and no key in a program."""
+"""How the sources reach the network: one proxy for all."""
 
-import os
 import re
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -13,7 +12,7 @@ from pydantic import BaseModel
 
 from eidolon.sources import _http
 from eidolon.sources.base import Tool, collect
-from eidolon.sources.ghunt import Ghunt
+from eidolon.sources.gravatar import Gravatar
 from eidolon.sources.inputs import EmailInput
 
 SOURCES = sorted(Path(_http.__file__).parent.glob("*.py"))
@@ -56,27 +55,21 @@ def test_each_request_goes_through_the_proxy(asked):
 
     anyio.run(get)
     assert asked == [f"http://{x}.example/" for x in "abc"]
-    env = _http.child_env(PATH="/bin")
-    assert {k: env[k] for k in ("HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY", "PATH")} == {
-        **dict.fromkeys(("HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY"), _http.proxy()),
-        "PATH": "/bin",
-    }
 
 
 def test_a_proxy_of_the_computer_is_not_used(monkeypatch):
     monkeypatch.setenv("HTTPS_PROXY", "http://other:1")
     with _http.client() as http:
         assert http.trust_env is False
-    assert "HTTPS_PROXY" not in _http.child_env()
 
 
 @pytest.mark.parametrize("value", ["1", "true", "YES", "on"])
 def test_no_request_without_the_necessary_proxy(monkeypatch, value):
     monkeypatch.setenv("EIDOLON_REQUIRE_PROXY", value)
-    for start in (_http.client, _http.async_client, _http.child_env):
+    for start in (_http.client, _http.async_client):
         with pytest.raises(httpx.ProxyError):
             start()
-    result = collect(Ghunt(), EmailInput(email="a@b.com"))
+    result = collect(Gravatar(), EmailInput(email="a@b.com"))
     assert (result.status, result.findings) == ("skipped", [])
     assert "a proxy is necessary" in result.detail
 
@@ -87,15 +80,7 @@ def test_a_source_has_no_way_around_the_proxy(path):
     if path.stem != "_http":
         assert not re.search(r"httpx\.(Client|AsyncClient|get|post|request)\(", text)
         assert not re.search(r"\brequests\.\w+\(|urlopen|socket\.create", text)
-    programs = len(re.findall(r"subprocess\.\w+\(", text))
-    assert programs == text.count("=child_env(")
-
-
-def test_a_program_gets_no_key(monkeypatch):
-    monkeypatch.setenv("HIBP_API_KEY", "s3cret")
-    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "s3cret")
-    env = _http.child_env()
-    assert env["PATH"] == os.environ["PATH"] and "s3cret" not in env.values()
+    assert "subprocess" not in text
 
 
 def test_a_client_does_not_wait_without_a_limit():

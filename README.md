@@ -28,7 +28,7 @@ More about the scan:
 
 ## What leaves your computer
 
-- A source gets only the identifier that it searches for, such as the email or the name. The report lists the hosts of each source, but not the hosts of the profile pictures and not the sites that Maigret and Blackbird check.
+- A source gets only the identifier that it searches for, such as the email or the name. The report lists the hosts of each source, but not the hosts of the profile pictures and not the sites that Maigret checks.
 - **In an MCP client, the model of the client reads what the tools return.** With Claude, the leaks and the reports go to Anthropic. Your details go there only after your OK for a request, and only those that its form needs. Leaked passwords do not: only `reveal_credentials` returns them, and only after your yes.
 - The command line sends nothing to a model.
 - Eidolon has no telemetry.
@@ -121,8 +121,6 @@ uv run eidolon undo           # write the old values of your GitHub profile agai
 # delete all data of a person; each of these commands takes the name or the id of a person
 uv run eidolon delete "Your Name"
 ```
-
-`./bin/run.sh` runs the same scan in Docker, with Blackbird.
 
 ## Run it on a schedule
 

@@ -10,7 +10,6 @@ from eidolon.core.findings import (
     Account,
     Confidence,
     Finding,
-    GoogleFootprint,
     Severity,
 )
 from eidolon.core.leaks import AGENT, Leak, LeakFix
@@ -252,35 +251,3 @@ def website_fix(a: Account) -> LeakFix:
         effort=6,
         days=14,
     )
-
-
-def google(state: ScanState) -> Iterator[Leak]:
-    for g in state.findings_of(GoogleFootprint):
-        facts = {
-            f"the name {g.account_name}": g.account_name,
-            "the picture": g.photo_url,
-            f"{g.maps_entries} reviews and photos on Maps": g.maps_entries,
-            f"the name {g.games_name} in Play Games": g.games_name,
-            "the calendar": g.public_calendar,
-        }
-        if shown := [text for text, found in facts.items() if found]:
-            yield make(
-                page_id(g.dedup_key),
-                f"Google shows {listed(shown)} to each person who has "
-                f"{g.selector or 'the email'}",
-                LeakFix(
-                    skill="profile-cleanup",
-                    title="Hide or change what the Google account shows",
-                    inputs={
-                        "site": "Google",
-                        "page": "https://myaccount.google.com/profile",
-                        "maps": g.maps_url,
-                        "facts": shown,
-                    },
-                    done_by=AGENT,
-                    days=1,
-                ),
-                [g],
-                harm="A stranger who has only the email can learn who it is",
-                proof=[seen(g, "The public Google profile", g.maps_url)],
-            )

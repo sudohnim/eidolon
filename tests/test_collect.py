@@ -10,10 +10,8 @@ from eidolon.core.findings import (
 from eidolon.core.merge import merge_findings
 from eidolon.core.state import ScanState, SourceResult
 from eidolon.sources.base import collect
-from eidolon.sources.blackbird import Blackbird
 from eidolon.sources.commoncrawl import CommonCrawl, CommonCrawlInput
 from eidolon.sources.dehashed import Dehashed
-from eidolon.sources.ghunt import Ghunt
 from eidolon.sources.gravatar import Gravatar
 from eidolon.sources.hibp import Hibp
 from eidolon.sources.holehe import Holehe
@@ -117,26 +115,11 @@ class TestPerSourceMapping:
         assert len(sr.findings) == 2
         assert all(f.kind == "account" and f.active for f in sr.findings)
 
-    def test_blackbird_accounts_active(self):
-        sr = collect(Blackbird(), EmailInput(email=EMAIL))
-        self._check_provenance(sr)
-        assert len(sr.findings) == 3
-        assert all(f.kind == "account" and f.active for f in sr.findings)
-
     def test_maigret_accounts_unconfirmed(self):
         sr = collect(Maigret(), UsernameInput(username="testuser"))
         self._check_provenance(sr)
         assert len(sr.findings) == 4
         assert all(f.kind == "account" and not f.active for f in sr.findings)
-
-    def test_ghunt_footprint(self):
-        sr = collect(Ghunt(), EmailInput(email=EMAIL))
-        self._check_provenance(sr)
-        assert len(sr.findings) == 1
-        f = sr.findings[0]
-        assert f.kind == "google_footprint"
-        assert f.account_name == "Test User"
-        assert "Youtube" in f.services
 
     def test_commoncrawl_presence(self):
         sr = collect(CommonCrawl(), CommonCrawlInput(targets=["janedoe.com"]))
@@ -233,10 +216,10 @@ class TestMergeFindings:
 
     def test_source_tiebreak_is_deterministic(self):
         a = self._acct("adobe", sev=Severity.MEDIUM, active=True, source="holehe")
-        b = self._acct("adobe", sev=Severity.MEDIUM, active=True, source="blackbird")
-        # blackbird < holehe alphabetically - wins from either arrival order
-        assert merge_findings([a], [b])[0].provenance.source == "blackbird"
-        assert merge_findings([b], [a])[0].provenance.source == "blackbird"
+        b = self._acct("adobe", sev=Severity.MEDIUM, active=True, source="email_apis")
+        # email_apis < holehe alphabetically - wins from either arrival order
+        assert merge_findings([a], [b])[0].provenance.source == "email_apis"
+        assert merge_findings([b], [a])[0].provenance.source == "email_apis"
 
     def test_merge_keeps_distinct_findings(self):
         a = self._acct("github")
@@ -277,9 +260,7 @@ class TestPipelinePopulation:
             "github",
             "pgp",
             "holehe",
-            "blackbird",
             "maigret",
-            "ghunt",
             "public_records",
             "commoncrawl",
         }
@@ -299,9 +280,7 @@ class TestPipelinePopulation:
             "github",
             "pgp",
             "holehe",
-            "blackbird",
             "maigret",
-            "ghunt",
             "public_records",
             "commoncrawl",
         }
@@ -315,9 +294,8 @@ class TestPipelinePopulation:
             kinds[f.kind] = kinds.get(f.kind, 0) + 1
         assert kinds["breach"] == 3
         assert kinds["credential"] == 4
-        assert kinds["account"] == 16  # union across the account sources
+        assert kinds["account"] == 12  # union across the account sources
         assert kinds["infostealer_log"] == 2
-        assert kinds["google_footprint"] == 1
         assert kinds["court_record"] == 1
         assert kinds["corporate_record"] == 2
         assert kinds["web_presence"] == 2
@@ -330,8 +308,7 @@ class TestPipelinePopulation:
         # the commit emails, then holehe, beat the unconfirmed claim of maigret
         assert accounts["account:github"].active
         assert accounts["account:github"].provenance.source == "github"
-        # blackbird vs holehe on twitter: equal severity+active, source tiebreak
-        assert accounts["account:twitter"].provenance.source == "blackbird"
+        assert accounts["account:twitter"].provenance.source == "holehe"
         # the email is registered there, but the profile can be a stranger's
         guess = accounts["account:twitter:test"]
         assert guess.url and not guess.active and guess.confidence == "possible"

@@ -173,7 +173,6 @@ class WhatIsKnown(BaseModel):
     credentials_exposed: list[str] = Field(
         default=[], title="Passwords That Have Leaked"
     )
-    google_footprint: list[str] = Field(default=[], title="Your Google Account")
     breach_history: list[str] = Field(default=[], title="Data Breaches")
 
 

@@ -42,7 +42,7 @@ class Maigret(Tool[UsernameInput, MaigretOutput]):
     def to_findings(self, out: MaigretOutput) -> list[Finding]:
         """One Account per claimed profile. A username claim is NOT a
         confirmed registration (anyone could hold the name), so active=False -
-        merge precedence keeps a holehe/blackbird confirmation when both exist."""
+        merge precedence keeps a holehe confirmation when both exist."""
         return [
             Account(
                 dedup_key=f"account:{p.platform.lower()}",
