@@ -11,8 +11,8 @@ import structlog
 from pydantic import BaseModel
 
 from eidolon import config
-from eidolon.core.egress import get_active_policy
 from eidolon.core.findings import Account, Confidence, Finding, Severity
+from eidolon.sources._http import proxy
 from eidolon.sources.base import Tool
 from eidolon.sources.inputs import UsernameInput
 
@@ -112,10 +112,9 @@ async def _run_async(inp: UsernameInput) -> tuple[list[MaigretProfile], int, lis
     top = int(config.get("MAIGRET_TOP_SITES"))
     site_dict = db.ranked_sites_dict(top=top, disabled=False)
 
-    policy = get_active_policy()
-    proxy = policy.proxy if policy else None
+    address = proxy()
     # Maigret gets the token of these sites without the proxy
-    direct = [name for name, site in site_dict.items() if proxy and site.activation]
+    direct = [name for name, site in site_dict.items() if address and site.activation]
     usable = {name: site_dict[name] for name in site_dict if name not in direct}
 
     # Suppress maigret's own logging
@@ -131,7 +130,7 @@ async def _run_async(inp: UsernameInput) -> tuple[list[MaigretProfile], int, lis
             max_connections=100,
             no_progressbar=True,
             is_parsing_enabled=True,
-            proxy=proxy,
+            proxy=address,
         )
         return found
 

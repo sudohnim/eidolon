@@ -1,8 +1,4 @@
-"""run_batch: scans of many targets at the same time.
-
-The targets share only the pacing of the vendors, so two scans do not double the
-number of calls to one vendor.
-"""
+"""run_batch: scans of many targets at the same time."""
 
 from __future__ import annotations
 

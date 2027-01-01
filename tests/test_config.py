@@ -52,7 +52,7 @@ def test_a_foreign_env_file_changes_nothing(tmp_path):
     foreign, empty = tmp_path / "foreign", tmp_path / "empty"
     foreign.mkdir()
     empty.mkdir()
-    others = ("SSL_CERT_FILE", "EIDOLON_PROXY_HIBP", "FASTMCP_DEPENDENCIES")
+    others = ("SSL_CERT_FILE", "FASTMCP_DEPENDENCIES")
     names = (*config.VARIABLES, *others)
     (foreign / ".env").write_text("".join(f"{x}=x\n" for x in names))
     assert _start(foreign, tmp_path, ALL) == _start(empty, tmp_path, ALL)
@@ -71,16 +71,15 @@ def test_an_env_file_gives_only_the_variables_of_the_program(tmp_path):
     _installed(tmp_path)
     (tmp_path / ".eidolon").mkdir()
     (tmp_path / ".eidolon" / ".env").write_text(
-        "EIDOLON_PROXY_HIBP=http://127.0.0.1:1\nSSL_CERT_FILE=/nothing\n"
+        "EIDOLON_PROXY=http://127.0.0.1:1\nSSL_CERT_FILE=/nothing\n"
     )
     env, _ = _start("/", tmp_path, ALL)
-    assert env["EIDOLON_PROXY_HIBP"] and "SSL_CERT_FILE" not in env
+    assert env["EIDOLON_PROXY"] and "SSL_CERT_FILE" not in env
 
 
 def test_the_example_has_each_variable_with_its_default():
     text = (Path(__file__).parents[1] / ".env.example").read_text()
     listed = dict(re.findall(r"^([A-Z_]+)=(.*)$", text, re.M))
     assert set(listed) == set(config.VARIABLES)
-    own = {"RESULTS_OUTPUT_PATH", "EIDOLON_USER_AGENT"}  # the comment has it
-    for name in set(listed) - own:
+    for name in set(listed) - {"RESULTS_OUTPUT_PATH"}:  # the comment has it
         assert listed[name] == config.VARIABLES[name].default, name

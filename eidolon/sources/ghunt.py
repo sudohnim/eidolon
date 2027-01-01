@@ -10,8 +10,8 @@ import structlog
 from pydantic import BaseModel
 
 from eidolon.core.cancel import run_program
-from eidolon.core.egress import subprocess_env
 from eidolon.core.findings import Confidence, Finding, GoogleFootprint, Severity
+from eidolon.sources._http import child_env
 from eidolon.sources.base import Tool
 from eidolon.sources.inputs import EmailInput
 
@@ -102,7 +102,7 @@ class Ghunt(Tool[EmailInput, GHuntOutput]):
             result = run_program(
                 [program, "email", "--json", str(answer), inp.email],
                 timeout=self.limit_s(),
-                env=subprocess_env(),
+                env=child_env(),
             )
             text = answer.read_text() if answer.exists() else ""
         if not text:

@@ -16,21 +16,16 @@ from contextvars import copy_context
 from datetime import datetime, timezone
 from typing import Any, ClassVar, Generic, TypeVar, cast
 
+import httpx
 import structlog
 from pydantic import BaseModel
 
 from eidolon import __version__, config
 from eidolon.core.cancel import check
-from eidolon.core.egress import (
-    bind_policy,
-    enforce_pacing_for_run,
-    resolve_policy,
-    unbind_policy,
-)
 from eidolon.core.findings import Finding, Provenance
 from eidolon.core.logging import get_logger
 from eidolon.core.state import SourceResult
-from eidolon.sources._http import contacted
+from eidolon.sources._http import contacted, proxy
 from eidolon.utils import daemon_future, load_fixture
 
 TIn = TypeVar("TIn", bound=BaseModel)
@@ -218,16 +213,13 @@ def ask(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
 def collect(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
     """Run one source and give its findings. It raises only if the scan is cancelled."""
     check()
-    policy = resolve_policy(tool.name)
-    if policy.require_proxy and not policy.proxy:
+    try:
+        address = proxy()
+    except httpx.ProxyError as exc:
         return SourceResult(
-            name=tool.name,
-            status="skipped",
-            detail="egress policy requires a proxy; none is configured",
+            name=tool.name, status="skipped", detail=f"not checked - {exc}"
         )
 
-    policy_token = bind_policy(policy)
-    enforce_pacing_for_run(tool.name)
     hosts: set[str] = set()
     hosts_token = contacted.set(hosts)
     retrieved_at = datetime.now(timezone.utc)
@@ -235,7 +227,6 @@ def collect(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
     result = ask(tool, inp)
     latency_ms = int((time.monotonic() - t0) * 1000)
     contacted.reset(hosts_token)
-    unbind_policy(policy_token)
 
     findings: list[Finding] = []
     response_sha256 = ""
@@ -263,7 +254,7 @@ def collect(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
         source_host=", ".join(sorted(hosts)) or tool.vendor,
         latency_ms=latency_ms,
         response_sha256=response_sha256,
-        egress_proxied=bool(policy.proxy),
+        egress_proxied=bool(address),
     )
     for f in findings:
         f.provenance = evidence.model_copy()

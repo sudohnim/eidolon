@@ -17,13 +17,7 @@ from eidolon.sources.stealer import Stealer
         ("", "Unknown"),
     ],
 )
-def test_the_malware_family_and_the_user_agent(vendor, monkeypatch, path, family):
-    monkeypatch.setenv("EIDOLON_USER_AGENT", "my-browser")
-
-    def reply(request):
-        assert request.headers["user-agent"] == "my-browser"
-        return httpx.Response(200, json={"stealers": [{"malware_path": path}]})
-
-    vendor["reply"] = reply
+def test_the_malware_family(vendor, path, family):
+    vendor["reply"] = httpx.Response(200, json={"stealers": [{"malware_path": path}]})
     [log] = collect(Stealer(), EmailInput(email="jane@b.com")).findings
     assert log.malware_family == family

@@ -1,13 +1,14 @@
 """The HTTP client of all sources.
 
-It follows the egress policy (proxy, User-Agent), ignores proxies from the
-environment, has time limits, and tries again after 429 and 5xx answers.
+It uses the proxy of EIDOLON_PROXY and no other one, has time limits, and tries
+again after 429 and 5xx answers.
 """
 
 from __future__ import annotations
 
 import email.utils
 import ipaddress
+import os
 import random
 import re
 import socket
@@ -20,7 +21,7 @@ from functools import cache
 import anyio
 import httpx
 
-from eidolon.core.egress import EgressPolicy, get_active_policy, resolve_policy
+from eidolon import __version__, config
 
 # Transient statuses worth retrying. 4xx other than 429 are the caller's fault
 # and never retried; 429/5xx-ish are transient.
@@ -31,6 +32,7 @@ _BACKOFF_CAP = 8.0
 _JITTER = 0.3
 #: a longer pause is for the user: the answer goes back as it is
 _LONGEST_WAIT = 15.0
+_HEADERS = {"User-Agent": f"eidolon/{__version__}"}
 
 #: the hosts that the current source sent a request to, for the evidence
 contacted: ContextVar[set[str] | None] = ContextVar("contacted", default=None)
@@ -82,21 +84,16 @@ def _can_retry(request: httpx.Request, attempt: int, limit: int) -> bool:
 
 
 class _RetryTransport(httpx.BaseTransport):
-    """Sync transport that retries transient responses with backoff.
-
-    ``proxy`` is stored for introspection (httpx doesn't expose the resolved
-    proxy publicly, and it now lives on the transport rather than the Client)."""
+    """Sync transport that retries transient responses with backoff."""
 
     def __init__(
         self,
         inner: httpx.BaseTransport,
         max_retries: int = _MAX_RETRIES,
-        proxy: str | None = None,
         shared: bool = False,
     ):
         self._inner = inner
         self._max_retries = max_retries
-        self.proxy = proxy
         self._shared = shared
 
     def close(self) -> None:
@@ -130,14 +127,10 @@ class _AsyncRetryTransport(httpx.AsyncBaseTransport):
     """Async variant of `_RetryTransport`."""
 
     def __init__(
-        self,
-        inner: httpx.AsyncBaseTransport,
-        max_retries: int = _MAX_RETRIES,
-        proxy: str | None = None,
+        self, inner: httpx.AsyncBaseTransport, max_retries: int = _MAX_RETRIES
     ):
         self._inner = inner
         self._max_retries = max_retries
-        self.proxy = proxy
 
     async def aclose(self) -> None:
         await self._inner.aclose()
@@ -203,12 +196,24 @@ class _PublicOnly(httpx.BaseTransport):
         return self._inner.handle_request(checked)
 
 
-def _resolve(policy: EgressPolicy | None) -> tuple[str | None, str]:
-    # a client outside of a source obeys the general variables
-    active = policy or get_active_policy() or resolve_policy("")
-    if active.require_proxy and not active.proxy:
+def proxy() -> str | None:
+    """The proxy of each request. Raises if one is necessary and there is none."""
+    address = config.get("EIDOLON_PROXY") or None
+    if not address and config.is_on("EIDOLON_REQUIRE_PROXY"):
         raise httpx.ProxyError("a proxy is necessary, and there is none")
-    return active.proxy, active.user_agent
+    return address
+
+
+#: what a program needs to start; it must not see a key
+_CHILD_VARIABLES = ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "TZ", "SSL_CERT_FILE")
+
+
+def child_env(**own: str) -> dict[str, str]:
+    """The variables of a child process: the common ones, its own, and the proxy."""
+    env = {k: os.environ[k] for k in _CHILD_VARIABLES if k in os.environ} | own
+    if address := proxy():
+        env |= dict.fromkeys(("HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY"), address)
+    return env
 
 
 @cache
@@ -224,46 +229,37 @@ def _connections(proxy: str | None) -> httpx.HTTPTransport:
 
 
 def client(
-    policy: EgressPolicy | None = None,
     *,
     timeout: httpx.Timeout | None = None,
     follow_redirects: bool = True,
     public_only: bool = False,
 ) -> httpx.Client:
-    """A configured httpx.Client: egress policy (proxy/UA), explicit timeouts,
-    and transient-failure retries. Reads the active policy from the ContextVar
-    when ``policy`` is None. ``public_only`` is for a link that a stranger wrote."""
-    proxy, ua = _resolve(policy)
-    inner: httpx.BaseTransport = _connections(proxy)
+    """A client with the proxy, the time limits and the retries of all sources.
+    ``public_only`` is for a link that a stranger wrote."""
+    address = proxy()
+    inner: httpx.BaseTransport = _connections(address)
     if public_only:
         # two sites at one address must not share a connection
-        own = httpx.HTTPTransport(verify=_tls(), proxy=proxy, retries=0)
-        inner = _PublicOnly(own, proxied=bool(proxy))
-    transport = _RetryTransport(inner, proxy=proxy, shared=not public_only)
+        own = httpx.HTTPTransport(verify=_tls(), proxy=address, retries=0)
+        inner = _PublicOnly(own, proxied=bool(address))
     return httpx.Client(
-        transport=transport,
+        transport=_RetryTransport(inner, shared=not public_only),
         timeout=timeout or _default_timeout(),
         follow_redirects=follow_redirects,
-        headers={"User-Agent": ua},
+        headers=_HEADERS,
         trust_env=False,
     )
 
 
 def async_client(
-    policy: EgressPolicy | None = None,
-    *,
-    timeout: httpx.Timeout | None = None,
-    follow_redirects: bool = True,
+    *, timeout: httpx.Timeout | None = None, follow_redirects: bool = True
 ) -> httpx.AsyncClient:
     """Async variant of `client()`."""
-    proxy, ua = _resolve(policy)
-    transport = _AsyncRetryTransport(
-        httpx.AsyncHTTPTransport(verify=_tls(), proxy=proxy, retries=0), proxy=proxy
-    )
+    inner = httpx.AsyncHTTPTransport(verify=_tls(), proxy=proxy(), retries=0)
     return httpx.AsyncClient(
-        transport=transport,
+        transport=_AsyncRetryTransport(inner),
         timeout=timeout or _default_timeout(),
         follow_redirects=follow_redirects,
-        headers={"User-Agent": ua},
+        headers=_HEADERS,
         trust_env=False,
     )

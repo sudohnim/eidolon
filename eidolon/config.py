@@ -7,8 +7,6 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 
-from eidolon import __version__
-
 #: the files of a user who does not work in a clone, e.g. with Claude Desktop
 HOME = Path.home() / ".eidolon"
 
@@ -60,11 +58,8 @@ VARIABLES: dict[str, Variable] = {
         plan="Free account",
         url="https://www.courtlistener.com",
     ),
-    # each of these can end with the name of a source, e.g. EIDOLON_PROXY_HIBP
     "EIDOLON_PROXY": Variable(),
     "EIDOLON_REQUIRE_PROXY": Variable("false"),
-    "EIDOLON_PACING": Variable(),  # seconds between two calls: "1.5,0.3"
-    "EIDOLON_USER_AGENT": Variable(f"eidolon/{__version__}"),
     "RESULTS_OUTPUT_PATH": Variable(str(HOME / "output")),
     # the most popular sites; all of them take minutes
     "MAIGRET_TOP_SITES": Variable("500"),
@@ -87,7 +82,7 @@ def load_env_files() -> None:
     """
     for folder in (Path(__file__).parents[1], HOME):
         for key, value in dotenv_values(folder / ".env").items():
-            if not value or not key.startswith(tuple(VARIABLES)):
+            if not value or key not in VARIABLES:
                 continue
             if key == "RESULTS_OUTPUT_PATH" and not value.startswith("#"):
                 value = str(folder / Path(value).expanduser())
@@ -107,16 +102,14 @@ def validate():
         )
 
 
-def get(key: str, source: str = "") -> str:
-    """A variable, or the one for ``source`` if it has its own."""
-    own = f"{key}_{re.sub(r'[^A-Z0-9]', '_', source.upper())}"
-    value = (os.getenv(own, "") if source else "") or os.getenv(key, "")
+def get(key: str) -> str:
+    value = os.getenv(key, "")
     # python-dotenv loads "KEY=   # note" as "# note"
     return VARIABLES[key].default if not value or value.startswith("#") else value
 
 
-def is_on(key: str, source: str = "") -> bool:
-    return get(key, source).lower() in ("1", "true", "yes", "on")
+def is_on(key: str) -> bool:
+    return get(key).lower() in ("1", "true", "yes", "on")
 
 
 def is_test_mode() -> bool:

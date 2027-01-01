@@ -1,47 +1,9 @@
 """Scans of many targets at the same time."""
 
-import threading
-import time
-
 import pytest
-from pydantic import BaseModel
 
 from eidolon.app import batch
-from eidolon.core import egress
 from eidolon.core.request import ScanRequest
-from eidolon.pipeline import schedule
-from eidolon.sources.base import Tool
-from eidolon.sources.registry import SourceSpec
-
-
-class _FakeInput(BaseModel):
-    value: str = "a@b.com"
-
-
-class _FakeOutput(BaseModel):
-    ok: bool = True
-
-
-class _PacedTool(Tool[_FakeInput, _FakeOutput]):
-    """Records every call timestamp globally - used to prove cross-target pacing."""
-
-    name = "paced"
-    input_schema = _FakeInput
-    output_schema = _FakeOutput
-    timestamps: list[float] = []
-    lock: threading.Lock = threading.Lock()
-
-    @classmethod
-    def _record(cls) -> None:
-        with cls.lock:
-            cls.timestamps.append(time.monotonic())
-
-    def _run(self, inp, log):  # type: ignore[override]
-        self._record()
-        return _FakeOutput()
-
-    def run(self, inp: _FakeInput) -> _FakeOutput:  # type: ignore[override]
-        return self._run(inp, None)
 
 
 def test_a_line_can_have_each_field_of_a_scan():
@@ -109,35 +71,3 @@ class TestRunBatch:
 
     def test_empty_targets(self):
         assert batch.run_batch([]) == []
-
-
-class TestBatchPacingSharedAcrossTargets:
-    """Two concurrent targets call a paced vendor no faster than
-    min_interval_s as ONE stream (process-global pacing map)."""
-
-    @pytest.fixture(autouse=True)
-    def _paced_registry(self, monkeypatch):
-        monkeypatch.setenv("EIDOLON_PACING_PACED", "0.4,0.0")
-        _PacedTool.timestamps = []
-        monkeypatch.setattr(
-            schedule,
-            "REGISTRY",
-            (SourceSpec(_PacedTool, "paced", lambda s: _FakeInput()),),
-        )
-        yield
-        # leave the pacing map clean for other tests
-        egress._last_call_ts.clear()
-
-    def test_cross_target_calls_are_spaced_together(self, monkeypatch):
-        states = batch.run_batch(
-            [ScanRequest(email=x) for x in ("a@b.com", "c@d.com")], max_concurrency=2
-        )
-        stamps = sorted(_PacedTool.timestamps)
-        assert len(stamps) == 2, f"expected one call per target, got {stamps}"
-        # both targets completed
-        assert len(states) == 2
-        assert all(s.results.get("paced") for s in states)
-        # calls from DIFFERENT targets land in the same paced stream
-        assert len(stamps) >= 2
-        gaps = [b - a for a, b in zip(stamps, stamps[1:])]
-        assert all(g >= 0.30 for g in gaps), f"cross-target pacing violated: {gaps}"

@@ -3,7 +3,6 @@
 import httpx
 import pytest
 
-from eidolon.core.egress import EgressPolicy
 from eidolon.core.state import ScanState
 from eidolon.report import build_report_model
 from eidolon.sources import websites
@@ -75,8 +74,8 @@ def test_a_proxy_gets_no_local_address(monkeypatch):
         return httpx.Response(200)
 
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", answer)
-    policy = EgressPolicy(proxy="http://127.0.0.1:9")
-    with client(policy, public_only=True) as http:
+    monkeypatch.setenv("EIDOLON_PROXY", "http://127.0.0.1:9")
+    with client(public_only=True) as http:
         http.get("https://janedoe.com")
         for local in ("http://10.0.0.1", "http://[::1]", "http://localhost"):
             with pytest.raises(httpx.ConnectError):

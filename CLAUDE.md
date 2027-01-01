@@ -101,7 +101,7 @@ class Hibp(Tool[EmailInput, HibpOutput]):
 
 - `collect()` in `eidolon/sources/base.py` is the only caller. It never raises, and gives a `SourceResult`: `ok`, `skipped` or `error`.
 - A source that did not search is never a source that found nothing. Raise `NotSearched`, `SourceLocked` or an error, and set `self.incomplete` for a partial answer.
-- All HTTP goes through `client()` in `eidolon/sources/_http.py`. It adds the proxy, the pacing and the retries, and records the host.
+- All HTTP goes through `client()` in `eidolon/sources/_http.py`. It adds the proxy and the retries, and records the host.
 - Use `public_only` for an address that comes from a result. It refuses private addresses.
 - Log what you did. Never log the target or a result.
 - Public records have one class for each vendor, and one that joins them (`public_records.py`).
