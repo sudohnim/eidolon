@@ -22,14 +22,14 @@ from pydantic import BaseModel, ValidationError
 
 from eidolon import config
 from eidolon.app import jobs, optouts
-from eidolon.app.runner import answer, decide, state_of
+from eidolon.app.runner import answer, state_of
 from eidolon.core import people, playbooks, progress, repository
 from eidolon.core.leaks import Leak
 from eidolon.core.leaks import progress as leak_progress
 from eidolon.core.request import ScanRequest, problems
 from eidolon.core.state import ScanState
 from eidolon.core.streets import hider
-from eidolon.mcp import questions
+from eidolon.mcp import dialog, questions
 from eidolon.report.builders import unsearched
 from eidolon.report.sanitize import sanitize_inline
 from eidolon.utils import PACKAGE_DIR, counted
@@ -122,26 +122,6 @@ WRITES = ToolAnnotations(
 )
 
 
-async def _told(said: dict[str, str], seen: str = "") -> people.Person:
-    """The person whom the user typed. A wrong value gives them the form again."""
-    while True:
-        try:
-            return questions.told(said, seen)
-        except ValueError as exc:
-            seen = str(exc)
-        question = questions.about_person(said, problem=seen)
-        said = (await mcp.ask(question, "start", {"person": ""})).model_dump()
-
-
-async def _consent(one: people.Person, tool: str) -> people.Consent:
-    """What the user said about a person. eidolon asks only one time."""
-    if one.consent:
-        return one.consent
-    who = {"person": one.id or one.label}
-    said = await mcp.ask(questions.about_consent(one), tool, who)
-    return people.Consent.model_validate({"said": said.model_dump()["consent"]})
-
-
 @mcp.tool(annotations=WRITES)
 async def start(person: str = "") -> dict:
     """Let eidolon ask the USER who the person is, in one form: if it is them or a
@@ -153,11 +133,7 @@ async def start(person: str = "") -> dict:
     them. ``user_gave`` has the names of the details that they typed, and never a
     value. Then call next_step or scan.
     """
-    one = people.meant(person)
-    typed = questions.typed(one)
-    question = questions.about_person(typed, one.label if one.id else "")
-    said = (await mcp.ask(question, "start", {"person": person})).model_dump()
-    one = people.tell(await _told(said), one.id)
+    one = await dialog.start(mcp.ask, person)
     gave = [name for name, value in questions.typed(one).items() if value]
     return {"person": one.id, "name": one.label, "user_gave": gave}
 
@@ -171,7 +147,7 @@ async def scan(person: str = "") -> dict:
     """
     one = people.named(person)
     request = ScanRequest.model_validate(one.details.model_dump())
-    consent = await _consent(one, "scan")
+    consent = await dialog.consent(mcp.ask, one, "scan")
     with people.edit(one.id) as known:
         known.add(people.Person.of(request, consent))
     jobs.start(one.id)
@@ -288,30 +264,7 @@ async def approve(person: str = "", again: bool = False) -> dict:
     answer for something on their ``list``. With ``again``, the user corrects which
     pages, profiles and entries are theirs.
     """
-    state = state_of(person)
-    one = people.load(state.person)
-    people.allow(one.id, await _consent(one, "approve"))
-    known = people.load(one.id)
-    if again:
-        return _run_of(await _correct(state, known))
-    rows, typed = optouts.to_answer(state), questions.typed(known)
-    look = optouts.to_correct(state, rows)
-    question = questions.about_pages(known, rows, hider(state), look)
-    said = await mcp.ask(question, "approve", {"person": state.person})
-    new = typed | {name: getattr(said, name) for name in look}
-    told = await _told(new, known.details.doubt) if new != typed else None
-    return _run_of(optouts.answer(state, questions.said_of(rows, said), told))
-
-
-async def _correct(state: ScanState, one: people.Person) -> ScanState:
-    """The user looks at the pages that have an answer, and changes a wrong one."""
-    was = optouts.answers(state)
-    question = questions.about_answers(one, was, hider(state))
-    said = await mcp.ask(question, "approve", {"person": state.person})
-    now = {x: f"{n}" in getattr(said, "yours") for n, x in enumerate(was)}
-    mine = [x for x in was if now[x] and not was[x]]
-    not_mine = [x for x in was if was[x] and not now[x]]
-    return decide(state, mine, not_mine) if mine or not_mine else state
+    return _run_of(await dialog.approve(mcp.ask, person, again))
 
 
 @mcp.tool(annotations=WRITES)

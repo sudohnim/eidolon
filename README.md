@@ -97,6 +97,7 @@ uv run eidolon --name "Your Name" --city Queens --state NY --mine https://github
 uv run eidolon --name "Your Name" --city Queens --state NY --employer "Acme" --school "Queens College" --past-place "Reno, NV" --relative "Ada Name" --middle-name Q --birth-date 1990
 
 uv run eidolon start          # give or correct all details in one form
+uv run eidolon answer         # answer the open questions; --details and --again correct what you said
 uv run eidolon fix            # go through the leaks, one at a time
 uv run eidolon fix --all      # also change the answers that you gave
 uv run eidolon optout         # leave the people-search sites, one step at a time
@@ -134,7 +135,7 @@ EIDOLON_UNATTENDED=true claude -p "/eidolon:broker-optout Do the searches that a
 
 These must be on at that time: the computer, not asleep, the browser with a visible window, and the login of Claude Code.
 Many sites refuse a program, and the run leaves those for you.
-Then run `eidolon optout`, or say "continue with the people-search sites", and give your answers.
+Then run `eidolon answer`, or say "continue with the people-search sites", and give your answers.
 
 ## The skills
 

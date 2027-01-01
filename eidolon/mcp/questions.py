@@ -77,19 +77,15 @@ _NO_FORM = (
 
 def unasked(name: str, arguments: dict[str, Any]) -> str:
     """The error for a client that cannot show the question of a call."""
-    if name in ("start", "scan"):
-        who = shlex.join(["eidolon", "start", *filter(None, [arguments["person"]])])
-        return (
-            f"{_NO_FORM} Ask the user to run `{who}` in a terminal. Then call "
-            "next_step or scan. Never run it yourself."
-        )
-    if name != "approve":
+    if name == "record":
         return _NO_FORM
-    person = people.hint(people.named(str(arguments.get("person") or "")).id)
+    known = name == "start" and people.meant(arguments["person"]).id
+    words = [arguments["person"], "--details" * bool(known)]
+    words.append("--again" * ("again" in arguments))
+    who = shlex.join(["eidolon", "answer", *filter(None, words)])
     return (
-        f"{_NO_FORM} Ask the user to run `eidolon optout{person}` in a terminal, and "
-        f"for the leaks `eidolon fix{person}`, and to answer there. Then call "
-        "next_step. Never run it yourself."
+        f"{_NO_FORM} Ask the user to run `{who}` in a terminal, and to answer there. "
+        "Then call next_step. Never run it yourself."
     )
 
 

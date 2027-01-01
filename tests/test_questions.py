@@ -322,14 +322,15 @@ def test_a_client_without_questions_cannot_answer_for_the_user(
     [text] = result.content
     assert result.isError and "cannot show the question" in text.text
     commands = re.findall("`eidolon (.+?)`", text.text)
-    assert commands == ["optout", "fix"] * (name == "approve")
+    again = " --again" * arguments.get("again", False)
+    assert commands == [f"answer {person}{again}"] * (name == "approve")
     assert (statuses(person), repository.load(person).leaks) == before
     assert not call("next_step", None, person=person)[0].isError
 
 
 def test_the_form_has_its_own_command():
     result, _ = call("start", None)
-    assert "`eidolon start`" in result.content[0].text and people.everyone() == []
+    assert "`eidolon answer`" in result.content[0].text and people.everyone() == []
 
 
 def test_a_wrong_call_gives_an_error_and_no_question(person):

@@ -86,6 +86,10 @@ FACTS = {
 }
 
 
+class NothingWaits(ValueError):
+    """No page and no leak needs an answer of the user."""
+
+
 class SiteResult(BaseModel):
     """What happened on one site."""
 
@@ -364,7 +368,7 @@ def to_answer(state: ScanState) -> list[dict[str, Any]]:
         for x in unsure[:FEW]
     ]
     if not asked:
-        raise ValueError("nothing waits for an answer of the user")
+        raise NothingWaits("nothing waits for an answer of the user")
     return asked
 
 

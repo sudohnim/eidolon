@@ -266,17 +266,17 @@ def test_a_site_that_finds_nobody_gets_the_corrected_value():
 
 
 def test_the_terminal_has_the_same_form(monkeypatch, capsys):
-    said = ["m", "", "R", "", "1/1/1986", "jane", JANE.email, "", "12 Oak St"]
-    given = iter([*said, "", "", "12207", *[""] * 7])
+    said = ["1", "", "R", "", "1/1/1986", "jane", JANE.email, "", "12 Oak St"]
+    given = iter([*said, "", "", "12207", *[""] * 7, "y"])
     monkeypatch.setattr("builtins.input", lambda _: next(given))
-    fix.main(["start", "Jane Quackenbush, Albany, NY"])
+    fix.main(["answer", "Jane Quackenbush, Albany, NY"])
     out = capsys.readouterr().out
     assert next(given, None) is None and "invalid email address" in out
     known = people.named().details
     assert (known.middle_name, known.birth_date) == ("R", "1986-01-01")
     assert (known.city, known.zip, known.phone) == ("Albany", "12207", "")
-    given = iter(["", "", "-", *[""] * 15])
-    fix.main(["start"])
+    given = iter(["", "", "-", *[""] * 15, "y"])
+    fix.main(["answer", "--details"])
     assert "Is this right for Jane Quackenbush" in capsys.readouterr().out
     assert next(given, None) is None
     assert people.named().details == known.model_copy(update={"middle_name": ""})

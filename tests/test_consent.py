@@ -92,8 +92,9 @@ def test_the_user_says_it_one_time(started, old):
 def test_a_client_without_questions_names_the_command(old):
     tell(Details(**BOB))
     for name, arguments, command in (
-        ("scan", {"person": old}, f"`eidolon start {old}`"),
-        ("start", {"person": "Ann Roe, TX"}, "`eidolon start 'Ann Roe, TX'`"),
+        ("scan", {"person": old}, f"`eidolon answer {old}`"),
+        ("start", {"person": old}, f"`eidolon answer {old} --details`"),
+        ("start", {"person": "Ann Roe, TX"}, "`eidolon answer 'Ann Roe, TX'`"),
     ):
         result, _ = call(name, None, **arguments)
         assert command in result.content[0].text

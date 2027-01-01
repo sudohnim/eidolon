@@ -6,6 +6,7 @@ No change happens without the answer "a" or "o" of the user to that change.
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import subprocess
 import sys
@@ -15,7 +16,7 @@ from functools import partial
 
 from pydantic import ValidationError
 
-from eidolon import optout
+from eidolon import optout, terminal
 from eidolon.app import optouts, runner
 from eidolon.core import people, repository
 from eidolon.core.details import Details
@@ -25,7 +26,7 @@ from eidolon.core.playbooks import mail_filters
 from eidolon.core.request import problems
 from eidolon.core.state import ScanState
 from eidolon.core.streets import hider
-from eidolon.mcp import questions
+from eidolon.mcp import dialog, questions
 from eidolon.pipeline.closing import due, safe_link
 from eidolon.pipeline.leaks.common import listed
 from eidolon.pipeline.leaks.profiles import GITHUB, facet_text
@@ -296,6 +297,22 @@ def _print(state: ScanState) -> None:
         print(f"\nTo prove the changes, run 'eidolon verify' on {min(waits)} or later.")
 
 
+def _answer(args: argparse.Namespace) -> None:
+    """Ask what the server asks: the details of the person, or what waits for them."""
+    one = people.meant(args.person)
+    if args.details or not one.id:
+        one = asyncio.run(dialog.start(terminal.ask, args.person))
+        file = repository.folder(one.id) / "details.toml"
+        return print(
+            f"\nSaved: {sanitize_inline(one.label)}. You can also change {file}"
+        )
+    try:
+        state = asyncio.run(dialog.approve(terminal.ask, one.id, args.again))
+    except optouts.NothingWaits:
+        return print("No question waits for you.")
+    print(f"\nSaved. Your AI client can go on.\n\n{optouts.status(state)}")
+
+
 def _delete(args: argparse.Namespace) -> None:
     if args.older_than is None:
         one = people.named(args.person)
@@ -326,6 +343,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     for name, text in (
         ("start", "Give or correct the details of a person"),
+        ("answer", "Answer the open questions of Eidolon"),
         ("fix", "Go through the leaks of a person, one at a time"),
         ("optout", "Leave the people-search sites, one step at a time"),
         ("verify", "Scan again, and show which leaks are closed"),
@@ -339,6 +357,13 @@ def build_parser() -> argparse.ArgumentParser:
             if name == "start":
                 text = 'The id, or a name such as "Jane Doe, Albany, NY"'
             command.add_argument("person", nargs="?", default="", help=text)
+    which = commands.choices["answer"].add_mutually_exclusive_group()
+    which.add_argument(
+        "--details", action="store_true", help="Correct the details of the person"
+    )
+    which.add_argument(
+        "--again", action="store_true", help="Correct the answers that you gave"
+    )
     commands.choices["fix"].add_argument(
         "--all", action="store_true", help="Also change the answers that you gave"
     )
@@ -385,6 +410,8 @@ def main(argv: list[str]) -> None:
 def _run(args: argparse.Namespace) -> None:
     if args.command == "delete":
         return _delete(args)
+    if args.command == "answer":
+        return _answer(args)
     if args.command == "mail-filter":
         return print(mail_filters(args.to), end="")
     if args.command == "undo":
