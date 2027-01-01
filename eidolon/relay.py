@@ -1,6 +1,7 @@
 """A program between an AI client and its browser server: it checks each step.
 
 A client without the hook of Claude Code starts it: eidolon-browser COMMAND...
+The browser server is Playwright MCP, or has the same tools and answers.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ import subprocess
 import sys
 import threading
 from collections.abc import Callable
+from queue import Queue
 from typing import IO, Any
 from urllib.parse import urlsplit
 
@@ -22,112 +24,183 @@ from eidolon.report.sanitize import sanitize_inline
 
 Message = dict[str, Any]
 Send = Callable[[Message], None]
-#: after one of these the open page is not known
-_MOVES = re.compile(r"(browser_)?(navigate_back|tabs(_\w+)?)")
+#: the address of the frame of an element, and each address that its form sends to.
+#: without an element, each form of the page counts
+LOOK = (
+    "(e) => [location.href,"
+    " ...(e ? [e.form || e.closest('form')] : [...document.forms])"
+    ".filter((form) => form).flatMap((form) => [form, ...form.elements])"
+    ".map((x) => x.getAttribute('formaction') || x.getAttribute('action'))"
+    ".filter((to) => to && !/^\\s*javascript:/i.test(to))"
+    ".map((to) => new URL(to, document.baseURI).href)]"
+)
 REFUSED = (
     "eidolon stopped this step: {}. Do not try it in another way. A site gets data "
     "only after the OK of the user for the batch: see get_run."
 )
+UNSEEN = (
+    "eidolon could not read the page before this step, so the step did not start. "
+    "The browser says:"
+)
 
 
-def _site_after(site: str, tool: str, step: Message, is_call: bool) -> str:
-    """The site that is open after a step, or "" if nobody can know it."""
-    url = step.get("url")
-    if isinstance(url, str) and (is_call or guard.only_reads(tool, step)):
-        host = urlsplit(url if "://" in url else f"https://{url}").hostname or ""
-        playbook = playbook_of(host)
-        return playbook.site if playbook else ""
-    return "" if _MOVES.fullmatch(tool) else site
+class _Cancelled(Exception):
+    """The client does not wait for the step any more."""
 
 
-def _tab(step: Message) -> str:
-    """The tab that a step names, or "" for the open one."""
-    return str(step.get("tabId") or "")
+class _Unseen(Exception):
+    """The browser did not show the page."""
 
 
 class Relay:
+    """It does one step at a time, because it reads the page before the step."""
+
     def __init__(self, to_client: Send, to_browser: Send) -> None:
         self.to_client, self.to_browser = to_client, to_browser
         self.can_ask = False
-        #: tab -> the site of the last link that it opened
-        self.sites: dict[str, str] = {}
-        #: the id of a question -> the step that waits for its answer
-        self.waiting: dict[str, Message] = {}
+        self.steps: Queue[Message] = Queue()
+        self.cancelled: set[Any] = set()
+        self.lock = threading.Lock()
+        #: the step of now, the answer that it waits for, and where this answer goes
+        self.now: Any = None
+        self.awaited: tuple[Send, Any] | None = None
+        self.answers: Queue[Message | None] = Queue()
+        #: the site of the last page that the lock read
+        self.site = ""
         self.count = 0
 
     def from_client(self, message: Message) -> None:
         method, given = message.get("method"), message.get("params") or {}
+        if method == "tools/call":
+            return self.steps.put(message)
         if method == "initialize":
             way = (given.get("capabilities") or {}).get("elicitation")
             self.can_ask = way is not None and (not way or "form" in way)
         elif method == "notifications/cancelled":
-            late = given.get("requestId")
-            self.waiting = {k: v for k, v in self.waiting.items() if v["id"] != late}
-        elif method is None and message.get("id") in self.waiting:
-            step = self.waiting.pop(message["id"])
-            if (message.get("result") or {}).get("action") == "accept":
-                return self._go(step)
-            return self._refuse(step, "the user did not say yes")
-        elif method == "tools/call":
-            return self._check(message)
-        self.to_browser(message)
+            with self.lock:
+                self.cancelled.add(given.get("requestId"))
+                if given.get("requestId") == self.now:
+                    self.answers.put(None)
+        if not self._is_awaited(self.to_client, message):
+            self.to_browser(message)
 
-    def _check(self, message: Message) -> None:
-        try:
-            name, given = message["params"]["name"], message["params"].get("arguments")
-            decision, reason = guard.verdict(name, given or {})
-            if not decision and (reason := self._without_ok(name, given or {})):
-                decision = "ask"
-        except Exception as exc:
-            decision, reason = "deny", f"the check failed with {type(exc).__name__}"
-        if not decision:
-            self._go(message)
-        elif decision == "ask" and self.can_ask:
-            self._ask(message, reason)
-        else:
-            self._refuse(message, reason)
+    def from_browser(self, message: Message) -> None:
+        if not self._is_awaited(self.to_browser, message):
+            self.to_client(message)
 
-    def _without_ok(self, tool: str, given: Message) -> str:
-        """Why a step is outside of what the user approved, or ""."""
-        sites = dict(self.sites)
-        for name, step in guard.steps(tool, given):
-            tab = _tab(step)
-            site = _site_after(sites.get(tab, ""), name, step, step is given)
-            sites[tab] = site
-            if not guard.only_reads(name, step):
-                if reason := guard.without_ok(step, step is given, site):
-                    return reason
-        return ""
+    def _is_awaited(self, asked: Send, message: Message) -> bool:
+        """If a message answers our call. It goes to the step that waits for it."""
+        if "method" in message:
+            return False
+        with self.lock:
+            if self.awaited == (asked, message.get("id")):
+                self.awaited = None
+                self.answers.put(message)
+                return True
+        # an answer that nobody waits for any more
+        return str(message.get("id")).startswith("eidolon-")
 
-    def _go(self, message: Message) -> None:
-        tool, given = message["params"]["name"], message["params"].get("arguments")
-        for name, step in guard.steps(tool, given or {}):
-            tab = _tab(step)
-            site = self.sites.get(tab, "")
-            self.sites[tab] = _site_after(site, name, step, step is given)
-        self.to_browser(message)
+    def _call(self, send: Send, message: Message) -> Message:
+        self.awaited = (send, message["id"])
+        send(message)
+        if (answer := self.answers.get()) is None:
+            raise _Cancelled
+        return answer
 
-    def _ask(self, message: Message, reason: str) -> None:
+    def _ask(self, send: Send, method: str, **params: Any) -> Message:
+        """A call of our own. Returns its result."""
         self.count += 1
         key = f"eidolon-{self.count}"
-        self.waiting[key] = message
-        step = sanitize_inline(json.dumps(message["params"], ensure_ascii=False))
-        params = {
-            "message": f"{sanitize_inline(reason)}. Do this step?\n- {step}",
-            "requestedSchema": {"type": "object", "properties": {}},
-        }
-        self.to_client(
-            {
-                "jsonrpc": "2.0",
-                "id": key,
-                "method": "elicitation/create",
-                "params": params,
-            }
-        )
+        call = {"jsonrpc": "2.0", "id": key, "method": method, "params": params}
+        return self._call(send, call)["result"]
 
-    def _refuse(self, message: Message, reason: str) -> None:
-        content = [{"type": "text", "text": REFUSED.format(reason)}]
-        result = {"content": content, "isError": True}
+    def work(self) -> None:
+        while True:
+            self.step(self.steps.get())
+
+    def step(self, message: Message) -> None:
+        """Do one step of the client, or refuse it."""
+        with self.lock:
+            # a late answer to the step before must not count
+            self.now, self.answers, self.awaited = message.get("id"), Queue(), None
+            if self.now in self.cancelled:
+                return
+        try:
+            params = message["params"]
+            decision, reason = self._check(params["name"], params.get("arguments"))
+            if decision == "ask" and self.can_ask:
+                decision = "" if self._says_yes(params, reason) else "deny"
+                reason = "the user did not say yes"
+            if decision:
+                return self._refuse(message, REFUSED.format(reason))
+            self.to_client(self._call(self.to_browser, message))
+        except _Cancelled:
+            return
+        except _Unseen as exc:
+            self._refuse(message, UNSEEN, *exc.args)
+        except Exception as exc:
+            problem = f"the check failed with {type(exc).__name__}"
+            self._refuse(message, REFUSED.format(problem))
+
+    def _check(self, tool: str, given: Message | None) -> tuple[str, str]:
+        given = given or {}
+        decision, reason = guard.verdict(tool, given)
+        steps = list(guard.steps(tool, given))
+        if decision or all(guard.only_reads(name, step) for name, step in steps):
+            return decision, reason
+        if len(steps) > 1:
+            return "deny", "only one step at a time can type or click"
+        name, step = steps[0]
+        # a dialog hides the page, and it belongs to the page of the last step
+        if name != "browser_handle_dialog" or step.get("promptText"):
+            self.site = ""
+            if reason := self._look(step):
+                return "ask", reason
+        reason = guard.without_ok(step, step is given, self.site)
+        return "ask" if reason else "", reason
+
+    def _look(self, step: Message) -> str:
+        """Why the open page must not get the data of a step, or ""."""
+        # the browser names the page: a script of the page can lie about it
+        seen = self._browse("browser_snapshot")
+        page = re.findall(r"^- Page URL: (.*)", seen, re.M)[0]
+        host = urlsplit(page).hostname or page
+        playbook = playbook_of(host)
+        if not playbook or not playbook.owns(page):
+            return f"{host} is not a site of a playbook"
+        fields = step.get("fields")
+        for one in fields if isinstance(fields, list) else [step]:
+            element = {k: one[k] for k in ("target", "ref") if k in one}
+            if "key" in one:
+                element = {"target": ":focus"}
+            seen = self._browse("browser_evaluate", function=LOOK, **element)
+            result = seen.partition("### Result\n")[2]
+            for address in json.JSONDecoder().raw_decode(result)[0]:
+                if not playbook.owns(address):
+                    return f"the data goes to {urlsplit(address).hostname or address}"
+        self.site = playbook.site
+        return ""
+
+    def _browse(self, name: str, **given: Any) -> str:
+        """Use a tool of the browser. Returns the text of the answer."""
+        call = {"name": name, "arguments": given}
+        result = self._ask(self.to_browser, "tools/call", **call)
+        if result.get("isError"):
+            raise _Unseen(*result["content"])
+        return result["content"][0]["text"]
+
+    def _says_yes(self, params: Message, reason: str) -> bool:
+        step = sanitize_inline(json.dumps(params, ensure_ascii=False))
+        answer = self._ask(
+            self.to_client,
+            "elicitation/create",
+            message=f"{sanitize_inline(reason)}. Do this step?\n- {step}",
+            requestedSchema={"type": "object", "properties": {}},
+        )
+        return answer.get("action") == "accept"
+
+    def _refuse(self, message: Message, text: str, *more: Message) -> None:
+        result = {"content": [{"type": "text", "text": text}, *more], "isError": True}
         self.to_client({"jsonrpc": "2.0", "id": message.get("id"), "result": result})
 
 
@@ -163,15 +236,15 @@ def main() -> None:
         command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8"
     )
     assert browser.stdin and browser.stdout
-    to_client = _writer(sys.stdout)
-    relay = Relay(to_client, _writer(browser.stdin))
+    relay = Relay(_writer(sys.stdout), _writer(browser.stdin))
 
     def answers() -> None:
-        _messages(browser.stdout, to_client)  # type: ignore[arg-type]
+        _messages(browser.stdout, relay.from_browser)  # type: ignore[arg-type]
         # without the browser server, the client must see the end
         os._exit(browser.wait())
 
-    threading.Thread(target=answers, daemon=True).start()
+    for work in (answers, relay.work):
+        threading.Thread(target=work, daemon=True).start()
     _messages(sys.stdin, relay.from_client)
     browser.stdin.close()
     browser.wait()

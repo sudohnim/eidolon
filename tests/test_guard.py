@@ -101,7 +101,7 @@ def test_each_playbook_can_open_its_own_form():
         (GO, {"url": "back"}),
         (TYPE, {"ref": "e1", "text": "https://nuwber.com/person/1"}),
         (TYPE, {"ref": "e1", "text": "jane@b.com (212) 555-0142 12207-1234"}),
-        (SCRIPT, {"function": "() => [...document.forms].map(f => f.action)"}),
+        (SCRIPT, {"function": f"() => {FORMS}"}),
     ],
 )
 def test_a_step_of_a_playbook_goes_on(tool, given):

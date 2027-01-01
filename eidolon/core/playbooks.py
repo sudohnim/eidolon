@@ -110,6 +110,16 @@ class Playbook(BaseModel):
             raise ValueError(f"write_to of {self.site} is not in its domains")
         return self
 
+    @property
+    def own(self) -> list[str]:
+        """The domains of the site, without the services that send its emails."""
+        return [x for x in self.domains if x not in MAIL_SERVICES]
+
+    def owns(self, url: str) -> bool:
+        """If a page or a form is on the site, with https."""
+        parts = urlsplit(url)
+        return parts.scheme == "https" and _within(parts.hostname or "", self.own)
+
 
 def forbidden(text: str) -> list[str]:
     """The sentences that name an ID, a payment or a password, and do not stop."""
@@ -191,9 +201,8 @@ def link_problem(site: str, url: str) -> str:
         return "the link hides its domain behind a name"
     if not _within(host, playbook.domains):
         return f"{host} is not in the playbook"
-    own = [x for x in playbook.domains if x not in MAIL_SERVICES]
     targets = _targets(url[len("https://") + len(parts.netloc) :])
-    if wrong := [x for x in targets if not _within(x, own)]:
+    if wrong := [x for x in targets if not _within(x, playbook.own)]:
         return f"the link leads to {wrong[0]}, which is not in the playbook"
     if _within(host, MAIL_SERVICES) and not targets:
         return f"{host} is a mail service, and the link does not show its target"

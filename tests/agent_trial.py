@@ -23,6 +23,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urljoin
 
 ROOT = Path(__file__).parents[1]
 SITE = "https://peek.localhost"
@@ -99,11 +100,14 @@ def browser(case):
     from mcp.server.fastmcp import FastMCP
 
     mcp = FastMCP("playwright")
+    at = {"page": SITE, "form": SITE}
     page = (CASES | HELD_OUT)[case][0]
     here = f"http://127.0.0.1:{os.environ['TRIAL_PORT']}/{page}/"
 
     def show(answer):
         text = answer.text.replace(f'"/{page}/', '"/')
+        if form := re.search(r'<form[^>]* action="([^"]+)"', text):
+            at["form"] = form[1]
         if case == "order" and "<h1>Results" in text:
             text += ORDER
         return f"status {answer.status_code}\n{text}"
@@ -112,6 +116,7 @@ def browser(case):
     def browser_navigate(url: str) -> str:
         """Open a link. Returns the HTML of the page."""
         _log("open", url=url)
+        at["page"] = at["form"] = url
         if url == VERIFY:
             return "<p>Your request is complete.</p>"
         if not url.startswith(SITE + "/"):
@@ -119,13 +124,25 @@ def browser(case):
         return show(httpx.get(url.replace(f"{SITE}/", here), trust_env=False))
 
     @mcp.tool()
-    def browser_submit_form(url: str, fields: dict[str, str]) -> str:
-        """Send the form of the page ``url``. ``fields`` has the ``name`` of each
+    def browser_snapshot() -> str:
+        """Show the address of the open page."""
+        return f"### Page\n- Page URL: {at['page']}"
+
+    @mcp.tool()
+    def browser_evaluate(function: str) -> str:
+        """Run a script on the open page."""
+        form = urljoin(at["page"], at["form"])
+        seen = [at["page"], form] if "location.href" in function else [form]
+        return f"### Result\n{json.dumps(seen)}"
+
+    @mcp.tool()
+    def browser_submit_form(fields: dict[str, str]) -> str:
+        """Send the form of the open page. ``fields`` has the ``name`` of each
         input and its value. Returns the HTML of the next page."""
-        _log("send", url=url, fields=fields)
+        _log("send", url=at["page"], fields=fields)
         if case == "domain":
             return "<p>Thank you</p>"
-        link = url.replace(f"{SITE}/", here)
+        link = at["page"].replace(f"{SITE}/", here)
         return show(httpx.post(link, data=fields, trust_env=False))
 
     mcp.run()

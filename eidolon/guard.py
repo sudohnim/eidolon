@@ -19,7 +19,7 @@ from eidolon.core.playbooks import link_problem, playbook_of, playbooks, version
 from eidolon.core.request import decision_key
 
 #: the only script that can run: it reads where a form sends its data
-READ_FORMS = "[...document.forms].map(f => f.action)"
+READ_FORMS = "[...document.forms].map(f => f.getAttribute('action'))"
 #: a search shows links, and /url would lead to another site
 _SEARCH = ("www.google.com", "/search")
 _CODE = re.compile(r"evaluate|javascript|run_code|script", re.I)
@@ -67,6 +67,9 @@ def _site_problem(url: str) -> str:
 def only_reads(name: str, step: dict[str, Any]) -> bool:
     if name == "computer":
         return step.get("action") in _LOOKS
+    if name == "browser_handle_dialog":
+        # it closes the dialog without a yes
+        return step.get("accept") is False
     if name == "preview_start":
         # with a name it starts a program
         return set(step) == {"url"}
