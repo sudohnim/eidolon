@@ -97,6 +97,7 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 - PDF files, through Google: https://www.google.com/search?q=%22Test+User%22+New+York+filetype%3Apdf
 - BeenVerified: https://www.beenverified.com/people/test-user/ny/new-york/
 - PeopleFinders: https://www.peoplefinders.com/people/test-user/ny/new-york
+- SpyDialer: https://www.spydialer.com/
 - AdvancedBackgroundChecks: https://www.advancedbackgroundchecks.com/find/name/test-user
 - America Explained: https://www.google.com/search?q=site%3Aamericaexplained.org+%22Test+User%22+New+York
 - America Phone Book: https://www.americaphonebook.com/
@@ -113,19 +114,18 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 - SearchPeopleFree: https://www.searchpeoplefree.com/find/test-user/ny/new-york
 - SmartBackgroundChecks: https://www.smartbackgroundchecks.com/people/test-user/new-york/ny
 - Spokeo: https://www.spokeo.com/Test-User
-- SpyDialer: https://www.spydialer.com/
 - Stud or Dud: https://www.studordud.com/search?firstName=Test&lastName=User
 - United States Phone Book: https://www.unitedstatesphonebook.com/
 - UnMask: https://unmask.com/Test-User/
 - USA People Search: https://www.usa-people-search.com/name/test-user/new-york-ny
 - USPhoneBook: https://www.usphonebook.com/test-user/ny/new-york
 - InfoTracer: https://infotracer.com/do-not-sell-share-my-personal-information/
-- CourtRec: https://dashboard.courtrec.com/opt-out/records?name=Test+User&citystatezip=New+York%2C+NY&city=new-york&state=ny
 - PeopleConnect: https://www.intelius.com/results/?firstName=Test&lastName=User&state=ny&city=new-york
+- CourtRec: https://dashboard.courtrec.com/opt-out/records?name=Test+User&citystatezip=New+York%2C+NY&city=new-york&state=ny
+- Whitepages: https://www.whitepages.com/name/Test-User
 - MyLife: https://www.google.com/search?q=site%3Amylife.com+OR+site%3Areunion.com+%22Test+User%22+New+York
 - NICTUSA: https://nictusa.com/directory/u/test-user/ny/new-york/
 - ThisNation: https://www.google.com/search?q=site%3Athisnation.com+%22Test+User%22+New+York
-- Whitepages: https://www.whitepages.com/name/Test-User
 - AnyWho: https://www.anywho.com/people/test+user/new+york/new+york
 - FreePeopleDirectory: https://www.freepeopledirectory.com/name/Test-User/ny/new-york
 - FreePeopleSearch: https://www.google.com/search?q=site%3Afreepeoplesearch.com+%22Test+User%22+New+York

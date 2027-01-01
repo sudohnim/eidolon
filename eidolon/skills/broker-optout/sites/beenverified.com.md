@@ -3,13 +3,18 @@ site = "beenverified.com"
 name = "BeenVerified"
 covers = [
     "bumper.com",
+    "emailfinder.com",
+    "famfinder.com",
+    "freephonetracer.com",
     "moneybot5000.com",
     "neighborwho.com",
     "numberguru.com",
     "ownerly.com",
     "peoplelooker.com",
     "peoplesmart.com",
+    "publiclibraries.com",
     "reversephone.com",
+    "yellowbook.com",
 ]
 person_check = "sometimes"
 harm = "address"

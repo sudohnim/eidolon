@@ -172,8 +172,7 @@ If the trial fails two times, Eidolon stays a scanner with a good list of fixes.
 | 9. The letters | SITE-111, SITE-112 | They give data to more companies, so the trial must pass first | A person can turn them on, and `status` shows who got one |
 
 A few rows of section 8 wait for a row of section 9. Do them right after it.
-SITE-105 to SITE-110 need no code, so they can run beside the phases.
-SITE-105 and SITE-106 can start now.
+SITE-106 to SITE-110 need no code, so they can run beside the phases.
 
 ## 6. SEC - security
 
@@ -395,11 +394,11 @@ Eidolon takes such a link already, and the skill `search-removal` has the steps.
 
 | ID | Status | Where | Finding and proof | Fix | Done when |
 |---|---|---|---|---|---|
-| SITE-105 | open | `covers` in `eidolon/skills/broker-optout/sites/` | 22 of the missing sites belong to an owner that we know. For 18 of them, the directory names the form of this owner. The owner of `nevadaarrests.org` is a guess from its name. The register names 31 more sites of owners that we know. With `covers`, one request leaves them too, and a run gets no longer | Open the privacy page of each site, without personal data. If it leads to the form of the owner, add the site to `covers`. If it has its own form, write a playbook. If the first person has a page on one of these sites, search it again after the request of TRY-02. This proves `covers` | Each of the 53 sites is in a playbook, or the table says why not. The user said yes to each new `covers` |
+| SITE-105 | done | `covers` in `eidolon/skills/broker-optout/sites/` | 22 of the missing sites belong to an owner that we know. For 18 of them, the directory names the form of this owner. The owner of `nevadaarrests.org` is a guess from its name. The register names 31 more sites of owners that we know. With `covers`, one request leaves them too, and a run gets no longer | Open the privacy page of each site, without personal data. If it leads to the form of the owner, add the site to `covers`. If it has its own form, write a playbook. If the first person has a page on one of these sites, search it again after the request of TRY-02. This proves `covers` | Each of the 53 sites is in a playbook, or the table says why not. The user said yes to each new `covers` |
 | SITE-106 | open | New files in `eidolon/skills/broker-optout/sites/` | 19 people-search sites have no playbook | Visit each site without personal data, as the skill `update-playbook` says, and write its playbook. If it shows no page of a person, move it to SITE-111 | Each site of the group is in a playbook, or the table says why not |
 | SITE-107 | later | The same | After SITE-106. 9 sites that show who has a phone number have no playbook | As SITE-106. A search there can need the phone number of the person. Then it waits for the OK (WEB-03) | Each site of the group is in a playbook, or the table says why not |
-| SITE-108 | later | The same | After SITE-106. 25 sites show public records: voters (5), property (6), licenses and health workers (14). 10 of them have one owner and one structure | As SITE-106, with `steps_of` for the sites with one structure | Each site of the group is in a playbook, or the table says why not |
-| SITE-109 | later | The same | After SITE-106. 15 other sites have no playbook. Three of them look like companies without a page: `adstradata.com`, `atdata.com` and `thedatatrust.com`. The owner of `dexknows.com` is the one of `yellowpages.com` | As SITE-106 | Each site of the group is in a playbook, or the table says why not |
+| SITE-108 | later | The same | After SITE-106. 26 sites show public records: voters (5), property (7), licenses and health workers (14). 10 of them have one owner and one structure | As SITE-106, with `steps_of` for the sites with one structure | Each site of the group is in a playbook, or the table says why not |
+| SITE-109 | later | The same | After SITE-106. 16 other sites have no playbook. Three of them look like companies without a page: `adstradata.com`, `atdata.com` and `thedatatrust.com`. The owner of `dexknows.com` is the one of `yellowpages.com` | As SITE-106 | Each site of the group is in a playbook, or the table says why not |
 | SITE-110 | later | The same | After SITE-106. For 13 sites the directory has no opt-out link. Some of them can be only an advertisement for another site | As SITE-106. If a site only leads to another site, write this in the table | Each site of the group is in a playbook, or the table says why not |
 | SITE-111 | later | New file `companies.json` in `eidolon/data/`, new script in `bin/` | After TRY-04. 339 marketing and sales companies show no page of a person, so nobody can search them. The register has 205 of them, and 371 brokers that Optery does not have | A script makes one table from the [public file of the register](https://cppa.ca.gov/data_broker_registry/registry.csv): the name, the domain, the email address and the day. For the other 134 companies, take the address from their own privacy page. No company gets a playbook | Each company of the table has an address and its source |
 | SITE-112 | later | `eidolon/pipeline/leaks/brokers.py:35`, `deletion_request`, and the mailbox of UX-17 | After SITE-111 and UX-17. One letter can go to each company, and its text exists. 286 of the 408 brokers with 10 or more requests in a year did at least 95% of them. But some companies get a name and an email address that they do not have yet | The form has a box for the letters, and it is off. If the person turns it on, the OK also shows the letter, the number of companies and the file with their names. The server sends the letters after the requests to the sites. It sends them in groups, because Gmail stops at 500 emails in one day. A letter has only the name, the own email address and the state of the person. In California, DROP reaches the register, so only the other companies get a letter. For another person, a company can ask for a signed paper, so the first version is only for "This is me". `status` says who got a letter and who answered, and never says "gone". [Four states got a privacy law in 2026](https://www.multistate.us/insider/2026/10/28/twenty-four-states-now-have-comprehensive-consumer-privacy-laws): Alabama, Louisiana, Oklahoma and Vermont. Check if they go into `_DELETION_STATES` | With an invented mailbox, each company gets one letter. Nobody gets one while the box is off. No letter has another value |
@@ -408,18 +407,25 @@ The sites of each row:
 
 | Group | Row | Sites |
 |---|---|---|
-| PeopleConnect (`peopleconnect.us`) | SITE-105 | `backgroundhawk.com criminal.com criminaldatacheck.com criminalrecords.com easybackgroundchecks.com instantcheckspy.com northcarolinapublicrecords.org peoplefind.com publiclibraries.com publicrecords.com recordspage.org recordsquarry.com reversephonelookup.com sheriffsdepartment.net snoopstation.com`. From the register: `arrestrecordsearch.com backgroundchecks.us brbpub.com callercomplaints.com cellphonedirectory.com cheaterslie.com courthousedirectory.us courtlocations.com courtreference.com freebackgroundchecksusa.com freepeople-search.com getfullreport.com locaterecord.net onlinesearches.com peoplelookup.com publicrecords360.com recordlocator.net telephonenumberlookups.com unitedstatesbackgroundchecks.com` |
-| InfoPay (`infotracer.com`) | SITE-105 | `idstrong.com nevadaarrests.org propertychecker.com statecourts.org`. From the register: `entitycheck.com goodcar.com infopay.com peoplepublicrecords.org sentinex.org thepublicindex.org` |
-| BeenVerified (`beenverified.com`) | SITE-105 | `freephonetracer.com yellowbook.com`. From the register: `emailfinder.com famfinder.com wingmate.com` |
-| Whitepages (`whitepages.com`) | SITE-105 | `peoplesearch.com` |
-| Mississippi Tornado Alley (`fastpeoplesearch.com`) | SITE-105 | From the register: `phonebooks.com` |
-| Spokeo (`spokeo.com`) | SITE-105 | From the register: `family.me` |
-| Truth Now (`privatereports.com`) | SITE-105 | From the register: `inmatesearcher.com` |
 | People-search sites | SITE-106 | `addresssearch.com californiacriminalrecords.org dobsearch.com freebackgroundcheck.org idcrawl.com lookups.io open-public-records.com openpeoplesearch.com peoplewhiz.com peoplewhizr.com persopo.com publicrecordcenter.com publicrecords.searchsystems.net publicrecordsnow.com searchusapeople.com socialcatfish.com truthviewer.com ufind.name wyty.com` |
 | Phone numbers | SITE-107 | `callersmart.com confidentialphonelookup.com lookify.io numlookup.com phonenumberinfo.us phonenumbers.org revealphoneowner.com sync.me zlookup.com` |
-| Voters, property and licenses | SITE-108 | `alarmscalifornia.org californiabrokers.org californiaengineering.org californialicensing.org californianursing.org californiapharmacists.org coloradoresidentdirectory.com connecticutresidentdirectory.com contractorscalifornia.org dentistscalifornia.org firearmscalifornia.org floridaparcels.com floridavoterdirectory.com healthgrades.com michiganresidentdatabase.com mineralholders.com njpropertyrecords.com notariescalifornia.com npiprofile.com opengovwa.com opennpi.com propertyiq.com propertyreach.com realtyhop.com voterrecords.com` |
-| Companies, schools and others | SITE-109 | `adstradata.com atdata.com birdeye.com city-data.com classmates.com dexknows.com dnb.com heartbeat.ai importkey.com mapquest.com maxpreps.com patronview.com thedatatrust.com uloop.com yellowpagesdirectory.com` |
+| Voters, property and licenses | SITE-108 | `alarmscalifornia.org californiabrokers.org californiaengineering.org californialicensing.org californianursing.org californiapharmacists.org coloradoresidentdirectory.com connecticutresidentdirectory.com contractorscalifornia.org dentistscalifornia.org firearmscalifornia.org floridaparcels.com floridavoterdirectory.com healthgrades.com michiganresidentdatabase.com mineralholders.com njpropertyrecords.com notariescalifornia.com npiprofile.com opengovwa.com opennpi.com propertychecker.com propertyiq.com propertyreach.com realtyhop.com voterrecords.com` |
+| Companies, schools and others | SITE-109 | `adstradata.com atdata.com birdeye.com city-data.com classmates.com dexknows.com dnb.com entitycheck.com heartbeat.ai importkey.com mapquest.com maxpreps.com patronview.com thedatatrust.com uloop.com yellowpagesdirectory.com` |
 | No opt-out link in the directory | SITE-110 | `backgroundcheckme.org backgroundchecks.me backgroundchecks.org localcrimenews.com newyorkpublicrecords.org oregonpublicrecords.org people-search.org peoplesearchexpert.com processingbordeaux.org publicrecordscenter.org publicrecordsreviews.com publicsrecords.com top4backgroundchecks.com` |
+
+Sites that get no playbook:
+
+On 2027-01-01 I opened each of these sites.
+None of them shows a page of a person that a request can remove.
+
+| Row | Sites | Why |
+|---|---|---|
+| SITE-105 | `backgroundhawk.com criminal.com criminaldatacheck.com instantcheckspy.com` | Their search opens TruthFinder, which the playbook of `peopleconnect.us` covers |
+| SITE-105 | `inmatesearcher.com nevadaarrests.org recordspage.org recordsquarry.com sheriffsdepartment.net` | They have guides and lists of offices, or a search that finds nobody |
+| SITE-105 | `thepublicindex.org` | It says that its results and requests belong to the sites that it links to |
+| SITE-105 | `goodcar.com infopay.com wingmate.com` | Cars, the page of the company, and an app for coaches |
+| SITE-105 | `northcarolinapublicrecords.org` | It is now Privacy Bee, a service for removals |
+| SITE-105 | `family.me idstrong.com peoplepublicrecords.org sentinex.org` | They do not answer, or they are empty |
 
 ### Open rows of the old plan
 

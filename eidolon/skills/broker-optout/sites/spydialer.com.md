@@ -1,6 +1,7 @@
 +++
 site = "spydialer.com"
 name = "SpyDialer"
+covers = ["phonebooks.com"]
 person_check = "sometimes"
 harm = "address"
 way = "form"

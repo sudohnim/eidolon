@@ -92,6 +92,7 @@ covers = [
     "searchquarry.com",
     "southcarolinacourtrecords.us",
     "southdakotacourtrecords.us",
+    "statecourts.org",
     "staterecords.org",
     "tennesseearrests.org",
     "tennesseecourtrecords.us",
