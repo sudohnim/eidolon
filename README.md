@@ -29,7 +29,7 @@ More about the scan:
 ## What leaves your computer
 
 - A source gets only the identifier that it searches for, such as the email or the name. The report lists the hosts of each source, but not the hosts of the profile pictures and not the sites that Maigret and Blackbird check.
-- **In an MCP client, the model of the client reads what the tools return.** With Claude, the leaks and the reports go to Anthropic. Leaked passwords do not: only `reveal_credentials` returns them, and only when you ask.
+- **In an MCP client, the model of the client reads what the tools return.** With Claude, the leaks and the reports go to Anthropic. Leaked passwords do not: only `reveal_credentials` returns them, and only after your yes.
 - The command line sends nothing to a model.
 - Eidolon has no telemetry.
 

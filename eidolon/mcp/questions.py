@@ -55,6 +55,23 @@ def is_alone(name: str, arguments: dict[str, Any]) -> bool:
     return name in _SEARCHES and searched and not question(name, arguments)
 
 
+def unasked(name: str, scan_id: str) -> str:
+    """The error for a client that cannot show the question of a call."""
+    error = (
+        "This client cannot show the question of eidolon to the user, so eidolon "
+        "stopped this call."
+    )
+    if name == "reveal_credentials":
+        return error
+    command, then = (
+        ("fix", "get_plan") if name == "update_plan" else ("optout", "get_run")
+    )
+    return (
+        f"{error} Ask the user to run `eidolon {command} {scan_id}` in a terminal, and "
+        f"to answer there. Then call {then}. Never run it yourself."
+    )
+
+
 def _lines(title: str, values: list[Any]) -> str:
     return "\n".join([title, *(f"- {sanitize_inline(x)}" for x in values)])
 

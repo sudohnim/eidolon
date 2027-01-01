@@ -17,7 +17,6 @@ from mcp.server.fastmcp.server import Settings
 from mcp.types import (
     ClientCapabilities,
     ElicitationCapability,
-    TextContent,
     ToolAnnotations,
 )
 from pydantic import BaseModel, ValidationError
@@ -56,11 +55,9 @@ class _Server(FastMCP):
             asked = questions.question(name, arguments)
             if config.is_unattended() and not questions.is_alone(name, arguments):
                 raise ToolError(questions.ALONE)
-            proved = not asked or await self._ask(asked)
-            if name == "approve_batch" and not proved:
-                raise ToolError(NO_OK)
-            result = await super().call_tool(name, arguments)
-            return result if proved else _with_note(result)
+            if asked and not await self._ask(asked):
+                raise ToolError(questions.unasked(name, arguments["scan_id"]))
+            return await super().call_tool(name, arguments)
         except ToolError as exc:
             cause = exc.__cause__
             if isinstance(cause, ValidationError):
@@ -85,27 +82,6 @@ class _Server(FastMCP):
 
 class _Yes(BaseModel):
     """The yes of the user is the answer, so the form has no field."""
-
-
-#: the client has no way to show a question of the server
-UNPROVED = (
-    "This client cannot show the question of eidolon to the user. If you did not ask "
-    "the USER in the chat, ask now: an answer of yours does not count."
-)
-
-#: an OK lets data go out, so a note is not enough
-NO_OK = (
-    "This client cannot show the question of eidolon to the user, so nothing is "
-    "approved. Ask the user to run `eidolon optout SCAN_ID` in a terminal and to give "
-    "the OK there. Then call get_run. Never run it yourself."
-)
-
-
-def _with_note(result: Any) -> Any:
-    note = TextContent(type="text", text=UNPROVED)
-    if isinstance(result, tuple):
-        return [*result[0], note], result[1]
-    return [*result, note]
 
 
 #: a page can hold a text that is written for the model that reads it

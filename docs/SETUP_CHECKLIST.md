@@ -125,7 +125,8 @@ It stops each step that types or clicks on a site before your OK for the batch, 
 It reads the page before each of these steps, and stops the step if the page or its form belongs to another site.
 Give it the same `RESULTS_OUTPUT_PATH` as `eidolon-mcp`, if you set one: it reads your OKs there.
 Remove the other browsers from this client, because it checks only its own.
-If the client cannot show a question of the server, run `eidolon optout` in a terminal and give the OK there.
+If the client cannot show a question of the server, the server records no answer and no OK.
+Then run `eidolon optout` in a terminal, and answer there. For the results that are no people-search page, run `eidolon fix`.
 
 Then tell the agent the names in the file, not the values.
 Keep the window visible, because some sites refuse a browser without one.

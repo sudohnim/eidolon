@@ -91,19 +91,18 @@ def test_a_call_that_decides_nothing_asks_nothing(scan_id):
         assert not result.isError and asked == []
 
 
-def test_a_client_without_questions_gets_a_note(scan_id):
-    result, _ = call("update_plan", None, scan_id=scan_id, mine=[NUWBER])
-    assert "an answer of yours does not count" in result.content[-1].text
-    result, _ = call("get_plan", None, scan_id=scan_id)
-    assert "does not count" not in result.content[-1].text
-
-
-def test_a_client_without_questions_cannot_approve(scan_id):
-    server.update_plan(scan_id, mine=[NUWBER])
-    before = statuses(scan_id)
-    result, _ = call("approve_batch", None, scan_id=scan_id, batch=[ITEM])
-    assert result.isError and "eidolon optout" in result.content[0].text
-    assert statuses(scan_id) == before
+@pytest.mark.parametrize("name, arguments, _", CALLS)
+def test_a_client_without_questions_cannot_answer_for_the_user(
+    scan_id, name, arguments, _
+):
+    before = statuses(scan_id), repository.load(scan_id).leaks
+    result, _ = call(name, None, scan_id=scan_id, **arguments)
+    [text] = result.content
+    assert result.isError and "cannot show the question" in text.text
+    command = {"update_plan": "fix", "reveal_credentials": ""}.get(name, "optout")
+    assert (f"`eidolon {command} {scan_id}`" in text.text) == bool(command)
+    assert (statuses(scan_id), repository.load(scan_id).leaks) == before
+    assert not call("get_plan", None, scan_id=scan_id)[0].isError
 
 
 def test_the_user_sees_what_a_text_argument_does(scan_id):
