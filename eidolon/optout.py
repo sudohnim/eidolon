@@ -73,7 +73,7 @@ def run(state: ScanState, ask: Ask) -> None:
         rows = [
             hide(r) | {"page": r["page"], "link": hide(r["page"])} for r in now["sites"]
         ]
-        if step == "wait":
+        if not rows:
             break
         if step in ("approve", "list"):
             step = rows[0]["step"]
@@ -108,7 +108,7 @@ def run(state: ScanState, ask: Ask) -> None:
                 later.add(rows[0]["page"] or rows[0]["site"])
             else:
                 state = _record(state, rows[0], ANSWERS[step][answer][1])
-    print("\nThe rest is for later." if later else f"\n{now['do']}.")
+    print(f"\n{'The rest is for later' if later else optouts.STEPS['wait']}.")
     if now["next_search"]:
         print(f"Run 'eidolon optout' again on {now['next_search']}.")
 

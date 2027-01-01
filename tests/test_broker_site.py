@@ -80,7 +80,7 @@ def test_the_loop_removes_each_record_and_proves_it(site, peek):
 
     shows = {"name": "Jane Quackenbush", "addresses": ["Albany, NY"]}
     run = tell("found", pages=[SeenPage(url=link, **shows) for link in links])
-    server.update_plan(person, mine=links)
+    invented.decide(person, mine=links)
     assert run["step"] == "approve"
 
     def say_yes():

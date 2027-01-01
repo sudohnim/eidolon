@@ -74,10 +74,10 @@ Eidolon never asks for a thing that it can find or do itself.
 | Tool | What it does | What it replaces |
 |---|---|---|
 | `start` | Opens the form: who it is, the details and the consent. It gives the agent the names of the fields, never a value | `authorized_by` and `reason` |
-| `next_step` | Gives one step with its sites, or the link from an email, and the text of each playbook one time | `get_run`, `get_playbook`, `get_plan` |
+| `next_step` | Gives one step with its sites, or the link from an email, and the text of each playbook one time. The leaks come last | `get_run`, `get_playbook`, `get_plan` |
 | `record` | Takes many results in one call, and gives only what changed | `add_page`, `update_run`, `update_plan` |
 | `approve` | The server shows the batch with its values, and the user answers | `approve_batch` |
-| `get_steps` | Gives the steps of one type of fix to a client without skills | `get_steps` |
+| `get_steps` | Gives one leak with its proof and the steps that close it | `get_steps`, `get_plan` |
 | `scan` | Starts a scan of the person, also the second one | `scan_target`, `verify_plan` |
 | `status` | Gives one page: what is open, sent and gone, and what the user does until when | `scan_status`, `list_scans`, `get_report` |
 
@@ -119,8 +119,8 @@ One thing has one name in each text for the user.
 | Sites and companies on the list of Optery that Eidolon covers | 197 of 639 | 300, and 639 with the letters |
 | Answers in the terminal before the first request | 137 | 3 |
 | Values that the model types | All | 0 |
-| Tools of the server | 18 | 7 |
-| Skills | 9 | 1 |
+| Tools of the server | 18, and 11 after CUT-16 | 7 |
+| Skills | 9, and 2 after CUT-17 | 1 |
 | Lines of code | 16,620 | Less than 14,000 |
 | Packages | 130 (264 MB) | 115 (160 MB) or fewer |
 
@@ -255,7 +255,7 @@ The column "Lines" has what I measured: first the code, and then scripts, data o
 |---|---|---|---|---|---|---|
 | CUT-01 | later | `eidolon/sources/ghunt.py`, `eidolon/sources/blackbird.py`, `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `bin/run.sh`, `bin/check.sh`, `bin/ghunt-login.sh`, `bin/patch-ghunt.py` | After USER-21 | Remove these files, their tests and their text in the documents. Remove `ghunt` and the override of Pillow from `pyproject.toml`, and require `pillow>=13`, because `uvx` ignores an override | 217, 417 scripts, 200 tests | `uv.lock` has no GHunt. The user deletes its Google login and its image |
 | CUT-02 | later | `eidolon/app/batch.py`, `eidolon/app/jobs.py`, `eidolon/mcp/server.py`, `eidolon/commands.py` | After USER-22 | Remove the scan of many people | 239, 143 tests | No file names a batch scan |
-| CUT-03 | later | `eidolon/report/builders.py`, `eidolon/report/sections.py`, `eidolon/mcp/server.py`, `eidolon/core/log.py` | After USER-23 | Remove `reveal_credentials` and the list of passwords behind it | 146 | No tool returns a password in plain text |
+| CUT-03 | later | `eidolon/report/builders.py`, `eidolon/report/sections.py`, `eidolon/mcp/server.py` | After USER-23 | Remove `reveal_credentials` and the list of passwords behind it | 146 | No tool returns a password in plain text |
 | CUT-04 | later | `eidolon/pipeline/paths.py`, `eidolon/pipeline/closing.py` | After USER-24 | Remove the paths, `--hide` and `--from` | 625, 412 tests | The list of leaks needs no plan of changes |
 | CUT-05 | later | `eidolon/pipeline/orgs.py`, `eidolon/sources/public_records.py`, `eidolon/sources/opencorporates.py`, `eidolon/sources/ny_corporations.py`, `eidolon/sources/courtlistener.py`, `eidolon/sources/sec.py` | After USER-25 | Remove the company and court sources and their keys | 774, 431 tests | The registry has only sources that find a leak to close |
 | CUT-06 | later | `eidolon/sources/state_registers.py`, `eidolon/sources/phone_registers.py`, `eidolon/sources/fec.py`, `eidolon/data/registers.json` | After USER-26 and TRY-03 | Keep only what found a leak | 771, 756 data, 568 tests | The registry names the leak that each of these sources found |
@@ -268,7 +268,7 @@ The column "Lines" has what I measured: first the code, and then scripts, data o
 | CUT-13 | done | `bin/mutate.py`, `bin/setup.sh`, `.githooks/pre-commit` | Nothing uses `mutate.py` (139 lines). `setup.sh` has 110 lines for three commands. The hook of Git repeats `bin/lint.sh` | Remove the first two, and write the three commands in the readme. The hook of Git calls `bin/lint.sh` | 249 scripts | Each file in `bin/` has a caller or a line in the documents |
 | CUT-14 | later | `eidolon/core/repository.py`: `is_personal`, `_read`, `eidolon/app/runner.py`: `plan_of` | After SEC-16. The program reads the formats of old versions, and no version was released | Remove this code, and the line in `close` (`eidolon/pipeline/closing.py`) for the pages of an older list. The old scans go with SEC-16 | About 60 | A scan of an old version gives one clear error |
 | CUT-15 | later | `eidolon/fix.py`, `eidolon/optout.py` | After USER-28 and UX-10. Three modules have nearly the same name: `core/optout.py`, `app/optouts.py` and `optout.py` | Remove both loops, the change of a GitHub profile, `undo` and `mail-filter`. One module stays for the model and one for the loop | 610 | The terminal has four commands |
-| CUT-16 | later | `eidolon/mcp/server.py`, `eidolon/mcp/questions.py` | After USER-22, USER-23 and WEB-04. 18 tools had 22,999 characters of text, and each chat with Eidolon loads it. `get_playbook`, `get_evidence`, `cancel_scan` and the JSON report are gone now | Remove the old tools of section 3, and the JSON report | 45, and the old tools | The server has 7 tools with less than 8,000 characters of text |
+| CUT-16 | later | `eidolon/mcp/server.py`, `eidolon/mcp/questions.py` | After USER-22, USER-23, WEB-04 and UX-13. 18 tools had 22,999 characters of text, and each chat with Eidolon loads it. 11 tools are left, with 13,700 characters. The leaks are in the loop now | Remove the last four: `scan_batch` (USER-22), `reveal_credentials` (USER-23), `check_link` (WEB-04) and `get_report` (UX-13) | 45, and the old tools | The server has 7 tools with less than 8,000 characters of text |
 | CUT-17 | later | `eidolon/skills/` | After CUT-16 and WEB-04. Nine skills had 614 lines, and copied 6 rules 32 times. `close-leaks` has the steps of all leaks now, and `update-playbook` is in `.claude/skills/`. `broker-optout` stays alone until WEB-04, because its hook asks the user for each other site | One skill `eidolon`: the rules one time, and one file for each type of fix | 614 | Each rule is in one place |
 
 The rows that wait for USER-21 to USER-28 remove 2,611 lines of code, and 771 more if no register finds a leak.

@@ -18,7 +18,7 @@ from eidolon.core.pages import SeenPage
 from eidolon.core.playbooks import playbooks
 from eidolon.mcp import server
 from eidolon.pipeline.look import site_links
-from tests.invented import JANE, tell, typed
+from tests.invented import JANE, decide, tell, typed
 
 SPOKEO = "https://www.spokeo.com/p/1"
 #: the site asks for the name, the birth date, the street and the city
@@ -187,7 +187,7 @@ def ready(person, *links, **shows):
         page = SeenPage(url=link, name=JANE.name, **shows)
         found = SiteResult(site=page.site.site, status="found", pages=[page])
         server.record([found], person)
-    server.update_plan(person, mine=[*links])
+    decide(person, mine=[*links])
 
 
 def statuses():

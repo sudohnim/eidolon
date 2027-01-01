@@ -80,7 +80,7 @@ class ScanRequest(Details):
     hide: list[Hide] = Field(
         default=[],
         description="What the USER wants to keep private. The scan then finds the "
-        "paths to it: see get_plan.",
+        "paths to it.",
     )
     start_from: list[str] = Field(
         default=[],

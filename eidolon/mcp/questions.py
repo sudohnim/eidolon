@@ -7,26 +7,21 @@ import shlex
 from collections import Counter
 from collections.abc import Callable, Collection, Sequence
 from typing import Any, NamedTuple, get_args
-from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field, ValidationError, create_model
 
-from eidolon.app.optouts import SiteResult
-from eidolon.app.runner import state_of
+from eidolon.app.optouts import SiteResult, of_user
 from eidolon.core import people, repository
 from eidolon.core.details import Details, field_of
-from eidolon.core.pages import SeenPage
-from eidolon.core.playbooks import Need, playbook_of, playbooks
+from eidolon.core.playbooks import Need, playbooks
 from eidolon.core.request import problems
-from eidolon.core.streets import hider, town
+from eidolon.core.streets import town
 from eidolon.pipeline.leaks.common import listed
 from eidolon.report.sanitize import sanitize_inline
 from eidolon.utils import counted
 
 Row = dict[str, Any]
 Hide = Callable[[Any], Any]
-#: the arguments that a client can send as a JSON text
-_NESTED = ("page", "mine", "not_mine", "results")
 
 
 class Yes(BaseModel):
@@ -41,9 +36,9 @@ class Question(NamedTuple):
 
 
 def parsed(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
-    """The arguments as the tool reads them: the user must see what it does."""
+    """The arguments as the tool reads them: a client can send a JSON text."""
     out = dict(arguments)
-    for key in _NESTED if name in (*_QUESTIONS, "record") else ():
+    for key in ("results", "leaks") if name == "record" else ():
         if isinstance(value := out.get(key), str) and value[:1] in ("[", "{"):
             out[key] = json.loads(value)
     return out
@@ -58,20 +53,8 @@ def question(name: str, arguments: dict[str, Any]) -> Question | None:
     return _QUESTIONS[name](**arguments | {"person": person})
 
 
-def answered(arguments: dict[str, Any], said: BaseModel) -> dict[str, Any]:
-    """The arguments with only the values that the user left in the form."""
-    left = {
-        key: [x for n, x in enumerate(arguments[key]) if f"{n}" in ticked]
-        for key, ticked in said
-    }
-    return arguments | left
-
-
 #: what a run without the user can call: it searches and prepares
-_SEARCHES = (
-    *("get_plan", "get_steps", "next_step", "check_link"),
-    *("add_page", "record", "status"),
-)
+_SEARCHES = ("get_steps", "next_step", "check_link", "record", "status")
 ALONE = (
     "This run is without the user, so it only searches and prepares. Leave this step "
     "for the user, and go on with the next search."
@@ -81,8 +64,8 @@ ALONE = (
 def is_alone(name: str, arguments: dict[str, Any]) -> bool:
     """If a run without the user can do this call."""
     results = ("found", "not found", "gone", "broken", "needs user")
-    said = [SiteResult.model_validate(x) for x in arguments.get("results", [])]
-    searched = all(x.status in results for x in said)
+    said = [SiteResult.model_validate(x) for x in arguments.get("results") or []]
+    searched = all(x.status in results for x in said) and not arguments.get("leaks")
     return name in _SEARCHES and searched and not question(name, arguments)
 
 
@@ -100,19 +83,13 @@ def unasked(name: str, arguments: dict[str, Any]) -> str:
             f"{_NO_FORM} Ask the user to run `{who}` in a terminal. Then call "
             "next_step or scan. Never run it yourself."
         )
-    person = people.hint(people.named(str(arguments.get("person") or "")).id)
-    said = [*(arguments.get("mine") or []), *(arguments.get("not_mine") or [])]
-    about_pages = any(playbook_of(urlsplit(x).hostname or "") for x in said)
-    if name == "reveal_credentials":
+    if name != "approve":
         return _NO_FORM
-    command, then = (
-        ("fix", "get_plan")
-        if name == "update_plan" and not about_pages
-        else ("optout", "next_step")
-    )
+    person = people.hint(people.named(str(arguments.get("person") or "")).id)
     return (
-        f"{_NO_FORM} Ask the user to run `eidolon {command}{person}` in a terminal, "
-        f"and to answer there. Then call {then}. Never run it yourself."
+        f"{_NO_FORM} Ask the user to run `eidolon optout{person}` in a terminal, and "
+        f"for the leaks `eidolon fix{person}`, and to answer there. Then call "
+        "next_step. Never run it yourself."
     )
 
 
@@ -211,6 +188,7 @@ _PAGES = {
     "ask": "{} can be about another person. A yes is also the OK.",
     "gone": "A new search does not show {}.",
     "check": "The sites of {} found nobody. Correct a value first.",
+    "leak": "{} of the scan can be about another person.",
 }
 
 
@@ -222,7 +200,7 @@ def about_pages(
     the reason. ``said_of`` reads the answer."""
     count = Counter("approve" if x["step"] == "add" else x["step"] for x in rows)
     text = "\n".join(
-        x.format(counted(count[step], "page"))
+        x.format(counted(count[step], "result" if step == "leak" else "page"))
         for step, x in _PAGES.items()
         if count[step]
     )
@@ -231,7 +209,8 @@ def about_pages(
     gone = {n: x for n, x in asked.items() if x["step"] == "gone"}
     said, facts = typed(one), {n: hide(_facts(x)) for n, x in asked.items()}
     fields = {x: _line_of(x, said[x], look[x]) for x in said if x in look}
-    gets = [what_sites_get(one, [x for x in rows if x["step"] != "gone"], look)]
+    sites = [x for x in rows if x["step"] not in ("gone", "leak")]
+    gets = [what_sites_get(one, sites, look)]
     if send:
         # most pages show the same, so the question says it one time
         [(usual, _)] = Counter(facts[n] for n in send).most_common(1)
@@ -255,8 +234,38 @@ def about_pages(
             about = "\n".join([f"{x['name']}: {facts[n]}", link, *gets])
             gets = []
             fields[f"page_{n}"] = _box(f"Is this {you(one)}?", about)
+        if x["step"] == "leak":
+            fields[f"page_{n}"] = _about_leak(you(one), hide(x))
     label = sanitize_inline(one.label)
     return Question(f"{label}: {text}", create_model("Pages", **fields))
+
+
+#: the key of the answer that no result of a leak is about the person
+_NONE = "none"
+
+
+def _about_leak(who: str, row: Row) -> Any:
+    """One result of the scan, or a list of results that say the same."""
+    several = row["values"] if len(row["values"]) > 1 else []
+    links = dict.fromkeys(x for x in row["links"] if x and x not in several)
+    about = "\n".join(map(sanitize_inline, [row["name"], *links]))
+    if not several:
+        return _box(f"Is this {who}?", about)
+    options = {f"{n}": sanitize_inline(x) for n, x in enumerate(several)}
+    options[_NONE] = "None of these"
+    return _boxes(f"Which are {who}?", about, options, [])
+
+
+def about_answers(one: people.Person, was: dict[str, bool], hide: Hide) -> Question:
+    """All pages that have an answer, so that the user can correct a wrong one."""
+    if not was:
+        raise ValueError("no page has an answer yet")
+    options = {f"{n}": sanitize_inline(hide(x)) for n, x in enumerate(was)}
+    ticked = [f"{n}" for n, yours in enumerate(was.values()) if yours]
+    about = "Untick what is about another person"
+    yours = _boxes(f"Which are {you(one)}?", about, options, ticked)
+    text = f"{sanitize_inline(one.label)}: Is this right?"
+    return Question(text, create_model("Answers", yours=yours))
 
 
 def you(one: people.Person) -> str:
@@ -303,15 +312,19 @@ def _sites(names: Sequence[str], every: list[str]) -> str:
 
 
 def said_of(rows: list[Row], said: BaseModel) -> dict[tuple[str, str], bool | None]:
-    """(the step of a page, the page) -> yes, no or nothing"""
-    lists = [value for _, value in said if isinstance(value, list)]
-    ticked = {key for keys in lists for key in keys}
-    return {
-        (row["step"], row["page"]): (
-            getattr(said, f"page_{n}") if row["step"] == "ask" else f"{n}" in ticked
-        )
-        for n, row in enumerate(rows)
-    }
+    """(the step of a page, the page) -> yes, no or nothing. A leak has one answer for
+    each of its values."""
+    ticked = {*getattr(said, "send", []), *getattr(said, "gone", [])}
+    out: dict[tuple[str, str], bool | None] = {}
+    for n, row in enumerate(rows):
+        answer = getattr(said, f"page_{n}", f"{n}" in ticked)
+        if isinstance(answer, list):
+            no = False if _NONE in answer else None
+            for m, value in enumerate(row["values"]):
+                out[row["step"], value] = f"{m}" in answer or no
+        else:
+            out[row["step"], [*row.get("values", []), row["page"]][0]] = answer
+    return out
 
 
 def _facts(row: Row) -> str:
@@ -322,31 +335,17 @@ def _facts(row: Row) -> str:
     return sanitize_inline(", ".join(facts)) or "no name"
 
 
-def _decisions(
-    person: str, mine: Any = None, not_mine: Any = None, **_: Any
-) -> Question | None:
-    hide = hider(state_of(person))
-    said = {
-        "mine": ("About you", mine),
-        "not_mine": ("About another person", not_mine),
-    }
-    fields = {}
-    for name, (title, values) in said.items():
-        if values:
-            shown = {f"{n}": sanitize_inline(x) for n, x in enumerate(hide([*values]))}
-            fields[name] = _boxes(title, "Untick what is wrong", shown, list(shown))
-    if not fields:
-        return None
-    return Question("Is this correct?", create_model("Said", **fields))
-
-
-def _page(page: Any, link_from_user: bool = False, **_: Any) -> Question | None:
-    seen = SeenPage.model_validate(page)
-    if seen.gone and not seen.site:
-        return Question(f"Is this page gone?\n{sanitize_inline(seen.url)}")
-    if link_from_user:
-        return Question(f"Did you give this link?\n{sanitize_inline(seen.url)}")
-    return None
+def _links(results: Any = None, **_: Any) -> Question | None:
+    """A page of a site without a playbook: only the user can give its link."""
+    said = [SiteResult.model_validate(x) for x in results or []]
+    lines = [
+        f"{'Is this page gone?' if x.gone else 'Did you give this link?'} {x.url}"
+        for pages in map(of_user, said)
+        for x in pages
+    ]
+    if len(lines) > 3:
+        raise ValueError("record at most three links of the user in one call")
+    return Question("\n".join(map(sanitize_inline, lines))) if lines else None
 
 
 def _passwords(person: str, **_: Any) -> Question:
@@ -357,7 +356,6 @@ def _passwords(person: str, **_: Any) -> Question:
 
 
 _QUESTIONS: dict[str, Callable[..., Question | None]] = {
-    "update_plan": _decisions,
-    "add_page": _page,
+    "record": _links,
     "reveal_credentials": _passwords,
 }

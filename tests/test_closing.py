@@ -34,7 +34,7 @@ from eidolon.pipeline.paths import Fix, cheapest
 from eidolon.pipeline.steps import save_node
 from eidolon.report.builders import build_report_model
 from eidolon.report.markdown import render_markdown
-from tests.invented import intake, run_scan
+from tests.invented import decide, intake, scan_person, shown
 
 HOME = "12 Oak St, Albany, NY 12207"
 
@@ -206,7 +206,7 @@ def test_a_leak_shows_the_address_and_cannot_be_closed():
 
 def test_a_result_for_the_exact_email_is_sure():
     request = ScanRequest(email="testuser@example.com", hide=["address"])
-    state = repository.load(run_scan(request).person)
+    state = repository.load(scan_person(request).person)
     ways = {p.steps[-1].label: p.status for p in state.paths}
     assert ways["the domain testuserconsulting.com"] == "open"
     assert ways["a leaked record of your email"] == "open"
@@ -715,7 +715,7 @@ def test_fix_asks_which_pages_are_about_the_user(monkeypatch, capsys):
 
 def test_fix_does_not_choose_between_two_people(monkeypatch):
     for name in ("John Smith", "Mary Jones"):
-        run_scan(ScanRequest(name=name, state="CA"))
+        scan_person(ScanRequest(name=name, state="CA"))
     monkeypatch.setattr("builtins.input", lambda _: pytest.fail("it asked"))
     with pytest.raises(SystemExit, match="name the person"):
         fix.main(["fix"])
@@ -737,18 +737,18 @@ def test_fix_never_changes_the_github_account_of_somebody_else(monkeypatch):
 
 def test_a_full_scan_writes_the_plan_and_the_next_one_continues_it():
     john = ScanRequest(name="John Smith", state="CA")
-    first = run_scan(john.model_copy(update={"hide": ["address"]}))
+    first = scan_person(john.model_copy(update={"hide": ["address"]}))
     state = runner.scan_person(first.person)
     assert state.hide == ["address"]
     assert len(repository.scans(first.person)) == 2
     text = render_markdown(build_report_model(state))
     assert "## How to Close the Leaks" in text
-    assert run_scan(john).person == first.person
+    assert scan_person(john).person == first.person
     assert repository.load(first.person).hide == ["address"]
 
 
 def test_verify_scans_again_and_asks_nothing(monkeypatch):
-    first = run_scan(ScanRequest(name="John Smith", state="CA"))
+    first = scan_person(ScanRequest(name="John Smith", state="CA"))
     monkeypatch.setattr("builtins.input", lambda _: pytest.fail("it asked"))
     fix.main(["verify"])
     last = runner.plan_of()
@@ -758,16 +758,21 @@ def test_verify_scans_again_and_asks_nothing(monkeypatch):
 def test_the_mcp_tools_show_and_change_the_plan():
     first = scan(account("GitHub", **NAMED), broker())
     save_node(first)
-    first = server.get_plan()["leaks"][0]
-    after = server.update_plan(done=[first["id"]])
-    assert {x["id"]: x["status"] for x in after["leaks"]}[first["id"]] == "done"
-    with pytest.raises(ValueError, match="no leak nope"):
-        server.update_plan(done=["nope"])
-    server.update_plan(not_mine=[HOME])
+    first = runner.state_of().leaks[0].id
+    after = server.record(leaks={first: "done", "nope": "done"})
+    assert after["changed"] == [f"{first}: done"]
+    assert after["errors"] == ["no leak nope in this scan"]
+    assert server.get_steps(first)["leak"]["status"] == "done"
+    assert "a new scan can prove 1 change." in server.status()
+    with pytest.raises(ValueError, match="^no leak nope in this scan$"):
+        server.record(leaks={"nope": "done"})
+    with pytest.raises(ValueError, match="give results, leaks or both"):
+        server.record()
+    decide(not_mine=[HOME])
     after = runner.plan_of()
     assert after.paths == [] and titles(after) == []
     with pytest.raises(ValueError, match="no person 'missing'"):
-        server.get_plan("missing")
+        server.next_step("missing")
 
 
 def test_a_private_fact_that_no_page_leads_to_gets_an_answer():
@@ -777,10 +782,10 @@ def test_a_private_fact_that_no_page_leads_to_gets_an_answer():
     for state, says in ((safe, True), (known, True), (found, False)):
         assert (text in render_markdown(build_report_model(state))) == says
         repository.save(state)
-        assert (server.get_plan().get("no_way") == text) == says
+        assert (f"{text}." in server.status()) == says
     same = scan(username=None, email="jane@b.com", hide=["email"])
     repository.save(same)
-    assert "no_way" not in server.get_plan("jane")
+    assert "We found no way" not in server.status("jane")
 
 
 def test_an_answer_about_a_person_takes_no_id():
@@ -788,7 +793,7 @@ def test_an_answer_about_a_person_takes_no_id():
     repository.save(state)
     [leak] = state.leaks
     with pytest.raises(ValueError, match=f"{leak.id} is a leak: give its values"):
-        server.update_plan(mine=[leak.id])
+        decide(mine=[leak.id])
 
 
 @pytest.mark.parametrize("status", ["undecided", "closed"])
@@ -803,17 +808,16 @@ def test_a_leak_that_takes_no_answer_gives_an_error(status):
     )
     [leak] = state.leaks
     with pytest.raises(ValueError, match=f"{leak.id} is {status}"):
-        server.update_plan(not_wanted=[leak.id])
+        server.record(leaks={leak.id: "not wanted"})
     assert runner.plan_of().leaks[0].status == status
 
 
 def test_the_plan_has_only_what_a_client_needs():
     save_node(scan(account("GitHub", **NAMED), broker("confirmed")))
-    plan = server.get_plan()
-    assert plan["pages"] == {"ready": 1}
-    [first] = plan["leaks"]
-    assert first == {
-        "id": first["id"],
+    assert shown() == {"ready": 1}
+    [first] = runner.state_of().leaks
+    assert server.get_steps(first.id)["leak"] == {
+        "id": first.id,
         "leak": "A stranger who knows your username can find your home address through "
         "GitHub",
         "proof": [
@@ -843,23 +847,19 @@ def test_the_plan_has_only_what_a_client_needs():
 
 def test_each_answer_can_change():
     save_node(scan(account("GitHub", **NAMED), broker()))
-    first = server.get_plan()["leaks"][0]["id"]
-
-    def after(**said):
-        leaks = server.update_plan(**said)["leaks"]
-        return {x["id"]: x["status"] for x in leaks}
-
-    for key, status in (
+    first = runner.state_of().leaks[0].id
+    for said, status in (
         ("done", "done"),
-        ("not_wanted", "accepted"),
-        ("open_again", "open"),
+        ("not wanted", "accepted"),
+        ("open", "open"),
         ("done", "done"),
     ):
-        assert after(**{key: [first]})[first] == status
+        server.record(leaks={first: said})
+        assert {x.id: x.status for x in runner.state_of().leaks}[first] == status
     assert len(runner.plan_of().paths) == 1
-    after(not_mine=[HOME])
+    decide(not_mine=[HOME])
     assert runner.plan_of().paths == []
-    after(mine=[HOME])
+    decide(mine=[HOME])
     assert len(runner.plan_of().paths) == 1
 
 
@@ -868,10 +868,11 @@ def test_the_command_and_the_mcp_tool_show_the_same_leaks(monkeypatch, capsys):
     monkeypatch.setattr("builtins.input", lambda _: "l")
     fix.main(["fix"])
     out = capsys.readouterr().out
-    leaks = server.get_plan()["leaks"]
+    leaks, page = runner.state_of().leaks, server.status()
     assert len(leaks) == 2
     for leak in leaks:
-        assert f"\n{leak['leak']}." in out and leak["fix"]["title"] in out
+        assert f"\n{leak.leak}." in out and leak.fix.title in out
+        assert f"| {leak.leak} | {leak.fix.title} | {leak.id} |" in page
 
 
 def test_fix_can_change_an_answer(monkeypatch):

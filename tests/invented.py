@@ -6,9 +6,11 @@ from datetime import date
 from pathlib import Path
 
 from eidolon import config
-from eidolon.app import runner
+from eidolon.app import optouts, runner
 from eidolon.core import people
 from eidolon.core.details import Details
+from eidolon.core.optout import numbers
+from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.mcp import questions
@@ -54,6 +56,28 @@ def typed(details: Details = JANE, **changes: str) -> dict[str, str]:
     return questions.typed(people.Person(consent=ME, details=details)) | changes
 
 
+def scan_without_leaks(request: ScanRequest) -> str:
+    """The user said that each result of this scan is about another person."""
+    state = scan_person(request)
+    others = [value for x in state.leaks for value in optouts.values_of(x)]
+    return decide(state.person, not_mine=others).person
+
+
+def see(person: str, *pages: SeenPage) -> ScanState:
+    """The agent recorded these pages."""
+    return runner.add_pages(runner.state_of(person), [*pages])
+
+
+def decide(person: str = "", mine=(), not_mine=()) -> ScanState:
+    """The user said which results are about them."""
+    return runner.decide(runner.state_of(person), [*mine], [*not_mine])
+
+
+def shown(person: str = "") -> dict[str, int]:
+    """How many pages on people-search sites are in each state."""
+    return numbers(people.requests_of(runner.state_of(person)))
+
+
 def intake(request: ScanRequest) -> ScanState:
     """The first state of a scan of this person."""
     return first.intake(remember(request))
@@ -61,10 +85,6 @@ def intake(request: ScanRequest) -> ScanState:
 
 def scan_person(request: ScanRequest) -> ScanState:
     return runner.scan_person(remember(request).id)
-
-
-def run_scan(request: ScanRequest) -> runner.ScanResult:
-    return runner.result_of(scan_person(request))
 
 
 def _answer(source, inp):

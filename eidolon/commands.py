@@ -25,17 +25,18 @@ logger = get_logger(__name__)
 
 def _print_end(state: ScanState) -> None:
     """The counts, the three worst leaks and the next commands."""
-    result, hide, order = runner.result_of(state), hider(state), [*Severity]
+    hide, order = hider(state), [*Severity]
+    who = state.classifications[0].value if state.classifications else "unknown"
     leaks = [x for x in state.leaks if x.status == "open"]
     leaks.sort(key=lambda x: order.index(x.severity))
     critical = sum(x.severity == Severity.CRITICAL for x in leaks)
     count = f"{counted(len(leaks), 'open leak')}, {critical} critical"
-    print(f"\n{result.identifier}: {count}")
+    print(f"\n{who}: {count}")
     for number, leak in enumerate(leaks[:3], 1):
         print(f"  {number}. {sanitize_inline(hide(leak.leak))}")
     if unclear := sum(x.status == "undecided" for x in state.leaks):
         print(f"{unclear} more can be about another person.")
-    if missed := len(result.skipped_sources + result.failed_sources):
+    if missed := len(state.skipped_sources() + state.failed_sources()):
         print(
             f"{counted(missed, 'source')} gave no answer, so there can be more leaks."
         )

@@ -7,14 +7,12 @@ or report or the stdout print. The only path that exposes it is the
 explicit MCP ``reveal_credentials`` gate (asserted in test_mcp).
 """
 
-from pathlib import Path
-
 import pytest
 
 from eidolon.core import repository
 from eidolon.core.request import ScanRequest
 from eidolon.report import render
-from tests.invented import run_scan
+from tests.invented import scan_person
 
 SECRET = "hunter2"  # the plaintext password in tests/fixtures/dehashed_response.json
 
@@ -22,7 +20,7 @@ SECRET = "hunter2"  # the plaintext password in tests/fixtures/dehashed_response
 @pytest.fixture()
 def scanned(tmp_path, monkeypatch):
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
-    res = run_scan(ScanRequest(email="test@example.com"))
+    res = scan_person(ScanRequest(email="test@example.com"))
     return res, tmp_path
 
 
@@ -30,6 +28,6 @@ def test_no_plaintext_secret_in_json_or_md(scanned, capsys):
     res, out = scanned
     assert SECRET not in capsys.readouterr().out
     report = render(repository.load(res.person))
-    assert SECRET not in Path(res.path).read_text() and SECRET not in report
+    assert SECRET not in repository.path_of(res).read_text() + report
     # the masked marker is what shows instead
     assert "********" in report

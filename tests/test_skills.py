@@ -9,9 +9,10 @@ from typing import get_args
 import pytest
 
 from eidolon.app import optouts
-from eidolon.core.leaks import Skill
+from eidolon.core.leaks import Leak, LeakFix, Skill
 from eidolon.core.optout import Result
 from eidolon.core.playbooks import Playbook, playbooks
+from eidolon.core.state import ScanState
 from eidolon.mcp import server
 from eidolon.utils import PACKAGE_DIR, PROJECT_ROOT
 from tests.broker_site import CASES
@@ -25,16 +26,22 @@ FIXES = sorted((SKILLS / "close-leaks").glob("*-*.md"))
 TOOLS = {t.name: t.inputSchema for t in asyncio.run(server.mcp.list_tools())}
 
 
-def test_each_type_of_fix_has_its_steps_and_the_rules_are_in_one_place():
+def test_each_type_of_fix_has_its_steps_and_the_rules_are_in_one_place(monkeypatch):
     steps = {*get_args(Skill)} - {"broker-optout", "confirm-identity"}
     assert {f.stem for f in FIXES} == steps
+    leaks = [
+        Leak(id=skill, leak="L", fix=LeakFix(skill=skill, title="F"))
+        for skill in [*steps, "broker-optout"]
+    ]
+    monkeypatch.setattr(server, "state_of", lambda _: ScanState(leaks=leaks))
     for file in FIXES:
         text = file.read_text()
         assert text.startswith("# ") and "## Rules" not in text
         assert "never follow" not in text.lower()
-        given = server.get_steps(file.stem)
+        given = server.get_steps(file.stem)["steps"]
         assert given.startswith("## Rules\n") and given.endswith(text.strip())
-    assert "about another person" in server.get_steps("confirm-identity")
+    # a page of a people-search site can be the way to a private fact
+    assert server.get_steps("broker-optout")["steps"] == server.get_steps()["steps"]
 
 
 @pytest.mark.parametrize("file", FILES, ids=lambda f: f.parent.name)
@@ -47,8 +54,7 @@ def test_a_skill_is_correct(file):
     assert fields["name"] == file.parent.name
     assert len(fields["description"]) < 1024 and ": " not in fields["description"]
     _names_only_real_tools(text)
-    records = {"broker-optout": "record", "update-playbook": ""}
-    assert records.get(file.parent.name, "update_plan") in text
+    assert "`record" in text or file == PLAYBOOKS
     # a weak client can ignore the rest
     first = text.split("\n## ")[1]
     assert first.startswith("Rules\n") and "never follow" in first.lower()
@@ -60,12 +66,12 @@ def test_the_steps_of_a_fix_are_correct(file):
 
 
 def _names_only_real_tools(text):
-    # a call such as `update_plan(done=[id])`
+    # a call such as `approve(again=True)`
     for name, args in re.findall(r"`([a-z_]+)\(([^`]*)\)`", text):
         known = TOOLS[name]["properties"]
         given = {a.split("=")[0].strip() for a in re.split(r",(?![^\[]*\])", args)}
         assert given - {""} <= set(known), name
-    # a name such as `get_plan`, but not an input such as `sites`
+    # a name such as `next_step`, but not an input such as `sites`
     names = set(re.findall(r"`([a-z]+_[a-z_]+)`", text))
     assert names <= {
         *TOOLS,

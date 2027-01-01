@@ -1,4 +1,4 @@
-"""The opt-out loop: the next step for the pages on people-search sites.
+"""The loop: the next step for the pages on people-search sites, and last the leaks.
 
 The AI client, or the user, moves the browser. This module remembers and checks.
 """
@@ -18,6 +18,7 @@ from eidolon.app.runner import add_pages, change, decide
 from eidolon.core import people
 from eidolon.core.details import Details, field_of
 from eidolon.core.findings import BrokerRecord
+from eidolon.core.leaks import Leak
 from eidolon.core.optout import OptOut, Result, numbers, pages_of, seen_pages
 from eidolon.core.pages import SeenPage
 from eidolon.core.places import state_code
@@ -39,6 +40,8 @@ from eidolon.utils import counted
 
 #: the sites that one step gives
 FEW = 5
+#: the longest list of results in one question
+MOST = 20
 #: the time of the user for one site, to do a check and to open a link
 MINUTES = 3
 #: the steps in their order: what needs the user never stops the rest
@@ -54,7 +57,8 @@ STEPS = {
     "approve": "Call approve. eidolon itself asks the user, one time for all pages: "
     "which requests it can send, which pages are theirs, and which are gone",
     "list": "Only the user can do these, now or later. Show what each one needs, do "
-    "the step of each site together, and record the results",
+    "the step of each site together, and record the results. For a leak, get_steps has "
+    "the proof and the steps. For an undecided one, call approve",
     "wait": "Nothing is left to do now",
 }
 Step = Literal["confirm", "send", "search", "approve", "list", "wait"]
@@ -82,14 +86,15 @@ FACTS = {
 
 
 class SiteResult(BaseModel):
-    """What happened on one people-search site."""
+    """What happened on one site."""
 
     site: str = Field(description="Its domain, such as spokeo.com")
     status: Result
     pages: list[SeenPage] = Field(
         default=[],
         description="With 'found': each page of the search that can be about the "
-        "person, also a page from before",
+        "person, also a page from before. Or a page of another site, if the USER gave "
+        "you its link",
     )
     page: str = Field(
         default="", description="The link of the page, if it is about its request"
@@ -240,7 +245,7 @@ def status(state: ScanState) -> str:
         until, shown, do = row
         names = ", ".join(dict.fromkeys(waits[row]))
         lines.append(f"| {names} | {shown} | {do} | {until} |")
-    head = lines if waits else ["Nothing waits for you."]
+    head = lines if waits else ["No site waits for you."]
     return "\n".join([*head, "", *counts(state)])
 
 
@@ -288,8 +293,10 @@ def next_step(state: ScanState, later: Collection[str] = ()) -> dict[str, Any]:
     todo = _todo(state, later)
     every = [page for pages in todo.values() for page in pages]
     books = {p.site: b for p in every if (b := playbook_of(p.site))}
-    step = _first(todo, books)
-    group = _group(step, todo[step], books) if step != "wait" else []
+    step, leaks = _first(todo, books), to_close(state)
+    if step == "wait" and leaks:
+        step = "list"
+    group = _group(step, todo[step], books) if step != "wait" and todo[step] else []
     texts = [
         steps_for(books[p.site])
         for p in group
@@ -299,12 +306,22 @@ def next_step(state: ScanState, later: Collection[str] = ()) -> dict[str, Any]:
         "step": step,
         "do": STEPS[step],
         "sites": _rows(state, group),
+        "leaks": [
+            {"id": x.id, "leak": x.leak, "status": x.status, "fix": x.fix.title}
+            for x in leaks[: FEW * (step == "list")]
+        ],
         "playbooks": {site: text for x in texts for site, text in x.items()},
         "values": _values(state, group, books),
-        "left": {s: len(todo[s]) for s in STEPS if s != "wait" and todo[s]},
+        "left": {s: len(todo[s]) for s in STEPS if s != "wait" and todo[s]}
+        | ({"leaks": len(leaks)} if leaks else {}),
         "drop": DROP * (state_code(state.location_state or "") == "ca"),
         "next_search": next_search(state),
     }
+
+
+def to_close(state: ScanState) -> list[Leak]:
+    """The leaks that wait for the user, the worst ones first."""
+    return [x for x in state.leaks if x.status in ("open", "undecided")]
 
 
 def _values(
@@ -321,13 +338,38 @@ def _values(
 
 
 def to_answer(state: ScanState) -> list[dict[str, Any]]:
-    """The pages in the one question of the user: the new ones, or if there are none,
-    those on their list that only an answer moves on."""
+    """What is in the one question of the user: the new pages, or if there are none,
+    those on their list that only an answer moves on. Then a few undecided leaks."""
     todo = _todo(state, ())
     rows = _rows(state, todo["approve"] or todo["list"])
-    if asked := [x for x in rows if x["step"] in (*ASKED, "check")]:
-        return asked
-    raise ValueError("no page waits for an answer of the user")
+    asked = [x for x in rows if x["step"] in (*ASKED, "check")]
+    unsure = [x for x in state.leaks if x.status == "undecided" and values_of(x)]
+    asked += [
+        {
+            "step": "leak",
+            "page": x.id,
+            "name": x.leak,
+            "links": [p.url for p in x.proof],
+            "values": values_of(x)[:MOST],
+        }
+        for x in unsure[:FEW]
+    ]
+    if not asked:
+        raise ValueError("nothing waits for an answer of the user")
+    return asked
+
+
+def values_of(leak: Leak) -> list[str]:
+    """The results of an undecided leak, each one with its link or its address."""
+    return [*leak.fix.inputs.get("values", [])]
+
+
+def answers(state: ScanState) -> dict[str, bool]:
+    """Each page or result that has an answer now -> if it is about the person."""
+    one, ready = people.load(state.person), ("found", "approved", "back")
+    clear = [p.page for p in people.requests_of(state) if p.status in ready]
+    said = dict.fromkeys(clear, True) | dict.fromkeys(one.mine, True)
+    return said | dict.fromkeys(one.not_mine, False)
 
 
 def to_correct(state: ScanState, rows: list[dict[str, Any]]) -> dict[str, str]:
@@ -422,10 +464,24 @@ def record(state: ScanState, said: SiteResult) -> ScanState:
     """Keep what a search found, or with a ``page`` what happened with its request.
     Only the answer of the user makes a page ``gone``."""
     if not (playbook := playbook_of(said.site)):
-        raise ValueError(f"there is no playbook for {said.site!r}")
+        if pages := of_user(said):
+            return add_pages(state, pages)
+        raise ValueError(
+            f"there is no playbook for {said.site!r}. Record only a page whose link "
+            "the user gave, with 'found' or 'gone'"
+        )
     if said.page:
         return _request(state, playbook, said)
     return _search(state, playbook, said)
+
+
+def of_user(said: SiteResult) -> list[SeenPage]:
+    """The pages of a site without a playbook: the server asks the user about them."""
+    gone = said.status == "gone" and said.page and not playbook_of(said.site)
+    pages = [SeenPage(url=said.page, gone=True)] if gone else []
+    if said.status == "found" and not playbook_of(said.site):
+        pages = said.pages
+    return [] if any(x.site for x in pages) else pages
 
 
 def _request(state: ScanState, playbook: Playbook, said: SiteResult) -> ScanState:
@@ -483,6 +539,8 @@ def _search(state: ScanState, playbook: Playbook, said: SiteResult) -> ScanState
 
 def outcome(state: ScanState, said: SiteResult) -> list[str]:
     """What the pages of a result are now."""
+    if not playbook_of(said.site):
+        return [f"{said.site}: {said.status}"]
     now = {decision_key(p.page): p.status for p in people.requests_of(state)}
     links = [x.url for x in said.pages] or [said.page] * bool(said.page)
     pages = [f"{x}: {now.get(decision_key(x), 'another person')}" for x in links]
@@ -496,12 +554,16 @@ def answer(
     typed: people.Person | None = None,
 ) -> ScanState:
     """Keep what the user said: (the step of a page, the page) -> yes, no or nothing.
-    A yes to "is this yours?" is also the OK for its request. ``typed`` has the
-    details that the user corrected in the same answer."""
+    A yes to "is this yours?" is also the OK for its request. For an undecided leak,
+    the step is ``leak`` and the page one of its values. ``typed`` has the details
+    that the user corrected in the same answer."""
     shown = {p.page: record for p, record, _ in seen_pages(state)}
-    steps = {page: step for step, page in said}
+    steps = {page: step for step, page in said if step != "leak"}
     books = {p.page: b for p in _asked(state, steps) if (b := playbook_of(p.site))}
-    if steps != {p.page: _need(p, books[p.page]) for p in _asked(state, steps)}:
+    values = {page for step, page in said if step == "leak"}
+    unsure = {v for x in to_close(state) for v in values_of(x)}
+    pages = {p.page: _need(p, books[p.page]) for p in _asked(state, steps)}
+    if steps != pages or not values <= unsure:
         raise ValueError("the pages changed during the question, so ask the user again")
     if typed:
         people.tell(typed, state.person)
@@ -509,6 +571,8 @@ def answer(
     for (step, page), yes in said.items():
         if step == "ask":
             mine[yes].append(_value(page, shown.get(page)))
+        if step == "leak":
+            mine[yes].append(page)
     if typed or mine[True] or mine[False]:
         state = decide(state, mine[True], mine[False])
     new = [

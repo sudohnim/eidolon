@@ -127,7 +127,8 @@ class Leak(BaseModel):
 def progress(leaks: Iterable[Leak]) -> str:
     """5 of 12 leaks closed. It counts only the leaks that the user wants to close."""
     states = [x.status for x in leaks if x.status not in ("undecided", "accepted")]
-    return f"{states.count('closed')} of {counted(len(states), 'leak')} closed"
+    count = f"{states.count('closed')} of {counted(len(states), 'leak')} closed"
+    return count if states else ""
 
 
 def in_order(leaks: Iterable[Leak]) -> list[Leak]:

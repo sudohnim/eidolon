@@ -1,6 +1,5 @@
-"""run_scan, and the files that it writes."""
+"""scan_person, and the files that it writes."""
 
-from pathlib import Path
 from unittest.mock import ANY
 
 import pytest
@@ -10,7 +9,7 @@ from eidolon.core import people, repository
 from eidolon.core.request import ScanRequest, problems
 from eidolon.pipeline.intake import intake
 from eidolon.report import render
-from tests.invented import remember, run_scan
+from tests.invented import remember, scan_person
 
 
 def test_the_request_cleans_each_value():
@@ -63,14 +62,10 @@ def test_the_same_scan_again_has_the_same_request(tmp_path, monkeypatch):
     assert again == first.model_copy(update={"scanned_at": ANY})
 
 
-# ── run_scan + repository round-trip ──────────────────────────────────────────
-
-
-def test_run_scan_returns_result_and_writes_one_file():
-    res = run_scan(ScanRequest(email="test@example.com"))
-    assert res.identifier == "test@example.com"
-    assert repository.scans(res.person) == [Path(res.path)]
-    assert "# Your Privacy Report" in render(repository.load(res.person))
+def test_a_scan_writes_one_file():
+    state = scan_person(ScanRequest(email="test@example.com"))
+    assert repository.scans(state.person) == [repository.path_of(state)]
+    assert "# Your Privacy Report" in render(repository.load(state.person))
 
 
 def test_repository_missing_scan_raises():

@@ -45,7 +45,7 @@ The steps come in this order, so that a site that needs the user never stops the
 1. `confirm`: open the link in the email of the site, as below. Then record `confirmed`.
 2. `send`: do the steps in `playbooks` for each page, without another question. Stop only for a case in the tables below. Then record `sent`.
 3. `search`: open the search link of each site, as below. Then record `found` with the `pages`, or `not found`. Only open and read pages: before the OK, eidolon asks the user about each click and each typed text.
-4. `approve`: call `approve()`, and ask nothing in the chat. eidolon shows the user one question for all pages: which requests can go, which pages are theirs, and which pages are gone. Only their answer there counts.
+4. `approve`: call `approve()`, and ask nothing in the chat. eidolon shows the user one question: which requests can go, which pages and results of a scan are theirs, and which pages are gone. Only their answer there counts. If they correct an answer later, call `approve(again=True)`.
 5. `list`: only the user can do these, as below. They can do them later, or never.
 6. `wait`: nothing is left now. Tell the user the day in `next_search`, and call `next_step` again on that day.
 
@@ -60,7 +60,7 @@ Then the server and the hook refuse each step that sends, decides or confirms.
 1. Do only the `search` step, and record what each search gave.
 2. If a site refuses the browser, or its search needs typing, record `needs user` for it.
 3. Stop at the first other step. Do not try a refused step in another way.
-4. End with the table of `status()`.
+4. End with the page of `status()`.
 
 ## Find the pages
 
@@ -99,8 +99,8 @@ A site can have several records of one person, such as one for each old address.
 
 ### The list of the user
 
-`next_step()` gives the step `list` last. Show the table of `status()`: it says what waits for the user, and until when. Ask one time if they want to do it now: the run is complete without it.
-Show this table also each time when the user asks what is open.
+`next_step()` gives the step `list` last. Show the page of `status()`: it says what waits for the user, and until when. Ask one time if they want to do it now: the run is complete without it.
+Show this page also each time when the user asks what is open.
 
 Each site has a `step`, and `user` says what the user does there. The groups come with the shortest time first:
 
@@ -111,6 +111,8 @@ Each site has a `step`, and `user` says what the user does there. The groups com
 - `ask` and `approve`: the user gave no answer, or left the page out. Name these pages with their links. If the user wants to answer now, call `approve`.
 - `write`: the site refused. Show the reason, and the `request` for its privacy address.
 - `search`: give the links, and record what the user finds.
+
+`leaks` has the worst leaks of the scan. If the user wants to close one now, call `get_steps(leak)` with its id, and do its steps. For one that is `undecided`, call `approve`.
 
 Sites without `can_wait` have a link that stops soon or at an unknown time, a code or a call. Before you send such a group, name the sites and the shortest `link_minutes`, and say that the user needs their mailbox and their phone now. Then do `confirm` for that group at once.
 Record each site. The user can stop after each group, and `next_step` continues there.

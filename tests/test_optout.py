@@ -19,7 +19,7 @@ from eidolon.pipeline.leaks.brokers import deletion_request
 from eidolon.pipeline.look import site_links
 from eidolon.sources.base import SourceLocked, Tool
 from tests import invented
-from tests.invented import run_scan
+from tests.invented import decide, scan_person, shown
 
 JANE = {"name": "Jane Quackenbush", "city": "Albany", "state": "NY"}
 HOME = "12 Oak St, Albany"
@@ -71,14 +71,14 @@ def test_the_next_search_has_a_day():
 
 
 def test_the_status_stays_after_a_restart_and_goes_with_the_person():
-    person = run_scan(ScanRequest(**JANE)).person
+    person = scan_person(ScanRequest(**JANE)).person
     page = OptOut(
         site="nuwber.com", page=NUWBER, status="sent", playbook=version("nuwber.com")
     )
     with people.edit(person) as one:
         one.add(people.Person(optouts=[page]))
     # a later scan of the same person keeps it
-    assert run_scan(ScanRequest(**JANE)).person == person
+    assert scan_person(ScanRequest(**JANE)).person == person
     assert people.load(person).optouts == [page]
     with people.edit(person) as one:
         one.add(people.Person(optouts=[page.to("confirmed", days=1)]))
@@ -92,7 +92,7 @@ def test_the_status_stays_after_a_restart_and_goes_with_the_person():
 @pytest.fixture
 def person():
     """A scan in which no source found a people-search site."""
-    person = run_scan(ScanRequest(**JANE)).person
+    person = invented.scan_without_leaks(ScanRequest(**JANE))
     return invented.tell(invented.JANE, person).id
 
 
@@ -123,7 +123,7 @@ def tell(person, site, status, page="", reason="", pages=()):
 def add(person, url, mine=True, **shown):
     tell(person, url.split("/")[2], "found", pages=[seen(url, **shown)])
     if mine:
-        server.update_plan(person, mine=[url])
+        decide(person, mine=[url])
 
 
 def say(person, *yes, no=(), later=()):
@@ -177,7 +177,7 @@ def test_each_page_gets_the_step_of_its_status(person):
     add(person, NUWBER, mine=False)
     assert server.next_step(person)["step"] == "approve"
     assert asked(person) == {NUWBER: "ask"}
-    server.update_plan(person, mine=[NUWBER])
+    decide(person, mine=[NUWBER])
     page = OptOut(site="nuwber.com", page=NUWBER, status="found")
     run = server.next_step(person)
     # the server shows the pages to the user itself
@@ -234,14 +234,17 @@ def test_a_request_that_needs_the_user_goes_to_their_list(person):
     for need, after in (("send", "sent"), ("confirm", "confirmed")):
         run = tell(person, "spokeo.com", "needs user", SPOKEO)
         assert (run["step"], run["sites"][0]["step"]) == ("list", need)
-        assert server.get_plan(person)["pages"] in ({"ready": 1}, {"sent": 1})
+        assert shown(person) in ({"ready": 1}, {"sent": 1})
         run = tell(person, "spokeo.com", after, SPOKEO)
         assert run["step"] == {"sent": "confirm", "confirmed": "wait"}[after]
 
 
 def test_one_table_says_what_waits_for_the_user_and_until_when(person):
     assert server.status(person).splitlines() == [
-        "Nothing waits for you.",
+        f"Last scan: {date.today()}.",
+        "It found no leak.",
+        "",
+        "No site waits for you.",
         "",
         f"Left to do: {len(site_links(repository.load(person)))} searches.",
         "Your pages: none.",
@@ -258,7 +261,8 @@ def test_one_table_says_what_waits_for_the_user_and_until_when(person):
         tell(person, site, "needs user", reason="Access denied")
     add(person, NUWBER, mine=False, address="1 Elm St, Troy")
     until = datetime.now() + timedelta(days=3)
-    head, _, *rows, _, left, pages, day = server.status(person).splitlines()
+    page = server.status(person).partition("found no leak.\n\n")[2]
+    head, _, *rows, _, left, pages, day = page.splitlines()
     assert head == "| Sites | State | You do | Until |"
     assert rows == [
         "| Radaris | sent | Open the link, or give the code, that the site sent | "
@@ -289,7 +293,7 @@ def test_a_page_of_another_person_leaves_the_run(person):
     all_searched(person)
     add(person, NUWBER)
     remember(person, OptOut(site="nuwber.com", page=NUWBER, status="approved"))
-    server.update_plan(person, not_mine=[NUWBER])
+    decide(person, not_mine=[NUWBER])
     assert server.next_step(person)["step"] == "wait"
 
 
@@ -437,19 +441,16 @@ def test_a_page_has_its_state_only_in_the_requests(person):
     remember(person, approved().to("sent"))
     tell(person, "nuwber.com", "gone", NUWBER + "2")
     say(person, NUWBER + "2")
-    plan = server.get_plan(person)
-    assert plan["pages"] == {"yours?": 1, "ready": 1, "sent": 1, "gone": 1}
-    assert plan["pages"] == runner.result_of(repository.load(person)).pages
-    said = f"{plan['leaks']} {people.everyone()[0].leaks}"
+    assert shown(person) == {"yours?": 1, "ready": 1, "sent": 1, "gone": 1}
+    said = f"{repository.load(person).leaks} {people.everyone()[0].leaks}"
     assert not re.search("nuwber|spokeo|radaris", said, re.I)
     text = server.get_report(person)
     for line in ("Yours?: 1 (Radaris)", "Ready: 1 (Spokeo)", "Sent: 1 (Nuwber)"):
         assert f"- {line}\n" in text
     # the next scan keeps each state, and calls nothing closed
-    second = runner.scan_person(person).person
-    plan = server.get_plan(second)
-    assert plan["pages"] == {"yours?": 1, "ready": 1, "sent": 1, "gone": 1}
-    assert "closed" not in [x["status"] for x in plan["leaks"]]
+    second = runner.scan_person(person)
+    assert shown(person) == {"yours?": 1, "ready": 1, "sent": 1, "gone": 1}
+    assert "closed" not in [x.status for x in second.leaks]
 
 
 def test_a_wrong_order_is_an_error(person):
@@ -502,7 +503,7 @@ def test_a_search_says_what_happened_with_each_page_of_its_site(person):
     assert run["changed"] == [f"{new}: undecided"]
     assert asked(person) == {new: "ask", sent: "gone", ready: "approve"}
     # the search shows only a page of another person
-    server.update_plan(person, not_mine=[NUWBER + "4"])
+    decide(person, not_mine=[NUWBER + "4"])
     run = tell(person, "nuwber.com", "found", pages=[seen(NUWBER + "4")])
     assert run["changed"] == [f"{NUWBER}4: another person"]
     assert set(asked(person).values()) == {"gone"}
@@ -546,7 +547,7 @@ def test_a_page_that_the_user_saw_gone_needs_only_one_more_search(person):
     all_searched(person)
     add(person, NUWBER)
     remember(person, approved().to("sent"))
-    server.add_page(SeenPage(url=NUWBER, gone=True), person=person)
+    tell(person, "nuwber.com", "gone", NUWBER)
     assert asked(person) == {NUWBER: "gone"}
     assert say(person, NUWBER)["step"] == "search"
     assert status_of(person) == "gone"
@@ -570,7 +571,7 @@ def test_twenty_searches_that_find_nothing_give_one_question(person):
     assert set(asked(person).values()) == {"gone"}
     # the user still sees one of them, and it gets a new search later on
     run = say(person, *pages[1:], no=pages[:1])
-    assert (run["step"], server.get_plan(person)["pages"]) == (
+    assert (run["step"], shown(person)) == (
         "wait",
         {"sent": 1, "gone": 19},
     )
@@ -596,11 +597,10 @@ def test_a_page_without_an_answer_goes_to_the_list(person):
     assert asked(person) == {SPOKEO: "approve", NUWBER + "2": "ask"}
     # a new scan does not ask again
     second = runner.scan_person(person).person
-    assert server.next_step(second)["left"] == {"list": 2}
+    assert server.next_step(second)["left"]["list"] == 2
     run = say(second, SPOKEO, NUWBER + "2")
     assert status_of(second, SPOKEO) == status_of(second, NUWBER + "2") == "approved"
-    with pytest.raises(ValueError, match="no page waits for an answer"):
-        asked(second)
+    assert {*asked(second).values()} == {"leak"}
 
 
 def test_only_what_the_user_approved_can_be_sent(person):
@@ -746,13 +746,12 @@ def test_a_site_without_a_form_gets_an_email(person, monkeypatch, capsys):
 
 def test_a_batch_has_the_pages_of_one_person():
     jane, mark = (
-        run_scan(ScanRequest(**{**JANE, "name": name}, phone="+15185550123"))
+        scan_person(ScanRequest(**{**JANE, "name": name}, phone="+15185550123"))
         for name in ("Jane Quackenbush", "Mark Quackenbush")
     )
     add(jane.person, NUWBER)
     assert status_of(jane.person) == "found"
-    with pytest.raises(ValueError, match="no page waits"):
-        asked(mark.person)
+    assert {*asked(mark.person).values()} == {"leak"}
     with pytest.raises(ValueError, match="changed during the question"):
         optouts.answer(repository.load(mark.person), {("approve", NUWBER): True})
     assert status_of(jane.person) == "found"
@@ -771,7 +770,7 @@ def test_a_daily_job_says_what_is_left_and_starts_nothing(person, monkeypatch, c
 
     all_searched(person)
     day = date.today() + timedelta(days=120)
-    nothing = "Nothing waits for you.\n\nLeft to do: nothing.\nYour pages: none.\n"
+    nothing = "No site waits for you.\n\nLeft to do: nothing.\nYour pages: none.\n"
     assert due() == f"{nothing}Next search: {day}.\n"
     late = OptOut(site="spokeo.com").to("not found")
     remember(person, late.model_copy(update={"check_on": date.today()}))
@@ -817,13 +816,12 @@ def test_the_whole_loop_needs_no_key(monkeypatch):
         return run(self, inp)
 
     monkeypatch.setattr(Tool, "run", only_free)
-    person = run_scan(ScanRequest(**JANE, email="jane@b.test")).person
+    person = scan_person(ScanRequest(**JANE, email="jane@b.test")).person
     state = repository.load(person)
     assert {"hibp", "dehashed", "whoxy"} <= {
         name for name, r in state.results.items() if r.status == "skipped"
     }
-    leaks = server.get_plan(person)["leaks"]
-    assert leaks and all(x["fix"]["skill"] for x in leaks)
+    assert state.leaks and all(x.fix.skill for x in state.leaks)
 
     all_searched(person)
     add(person, SPOKEO)
@@ -834,4 +832,4 @@ def test_the_whole_loop_needs_no_key(monkeypatch):
     tell(person, "spokeo.com", "gone", SPOKEO)
     say(person, SPOKEO)
     new = runner.scan_person(person).person
-    assert server.get_plan(new)["pages"] == {"gone": 1}
+    assert shown(new) == {"gone": 1}

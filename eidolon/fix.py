@@ -289,7 +289,8 @@ def _print(state: ScanState) -> None:
         shown = ", ".join(f"{count} {word}" for word, count in pages.items())
         print(f"\nPAGES ON PEOPLE-SEARCH SITES: {shown}")
         print(f"  Run 'eidolon optout{people.hint(state.person)}' for the next step.")
-    print(f"\n{progress(state.leaks)}.")
+    if count := progress(state.leaks):
+        print(f"\n{count}.")
     if waits := [x.check_on for x in state.leaks if x.status == "done" and x.check_on]:
         print(f"\nTo prove the changes, run 'eidolon verify' on {min(waits)} or later.")
 

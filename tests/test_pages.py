@@ -1,18 +1,20 @@
 """The pages that the user opened in a browser."""
 
 from datetime import date, timedelta
+from urllib.parse import urlsplit
 
 import pytest
 
 from eidolon.app import optouts, runner
+from eidolon.app.optouts import SiteResult
 from eidolon.core import people, repository
 from eidolon.core.findings import BrokerExposure, BrokerRecord
 from eidolon.core.pages import SeenPage, with_pages
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
-from eidolon.mcp import server
+from eidolon.mcp import questions, server
 from eidolon.pipeline.look import places_to_look
-from tests.invented import run_scan, scan_person
+from tests.invented import decide, scan_person, shown
 
 NUWBER = "https://nuwber.com/person/1"
 JANE = {"name": "Jane Quackenbush", "city": "Albany", "state": "NY"}
@@ -26,35 +28,45 @@ SHOWN = {
 
 @pytest.fixture
 def person():
-    return run_scan(ScanRequest(**JANE)).person
+    return scan_person(ScanRequest(**JANE)).person
 
 
-def add(person, url=NUWBER, link_from_user=False, **shown):
-    page = SeenPage(url=url, **shown)
-    return server.add_page(page, link_from_user, person)
+CLUB = "https://club.example/members"
 
 
-def of_site(leaks, site):
-    return [x for x in leaks if site in x["leak"]]
+def add(person, url=NUWBER, **more):
+    """The agent records a page, and the user said yes to a link of them."""
+    page = SeenPage(url=url, **more)
+    said = {"status": "gone", "page": url} if page.gone else {"pages": [page]}
+    site = page.site.site if page.site else urlsplit(url).hostname
+    result = SiteResult(**{"site": site, "status": "found"} | said)
+    return server.record([result], person)
+
+
+def of_site(person, site):
+    return [x for x in runner.state_of(person).leaks if site in x.leak]
 
 
 def test_the_next_scan_keeps_the_page_until_the_user_says_that_it_is_gone(person):
-    assert add(person, **SHOWN)["pages"] == {"yours?": 1}
-    assert server.update_plan(person, mine=[NUWBER])["pages"] == {"ready": 1}
+    add(person, **SHOWN)
+    assert shown(person) == {"yours?": 1}
+    decide(person, mine=[NUWBER])
+    assert shown() == {"ready": 1}
     runner.scan_person(person)
-    assert server.get_plan()["pages"] == {"ready": 1}
-    assert add(person, gone=True)["pages"] == {"ready": 1}
+    assert shown() == {"ready": 1}
+    add(person, gone=True)
+    assert shown() == {"ready": 1}
     optouts.answer(repository.load(person), {("gone", NUWBER): True})
-    assert server.get_plan()["pages"] == {"gone": 1}
+    assert shown() == {"gone": 1}
     runner.scan_person(person)
-    assert server.get_plan()["pages"] == {"gone": 1}
+    assert shown() == {"gone": 1}
 
 
 def test_an_old_look_is_no_proof_that_a_change_failed(person):
-    link = "https://club.example/members"
-    add(person, url=link, link_from_user=True, **SHOWN)
-    leaks = server.update_plan(person, mine=[link])["leaks"]
-    server.update_plan(person, done=[of_site(leaks, "club.example")[0]["id"]])
+    add(person, CLUB, **SHOWN)
+    decide(person, mine=[CLUB])
+    [leak] = of_site(person, "club.example")
+    server.record(person=person, leaks={leak.id: "done"})
     past = date.today() - timedelta(days=60)
     with people.edit(person) as one:
         [page] = one.pages
@@ -63,29 +75,38 @@ def test_an_old_look_is_no_proof_that_a_change_failed(person):
             if leak.status == "done":
                 leak.check_on = f"{date.today() - timedelta(days=5)}"
     runner.scan_person(person)
-    [leak] = of_site(server.get_plan()["leaks"], "club.example")
-    assert leak["status"] == "done"
-    leaks = add(person, url=link, link_from_user=True, **SHOWN)["leaks"]
-    [leak] = of_site(leaks, "club.example")
-    assert (leak["status"], leak["back"]) == ("open", True)
+    assert [x.status for x in of_site(person, "club.example")] == ["done"]
+    add(person, CLUB, **SHOWN)
+    [leak] = of_site(person, "club.example")
+    assert (leak.status, leak.back) == ("open", True)
 
 
-def test_an_archive_without_an_opt_out_is_no_people_search_site(person):
-    link = "https://www.courtlistener.com/docket/1/doe-v-roe/"
-    with pytest.raises(ValueError, match="not in the list of people-search sites"):
-        add(person, url=link, **SHOWN)
+ARCHIVE = "https://www.courtlistener.com/docket/1/doe-v-roe/"
 
 
-def test_a_link_of_another_site_must_come_from_the_user(person):
-    link = "https://club.example/members"
-    with pytest.raises(ValueError, match="ask the user for the link"):
-        add(person, url=link, **SHOWN)
-    with pytest.raises(ValueError, match="ask the user for the link"):
-        add(person, url="https://nuwber.com.evil.test/1", **SHOWN)
-    add(person, url=link, link_from_user=True, **SHOWN)
-    leaks = server.update_plan(person, mine=[link])["leaks"]
-    [leak] = of_site(leaks, "club.example")
-    assert leak["fix"]["skill"] == "search-removal"
+@pytest.mark.parametrize("link", [CLUB, ARCHIVE, "https://nuwber.com.evil.test/1"])
+def test_a_link_of_another_site_must_come_from_the_user(person, link):
+    """Without a playbook, the server asks. Another name of the site is no way out."""
+    page = {"url": link, "name": "Jane Quackenbush"}
+    said = {"site": urlsplit(link).hostname, "status": "found", "pages": [page]}
+    asked = questions.question("record", {"results": [said], "person": person})
+    assert asked.text == f"Did you give this link? {link}"
+    false = said | {"site": "nuwber.com"}
+    assert questions.question("record", {"results": [false], "person": person}) is None
+    with pytest.raises(ValueError, match="nuwber.com"):
+        server.record([SiteResult(**false)], person)
+    # a page with a playbook needs its own site
+    wrong = said | {"pages": [page | {"url": NUWBER}]}
+    with pytest.raises(ValueError, match="there is no playbook for"):
+        server.record([SiteResult(**wrong)], person)
+    assert people.load(person).pages == []
+
+
+def test_a_page_of_another_site_is_a_leak(person):
+    add(person, CLUB, **SHOWN)
+    decide(person, mine=[CLUB])
+    [leak] = of_site(person, "club.example")
+    assert leak.fix.skill == "search-removal"
 
 
 @pytest.mark.parametrize("url", ["nuwber.com/1", "file:///etc/passwd", "javascript:1"])
@@ -94,8 +115,8 @@ def test_a_page_needs_a_full_link(url):
         SeenPage(url=url)
 
 
-def test_the_plan_has_a_search_link_for_each_site_without_a_result(person):
-    links = server.get_plan(person)["look_at"]
+def test_each_site_without_a_result_has_a_search_link(person):
+    links = places_to_look(runner.state_of(person))
     assert links["TruePeopleSearch"].endswith(
         "?name=Jane+Quackenbush&citystatezip=Albany%2C+NY"
     )
@@ -105,7 +126,7 @@ def test_the_plan_has_a_search_link_for_each_site_without_a_result(person):
     )
     assert not any("{" in link for link in links.values())
     add(person, **SHOWN)
-    assert "Nuwber" not in server.get_plan(person)["look_at"]
+    assert "Nuwber" not in places_to_look(runner.state_of(person))
 
 
 def test_a_search_link_has_the_name_without_accents():

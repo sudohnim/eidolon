@@ -69,18 +69,14 @@ For the opt-outs, put `eidolon-browser` in front of its browser: see [the checkl
 | Tool | What it does |
 |---|---|
 | `start` | Asks you who the person is, and all details, in one form |
-| `scan` | Scans a person. After the changes, it closes the leaks that are gone |
+| `scan` | Scans a person in the background. After the changes, it closes the leaks that are gone |
 | `scan_batch` | Starts a scan of several people |
-| `scan_status` | Shows if a scan is done |
-| `get_plan` | Gives the leaks of a person |
-| `get_steps` | Gives the steps of a fix |
+| `next_step` | Gives the next step, a few sites at a time, with the steps of each playbook. What only you can do comes last |
+| `record` | Records what happened on the sites and with the leaks, many in one call, and gives the next step |
+| `approve` | Asks you one question for all pages and leaks: which requests can go, which pages are yours, which are gone, and which detail is missing or wrong |
+| `status` | Shows your leaks, what the scan did not search, and what waits for you, and until when |
+| `get_steps` | Gives a leak with its proof and the steps that close it |
 | `check_link` | Says if a link in an email leads to the site |
-| `next_step` | Gives the next step of the requests, a few sites at a time, with the steps of each playbook |
-| `status` | Shows what waits for you, and until when |
-| `approve` | Asks you one question for all pages: which requests can go, which pages are yours, which are gone, and which detail is missing or wrong |
-| `record` | Records what happened on the sites, many in one call, and gives the next step |
-| `update_plan` | Records your answers and the changes that you made |
-| `add_page` | Records a page that you found in a browser |
 | `get_report` | Gives the full report |
 | `reveal_credentials` | Gives your leaked passwords |
 

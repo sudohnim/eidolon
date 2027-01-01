@@ -9,7 +9,7 @@ from eidolon.mcp import server
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import EmailInput
 from eidolon.sources.whoxy import Whoxy
-from tests.invented import load_fixture, run_scan, scan_person
+from tests.invented import load_fixture, scan_person
 
 
 def test_a_failed_request_does_not_show_the_key_or_the_target(real, monkeypatch):
@@ -43,7 +43,7 @@ def test_scrub_removes_a_key_outside_a_url(monkeypatch):
 
 
 def test_the_file_and_the_report_have_no_leaked_value_and_reveal_shows_them():
-    res = run_scan(ScanRequest(email="test@example.com"))
+    res = scan_person(ScanRequest(email="test@example.com"))
     text = server.get_report(res.person)
     hashes = [e["hashed_password"] for e in load_fixture("dehashed")["entries"]]
     assert any(hashes)

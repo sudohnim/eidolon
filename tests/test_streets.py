@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from eidolon import fix, optout
+from eidolon.app import optouts
 from eidolon.core import repository
 from eidolon.core.findings import BrokerExposure, BrokerRecord, PersonRecord
 from eidolon.core.request import ScanRequest
@@ -14,7 +15,7 @@ from eidolon.core.state import ScanState
 from eidolon.core.streets import hider, home, is_street, label, resolve, streets
 from eidolon.mcp import server
 from eidolon.report import dossier_lines
-from tests.invented import run_scan
+from tests.invented import decide, scan_person
 
 HOME = "12-34 31st Ave Apt 2, Astoria, NY 11101"
 #: the streets of the fixtures
@@ -38,15 +39,18 @@ def state_with(*addresses, links=()):
 
 
 def test_no_report_and_no_tool_shows_a_street(capsys, monkeypatch):
-    result = run_scan(PERSON)
+    result = scan_person(PERSON)
     state = repository.load(result.person)
     assert len(streets(state)) > 3
-    plan = server.get_plan(result.person)
+    steps = [
+        server.get_steps(x.id, result.person)
+        for x in state.leaks
+        if x.status != "undecided"
+    ]
     outputs = [
-        result.model_dump_json(),
-        json.dumps(plan),
+        json.dumps(steps),
         json.dumps(server.next_step(result.person)),
-        json.dumps(server.scan_status(result.person)),
+        server.status(result.person),
         server.get_report(result.person),
         server.reveal_credentials(result.person),
         "\n".join(dossier_lines(state)),
@@ -62,22 +66,18 @@ def test_no_report_and_no_tool_shows_a_street(capsys, monkeypatch):
 
 
 def test_the_user_answers_with_the_mark_or_with_their_own_street():
-    person = run_scan(PERSON).person
-    leaks = server.get_plan(person)["leaks"]
-    values = [
-        v
-        for x in leaks
-        if x["status"] == "undecided"
-        for v in x["fix"]["inputs"]["values"]
-    ]
+    state = scan_person(PERSON)
+    person = state.person
+    rows = hider(state)(optouts.to_answer(state))
+    values = [v for x in rows if x["step"] == "leak" for v in x["values"]]
     mark = next(v for v in values if "(address " in v)
-    server.update_plan(person, not_mine=[mark])
+    decide(person, not_mine=[mark])
     [address] = repository.load(person).not_mine
     assert is_street(address) and label(address) == mark
-    server.update_plan(person, mine=[address.upper()])
+    decide(person, mine=[address.upper()])
     assert repository.load(person).mine == [address]
     with pytest.raises(ValueError, match="no result has this address"):
-        server.update_plan(person, mine=["77 Nowhere Rd, Reno, NV"])
+        decide(person, mine=["77 Nowhere Rd, Reno, NV"])
 
 
 @pytest.mark.parametrize(

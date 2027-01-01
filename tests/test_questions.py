@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 
 import pytest
 from mcp.shared.memory import create_connected_server_and_client_session as connect
@@ -10,22 +11,24 @@ from mcp.types import ElicitResult
 from eidolon.app import optouts
 from eidolon.app.optouts import SiteResult
 from eidolon.core import people, repository
+from eidolon.core.leaks import Leak
+from eidolon.core.optout import OptOut
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
 from eidolon.pipeline.look import site_links
-from tests.invented import JANE, run_scan, tell
+from tests.invented import JANE, decide, scan_person, scan_without_leaks, see, tell
 
 NUWBER = "https://nuwber.com/person/1"
 HOME = "12 Oak St, Albany, NY 12207"
+WHO = ScanRequest(name="Jane Quackenbush", city="Albany", state="NY")
 
 
 @pytest.fixture
 def person():
-    who = ScanRequest(name="Jane Quackenbush", city="Albany", state="NY")
-    person = tell(JANE, run_scan(who).person).id
+    person = tell(JANE, scan_without_leaks(WHO)).id
     page = SeenPage(url=NUWBER, name="Jane Quackenbush", addresses=[HOME])
-    server.add_page(page, person=person)
+    see(person, page)
     return person
 
 
@@ -56,16 +59,12 @@ def results(status, site="nuwber.com", **more):
     return {"results": [{"site": site, "status": status, **more}]}
 
 
-ELSEWHERE = {"url": "https://jane.example/me", "gone": True}
+CLUB = "https://club.example/jane"
+LINK = {"site": "club.example", "pages": [{"url": CLUB, "name": WHO.name}]}
 CALLS = [
-    ("update_plan", {"mine": [NUWBER]}, "About you"),
     ("approve", {}, "1 page can be about another person"),
-    ("add_page", {"page": ELSEWHERE, "link_from_user": True}, "Is this page gone?"),
-    (
-        "add_page",
-        {"page": {"url": "https://evil.test/1", "name": "J"}, "link_from_user": True},
-        "Did you give this link?",
-    ),
+    ("record", results("gone", "club.example", page=CLUB), "Is this page gone?"),
+    ("record", results("found", **LINK), "Did you give this link?"),
     ("reveal_credentials", {}, "leaked passwords"),
 ]
 
@@ -83,10 +82,82 @@ def test_without_the_yes_of_the_user_nothing_changes(
 
 
 def test_the_yes_of_the_user_lets_the_call_go_on(person):
-    result, asked = call("update_plan", "accept", person=person, mine=[NUWBER])
+    result, asked = call("approve", "accept", {"page_0": True}, person=person)
     assert not result.isError and len(asked) == 1 and len(result.content) == 1
-    call("approve", "accept", person=person)
     assert statuses(person) == ([NUWBER], ["approved"])
+    # a client can send a list as a text, and the user still sees what it does
+    said = json.dumps(results("found", **LINK)["results"])
+    result, [asked] = call("record", "accept", person=person, results=said)
+    assert not result.isError and CLUB in asked
+    assert [x.url for x in people.load(person).pages] == [NUWBER, CLUB]
+
+
+def test_the_question_has_the_results_of_the_scan_too():
+    """The pages come first, and a result alone never starts a question."""
+    person = tell(JANE, scan_person(WHO).person).id
+    unsure = [x for x in repository.load(person).leaks if x.status == "undecided"]
+    one, other, *_, many = [optouts.values_of(x) for x in unsure]
+    assert len(unsure) == 5 and len(one) == len(other) == 1 < len(many)
+    see(person, SeenPage(url=NUWBER, name=WHO.name))
+    said = {"page_0": True, "page_1": True, "page_2": False, "page_5": ["none"]}
+    _, [asked] = call("approve", "accept", said, person=person)
+    *text, schema = asked.splitlines()
+    assert text == [
+        f"{JANE.name}, Albany, NY: 1 page can be about another person. A yes is also "
+        "the OK.",
+        "5 results of the scan can be about another person.",
+    ]
+    fields = json.loads(schema)["properties"]
+    assert [x["title"] for x in fields.values()] == ["Is this you?"] * 5 + [
+        "Which are you?"
+    ]
+    last = [x["title"] for x in fields["page_5"]["items"]["anyOf"]]
+    assert len(last) == len(many) + 1 and last[-1] == "None of these"
+    assert "what the site gets" not in fields["page_1"]["description"]
+
+    state = repository.load(person)
+    assert {NUWBER, *one} <= {*state.mine} and {*other, *many} <= {*state.not_mine}
+    left = [x for x in state.leaks if x.status == "undecided"]
+    assert [x.id for x in left] == [x.id for x in unsure[2:4]]
+    # these two have no answer, and only the user asks for the next question
+    with people.edit(person) as known:
+        sites = site_links(state)
+        known.add(
+            people.Person(optouts=[OptOut(site=x).to("not found") for x in sites])
+        )
+    call("record", "", results=results("sent", page=NUWBER)["results"], person=person)
+    call("record", "", results=results("confirmed", page=NUWBER)["results"])
+    run = server.next_step(person)
+    assert run["step"] == "list" and "sites" not in run
+    assert {x.id for x in left} <= {x["id"] for x in run["leaks"]}
+
+
+def test_a_list_of_the_question_has_an_end(person):
+    """A name that many pages have: the rest comes with the next question."""
+    values = [f"https://s{n}.example/jane" for n in range(30)]
+    fix = {"skill": "confirm-identity", "title": "Say it", "inputs": {"values": values}}
+    leak = Leak(id="a1", leak="30 pages", status="undecided", fix=fix)
+    state = repository.load(person).model_copy(update={"leaks": [leak]})
+    [row] = [x for x in optouts.to_answer(state) if x["step"] == "leak"]
+    assert row["values"] == values[:20]
+
+
+def test_the_user_can_correct_an_answer(person):
+    other, home = "https://radaris.com/p/1", "1 Elm St, Troy, NY 12180"
+    see(person, SeenPage(url=other, name=WHO.name, addresses=[home]))
+    decide(person, mine=[NUWBER], not_mine=[other, home])
+    result, [asked] = call("approve", "accept", person=person, again=True)
+    assert not result.isError and "Is this right?" in asked and "Elm" not in asked
+    yours = json.loads(asked.splitlines()[-1])["properties"]["yours"]
+    shown = {x["title"]: x["const"] for x in yours["items"]["anyOf"]}
+    assert yours["default"] == [shown[NUWBER]] and "Troy, NY (address" in str(shown)
+    # the form as it is changes nothing
+    assert statuses(person)[0] == [NUWBER]
+
+    call("approve", "accept", {"yours": [shown[other]]}, person=person, again=True)
+    state = repository.load(person)
+    assert state.mine == [other] and {NUWBER, home} <= {*state.not_mine}
+    assert [p.page for p in people.requests_of(state)] == [other]
 
 
 def test_one_question_has_all_pages(person):
@@ -97,8 +168,8 @@ def test_one_question_has_all_pages(person):
         mine = link not in links[22:]
         home = HOME if mine else "1 Elm St, Troy, NY 12180"
         page = SeenPage(url=link, name="Jane Quackenbush", addresses=[home])
-        server.add_page(page, person=person)
-    server.update_plan(person, mine=links[:22])
+        see(person, page)
+    decide(person, mine=links[:22])
     for link in links[20:22]:
         # a second search asks nothing
         lost = [{"site": link[8:-4], "status": "not found"}]
@@ -146,8 +217,8 @@ def test_the_question_says_the_same_facts_one_time(person):
         "https://www.yellowpages.com/p/1": shown | {"name": "Jane R Quackenbush"},
     }
     for link, facts in pages.items():
-        server.add_page(SeenPage(url=link, **facts), person=person)
-    server.update_plan(person, mine=[*pages], not_mine=[NUWBER])
+        see(person, SeenPage(url=link, **facts))
+    decide(person, mine=[*pages], not_mine=[NUWBER])
     _, [asked] = call("approve", "decline", person=person)
     send = json.loads(asked.splitlines()[-1])["properties"]["send"]
     assert {x["title"] for x in send["items"]["anyOf"]} == {
@@ -185,8 +256,8 @@ def test_each_field_has_what_a_client_can_show(person):
     """Claude Code refuses a form with two types for one field. It cuts a title after
     50 characters, and a text after three lines."""
     page = SeenPage(url="https://www.yellowpages.com/jane", name="Jane Quackenbush")
-    server.add_page(page, person=person)
-    server.update_plan(person, mine=[page.url])
+    see(person, page)
+    decide(person, mine=[page.url])
     _, [asked] = call("approve", "decline", person=person)
     *text, schema = asked.splitlines()
     fields = json.loads(schema)["properties"]
@@ -199,23 +270,13 @@ def test_each_field_has_what_a_client_can_show(person):
     assert "required" not in json.loads(schema)
 
 
-def test_the_user_can_take_out_a_value_of_the_agent(person):
-    other = "https://radaris.com/p/1"
-    page = SeenPage(url=other, name="Jane Quackenbush", addresses=["1 Elm St, Troy"])
-    server.add_page(page, person=person)
-    call("update_plan", "accept", {"mine": ["1"]}, person=person, mine=[NUWBER, other])
-    assert repository.load(person).mine == [other]
-
-
 def test_a_call_that_decides_nothing_asks_nothing(person):
     for name, arguments in (
-        ("get_plan", {}),
-        ("update_plan", {"done": []}),
+        ("next_step", {}),
+        ("status", {}),
         ("record", results("not found", site="spokeo.com")),
         ("record", results("not found")),
         ("record", results("gone", page=NUWBER)),
-        ("add_page", {"page": {"url": NUWBER, "gone": True}}),
-        ("add_page", {"page": {"url": NUWBER + "2", "name": "Jane Quackenbush"}}),
     ):
         result, asked = call(name, "decline", person=person, **arguments)
         assert not result.isError and asked == []
@@ -229,10 +290,10 @@ def test_a_client_without_questions_cannot_answer_for_the_user(
     result, _ = call(name, None, person=person, **arguments)
     [text] = result.content
     assert result.isError and "cannot show the question" in text.text
-    command = "" if name == "reveal_credentials" else "`eidolon optout`"
-    assert command in text.text and ("`eidolon" in text.text) == bool(command)
+    commands = re.findall("`eidolon (.+?)`", text.text)
+    assert commands == ["optout", "fix"] * (name == "approve")
     assert (statuses(person), repository.load(person).leaks) == before
-    assert not call("get_plan", None, person=person)[0].isError
+    assert not call("next_step", None, person=person)[0].isError
 
 
 def test_the_form_has_its_own_command():
@@ -240,32 +301,26 @@ def test_the_form_has_its_own_command():
     assert "`eidolon start`" in result.content[0].text and people.everyone() == []
 
 
-def test_an_answer_about_another_page_has_its_own_command(person):
-    said = ["https://github.com/jane"]
-    result, _ = call("update_plan", None, person=person, mine=said)
-    assert "`eidolon fix`" in result.content[0].text
-
-
-def test_the_user_sees_what_a_text_argument_does(person):
-    text = f'["{NUWBER}"]'
-    _, [asked] = call("update_plan", "accept", person=person, not_mine=text)
-    assert "About another person" in asked and NUWBER in asked
-
-
 def test_a_wrong_call_gives_an_error_and_no_question(person):
-    server.update_plan(person, not_mine=[NUWBER])
+    decide(person, not_mine=[NUWBER])
     result, asked = call("approve", "accept", person=person)
-    assert "no page waits" in result.content[0].text
+    assert "nothing waits" in result.content[0].text
     assert result.isError and asked == []
-    result, asked = call("update_plan", "accept", person="nope", mine=["x"])
-    assert result.isError and asked == []
+    for name in ("approve", "record"):
+        more = results("found", **LINK) if name == "record" else {}
+        result, asked = call(name, "accept", person="nope", **more)
+        assert result.isError and asked == []
+    links = [LINK["pages"][0] | {"url": f"{CLUB}/{n}"} for n in range(4)]
+    many = results("found", "club.example", pages=links)
+    result, asked = call("record", "accept", person=person, **many)
+    assert "at most three links" in result.content[0].text and asked == []
 
 
 @pytest.mark.parametrize(
     "name, arguments",
     [
         *((name, arguments) for name, arguments, _ in CALLS),
-        ("update_plan", {"done": ["x"]}),
+        ("record", {"leaks": {"x": "done"}}),
         ("record", results("sent", page=NUWBER)),
         ("record", results("confirmed", page=NUWBER)),
         ("scan", {}),

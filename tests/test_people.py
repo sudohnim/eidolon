@@ -17,7 +17,7 @@ from eidolon.mcp import server
 from eidolon.pipeline import steps
 from eidolon.pipeline.look import site_links
 from eidolon.pipeline.steps import save_node
-from tests.invented import intake, remember, scan_person
+from tests.invented import decide, intake, remember, scan_person, shown
 
 JANE = {"name": "Jane Doe", "city": "Queens", "state": "NY"}
 PAGE = "https://x.com/janed"
@@ -131,7 +131,7 @@ def test_the_requests_start_without_a_scan():
     rows = [SiteResult(site=x, status="not found") for x in sites]
     found = SiteResult(site="nuwber.com", status="found", pages=[page])
     server.record([*rows, found])
-    server.update_plan(mine=[link])
+    decide(mine=[link])
     state = runner.state_of()
     yes = {(x["step"], x["page"]): True for x in optouts.to_answer(state)}
     optouts.answer(state, yes)
@@ -139,7 +139,7 @@ def test_the_requests_start_without_a_scan():
     server.record([SiteResult(site="nuwber.com", status="sent", page=link)])
     assert repository.scans(person) == [] and "1 sent." in server.status()
     runner.scan_person(person)
-    assert server.get_plan()["pages"] == {"sent": 1}
+    assert shown() == {"sent": 1}
 
 
 def test_delete_removes_all_data_of_a_person(output_folder, monkeypatch, capsys):

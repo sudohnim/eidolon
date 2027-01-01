@@ -58,9 +58,9 @@ async def _call(session, tool, **args):
 async def _wait(session, person):
     with anyio.fail_after(60):
         while True:
-            status = await _call(session, "scan_status", person=person)
-            if status["status"] not in ("waiting", "running"):
-                return status
+            run = await _call(session, "next_step", person=person)
+            if run.get("scan") not in ("waiting", "running"):
+                return run
             await anyio.sleep(0.1)
 
 
@@ -81,7 +81,7 @@ async def _client(command, folder):
         ClientSession(*pipes, elicitation_callback=_user) as session,
     ):
         started = await session.initialize()
-        assert "get_plan" in started.instructions
+        assert "next_step" in started.instructions
         yield session
 
 
@@ -93,27 +93,25 @@ async def _start(folder):
 
 async def _use(folder):
     async with _client(INVENTED, folder) as session:
-        await _call(session, "start")
+        person = (await _call(session, "start"))["person"]
         scan = await _call(session, "scan")
-        done = await _wait(session, scan["person"])
-        assert done["status"] == "done", done
+        assert scan["person"] == person
+        assert "scan" not in await _wait(session, person)
 
-        plan = await _call(session, "get_plan", person=scan["person"])
-        leak = next(x for x in plan["leaks"] if x["status"] == "open")
-        steps = await session.call_tool("get_steps", {"skill": leak["fix"]["skill"]})
-        assert steps.content[0].text.startswith("## Rules")
-        plan = await _call(
-            session, "update_plan", person=scan["person"], done=[leak["id"]]
-        )
-        [after] = [x for x in plan["leaks"] if x["id"] == leak["id"]]
-        assert after["status"] == "done"
+        page = (await session.call_tool("status")).content[0].text
+        leak = re.search(r" \| ([0-9a-f]{6}) \|$", page, re.M)[1]
+        fix = await _call(session, "get_steps", leak=leak)
+        assert fix["leak"]["status"] == "open"
+        assert fix["steps"].startswith("## Rules")
+        run = await _call(session, "record", person=person, leaks={leak: "done"})
+        assert run["changed"] == [f"{leak}: done"]
 
-        again = await _call(session, "scan")
-        assert (await _wait(session, again["person"]))["status"] == "done"
-        plan = await _call(session, "get_plan")
-        assert leak["id"] in {x["id"] for x in plan["leaks"]}
+        await _call(session, "scan")
+        assert "scan" not in await _wait(session, person)
+        fix = await _call(session, "get_steps", leak=leak)
+        assert fix["leak"]["status"] in ("done", "open")
 
-        wrong = await session.call_tool("get_plan", {"person": "nothing"})
+        wrong = await session.call_tool("next_step", {"person": "nothing"})
         assert wrong.isError and "no person" in wrong.content[0].text
 
 

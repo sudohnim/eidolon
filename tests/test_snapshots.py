@@ -18,7 +18,7 @@ from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
 from eidolon.report import render
-from tests.invented import scan_person
+from tests.invented import decide, scan_person, see
 
 SNAPSHOTS = Path(__file__).parent / "snapshots"
 PERSON = ScanRequest(
@@ -69,22 +69,22 @@ def _check(name, value, person="<person>"):
 
 
 @pytest.mark.parametrize("kind, request_", [("person", PERSON), ("name", NAME)])
-def test_a_scan_gives_the_same_leaks_plan_and_report(kind, request_):
+def test_a_scan_gives_the_same_leaks_page_and_report(kind, request_):
     person = scan_person(request_).person
-    server.add_page(PAGE, person=person)
+    see(person, PAGE)
     state = repository.load(person)
     _check(f"{kind}_leaks.json", [x.model_dump(mode="json") for x in state.leaks])
-    _check(f"{kind}_plan.json", server.get_plan(person), person)
+    _check(f"{kind}_status.md", server.status(person), person)
     _check(f"{kind}_report.md", render(state), person)
 
 
 def test_a_second_scan_gives_the_same_changes():
     person = scan_person(PERSON).person
-    of = {x["status"]: x for x in server.get_plan()["leaks"]}
-    server.update_plan(done=[of["open"]["id"]])
-    server.update_plan(not_mine=of["undecided"]["fix"]["inputs"]["values"])
+    of = {x.status: x for x in repository.load(person).leaks}
+    server.record(leaks={of["open"].id: "done"})
+    decide(not_mine=of["undecided"].fix.inputs["values"])
     state = scan_person(PERSON)
-    _check("second_plan.json", server.get_plan(), person)
+    _check("second_status.md", server.status(), person)
     _check("second_report.md", render(state), person)
 
 

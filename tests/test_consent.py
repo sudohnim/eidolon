@@ -16,7 +16,7 @@ from eidolon.core.details import Details
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
-from tests.invented import JANE, remember, run_scan, tell
+from tests.invented import JANE, decide, remember, scan_person, see, tell
 
 BOB = {"name": "Bob Roe", "state": "NV", "email": "bob@example.com"}
 SPOKEO = "https://www.spokeo.com/p/1"
@@ -162,7 +162,7 @@ def test_a_site_gets_the_name_of_the_helper(monkeypatch):
     person = tell().id
     page = SeenPage(url=SPOKEO, name=JANE.name)
     server.record([SiteResult(site="spokeo.com", status="found", pages=[page])])
-    server.update_plan(mine=[SPOKEO])
+    decide(mine=[SPOKEO])
     people.allow(person, people.Consent(said="This person agreed"))
     _, [form] = call("approve", "accept", {})
     fields = form.requestedSchema["properties"]
@@ -173,7 +173,7 @@ def test_a_site_gets_the_name_of_the_helper(monkeypatch):
     result, _ = call("approve", "accept", helper)
     values = json.loads(result.content[0].text)["values"]
     assert (values["helper name"], values["helper email"]) == (*helper.values(),)
-    server.add_page(SeenPage(url=SPOKEO + "2", name=JANE.name))
+    see(person, SeenPage(url=SPOKEO + "2", name=JANE.name))
     _, [form] = call("approve", "decline")
     fields = form.requestedSchema["properties"]
     [about] = [x for name, x in fields.items() if name.startswith("page_")]
@@ -185,7 +185,7 @@ def test_a_site_gets_the_name_of_the_helper(monkeypatch):
 
 
 def test_each_scan_and_each_look_at_the_passwords_is_in_the_log():
-    person = run_scan(ScanRequest(email="test@example.com")).person
+    person = scan_person(ScanRequest(email="test@example.com")).person
     assert "hunter2" in server.reveal_credentials()
     text = (repository.folder(person) / repository.LOG_NAME).read_text()
     rows = [json.loads(line) for line in text.splitlines()]

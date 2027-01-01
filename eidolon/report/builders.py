@@ -219,6 +219,13 @@ def _build_locked(state: ScanState) -> LockedSources | None:
     return LockedSources(intro=LOCKED_INTRO, rows=rows) if rows else None
 
 
+def unsearched(state: ScanState) -> list[str]:
+    """Each search that needs a key, and each one with no full answer."""
+    locked = _build_locked(state)
+    rows = [f"{x.label}: {x.summary}" for x in locked.rows] if locked else []
+    return rows + _unanswered(state)
+
+
 def _link_groups(state: ScanState) -> list[KnownGroup]:
     """The other names and emails that a source ties to the target."""
     searched = {c.value.lower() for c in state.classifications}
@@ -506,7 +513,7 @@ def build_report_model(state: ScanState) -> ReportModel:
         header=ReportHeader(
             generated=f"{datetime.now():%B %-d, %Y}",
             target=primary.value if primary else "unknown",
-            progress=progress(state.leaks) if state.leaks else "",
+            progress=progress(state.leaks),
             no_answer=_no_answer(state),
         ),
         locked=_build_locked(state),

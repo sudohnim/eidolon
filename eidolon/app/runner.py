@@ -1,4 +1,4 @@
-"""Run a scan and give its short result.
+"""Run a scan, and keep what the user says about it.
 
 The CLI and the MCP server call these functions, and no other part of the scan.
 """
@@ -10,31 +10,13 @@ from collections.abc import Callable, Collection
 from functools import wraps
 from typing import Concatenate
 
-from pydantic import BaseModel
-
 from eidolon.core import people, repository
-from eidolon.core.leaks import progress
-from eidolon.core.optout import numbers, seen_pages
+from eidolon.core.optout import seen_pages
 from eidolon.core.pages import SeenPage, with_pages
 from eidolon.core.state import ScanState
 from eidolon.core.streets import hider, resolve
 
 logger = logging.getLogger(__name__)
-
-
-class ScanResult(BaseModel):
-    person: str
-    identifier: str
-    #: 5 of 12 leaks closed
-    progress: str = ""
-    #: how many pages on people-search sites are in each state
-    pages: dict[str, int] = {}
-    summary: str = ""
-    top_risks: list[str] = []
-    skipped_sources: list[str] = []
-    failed_sources: list[str] = []
-    #: the JSON file of the scan
-    path: str = ""
 
 
 def scan_person(person: str) -> ScanState:
@@ -96,10 +78,7 @@ def answer(state: ScanState, leak_ids: list[str], status: str) -> ScanState:
         raise ValueError(f"no leak {', '.join(sorted(wrong))} in this scan")
     for leak in state.leaks:
         if leak.id in leak_ids and leak.status in ("undecided", "closed"):
-            raise ValueError(
-                f"{leak.id} is {leak.status}. An undecided leak takes only mine or "
-                "not_mine"
-            )
+            raise ValueError(f"{leak.id} is {leak.status}, so it takes no answer")
     leaks = [x.answered(status) if x.id in leak_ids else x for x in state.leaks]
     said = [x for x in leaks if x.id in leak_ids]
     with people.edit(state.person) as person:
@@ -140,19 +119,11 @@ def state_of(person: str = "") -> ScanState:
 
 
 @change
-def add_pages(
-    state: ScanState, pages: list[SeenPage], from_user: bool = False
-) -> ScanState:
-    """Record what these pages showed in the browser. Raises ValueError for a page of
-    an unknown site, unless the user gave the link."""
+def add_pages(state: ScanState, pages: list[SeenPage]) -> ScanState:
+    """Record what these pages showed in the browser."""
     from eidolon.pipeline.steps import judge_again
 
     for page in pages:
-        if not (page.site or from_user):
-            raise ValueError(
-                "this site is not in the list of people-search sites: ask the user "
-                "for the link of the page"
-            )
         if not (page.gone or page.name):
             raise ValueError("give the name on the page, or say that it is gone")
     with people.edit(state.person) as person:
@@ -172,25 +143,3 @@ def replan(state: ScanState, looked: Collection[str] = ()) -> ScanState:
     with people.edit(state.person) as person:
         person.leaks = state.leaks
     return state
-
-
-def result_of(scan_state: ScanState) -> ScanResult:
-    """The headline result of a finished scan."""
-
-    analysis, hide = scan_state.analysis_result, hider(scan_state)
-    return ScanResult(
-        person=scan_state.person,
-        identifier=_identifier(scan_state),
-        progress=progress(scan_state.leaks),
-        pages=numbers(people.requests_of(scan_state)),
-        summary=hide(analysis.identity_summary),
-        top_risks=hide(analysis.top_risks),
-        skipped_sources=scan_state.skipped_sources(),
-        failed_sources=scan_state.failed_sources(),
-        path=str(repository.path_of(scan_state)),
-    )
-
-
-def _identifier(state: ScanState) -> str:
-    primary = state.classifications[0] if state.classifications else None
-    return primary.value if primary else "unknown"

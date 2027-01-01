@@ -90,7 +90,7 @@ def test_an_old_scan_has_a_report_and_a_plan(output_folder, day):
     report = render(repository.load(people.named().id))
     assert "testuser@example.com" in report and "EatStreet" in report
     assert "hunter2" not in report
-    assert len(server.get_plan()["leaks"]) > 5
+    assert server.status().count("\n| ") > 5
     # a new scan compares itself with it
     people.allow("abcd1234", ME)
     assert runner.scan_person("abcd1234").diff.compared
@@ -98,7 +98,7 @@ def test_an_old_scan_has_a_report_and_a_plan(output_folder, day):
 
 def test_a_scan_of_the_first_format_asks_for_a_new_scan(output_folder):
     _old_files(output_folder, "2026-06-24")
-    for read in (server.get_plan, server.get_report):
+    for read in (server.status, server.get_report):
         with pytest.raises(ValueError, match="old version of eidolon: scan again"):
             read()
     fix.main(["delete", "test user", "--yes"])

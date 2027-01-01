@@ -8,7 +8,7 @@ from __future__ import annotations
 import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, redirect_stdout
-from typing import Annotated, Any
+from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
@@ -18,30 +18,22 @@ from mcp.types import (
     ElicitationCapability,
     ToolAnnotations,
 )
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, ValidationError
 
 from eidolon import config
 from eidolon.app import jobs, optouts
-from eidolon.app.runner import (
-    add_pages,
-    answer,
-    decide,
-    plan_of,
-    result_of,
-    state_of,
-)
+from eidolon.app.runner import answer, decide, state_of
 from eidolon.core import people, playbooks, progress, repository
-from eidolon.core.leaks import Leak, Skill
+from eidolon.core.leaks import Leak
 from eidolon.core.leaks import progress as leak_progress
-from eidolon.core.optout import numbers
-from eidolon.core.pages import SeenPage
-from eidolon.core.request import Hide, ScanRequest, normalize_decision, problems
+from eidolon.core.request import Hide, ScanRequest, problems
 from eidolon.core.state import ScanState
 from eidolon.core.streets import hider
 from eidolon.mcp import questions
 from eidolon.pipeline.closing import no_way
-from eidolon.pipeline.look import places_to_look
-from eidolon.utils import PACKAGE_DIR
+from eidolon.report.builders import unsearched
+from eidolon.report.sanitize import sanitize_inline
+from eidolon.utils import PACKAGE_DIR, counted
 
 
 @asynccontextmanager
@@ -60,8 +52,7 @@ class _Server(FastMCP):
             if config.is_unattended() and not questions.is_alone(name, arguments):
                 raise ToolError(questions.ALONE)
             if asked:
-                said = await self.ask(asked, name, arguments)
-                arguments = questions.answered(arguments, said)
+                await self.ask(asked, name, arguments)
             return await super().call_tool(name, arguments)
         except ToolError as exc:
             cause = exc.__cause__
@@ -98,16 +89,15 @@ UNTRUSTED = (
 )
 WORKFLOW = """eidolon finds what strangers see about a person, and helps to remove it.
 
-1. For a new person, start asks the user who it is, in one form. Then scan starts a
-   scan. Poll scan_status until it is done.
-2. get_plan gives the leaks, the most important first. For an undecided one, ask the
-   user, then call update_plan.
-3. Do one leak at a time, with its steps from get_steps.
-   Always show the proof, prepare the change, get the OK of the user,
-   do it, then record it with update_plan. The user does each login and CAPTCHA.
-4. Call scan again: only a new scan closes a leak.
-5. next_step removes the pages on people-search sites. Do what it gives, and call
-   record with all results: it gives the next step.
+1. For a new person, start asks the user who it is, in one form.
+2. scan searches for leaks in the background. Do not wait for it.
+3. next_step gives one step. Do it for all its sites, and call record with all
+   results: it gives the next step. Without a browser, go on with 5.
+4. approve asks the user one question for all pages and leaks. Never answer for them.
+5. status is the page for the user, with each leak and its id: show it as it is.
+6. Close one leak at a time, with its proof and its steps from get_steps. Prepare the
+   change, get the OK of the user, do it, and record it. The user does each login and
+   each CAPTCHA. Only a new scan closes a leak.
 
 eidolon works only for the user, or for a person who agreed. Each tool takes the
 ``person``, as an id or a name. Leave it out if eidolon knows only one. """
@@ -183,10 +173,10 @@ async def scan(
     """Search what strangers can find about a person whom ``start`` knows. Call it again
     after the changes: only a new scan proves which leaks are closed.
 
-    Returns at once. Poll scan_status until it says "done", then call get_plan. The
-    other inputs are only for what the USER said, and later scans remember them:
-    ``orgs`` has the companies and websites of the person, ``hide`` what must stay
-    private, and ``start_from`` the identifiers that a stranger knows.
+    Returns at once, so go on with next_step. The other inputs are only for what the
+    USER said, and later scans remember them: ``orgs`` has the companies and websites
+    of the person, ``hide`` what must stay private, and ``start_from`` the identifiers
+    that a stranger knows.
     """
     one = people.named(person)
     more = {"orgs": orgs or [], "hide": hide or [], "start_from": start_from or []}
@@ -195,39 +185,29 @@ async def scan(
     with people.edit(one.id) as known:
         known.add(people.Person.of(request, consent))
     jobs.start([one.id])
-    return _status(one.id)
+    return {"person": one.id, "scan": jobs.JOBS[one.id].status}
 
 
 @mcp.tool(annotations=READS)
-def get_plan(person: str = "") -> dict:
-    """The leaks of one person: the critical ones first, then the easiest fix.
-
-    Each leak has its proof, its status and one fix. The fix names the skill, its
-    inputs and who does it. For an ``undecided`` leak, ask the USER which of the
-    ``values`` are about them, then call update_plan. No tool shows a street: a value
-    such as "Reno, NV (address 3f9c2a)" names one. If the user cannot tell, they can
-    type their own street, and update_plan takes it only if it matches. ``check_on`` is
-    the first day on which a new scan can prove the change. ``no_way`` has the facts of
-    ``hide`` that no page leads to. ``pages`` says how many pages on people-search
-    sites are in each state: next_step gives these pages.
-
-    ``look_at`` has a search link for each site that refuses a program. If you have a
-    browser, open them with the USER, and record each page about them with add_page.
+def get_steps(leak: str = "", person: str = "") -> dict:
+    """One leak with its proof, its fix and the steps that close it. ``check_on`` is the
+    first day on which a new scan can prove the change. Without a ``leak``, the steps
+    for the people-search sites. Read them before you start, unless you have the skill.
     """
-    return _plan_of(plan_of(person))
-
-
-@mcp.tool(annotations=READS)
-def get_steps(skill: Skill) -> str:
-    """The steps of a fix: ``fix.skill`` in a leak names it. Read them before you start
-    the fix."""
-    if skill == "broker-optout":
-        return _skill(skill)
-    fix, every = PACKAGE_DIR / f"skills/close-leaks/{skill}.md", _skill("close-leaks")
-    if not fix.exists():
-        return every
-    rules = every.split("\n## ")[1]
-    return f"## {rules}\n{fix.read_text()}".strip()
+    if not leak:
+        return {"steps": _skill("broker-optout")}
+    state = state_of(person)
+    if not (one := next((x for x in state.leaks if x.id == leak), None)):
+        raise ValueError(f"there is no leak {leak!r}: status shows the id of each one")
+    if one.status == "undecided":
+        raise ValueError("nobody knows yet if this is about the person: call approve")
+    if one.fix.skill == "broker-optout":
+        steps = _skill(one.fix.skill)
+    else:
+        rules = _skill("close-leaks").split("\n## ")[1]
+        fix = PACKAGE_DIR / f"skills/close-leaks/{one.fix.skill}.md"
+        steps = f"## {rules}\n{fix.read_text()}".strip()
+    return {"note": UNTRUSTED, "leak": hider(state)(_leak(one)), "steps": steps}
 
 
 def _skill(name: str) -> str:
@@ -247,38 +227,83 @@ def check_link(site: str, url: str) -> dict:
 
 @mcp.tool(annotations=READS)
 def next_step(person: str = "") -> dict:
-    """The next step of the requests to the people-search sites: confirm, send, search,
-    approve, and last the ``list`` of what only the USER can do. ``sites`` has a few
-    sites at a time, ``playbooks`` has their steps, and ``left`` counts all sites. A
-    run that stopped continues here.
+    """The next step: confirm, send, search, approve, and last the ``list`` of what only
+    the USER can do, with the worst ``leaks``. ``sites`` has a few people-search sites
+    at a time, ``playbooks`` has their steps, and ``left`` counts all. A run that
+    stopped continues here.
 
     Do the step for all ``sites``, then call record one time: it also gives the next
-    step. ``next_search`` is the day of the next run, when nothing is left.
+    step. ``next_search`` is the day of the next run, when nothing is left. ``scan``
+    says what a scan does now.
     """
     return _run_of(state_of(person))
 
 
 @mcp.tool(annotations=READS)
 def status(person: str = "") -> str:
-    """What waits for the USER on the people-search sites, and until when: one table,
-    the shortest time first. It also counts the pages. Show it to the user as it is."""
-    return optouts.status(state_of(person))
+    """One page for the USER: the scan and what it could not search, the leaks, and what
+    waits for them on the people-search sites and until when. Show it as it is."""
+    state = state_of(person)
+    parts = (_scan_of(state), _leaks_of(state), optouts.status(state))
+    return "\n\n".join(filter(None, parts))
+
+
+def _scan_of(state: ScanState) -> str:
+    """What the scan does now. After it, which sources gave no answer."""
+    job = jobs.JOBS.get(state.person, jobs.Job("done"))
+    if job.status == "running":
+        now = progress.get(state.person)
+        left = ", ".join(now["sources_running"]) or "nothing"
+        return f"The scan runs: {now['stage']}. It waits for {left}."
+    if job.status == "waiting":
+        return "The scan starts after other scans."
+    if job.status == "error":
+        return f"The scan failed: {job.error}."
+    if not repository.scans(state.person):
+        return "There is no scan yet."
+    lines = [f"Last scan: {state.scanned_at.astimezone():%Y-%m-%d}."]
+    if not state.leaks:
+        lines.append("It found no leak.")
+    if missed := unsearched(state):
+        lines.append("There can be more leaks, because these gave no answer:")
+    return "\n".join([*lines, *(f"- {sanitize_inline(x)}" for x in missed)])
+
+
+def _leaks_of(state: ScanState) -> str:
+    """The leaks that wait for the user, and how far the others are."""
+    hide, done = hider(state), [x for x in state.leaks if x.status == "done"]
+    said = [leak_progress(state.leaks), no_way(state)]
+    if days := sorted(x.check_on for x in done if x.check_on):
+        said.append(
+            f"From {days[0]} on, a new scan can prove {counted(len(days), 'change')}"
+        )
+    rows = [
+        " | ".join(sanitize_inline(y).replace("|", "/") for y in (x.leak, x.fix.title))
+        + f" | {x.id}"
+        for x in optouts.to_close(state)
+    ]
+    head = ["Leak | You do | Id", "--- | --- | ---"] * bool(rows)
+    table = [f"| {x} |" for x in [*head, *rows]]
+    return hide("\n".join([*(f"{x}." for x in said if x), "", *table])).strip()
 
 
 @mcp.tool(annotations=WRITES)
-async def approve(person: str = "") -> dict:
+async def approve(person: str = "", again: bool = False) -> dict:
     """Let eidolon ask the USER one question for all pages, and return the next step.
 
-    eidolon shows the requests that are ready with the fields that each site gets, the
-    pages that can be about another person, and the pages that a new search does not
-    show. Ask nothing of this in the chat. Only this answer lets a request become
-    ``sent``. Call it at the step ``approve``, or when the user wants to answer for a
-    page on their ``list``.
+    eidolon shows the requests that are ready with the values that each site gets, the
+    pages and the leaks that can be about another person, and the pages that a new
+    search does not show. Ask nothing of this in the chat. Only this answer lets a
+    request become ``sent``. Call it at the step ``approve``, or when the user wants to
+    answer for something on their ``list``. With ``again``, the user corrects which
+    pages are theirs.
     """
     state = state_of(person)
     one = people.load(state.person)
     people.allow(one.id, await _consent(one, "approve"))
     known = people.load(one.id)
+    if again:
+        return _run_of(await _correct(state, known))
     rows, typed = optouts.to_answer(state), questions.typed(known)
     look = optouts.to_correct(state, rows)
     question = questions.about_pages(known, rows, hider(state), look)
@@ -288,14 +313,30 @@ async def approve(person: str = "") -> dict:
     return _run_of(optouts.answer(state, questions.said_of(rows, said), told))
 
 
+async def _correct(state: ScanState, one: people.Person) -> ScanState:
+    """The user looks at the pages that have an answer, and changes a wrong one."""
+    was = optouts.answers(state)
+    question = questions.about_answers(one, was, hider(state))
+    said = await mcp.ask(question, "approve", {"person": state.person})
+    now = {x: f"{n}" in getattr(said, "yours") for n, x in enumerate(was)}
+    mine = [x for x in was if now[x] and not was[x]]
+    not_mine = [x for x in was if was[x] and not now[x]]
+    return decide(state, mine, not_mine) if mine or not_mine else state
+
+
 @mcp.tool(annotations=WRITES)
 def record(
-    results: Annotated[list[optouts.SiteResult], Field(min_length=1)], person: str = ""
+    results: list[optouts.SiteResult] | None = None,
+    person: str = "",
+    leaks: dict[str, Literal["done", "not wanted", "open"]] | None = None,
 ) -> dict:
-    """Record what happened on people-search sites, all of a step in one call, and
-    return what ``changed`` and the next step. Record only what you saw.
+    """Record what happened, all of a step in one call, and return what ``changed`` and
+    the next step. Record only what you saw, or what the USER said.
 
-    Without a ``page``, a result is about the search on the site: ``found``, ``not
+    ``leaks`` has the id of a leak, and what the user did or wants: a leak that is
+    ``done`` closes only after a new scan.
+
+    A result without a ``page`` is about the search on the site: ``found``, ``not
     found``, or ``broken`` if the site gives an error. With a ``page``, it is about the
     request for this page: ``sent`` needs the OK of the USER and the ``confirmation``
     of the playbook, because a click is no proof. ``refused`` needs the ``reason`` of
@@ -307,19 +348,35 @@ def record(
     state = state_of(person)
     changed: list[str] = []
     errors: list[str] = []
-    for one in results:
+    for one in results or []:
         try:
             state = optouts.record(state, one)
             changed += optouts.outcome(state, one)
         except ValueError as exc:
             errors.append(f"{one.page or one.site}: {exc}")
+    for leak, said in (leaks or {}).items():
+        try:
+            state = answer(state, [leak], "accepted" if said == "not wanted" else said)
+            changed.append(f"{leak}: {said}")
+        except ValueError as exc:
+            errors.append(f"{exc}")
     if not changed:
-        raise ValueError("\n".join(errors))
+        raise ValueError("\n".join(errors) or "give results, leaks or both")
     return _run_of(state, changed=changed, errors=errors)
 
 
 def _run_of(state: ScanState, **more: list[str]) -> dict:
     run = more | optouts.next_step(state)
+    job = jobs.JOBS.get(state.person, jobs.Job("done"))
+    if job.status == "error":
+        run["scan"] = f"The scan failed: {job.error}"
+    elif job.status != "done":
+        run["scan"] = job.status
+        if run["step"] in ("approve", "list", "wait"):
+            # the user gets one question, also for what the scan finds
+            run |= dict.fromkeys(("sites", "leaks", "playbooks", "values"))
+            wait = "Wait for the scan: call next_step again after 30 seconds"
+            run |= {"step": "wait", "do": wait}
     if run["step"] == "approve":
         del run["sites"]  # the question shows them to the user
     # no stranger wrote these, and a form needs the street of the user
@@ -335,52 +392,6 @@ def _run_of(state: ScanState, **more: list[str]) -> dict:
     }
 
 
-@mcp.tool(annotations=WRITES)
-def update_plan(
-    person: str = "",
-    done: list[str] | None = None,
-    not_wanted: list[str] | None = None,
-    open_again: list[str] | None = None,
-    mine: list[str] | None = None,
-    not_mine: list[str] | None = None,
-) -> dict:
-    """Record what the USER said about the leaks, and return the new list.
-
-    ``done`` lists the ids of the leaks with a finished change, ``not_wanted`` those
-    that the user does not want to change (the plan then finds another way), and
-    ``open_again`` takes an earlier answer back. ``mine`` and ``not_mine`` list
-    ``values`` of undecided leaks. The last answer counts, so each one can change.
-    Never answer for the user. Sends nothing to any source.
-    """
-    state = state_of(person)
-    if mine or not_mine:
-        values = [normalize_decision(x) for x in [*(mine or []), *(not_mine or [])]]
-        cut = len(mine or [])
-        state = decide(state, values[:cut], values[cut:])
-    answers = {"done": done, "accepted": not_wanted, "open": open_again}
-    for status, ids in answers.items():
-        if ids:
-            state = answer(state, ids, status)
-    return _plan_of(state)
-
-
-@mcp.tool(annotations=WRITES)
-def add_page(page: SeenPage, link_from_user: bool = False, person: str = "") -> dict:
-    """Record a page about the person that you or the USER opened in a browser, or
-    that such a page is ``gone`` now, and return the new list of leaks.
-
-    Copy only what the page shows. The site must be a people-search site that eidolon
-    knows, or the USER gave you the link: then set ``link_from_user``. Never set it
-    for a link from a web page. The page can be about another person with this name:
-    eidolon compares it with what the user said, and asks the user itself.
-    """
-    state = state_of(person)
-    if page.gone and page.site:
-        gone = optouts.SiteResult(site=page.site.site, status="gone", page=page.url)
-        return _plan_of(optouts.record(state, gone))
-    return _plan_of(add_pages(state, [page], link_from_user))
-
-
 def _leak(leak: Leak) -> dict:
     shown = leak.model_dump(
         mode="json",
@@ -392,28 +403,12 @@ def _leak(leak: Leak) -> dict:
     return _compact(shown)
 
 
-def _plan_of(state: ScanState) -> dict:
-    hide = hider(state)
-    pages = numbers(people.requests_of(state))
-    return {
-        "person": state.person,
-        "note": UNTRUSTED,
-        **({"no_way": hide(text)} if (text := no_way(state)) else {}),
-        "progress": leak_progress(state.leaks),
-        **({"pages": pages} if pages else {}),
-        "leaks": hide([_leak(x) for x in state.leaks]),
-        "look_at": hide(places_to_look(state)),
-    }
-
-
 @mcp.tool(annotations=SCANS)
 async def scan_batch(targets: list[ScanRequest]) -> dict:
     """Start the scans of many people. Returns at once with their ids. eidolon asks the
     USER about each new person: is it them, or a person who agreed?
 
-    At most 3 scans run at a time, and the others wait. scan_status without a person
-    shows each scan; read a person who is done with get_report(person), also while the
-    others still run.
+    At most 3 scans run at a time, and the others wait.
     """
     found: dict[str, None] = {}
     for target in targets:
@@ -423,36 +418,7 @@ async def scan_batch(targets: list[ScanRequest]) -> dict:
         consent = await _consent(one, "scan_batch")
         found[people.remember(target, consent).id] = None
     jobs.start([*found])
-    return {"scans": [_status(x) for x in found]}
-
-
-@mcp.tool(annotations=READS)
-def scan_status(person: str = "") -> dict:
-    """Check a scan that a scan_* tool started: status is waiting | running | done |
-    error. While a scan runs, ``progress`` tells its stage and the sources that still
-    run. Without a person, it shows each scan that this server started.
-
-    When done, it includes the headline result (the summary, the top risks and how
-    many leaks are closed). ``skipped_sources`` in it has what did not run and which
-    subscription or key turns it on. ALWAYS show that list to the user, because a
-    skipped source is unknown, not clean. Do the same with ``failed_sources``.
-    Then call get_report.
-    """
-    known = [x.id for x in people.everyone() if x.id in jobs.JOBS]
-    if not person and len(known) > 1:
-        return {"scans": [_status(x) for x in known]}
-    return _status(people.named(person).id)
-
-
-def _status(person: str) -> dict:
-    # without a job, the server started again after the scan
-    job = jobs.JOBS.get(person, jobs.Job("done"))
-    out = {"person": person, "status": job.status}
-    if job.status == "running":
-        return out | {"progress": progress.get(person)}
-    if job.status == "done":
-        return out | {"result": result_of(repository.load(person)).model_dump()}
-    return out | ({"error": job.error} if job.error else {})
+    return {"scans": [{"person": x, "scan": jobs.JOBS[x].status} for x in found]}
 
 
 @mcp.tool(annotations=READS)

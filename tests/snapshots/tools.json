@@ -23,7 +23,7 @@
   },
   {
     "name": "scan",
-    "description": "Search what strangers can find about a person whom ``start`` knows. Call it again\nafter the changes: only a new scan proves which leaks are closed.\n\nReturns at once. Poll scan_status until it says \"done\", then call get_plan. The\nother inputs are only for what the USER said, and later scans remember them:\n``orgs`` has the companies and websites of the person, ``hide`` what must stay\nprivate, and ``start_from`` the identifiers that a stranger knows.",
+    "description": "Search what strangers can find about a person whom ``start`` knows. Call it again\nafter the changes: only a new scan proves which leaks are closed.\n\nReturns at once, so go on with next_step. The other inputs are only for what the\nUSER said, and later scans remember them: ``orgs`` has the companies and websites\nof the person, ``hide`` what must stay private, and ``start_from`` the identifiers\nthat a stranger knows.",
     "inputSchema": {
       "properties": {
         "person": {
@@ -97,49 +97,21 @@
     }
   },
   {
-    "name": "get_plan",
-    "description": "The leaks of one person: the critical ones first, then the easiest fix.\n\nEach leak has its proof, its status and one fix. The fix names the skill, its\ninputs and who does it. For an ``undecided`` leak, ask the USER which of the\n``values`` are about them, then call update_plan. No tool shows a street: a value\nsuch as \"Reno, NV (address 3f9c2a)\" names one. If the user cannot tell, they can\ntype their own street, and update_plan takes it only if it matches. ``check_on`` is\nthe first day on which a new scan can prove the change. ``no_way`` has the facts of\n``hide`` that no page leads to. ``pages`` says how many pages on people-search\nsites are in each state: next_step gives these pages.\n\n``look_at`` has a search link for each site that refuses a program. If you have a\nbrowser, open them with the USER, and record each page about them with add_page.",
+    "name": "get_steps",
+    "description": "One leak with its proof, its fix and the steps that close it. ``check_on`` is the\nfirst day on which a new scan can prove the change. Without a ``leak``, the steps\nfor the people-search sites. Read them before you start, unless you have the skill.",
     "inputSchema": {
       "properties": {
+        "leak": {
+          "default": "",
+          "title": "Leak",
+          "type": "string"
+        },
         "person": {
           "default": "",
           "title": "Person",
           "type": "string"
         }
       },
-      "title": "get_planArguments",
-      "type": "object"
-    },
-    "annotations": {
-      "title": null,
-      "readOnlyHint": true,
-      "destructiveHint": null,
-      "idempotentHint": null,
-      "openWorldHint": false
-    }
-  },
-  {
-    "name": "get_steps",
-    "description": "The steps of a fix: ``fix.skill`` in a leak names it. Read them before you start\nthe fix.",
-    "inputSchema": {
-      "properties": {
-        "skill": {
-          "enum": [
-            "confirm-identity",
-            "broker-optout",
-            "profile-cleanup",
-            "account-delete",
-            "search-removal",
-            "breach-response",
-            "public-record"
-          ],
-          "title": "Skill",
-          "type": "string"
-        }
-      },
-      "required": [
-        "skill"
-      ],
       "title": "get_stepsArguments",
       "type": "object"
     },
@@ -182,7 +154,7 @@
   },
   {
     "name": "next_step",
-    "description": "The next step of the requests to the people-search sites: confirm, send, search,\napprove, and last the ``list`` of what only the USER can do. ``sites`` has a few\nsites at a time, ``playbooks`` has their steps, and ``left`` counts all sites. A\nrun that stopped continues here.\n\nDo the step for all ``sites``, then call record one time: it also gives the next\nstep. ``next_search`` is the day of the next run, when nothing is left.",
+    "description": "The next step: confirm, send, search, approve, and last the ``list`` of what only\nthe USER can do, with the worst ``leaks``. ``sites`` has a few people-search sites\nat a time, ``playbooks`` has their steps, and ``left`` counts all. A run that\nstopped continues here.\n\nDo the step for all ``sites``, then call record one time: it also gives the next\nstep. ``next_search`` is the day of the next run, when nothing is left. ``scan``\nsays what a scan does now.",
     "inputSchema": {
       "properties": {
         "person": {
@@ -204,7 +176,7 @@
   },
   {
     "name": "status",
-    "description": "What waits for the USER on the people-search sites, and until when: one table,\nthe shortest time first. It also counts the pages. Show it to the user as it is.",
+    "description": "One page for the USER: the scan and what it could not search, the leaks, and what\nwaits for them on the people-search sites and until when. Show it as it is.",
     "inputSchema": {
       "properties": {
         "person": {
@@ -226,13 +198,18 @@
   },
   {
     "name": "approve",
-    "description": "Let eidolon ask the USER one question for all pages, and return the next step.\n\neidolon shows the requests that are ready with the fields that each site gets, the\npages that can be about another person, and the pages that a new search does not\nshow. Ask nothing of this in the chat. Only this answer lets a request become\n``sent``. Call it at the step ``approve``, or when the user wants to answer for a\npage on their ``list``.",
+    "description": "Let eidolon ask the USER one question for all pages, and return the next step.\n\neidolon shows the requests that are ready with the values that each site gets, the\npages and the leaks that can be about another person, and the pages that a new\nsearch does not show. Ask nothing of this in the chat. Only this answer lets a\nrequest become ``sent``. Call it at the step ``approve``, or when the user wants to\nanswer for something on their ``list``. With ``again``, the user corrects which\npages are theirs.",
     "inputSchema": {
       "properties": {
         "person": {
           "default": "",
           "title": "Person",
           "type": "string"
+        },
+        "again": {
+          "default": false,
+          "title": "Again",
+          "type": "boolean"
         }
       },
       "title": "approveArguments",
@@ -248,7 +225,7 @@
   },
   {
     "name": "record",
-    "description": "Record what happened on people-search sites, all of a step in one call, and\nreturn what ``changed`` and the next step. Record only what you saw.\n\nWithout a ``page``, a result is about the search on the site: ``found``, ``not\nfound``, or ``broken`` if the site gives an error. With a ``page``, it is about the\nrequest for this page: ``sent`` needs the OK of the USER and the ``confirmation``\nof the playbook, because a click is no proof. ``refused`` needs the ``reason`` of\nthe site, or ``no record`` if it found nobody with the details of the person.\n``gone`` is a page that does not open now: the USER confirms it in approve.\n``needs user`` puts a search or a request on the list of the USER: the site shows a\ncheck for a person, it refuses you, or its email is not in your mailbox.",
+    "description": "Record what happened, all of a step in one call, and return what ``changed`` and\nthe next step. Record only what you saw, or what the USER said.\n\n``leaks`` has the id of a leak, and what the user did or wants: a leak that is\n``done`` closes only after a new scan.\n\nA result without a ``page`` is about the search on the site: ``found``, ``not\nfound``, or ``broken`` if the site gives an error. With a ``page``, it is about the\nrequest for this page: ``sent`` needs the OK of the USER and the ``confirmation``\nof the playbook, because a click is no proof. ``refused`` needs the ``reason`` of\nthe site, or ``no record`` if it found nobody with the details of the person.\n``gone`` is a page that does not open now: the USER confirms it in approve.\n``needs user`` puts a search or a request on the list of the USER: the site shows a\ncheck for a person, it refuses you, or its email is not in your mailbox.",
     "inputSchema": {
       "$defs": {
         "SeenPage": {
@@ -321,7 +298,7 @@
           "type": "object"
         },
         "SiteResult": {
-          "description": "What happened on one people-search site.",
+          "description": "What happened on one site.",
           "properties": {
             "site": {
               "description": "Its domain, such as spokeo.com",
@@ -344,7 +321,7 @@
             },
             "pages": {
               "default": [],
-              "description": "With 'found': each page of the search that can be about the person, also a page from before",
+              "description": "With 'found': each page of the search that can be about the person, also a page from before. Or a page of another site, if the USER gave you its link",
               "items": {
                 "$ref": "#/$defs/SeenPage"
               },
@@ -374,22 +351,46 @@
       },
       "properties": {
         "results": {
-          "items": {
-            "$ref": "#/$defs/SiteResult"
-          },
-          "minItems": 1,
-          "title": "Results",
-          "type": "array"
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SiteResult"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Results"
         },
         "person": {
           "default": "",
           "title": "Person",
           "type": "string"
+        },
+        "leaks": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "enum": [
+                  "done",
+                  "not wanted",
+                  "open"
+                ],
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Leaks"
         }
       },
-      "required": [
-        "results"
-      ],
       "title": "recordArguments",
       "type": "object"
     },
@@ -402,209 +403,8 @@
     }
   },
   {
-    "name": "update_plan",
-    "description": "Record what the USER said about the leaks, and return the new list.\n\n``done`` lists the ids of the leaks with a finished change, ``not_wanted`` those\nthat the user does not want to change (the plan then finds another way), and\n``open_again`` takes an earlier answer back. ``mine`` and ``not_mine`` list\n``values`` of undecided leaks. The last answer counts, so each one can change.\nNever answer for the user. Sends nothing to any source.",
-    "inputSchema": {
-      "properties": {
-        "person": {
-          "default": "",
-          "title": "Person",
-          "type": "string"
-        },
-        "done": {
-          "anyOf": [
-            {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Done"
-        },
-        "not_wanted": {
-          "anyOf": [
-            {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Not Wanted"
-        },
-        "open_again": {
-          "anyOf": [
-            {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Open Again"
-        },
-        "mine": {
-          "anyOf": [
-            {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Mine"
-        },
-        "not_mine": {
-          "anyOf": [
-            {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Not Mine"
-        }
-      },
-      "title": "update_planArguments",
-      "type": "object"
-    },
-    "annotations": {
-      "title": null,
-      "readOnlyHint": false,
-      "destructiveHint": false,
-      "idempotentHint": true,
-      "openWorldHint": false
-    }
-  },
-  {
-    "name": "add_page",
-    "description": "Record a page about the person that you or the USER opened in a browser, or\nthat such a page is ``gone`` now, and return the new list of leaks.\n\nCopy only what the page shows. The site must be a people-search site that eidolon\nknows, or the USER gave you the link: then set ``link_from_user``. Never set it\nfor a link from a web page. The page can be about another person with this name:\neidolon compares it with what the user said, and asks the user itself.",
-    "inputSchema": {
-      "$defs": {
-        "SeenPage": {
-          "description": "What one page shows about one person.",
-          "properties": {
-            "url": {
-              "description": "The link of the page",
-              "maxLength": 500,
-              "title": "Url",
-              "type": "string"
-            },
-            "name": {
-              "default": "",
-              "description": "The name on the page",
-              "maxLength": 100,
-              "title": "Name",
-              "type": "string"
-            },
-            "age": {
-              "default": "",
-              "description": "With the month of birth if the page shows it, such as '41, born in March 1985'",
-              "maxLength": 40,
-              "title": "Age",
-              "type": "string"
-            },
-            "addresses": {
-              "default": [],
-              "description": "The current one first, such as '1 Oak St, Reno, NV 89501'",
-              "items": {
-                "type": "string"
-              },
-              "maxItems": 20,
-              "title": "Addresses",
-              "type": "array"
-            },
-            "phones": {
-              "default": [],
-              "items": {
-                "type": "string"
-              },
-              "maxItems": 20,
-              "title": "Phones",
-              "type": "array"
-            },
-            "relatives": {
-              "default": [],
-              "items": {
-                "type": "string"
-              },
-              "maxItems": 50,
-              "title": "Relatives",
-              "type": "array"
-            },
-            "gone": {
-              "default": false,
-              "description": "The page does not open now, or shows nobody",
-              "title": "Gone",
-              "type": "boolean"
-            },
-            "seen_on": {
-              "format": "date",
-              "title": "Seen On",
-              "type": "string"
-            }
-          },
-          "required": [
-            "url"
-          ],
-          "title": "SeenPage",
-          "type": "object"
-        }
-      },
-      "properties": {
-        "page": {
-          "$ref": "#/$defs/SeenPage"
-        },
-        "link_from_user": {
-          "default": false,
-          "title": "Link From User",
-          "type": "boolean"
-        },
-        "person": {
-          "default": "",
-          "title": "Person",
-          "type": "string"
-        }
-      },
-      "required": [
-        "page"
-      ],
-      "title": "add_pageArguments",
-      "type": "object"
-    },
-    "annotations": {
-      "title": null,
-      "readOnlyHint": false,
-      "destructiveHint": false,
-      "idempotentHint": true,
-      "openWorldHint": false
-    }
-  },
-  {
     "name": "scan_batch",
-    "description": "Start the scans of many people. Returns at once with their ids. eidolon asks the\nUSER about each new person: is it them, or a person who agreed?\n\nAt most 3 scans run at a time, and the others wait. scan_status without a person\nshows each scan; read a person who is done with get_report(person), also while the\nothers still run.",
+    "description": "Start the scans of many people. Returns at once with their ids. eidolon asks the\nUSER about each new person: is it them, or a person who agreed?\n\nAt most 3 scans run at a time, and the others wait.",
     "inputSchema": {
       "$defs": {
         "ScanRequest": {
@@ -757,7 +557,7 @@
             },
             "hide": {
               "default": [],
-              "description": "What the USER wants to keep private. The scan then finds the paths to it: see get_plan.",
+              "description": "What the USER wants to keep private. The scan then finds the paths to it.",
               "items": {
                 "enum": [
                   "address",
@@ -807,28 +607,6 @@
       "destructiveHint": false,
       "idempotentHint": false,
       "openWorldHint": true
-    }
-  },
-  {
-    "name": "scan_status",
-    "description": "Check a scan that a scan_* tool started: status is waiting | running | done |\nerror. While a scan runs, ``progress`` tells its stage and the sources that still\nrun. Without a person, it shows each scan that this server started.\n\nWhen done, it includes the headline result (the summary, the top risks and how\nmany leaks are closed). ``skipped_sources`` in it has what did not run and which\nsubscription or key turns it on. ALWAYS show that list to the user, because a\nskipped source is unknown, not clean. Do the same with ``failed_sources``.\nThen call get_report.",
-    "inputSchema": {
-      "properties": {
-        "person": {
-          "default": "",
-          "title": "Person",
-          "type": "string"
-        }
-      },
-      "title": "scan_statusArguments",
-      "type": "object"
-    },
-    "annotations": {
-      "title": null,
-      "readOnlyHint": true,
-      "destructiveHint": null,
-      "idempotentHint": null,
-      "openWorldHint": false
     }
   },
   {
