@@ -179,6 +179,7 @@ The hook `.githooks/pre-commit` runs the same checks on the staged files. `bin/s
 
 ## Lessons
 
+- **uvx** ignores `uv.lock` and the overrides in `pyproject.toml`. The plugin starts with `uv run --frozen`, and each build needs only `uv`.
 - **Google Custom Search** is closed to new customers. **EasyOptOuts** has no API. **Exodus** shows the same trackers for each user of an app. Do not add them back.
 - **HIBP** answers in PascalCase. Spam lists have only `Name`, so each other field has a default. It takes no phone number.
 - **Whoxy** pages with `search_after`, has one record for each version of a domain, and gives `*****` for hidden details.

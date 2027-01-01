@@ -227,7 +227,7 @@ def _plugin(folder):
             ".claude-plugin",
             "tests/fixtures",
         ]
-        + ["pyproject.toml", "README.md", "LICENSE"],
+        + ["pyproject.toml", "uv.lock", "README.md", "LICENSE"],
         cwd=ROOT,
         text=True,
     )
@@ -239,8 +239,8 @@ def _plugin(folder):
     for file in sites.glob("*.*.md"):
         file.unlink()
     (sites / "peek.localhost.md").write_text(PLAYBOOK)
-    # the first call builds the hook
-    subprocess.run(["uvx", "--from", str(folder), "eidolon-guard"], input="", text=True)
+    # the first call installs the packages
+    subprocess.run(["uv", "sync", "--frozen", "--no-dev", "--project", str(folder)])
 
 
 def _serve():

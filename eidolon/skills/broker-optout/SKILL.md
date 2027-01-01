@@ -6,8 +6,8 @@ hooks:
     - matcher: "mcp__.*([Bb]rowser|[Cc]hrome|[Pp]laywright).*|WebFetch"
       hooks:
         - type: command
-          command: uvx
-          args: ["--from", "${CLAUDE_PLUGIN_ROOT}", "eidolon-guard"]
+          command: uv
+          args: ["run", "--frozen", "--no-dev", "--project", "${CLAUDE_PLUGIN_ROOT}", "eidolon-guard"]
           timeout: 60
           onFailure: block
 ---

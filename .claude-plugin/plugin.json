@@ -9,8 +9,8 @@
   "skills": ["./eidolon/skills/"],
   "mcpServers": {
     "eidolon": {
-      "command": "uvx",
-      "args": ["--from", "${CLAUDE_PLUGIN_ROOT}", "eidolon-mcp"]
+      "command": "uv",
+      "args": ["run", "--frozen", "--no-dev", "--project", "${CLAUDE_PLUGIN_ROOT}", "eidolon-mcp"]
     }
   }
 }
