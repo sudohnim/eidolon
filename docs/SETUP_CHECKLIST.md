@@ -10,10 +10,10 @@ Python 3.12 or later and [uv](https://docs.astral.sh/uv/) are necessary.
 ```bash
 git clone https://github.com/sudohnim/eidolon && cd eidolon
 uv sync
-cp .env.example .env
+install -m 600 .env.example .env    # only you can read your keys
 ```
 
-`./bin/setup.sh` does the same, and also turns on the check before each commit and runs the tests.
+To change the code, turn on the check before each commit: `git config core.hooksPath .githooks`.
 With the plugin or `uvx`, no clone is necessary: put the keys in `~/.eidolon/.env`.
 
 ## 2. Keys

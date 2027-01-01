@@ -66,20 +66,6 @@ def test_each_tool_uses_the_python_of_the_package():
     assert "3.11" not in text and "py311" not in text
 
 
-@pytest.mark.parametrize("answer, ran", [("", False), ("n\n", False), ("y\n", True)])
-def test_setup_installs_uv_only_after_a_yes(tmp_path, answer, ran):
-    curl = tmp_path / "curl"
-    curl.write_text(f"#!/bin/sh\ntouch {tmp_path}/called\n")
-    curl.chmod(0o755)
-    env = {"PATH": f"{tmp_path}:/usr/bin:/bin", "HOME": str(tmp_path)}
-    command = ["/bin/bash", str(ROOT / "bin/setup.sh")]
-    done = subprocess.run(
-        command, env=env, input=answer, text=True, capture_output=True
-    )
-    assert done.returncode == 1 and "uv is necessary" in done.stdout
-    assert (tmp_path / "called").exists() == ran
-
-
 def test_each_image_has_a_fixed_version():
     stages: set[str] = set()
     for line in re.findall("^FROM (.+)$", (ROOT / "Dockerfile").read_text(), re.M):

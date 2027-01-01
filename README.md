@@ -89,7 +89,7 @@ For the opt-outs, put `eidolon-browser` in front of its browser: see [the checkl
 ```bash
 git clone https://github.com/sudohnim/eidolon && cd eidolon
 uv sync
-cp .env.example .env        # each key is optional
+install -m 600 .env.example .env    # your keys: each one is optional
 
 # scan yourself from the CLI
 uv run eidolon --email you@example.com --authorized-by "you" --reason "self"

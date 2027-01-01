@@ -137,7 +137,7 @@ uv run python tests/agent_trial.py    # a model does an opt-out on an invented s
 ```
 
 `TEST_MODE=true` makes each source return its fixture, so no test sends a request.
-The hook `.githooks/pre-commit` runs the same checks on the staged files. `bin/setup.sh` turns it on.
+The hook `.githooks/pre-commit` runs `bin/lint.sh` before each commit. `git config core.hooksPath .githooks` turns it on.
 `.github/workflows/ci.yml` runs all of it on each push, with Python 3.12 and 3.13.
 `tests/test_documents.py` checks the commands and the paths in this file.
 
