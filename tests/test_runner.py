@@ -40,7 +40,7 @@ def test_a_wrong_request_says_what_is_wrong(fields, error):
 
 
 def test_an_empty_value_is_no_value():
-    empty = {"phone": "", "name": None, "orgs": [], "birth_date": 0, "hide": None}
+    empty = {"phone": "", "name": None, "orgs": [], "birth_date": 0}
     assert ScanRequest(email="a@b.com", **empty) == ScanRequest(email="a@b.com")
 
 
@@ -54,8 +54,6 @@ def test_the_same_scan_again_has_the_same_request(tmp_path, monkeypatch):
         mine=["https://x.com/janed"],
         employers=["Acme Rockets"],
         birth_date=1990,
-        hide=["address"],
-        start_from=["janed"],
     )
     first = intake(remember(request))
     again = intake(people.load(first.person))

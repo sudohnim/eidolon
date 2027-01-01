@@ -6,8 +6,6 @@ results. A link to a form comes only from the data files.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-
 from eidolon.core.leaks import Leak
 from eidolon.core.state import ScanState
 from eidolon.pipeline.leaks.breaches import other_breaches, passwords, stolen_logins
@@ -22,13 +20,11 @@ NO_LEAK = {
 }
 #: what makes the leaks. A new type of leak has its place here
 _MAKERS = (
-    *(stolen_logins, passwords, other_breaches),
+    *(accounts, stolen_logins, passwords, other_breaches),
     *(records, phone_and_keys, domains, archives),
 )
 
 
-def leaks_of(state: ScanState, opens: Mapping[str, int] | None = None) -> list[Leak]:
-    """The leaks that the results show, without the private facts of the user.
-    ``opens`` has the number of new paths, if the user says that a page is theirs."""
-    own = list(accounts(state, opens or {}))
-    return own + [leak for maker in _MAKERS for leak in maker(state)]
+def leaks_of(state: ScanState) -> list[Leak]:
+    """The leaks that the results show."""
+    return [leak for maker in _MAKERS for leak in maker(state)]

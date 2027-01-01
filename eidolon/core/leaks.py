@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from datetime import date, timedelta
-from typing import Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, BeforeValidator
 
 from eidolon.core.findings import Confidence, Severity
 from eidolon.utils import counted
@@ -37,7 +37,6 @@ Seen = Literal[
     "unsure",
     "gone",
     "unknown",
-    "elsewhere",
     "covered",
     "a stranger",
     "not scanned",
@@ -52,8 +51,6 @@ NEXT: dict[Seen, tuple[Status | None, ...]] = {
     "unsure": ("undecided",) * 6,
     "gone": ("closed", None, "closed", "closed", "closed", "closed"),
     "unknown": ("unchecked", None, "unchecked", "done", "accepted", "closed"),
-    # its path is there, but another change closes it
-    "elsewhere": (None, None, None, "done", "accepted", "closed"),
     # another leak of the list shows the same pages
     "covered": (None, None, None, None, None, "closed"),
     "a stranger": (None,) * 6,
@@ -95,8 +92,6 @@ class Leak(BaseModel):
     status: Status = "open"
     severity: Severity = Severity.MEDIUM
     fix: LeakFix
-    #: the paths to a private fact that the change breaks
-    paths: list[str] = []
     #: the results that show it, their sources, and what these searched for
     pages: list[str] = []
     sources: list[str] = []
@@ -124,6 +119,15 @@ class Leak(BaseModel):
         )
 
 
+def _without_paths(rows: list[Any]) -> list[Any]:
+    """A leak of an older version can be a path between pages. The next scan finds
+    its page again."""
+    return [x for x in rows if not (isinstance(x, dict) and x.get("paths"))]
+
+
+SavedLeaks = Annotated[list[Leak], BeforeValidator(_without_paths)]
+
+
 def progress(leaks: Iterable[Leak]) -> str:
     """5 of 12 leaks closed. It counts only the leaks that the user wants to close."""
     states = [x.status for x in leaks if x.status not in ("undecided", "accepted")]
@@ -132,17 +136,15 @@ def progress(leaks: Iterable[Leak]) -> str:
 
 
 def in_order(leaks: Iterable[Leak]) -> list[Leak]:
-    """Critical first, then what shows a private fact, then the easiest."""
+    """Critical first, then the easiest."""
     severities = list(Severity)
     return sorted(
         leaks,
         key=lambda x: (
             _ORDER.index(x.status),
             x.severity != Severity.CRITICAL,
-            not x.paths,
             x.fix.effort,
             severities.index(x.severity),
-            -len(x.paths),
             x.fix.title,
         ),
     )

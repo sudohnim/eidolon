@@ -21,7 +21,6 @@ More about the scan:
 
 - It says how sure it is about each leak. One that can be about another person counts only after you say that it is yours.
 - It keeps you apart from other people with your name. Facts such as an old city or an employer help, and no source gets them.
-- It shows how a stranger gets from what they know to what you hide, and the easiest changes that stop it.
 - It finds accounts on sites that can train AI on your posts, and gives the setting that stops it.
 - It searches free public registers: election donations, property owners, licenses and public payrolls in 22 US states, and health providers in all states. US law does not allow the use of federal donor data for sales or to ask for donations.
 - It tells you which sources it did not search, and why. A source without its key is not a source that found nothing.
@@ -100,8 +99,6 @@ uv run eidolon --name "Your Name" --city Queens --state NY --employer "Acme" --s
 # also look up a company that you confirm is yours
 uv run eidolon --name "Your Name" --state NY --org "Your Company LLC"
 
-# how does a stranger get from your username to your address?
-uv run eidolon --name "Your Name" --state NY --username yourhandle --from yourhandle --hide address
 uv run eidolon start          # give or correct all details in one form
 uv run eidolon fix            # go through the leaks, one at a time
 uv run eidolon fix --all      # also change the answers that you gave

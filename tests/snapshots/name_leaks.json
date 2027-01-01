@@ -29,7 +29,6 @@
       "effort": 4,
       "days": null
     },
-    "paths": [],
     "pages": [
       "fec:doe, john p:12-34 31st ave apt 2, astoria, ny 11101"
     ],
@@ -70,7 +69,6 @@
       "effort": 1,
       "days": null
     },
-    "paths": [],
     "pages": [
       "account:https://stackoverflow.com/users/1/test-user"
     ],
@@ -111,7 +109,6 @@
       "effort": 1,
       "days": null
     },
-    "paths": [],
     "pages": [
       "corp:DOE HOLDINGS LLC:5839343"
     ],
@@ -152,7 +149,6 @@
       "effort": 1,
       "days": null
     },
-    "paths": [],
     "pages": [
       "corp:example robotics, inc.:0001999999"
     ],
@@ -207,7 +203,6 @@
       "effort": 1,
       "days": null
     },
-    "paths": [],
     "pages": [
       "fec:doe, john:9 elm st, buffalo, ny 14201",
       "register:new york property tax rolls:john doe:9 elm st, buffalo, ny 14201",

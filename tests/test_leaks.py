@@ -43,12 +43,11 @@ def test_the_critical_leaks_come_first_then_the_easiest():
         leak("closed", status="closed", severity=Severity.CRITICAL),
         leak("hard", effort=5, severity=Severity.HIGH),
         leak("easy", effort=1, severity=Severity.LOW),
-        leak("private", effort=5, paths=["p"]),
         leak("critical", effort=6, severity=Severity.CRITICAL),
         leak("maybe", status="undecided", effort=0),
     ]
     assert [x.id for x in in_order(leaks)] == [
-        *("critical", "private", "easy", "hard", "maybe", "closed")
+        *("critical", "easy", "hard", "maybe", "closed")
     ]
 
 

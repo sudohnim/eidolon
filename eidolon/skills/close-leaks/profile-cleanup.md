@@ -3,11 +3,10 @@
 ## Remove facts
 
 1. Show the `leak`, the `page` and each entry of `facts`. Say what the page shows now and what it will show.
-2. If `paths` or the text of the leak name a private fact, say how a stranger finds it through this page.
-3. Ask for each fact: remove it, change it, or keep it. A name on a work profile can be necessary.
-4. The user signs in. Then open the settings of the profile.
-5. Make the changes one by one, and get the OK before you save.
-6. Look at the page again without a login. Old posts, pictures and the link field can show the same fact.
+2. Ask for each fact: remove it, change it, or keep it. A name on a work profile can be necessary.
+3. The user signs in. Then open the settings of the profile.
+4. Make the changes one by one, and get the OK before you save.
+5. Look at the page again without a login. Old posts, pictures and the link field can show the same fact.
 
 If `inputs` has `github`, `eidolon fix` can make this change with the `gh` program of the user, and `eidolon undo` takes it back.
 

@@ -20,14 +20,14 @@ from pydantic import BaseModel, Field
 
 from eidolon.core import details, repository
 from eidolon.core.details import Details
-from eidolon.core.leaks import Leak
+from eidolon.core.leaks import SavedLeaks
 from eidolon.core.names import given_names, name_words
 from eidolon.core.optout import OptOut, pages_of
 from eidolon.core.pages import SeenPage
 from eidolon.core.places import WHOLE_CITY, state_code
 from eidolon.core.playbooks import playbook_of
 from eidolon.core.request import ScanRequest, decision_key
-from eidolon.core.state import HideKind, ScanState
+from eidolon.core.state import ScanState
 
 logger = logging.getLogger(__name__)
 
@@ -81,10 +81,8 @@ class Person(BaseModel):
     not_mine: list[str] = []
     #: the companies and websites that the user confirmed
     orgs: list[str] = []
-    hide: list[HideKind] = []
-    start_from: list[str] = []
     #: the list of the newest scan, with the answers of the user
-    leaks: list[Leak] = []
+    leaks: SavedLeaks = []
     #: what the user saw in a browser, one entry for each link
     pages: list[SeenPage] = []
     #: one entry for each page on a people-search site, and one for each search
@@ -93,7 +91,7 @@ class Person(BaseModel):
     @classmethod
     def of(cls, request: ScanRequest, consent: Consent | None = None) -> Person:
         """What one request says."""
-        said = {"mine", "not_mine", "orgs", "hide", "start_from"}
+        said = {"mine", "not_mine", "orgs"}
         return cls(
             consent=consent,
             signs=sorted(_signs(request)),
@@ -120,8 +118,6 @@ class Person(BaseModel):
         self.mine = keep(self.mine, said, newer.mine)
         self.not_mine = keep(self.not_mine, said, newer.not_mine)
         self.orgs = keep(self.orgs, no, newer.orgs)
-        self.hide = newer.hide or self.hide
-        self.start_from = newer.start_from or self.start_from
         self.leaks = list({x.id: x for x in (*self.leaks, *newer.leaks)}.values())
         self.pages = list({p.key: p for p in (*self.pages, *newer.pages)}.values())
         self.optouts = list(

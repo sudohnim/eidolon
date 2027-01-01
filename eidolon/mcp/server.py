@@ -26,11 +26,10 @@ from eidolon.app.runner import answer, decide, state_of
 from eidolon.core import people, playbooks, progress, repository
 from eidolon.core.leaks import Leak
 from eidolon.core.leaks import progress as leak_progress
-from eidolon.core.request import Hide, ScanRequest, problems
+from eidolon.core.request import ScanRequest, problems
 from eidolon.core.state import ScanState
 from eidolon.core.streets import hider
 from eidolon.mcp import questions
-from eidolon.pipeline.closing import no_way
 from eidolon.report.builders import unsearched
 from eidolon.report.sanitize import sanitize_inline
 from eidolon.utils import PACKAGE_DIR, counted
@@ -164,23 +163,17 @@ async def start(person: str = "") -> dict:
 
 
 @mcp.tool(annotations=SCANS)
-async def scan(
-    person: str = "",
-    orgs: list[str] | None = None,
-    hide: list[Hide] | None = None,
-    start_from: list[str] | None = None,
-) -> dict:
+async def scan(person: str = "", orgs: list[str] | None = None) -> dict:
     """Search what strangers can find about a person whom ``start`` knows. Call it again
     after the changes: only a new scan proves which leaks are closed.
 
-    Returns at once, so go on with next_step. The other inputs are only for what the
-    USER said, and later scans remember them: ``orgs`` has the companies and websites
-    of the person, ``hide`` what must stay private, and ``start_from`` the identifiers
-    that a stranger knows.
+    Returns at once, so go on with next_step. ``orgs`` has the companies
+    and websites of the person, only if the USER said so. Later scans remember them.
     """
     one = people.named(person)
-    more = {"orgs": orgs or [], "hide": hide or [], "start_from": start_from or []}
-    request = ScanRequest.model_validate(one.details.model_dump() | more)
+    request = ScanRequest.model_validate(
+        one.details.model_dump() | {"orgs": orgs or []}
+    )
     consent = await _consent(one, "scan")
     with people.edit(one.id) as known:
         known.add(people.Person.of(request, consent))
@@ -272,7 +265,7 @@ def _scan_of(state: ScanState) -> str:
 def _leaks_of(state: ScanState) -> str:
     """The leaks that wait for the user, and how far the others are."""
     hide, done = hider(state), [x for x in state.leaks if x.status == "done"]
-    said = [leak_progress(state.leaks), no_way(state)]
+    said = [leak_progress(state.leaks)]
     if days := sorted(x.check_on for x in done if x.check_on):
         said.append(
             f"From {days[0]} on, a new scan can prove {counted(len(days), 'change')}"
@@ -397,7 +390,7 @@ def _leak(leak: Leak) -> dict:
     shown = leak.model_dump(
         mode="json",
         exclude={
-            **dict.fromkeys(("paths", "pages", "sources", "searched"), True),
+            **dict.fromkeys(("pages", "sources", "searched"), True),
             "fix": {"effort", "days"},
         },
     )

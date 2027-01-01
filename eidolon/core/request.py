@@ -11,21 +11,13 @@ from typing import Annotated
 
 from pydantic import (
     AfterValidator,
-    BeforeValidator,
     Field,
     ValidationError,
     model_validator,
 )
 
-from eidolon.core.details import (
-    Details,
-    clean_email,
-    clean_name,
-    clean_phone,
-    clean_username,
-)
+from eidolon.core.details import Details
 from eidolon.core.domains import domain_of
-from eidolon.core.state import HideKind
 
 
 def _org(value: str) -> str:
@@ -55,7 +47,6 @@ def decision_key(text: str) -> str:
 
 
 Decision = Annotated[str, AfterValidator(normalize_decision)]
-Hide = Annotated[HideKind, BeforeValidator(lambda v: str(v).strip().lower())]
 
 
 class ScanRequest(Details):
@@ -77,37 +68,11 @@ class ScanRequest(Details):
         description="Profile links, addresses and employers from a report that the "
         "USER said are another person's. Later scans remember them.",
     )
-    hide: list[Hide] = Field(
-        default=[],
-        description="What the USER wants to keep private. The scan then finds the "
-        "paths to it.",
-    )
-    start_from: list[str] = Field(
-        default=[],
-        description="The identifiers in this request that a stranger knows. "
-        "Default: each one.",
-    )
 
     @model_validator(mode="after")
     def _check(self) -> ScanRequest:
         self.check()
-        self.start_from = [self._start(x) for x in self.start_from]
         return self
-
-    def _start(self, fact: str) -> str:
-        """The identifier of this request that the user means."""
-        for clean, value in (
-            (clean_email, self.email),
-            (clean_phone, self.phone),
-            (clean_name, self.name),
-            (clean_username, self.username),
-        ):
-            try:
-                if value and clean(fact).lower() == value.lower():
-                    return value
-            except ValueError:
-                continue
-        raise ValueError(f"the start must be an identifier of the scan: {fact!r}")
 
 
 def problems(error: ValidationError) -> str:

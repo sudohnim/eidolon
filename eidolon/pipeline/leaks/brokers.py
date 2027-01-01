@@ -5,11 +5,7 @@ The pages are no leaks: ``eidolon/core/optout.py`` has the state of each one.
 
 from __future__ import annotations
 
-from eidolon.core.findings import BrokerExposure
-from eidolon.core.leaks import AGENT, LeakFix
 from eidolon.core.places import state_code
-from eidolon.pipeline import paths as search
-from eidolon.pipeline.leaks.common import listed
 
 #: one request of a person in California goes to each registered data broker
 DROP = "https://privacy.ca.gov/drop/"
@@ -51,18 +47,4 @@ def deletion_request(place: str, write_to: str, helped: bool = False) -> str:
         f"Please delete {my} personal data, and do not sell or share it.\n"
         f"{my.title()} page: {{page link}}\n{my.title()} name: {{name}}\n"
         f"{right}Please confirm when it is done.\n"
-    )
-
-
-def broker_fix(found: list[BrokerExposure]) -> LeakFix:
-    """The change for a path that goes over these pages."""
-    sites = listed(dict.fromkeys(b.broker or b.domain for b in found))
-    return LeakFix(
-        skill="broker-optout",
-        title=f"Ask {sites} to remove the page",
-        how="The page is in the list of the requests",
-        inputs={"site": sites, "form": found[0].opt_out_url},
-        done_by=AGENT,
-        effort=3,
-        days=max(search.optout_days(b.domain) for b in found),
     )

@@ -20,7 +20,6 @@ from eidolon.core.optout import SHOWN
 from eidolon.core.people import hint, requests_of
 from eidolon.core.playbooks import playbook_of
 from eidolon.core.state import ScanState, WhatIsKnown
-from eidolon.pipeline.closing import no_way
 from eidolon.pipeline.leaks.common import some
 from eidolon.pipeline.look import places_to_look
 from eidolon.report.accounts import candidate_groups, name_only, reason, ties
@@ -272,7 +271,6 @@ def _closing_groups(state: ScanState) -> list[KnownGroup]:
         title: [line(x) for x in state.leaks if x.status == s]
         for s, title in _STATUS.items()
     }
-    groups["Your Private Facts"] = list(filter(None, [no_way(state)]))
     return [KnownGroup(title=t, items=items) for t, items in groups.items() if items]
 
 

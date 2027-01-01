@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator
+from typing import cast
 
 from eidolon.analysis.sites import ai_setting, deletion_url
 from eidolon.core.findings import (
@@ -14,8 +15,7 @@ from eidolon.core.findings import (
 )
 from eidolon.core.leaks import AGENT, Leak, LeakFix
 from eidolon.core.state import ScanState
-from eidolon.pipeline import paths as search
-from eidolon.pipeline.groups import Sketch, of_account
+from eidolon.pipeline.groups import Sketch, _people, of_account
 from eidolon.pipeline.leaks.common import (
     ask,
     leak_id,
@@ -30,15 +30,10 @@ from eidolon.sources.registry import resolve_name
 FACETS = {
     "name": "the real name",
     "contact": "the email and phone number",
-    "address": "the address",
     "place": "the place",
     "employer": "the employer",
     "school": "the school",
-    "relatives": "the relatives",
     "age": "the birth date",
-    "picture": "the picture",
-    "link": "the links to other pages",
-    "username": "the username",
 }
 
 #: page part -> the fields of a GitHub profile
@@ -46,7 +41,6 @@ GITHUB = {
     "name": ["name"],
     "place": ["location"],
     "employer": ["company", "bio"],
-    "link": ["blog", "twitter_username"],
 }
 
 _JOINS = "A stranger can join these facts with other pages, and learn more"
@@ -77,8 +71,11 @@ def facet_text(facet: str, shown: str) -> str:
     return FACETS[facet]
 
 
-def accounts(state: ScanState, opens: Mapping[str, int]) -> Iterator[Leak]:
-    people = {p.key: p.person for p in search.pages(state, resolve_name(state) or "")}
+def accounts(state: ScanState) -> Iterator[Leak]:
+    every = cast(list, state.findings)
+    known = [f for f in every if f.confidence != Confidence.UNVERIFIED]
+    found = _people(state, resolve_name(state) or "", known)
+    people = {p.finding.dedup_key: p for p in found}
     plain, unsure = [], []
     accounts = [
         a for a in state.findings_of(Account) if not a.payload.get("other_person")
@@ -118,12 +115,18 @@ def accounts(state: ScanState, opens: Mapping[str, int]) -> Iterator[Leak]:
             }
             if fields := [x for k in on_github for x in GITHUB.get(k, [])]:
                 inputs["github"] = fields
+            how = ""
+            if on_github and "contact" in facts:
+                inputs["form"] = "https://github.com/settings/emails"
+                how = "Turn on 'Keep my email addresses private'. Old commits keep "
+                how += "the address"
             yield make(
                 page_id(a.dedup_key),
                 text,
                 LeakFix(
                     skill="profile-cleanup",
                     title=f"Remove {listed(what)} from {a.platform}",
+                    how=how,
                     inputs=inputs,
                     done_by=AGENT,
                     days=1,
@@ -169,7 +172,6 @@ def accounts(state: ScanState, opens: Mapping[str, int]) -> Iterator[Leak]:
         # the answer with the most effect first
         unsure.sort(
             key=lambda a: (
-                -opens.get(a.dedup_key, 0),
                 -len(shown_facts(of_account(a))),
                 -len(a.payload.get("matches", [])),
             )

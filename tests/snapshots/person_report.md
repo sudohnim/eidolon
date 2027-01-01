@@ -3,7 +3,7 @@
 **About:** testuser@example.com  
 **Date:** <today>
 
-**Progress:** 0 of 25 leaks closed
+**Progress:** 0 of 22 leaks closed
 
 ## In Short
 
@@ -33,17 +33,14 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 - Malware on the computer DESKTOP-A1B2C3 copied the saved passwords and logins. A stranger can sign in to the accounts, also with two-step login, because this malware copies the open sessions too. Fix: Clean the computer DESKTOP-A1B2C3, then change each saved password. Do not type a new password on it. Use a clean device, start with the email and the bank, and sign out of all devices. Ask the phone company for a SIM PIN
 - Malware on the computer LAPTOP-D4E5F6 copied the saved passwords and logins. A stranger can sign in to the accounts, also with two-step login, because this malware copies the open sessions too. Fix: Clean the computer LAPTOP-D4E5F6, then change each saved password. Do not type a new password on it. Use a clean device, start with the email and the bank, and sign out of all devices. Ask the phone company for a SIM PIN
 - The password from EatStreet is public in plain text (7 characters, the first is h). A stranger can try this password on the other accounts. Fix: Change the password for EatStreet, and on each site with the same one
-- A stranger who knows the email can find the home address through the domain testuserconsulting.com. Fix: Turn on WHOIS privacy for testuserconsulting.com. Do it at the registrar. Old copies of the entry stay for sale
-- A stranger who knows the phone, the name and the area, the email and the username can find the home address and phone number through Nuwber. Fix: Ask Nuwber to remove the page. The page is in the list of the requests: https://nuwber.com/removal/link
-- A stranger who knows the email can find the phone number, and no change closes this path. Fix: No change removes the data from a leak of the email
-- A stranger who knows the email can find the home address, and no change closes this path. Fix: No change removes the data from the domain oldblog-testuser.net
 - The password from Adobe is public in a scrambled form that criminals can often undo. A stranger can try this password on the other accounts. Fix: Change the password for Adobe, and on each site with the same one
 - The password from LinkedIn is public in a scrambled form that criminals can often undo. A stranger can try this password on the other accounts. Fix: Change the password for LinkedIn, and on each site with the same one
 - Dropbox lost the password in 2012. A stranger can try this password on the other accounts. Fix: Change the password for Dropbox, and on each site with the same one
 - Malware copied the saved logins of 2 computers, and one login on each has the username. Another person can have the same username. If yes, a stranger can sign in to the accounts. Fix: Check if the person used one of these computers. If yes, clean it before you change a password
 - People complain about calls that show +14155552671. People can block the number, or blame the person for these calls. Fix: If the person did not make the calls, tell the phone company. Somebody shows this number in place of their own. The FCC takes a complaint too: https://consumercomplaints.fcc.gov
 - Apollo and Paste on Pastebin leaked the email address and other data. A stranger who knows these sites can send a false message that looks real. Fix: Turn on the alerts for new breaches, and expect false emails. No change removes this data: https://haveibeenpwned.com/NotifyMe
-- GitHub shows the real name (Test User), the email address (test@old.example) and the place (Reno, NV). A stranger can join these facts with other pages, and learn more. Fix: Remove the real name, the email address and the place from GitHub: https://github.com/testuser
+- GitHub shows the real name (Test User), the email address (test@old.example) and the place (Reno, NV). A stranger can join these facts with other pages, and learn more. Fix: Remove the real name, the email address and the place from GitHub. Turn on 'Keep my email addresses private'. Old commits keep the address: https://github.com/settings/emails
+- The register of domains shows the address, San Francisco, CA (address afc37e), for testuserconsulting.com. Anybody can see where the person lives. Fix: Turn on WHOIS privacy for testuserconsulting.com. Do it at the registrar. Old copies of the entry stay for sale
 - Gravatar shows the real name (Test User) and the place (Reno, NV). A stranger can join these facts with other pages, and learn more. Fix: Remove the real name and the place from Gravatar: https://gravatar.com/testuser
 - Stack Overflow shows the real name (Test User) and the place (Reno, NV). A stranger can join these facts with other pages, and learn more. Fix: Remove the real name and the place from Stack Overflow: https://stackoverflow.com/users/1/test-user
 - Chess shows the real name (Test User). A stranger can join these facts with other pages, and learn more. Fix: Remove the real name from Chess: https://www.chess.com/member/testuser

@@ -26,7 +26,6 @@ PERSON = ScanRequest(
     name="Test User",
     city="San Francisco",
     state="CA",
-    hide=["address", "phone"],
 )
 
 

@@ -23,7 +23,7 @@
   },
   {
     "name": "scan",
-    "description": "Search what strangers can find about a person whom ``start`` knows. Call it again\nafter the changes: only a new scan proves which leaks are closed.\n\nReturns at once, so go on with next_step. The other inputs are only for what the\nUSER said, and later scans remember them: ``orgs`` has the companies and websites\nof the person, ``hide`` what must stay private, and ``start_from`` the identifiers\nthat a stranger knows.",
+    "description": "Search what strangers can find about a person whom ``start`` knows. Call it again\nafter the changes: only a new scan proves which leaks are closed.\n\nReturns at once, so go on with next_step. ``orgs`` has the companies\nand websites of the person, only if the USER said so. Later scans remember them.",
     "inputSchema": {
       "properties": {
         "person": {
@@ -45,44 +45,6 @@
           ],
           "default": null,
           "title": "Orgs"
-        },
-        "hide": {
-          "anyOf": [
-            {
-              "items": {
-                "enum": [
-                  "address",
-                  "phone",
-                  "email",
-                  "name",
-                  "employer",
-                  "relatives"
-                ],
-                "type": "string"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Hide"
-        },
-        "start_from": {
-          "anyOf": [
-            {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Start From"
         }
       },
       "title": "scanArguments",

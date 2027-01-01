@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 
 from eidolon.config import SOURCE_KEYS
 from eidolon.core.findings import Confidence, Finding, FindingUnion, Provenance
-from eidolon.core.leaks import Leak
+from eidolon.core.leaks import SavedLeaks
 
 F = TypeVar("F", bound=Finding)
 
@@ -124,43 +124,6 @@ class KnownFacts(BaseModel):
         return int(self.birth_date[:4]) if self.birth_date else None
 
 
-HideKind = Literal["address", "phone", "email", "name", "employer", "relatives"]
-
-
-class PathStep(BaseModel):
-    """One page on a path, and how a stranger gets there."""
-
-    page: str
-    label: str
-    url: str = ""
-    #: "same username as your GitHub profile"
-    why: list[str] = []
-    sources: list[str] = []
-    #: the identifier that the sources searched for
-    searched: str = ""
-
-
-#: undecided: a page on the path can be about another person
-PathStatus = Literal["open", "closed", "unchecked", "undecided"]
-
-
-class LeakPath(BaseModel):
-    """How a stranger gets from a fact that they know to one that is private."""
-
-    id: str
-    start: str
-    hide: HideKind
-    #: the private fact, as the last page shows it
-    shown: str
-    steps: list[PathStep]
-    status: PathStatus = "open"
-    #: False: no change by the user can break it
-    fixable: bool = True
-    closed_on: str = ""
-    #: it was closed before
-    back: bool = False
-
-
 class WhatIsKnown(BaseModel):
     """The facts about the target, one group of the report for each field."""
 
@@ -210,11 +173,7 @@ class ScanState(BaseModel):
     known: KnownFacts = KnownFacts()
     #: the results that the user rejected: they describe another person
     rejected: list[FindingUnion] = []
-    #: what must stay private, and the facts that a stranger starts from
-    hide: list[HideKind] = []
-    start_from: list[str] = []
-    paths: list[LeakPath] = []
-    leaks: list[Leak] = []
+    leaks: SavedLeaks = []
     location_city: str | None = None
     location_state: str | None = None
     location_zip: str | None = None

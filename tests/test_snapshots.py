@@ -28,7 +28,6 @@ PERSON = ScanRequest(
     name="Test User",
     city="San Francisco",
     state="CA",
-    hide=["address", "phone"],
 )
 NAME = ScanRequest(name="Test User", city="New York", state="NY")
 PAGE = SeenPage(

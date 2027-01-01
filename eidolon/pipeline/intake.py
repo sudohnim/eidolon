@@ -17,7 +17,7 @@ def said(person: Person) -> dict[str, Any]:
     """The fields of a state that have what the user said."""
     details = person.details
     return {
-        **{x: getattr(person, x) for x in ("mine", "not_mine", "hide", "start_from")},
+        **{x: getattr(person, x) for x in ("mine", "not_mine")},
         "classifications": [
             *details.identifiers(),
             *(InputClassification(type="org", value=x) for x in person.orgs),

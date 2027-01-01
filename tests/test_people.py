@@ -1,5 +1,6 @@
 """One folder for each person: it keeps what the user said over all scans."""
 
+import json
 import subprocess
 import sys
 from datetime import timedelta
@@ -39,11 +40,11 @@ def known():
 
 
 def test_one_identifier_in_common_keeps_what_the_user_said():
-    first = scan(**JANE, mine=[PAGE], hide=["address"], orgs=["jane.com"])
+    first = scan(**JANE, mine=[PAGE], orgs=["jane.com"])
     both = scan(**JANE, email="jane@b.com")
     last = scan(email="Jane@b.com", employers=["Acme"])
     for state in (both, last):
-        assert (state.mine, state.hide) == ([PAGE], ["address"])
+        assert state.mine == [PAGE]
         assert [c.value for c in state.classifications if c.type == "org"] == [
             "jane.com"
         ]
@@ -53,6 +54,19 @@ def test_one_identifier_in_common_keeps_what_the_user_said():
     times = [repository.last_scan(x).get("scanned_at") for x in (first, both, again)]
     before = [x.model_dump(mode="json")["scanned_at"] for x in (first, last)]
     assert times == [None, *before]
+
+
+def test_a_leak_of_a_path_leaves_the_list():
+    """An older version wrote it. The next scan finds its page again."""
+    person = scan(**JANE).person
+    path = repository.folder(person) / "person.json"
+    page = {**MARK, "id": "b", "fix": {"skill": "profile-cleanup", "title": "B"}}
+    old = {
+        "hide": ["address"],
+        "leaks": [page | {"paths": ["p"]}, page | {"paths": []}],
+    }
+    path.write_text(json.dumps(json.loads(path.read_text()) | old))
+    assert [x.status for x in people.load(person).leaks] == ["done"]
 
 
 @pytest.mark.parametrize(

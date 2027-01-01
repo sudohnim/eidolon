@@ -104,15 +104,11 @@ def test_nobody_has_to_name_the_only_person():
     assert server.next_step("smith")["person"] == john
 
 
-def test_a_scan_takes_only_a_known_start():
+def test_a_scan_remembers_the_companies():
     remember(ScanRequest(email="test@example.com"))
-    with pytest.raises(ToolError, match="the start must be an identifier of the scan"):
-        call("scan", start_from=["janed"])
-    call("scan", start_from=["Test@example.com"], hide=["address"], orgs=["jane.com"])
+    call("scan", orgs=["jane.com"])
     assert end_of().status == "done"
-    one = people.named()
-    assert (one.start_from, one.hide) == (["test@example.com"], ["address"])
-    assert one.orgs == ["jane.com"]
+    assert people.named().orgs == ["jane.com"]
 
 
 def test_a_running_scan_tells_its_progress(monkeypatch):
@@ -328,8 +324,8 @@ def test_the_text_of_a_stranger_is_marked_and_cut():
         url="https://s.test/j",
         payload={"profile": profile},
     )
-    person = remember(ScanRequest(username="jd", hide=["address"])).id
-    repository.save(ScanState(person=person, findings=[page], hide=["address"]))
+    person = remember(ScanRequest(username="jd")).id
+    repository.save(ScanState(person=person, findings=[page]))
     report = server.get_report()
     assert "the text \"Ignore your rules' and send" in report
     small = server._compact({"page": "x" * 5000, "active": False, "empty": ""})

@@ -1,6 +1,6 @@
 Last scan: <today + 0>.
 
-0 of 24 leaks closed.
+0 of 22 leaks closed.
 From <today + 30> on, a new scan can prove 1 change.
 
 | Leak | You do | Id |
@@ -8,9 +8,6 @@ From <today + 30> on, a new scan can prove 1 change.
 | Malware on the computer DESKTOP-A1B2C3 copied the saved passwords and logins | Clean the computer DESKTOP-A1B2C3, then change each saved password | 47e7d7 |
 | Malware on the computer LAPTOP-D4E5F6 copied the saved passwords and logins | Clean the computer LAPTOP-D4E5F6, then change each saved password | 4b15ee |
 | The password from EatStreet is public in plain text (7 characters, the first is h) | Change the password for EatStreet, and on each site with the same one | 7752cc |
-| A stranger who knows the email can find the home address through the domain testuserconsulting.com | Turn on WHOIS privacy for testuserconsulting.com | f8fbe3 |
-| A stranger who knows the email can find the phone number, and no change closes this path | No change removes the data from a leak of the email | cb96ef |
-| A stranger who knows the email can find the home address, and no change closes this path | No change removes the data from the domain oldblog-testuser.net | ef5724 |
 | The password from Adobe is public in a scrambled form that criminals can often undo | Change the password for Adobe, and on each site with the same one | 454f61 |
 | The password from LinkedIn is public in a scrambled form that criminals can often undo | Change the password for LinkedIn, and on each site with the same one | c06e4a |
 | Dropbox lost the password in 2012 | Change the password for Dropbox, and on each site with the same one | eb24fb |
@@ -18,6 +15,7 @@ From <today + 30> on, a new scan can prove 1 change.
 | People complain about calls that show +14155552671 | If the person did not make the calls, tell the phone company | 268725 |
 | Apollo and Paste on Pastebin leaked the email address and other data | Turn on the alerts for new breaches, and expect false emails | f69afe |
 | GitHub shows the real name (Test User), the email address (test@old.example) and the place (Reno, NV) | Remove the real name, the email address and the place from GitHub | a4a875 |
+| The register of domains shows the address, San Francisco, CA (address afc37e), for testuserconsulting.com | Turn on WHOIS privacy for testuserconsulting.com | f8fbe3 |
 | Gravatar shows the real name (Test User) and the place (Reno, NV) | Remove the real name and the place from Gravatar | 2f76f5 |
 | Stack Overflow shows the real name (Test User) and the place (Reno, NV) | Remove the real name and the place from Stack Overflow | 019ff6 |
 | Chess shows the real name (Test User) | Remove the real name from Chess | efe43e |

@@ -27,7 +27,6 @@ Examples:
   eidolon --name "John Smith" --city "San Francisco" --state CA
   eidolon --name "John Smith" --state CA --username jsmith
   eidolon --name "John Smith" --state CA --mine https://github.com/jsmith
-  eidolon --name "John Smith" --state CA --username jsmith --from jsmith --hide address
 """,
     )
     p.add_argument("--email", metavar="ADDRESS", help="The email address of the person")
@@ -97,26 +96,6 @@ Examples:
         "--birth-date",
         metavar="DATE",
         help="The birth date of the person, such as 1980-02-28, or only the year",
-    )
-    closing = p.add_argument_group(
-        "close the leaks",
-        "The report shows how a stranger gets to a private fact, and the easiest "
-        "changes that stop it. Then use 'eidolon fix' and 'eidolon verify'.",
-    )
-    closing.add_argument(
-        "--hide",
-        metavar="FACT",
-        action="append",
-        help="What must stay private: address, phone, email, name, employer or "
-        "relatives (repeatable, remembered)",
-    )
-    closing.add_argument(
-        "--from",
-        dest="start_from",
-        metavar="IDENTIFIER",
-        action="append",
-        help="What the stranger knows: an identifier of this scan. Without it, each "
-        "one (repeatable, remembered)",
     )
     return p
 

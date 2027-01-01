@@ -137,7 +137,7 @@ def replan(state: ScanState, looked: Collection[str] = ()) -> ScanState:
     ``looked`` has the results that the user looked at now."""
     from eidolon.pipeline.closing import close
 
-    state = close(state, state.paths, state.leaks, scanned=False, looked=looked)
+    state = close(state, state.leaks, scanned=False, looked=looked)
     if repository.path_of(state).exists():
         repository.save(state)
     with people.edit(state.person) as person:
