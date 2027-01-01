@@ -300,7 +300,7 @@ def _delete(args: argparse.Namespace) -> None:
         what = f"all data of {sanitize_inline(one.label)}"
         if args.yes or _ask(f"Delete {what} for good? [y]es [n]o:", "yn") == "y":
             people.delete(one.id)
-            print(f"Deleted: {what}. The log still has the name.")
+            print(f"Deleted: {what}.")
         return
     if args.older_than < 1:
         raise ValueError("--older-than needs 1 day or more")

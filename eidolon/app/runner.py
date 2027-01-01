@@ -12,7 +12,7 @@ from typing import Concatenate
 
 from pydantic import BaseModel
 
-from eidolon.core import log, people, repository
+from eidolon.core import people, repository
 from eidolon.core.leaks import progress
 from eidolon.core.optout import numbers, seen_pages
 from eidolon.core.pages import SeenPage, with_pages
@@ -46,7 +46,7 @@ def scan_person(person: str) -> ScanState:
     one = people.load(person)
     if not one.consent:
         raise ValueError("the user did not say if this is them, or a person who agreed")
-    log.record("scan", person=person, name=one.label)
+    repository.log(person, "scan")
     return run_steps(intake(one))
 
 

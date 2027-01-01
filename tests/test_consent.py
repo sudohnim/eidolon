@@ -11,9 +11,8 @@ from mcp.types import ElicitResult
 from eidolon import main as cli
 from eidolon.app import jobs, runner
 from eidolon.app.optouts import SiteResult
-from eidolon.core import people
+from eidolon.core import people, repository
 from eidolon.core.details import Details
-from eidolon.core.log import LOG_NAME
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
@@ -178,20 +177,20 @@ def test_a_site_gets_the_name_of_the_helper(monkeypatch):
     assert server.next_step()["values"] == {"email": JANE.email}
 
 
-def test_each_scan_and_each_look_at_the_passwords_is_in_the_log(output_folder):
+def test_each_scan_and_each_look_at_the_passwords_is_in_the_log():
     person = run_scan(ScanRequest(email="test@example.com")).person
     assert "hunter2" in server.reveal_credentials()
-    text = (output_folder / LOG_NAME).read_text()
+    text = (repository.folder(person) / repository.LOG_NAME).read_text()
     rows = [json.loads(line) for line in text.splitlines()]
-    assert [x["event"] for x in rows] == ["scan", "reveal_credentials"]
-    assert {x["person"] for x in rows} == {person} and "hunter2" not in text
+    assert [x.pop("event") for x in rows] == ["scan", "reveal_credentials"]
+    assert all({*x} == {"at"} for x in rows)
 
 
-def test_without_a_line_in_the_log_nothing_happens(output_folder, monkeypatch):
+def test_without_a_line_in_the_log_nothing_happens(monkeypatch):
     from eidolon.pipeline import steps
 
     person = remember(ScanRequest(email="test@example.com")).id
     monkeypatch.setattr(steps, "run_steps", lambda _: pytest.fail("it started"))
-    (output_folder / LOG_NAME).mkdir()
+    (repository.folder(person) / repository.LOG_NAME).mkdir()
     with pytest.raises(OSError):
         runner.scan_person(person)

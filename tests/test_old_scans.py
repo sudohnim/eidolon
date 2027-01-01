@@ -36,6 +36,9 @@ def _old_files(folder, *days):
     }
     (folder / "subjects").mkdir()
     (folder / "subjects/abcd1234.json").write_text(json.dumps(person))
+    rows = [{"scan_id": x, "target": "Test User"} for x in scans]
+    log = [json.dumps(x) for x in (*rows, {"scan_id": "0000000x", "target": "Bob"})]
+    (folder / "audit.log.jsonl").write_text("\n".join(log) + "\n")
 
 
 def test_the_old_files_of_a_person_go_into_one_folder(output_folder):
@@ -45,8 +48,9 @@ def test_the_old_files_of_a_person_go_into_one_folder(output_folder):
     assert (person.not_mine, person.optouts) == (["1 Oak St"], [PAGE])
     left = [x for x in output_folder.rglob("*") if x.is_file()]
     assert person.details.email == "testuser@example.com"
-    assert sorted(x.name for x in left if x.name != "lock.db") == [
+    assert sorted(x.name for x in left if x.parent != output_folder) == [
         "details.toml",
+        "log.jsonl",
         "person.json",
         "scan_2026-12-24T100000_000000.json",
         "scan_2026-12-24T100000_000000.pdf",
@@ -55,6 +59,9 @@ def test_the_old_files_of_a_person_go_into_one_folder(output_folder):
     ]
     assert {x.parent for x in left} - {output_folder} == {repository.folder("abcd1234")}
     assert repository.load("abcd1234").scanned_at.day == 26
+    log = (repository.folder("abcd1234") / "log.jsonl").read_text()
+    assert log.count("Test User") == len(log.splitlines()) == 2
+    assert "Test User" not in (output_folder / "audit.log.jsonl").read_text()
 
 
 def test_a_move_that_stopped_in_the_middle_continues(output_folder, monkeypatch):

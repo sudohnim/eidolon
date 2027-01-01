@@ -33,7 +33,7 @@ uv run eidolon delete --older-than 90
 ./bin/check.sh          # is Docker ready?
 ```
 
-Eidolon asks one time for each person: is it the user, or a person who agreed? No scan starts without this `Consent`. Each scan is in `audit.log.jsonl`.
+Eidolon asks one time for each person: is it the user, or a person who agreed? No scan starts without this `Consent`.
 
 `eidolon/config.py` has each variable, its default and the source that it opens.
 `.env` is read from the clone and `~/.eidolon`, in this order, and never from the working folder.
@@ -109,6 +109,7 @@ For a new source: write the fixture `tests/fixtures/<name>_response.json`, the c
 - `details.toml`: who the person is (`eidolon/core/details.py`). The user can change it.
 - `person.json`: the answers of the user and the requests.
 - `scan_<time>.json`: all findings and the leaks. Passwords in it are masked.
+- `log.jsonl`: each scan.
 - `github-<login>.json`: the old values of a profile.
 
 `eidolon/report/` makes the Markdown report on request. It names the hosts that got data of the person.

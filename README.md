@@ -168,12 +168,11 @@ Then run `eidolon optout`, or say "continue the opt-outs", and give your answers
 
 - Each person has one folder: `output/people/<id>/`. It has one JSON file for each scan, and what you said: who the person is, which results are theirs, which changes are done, and each request to a site. A later scan uses it.
 - The details of the person are in `details.toml` there. You can change this file.
-- The folder also has the old values of a GitHub profile before a change.
+- The folder also has a log of the scans, and the old values of a GitHub profile before a change.
 - `output/` is in a clone with a `.env` file, and in `~/.eidolon/` in all other cases. `RESULTS_OUTPUT_PATH` changes it.
-- No name of a file or a folder shows the person. Passwords in the files are masked.
+- No name of a file or a folder shows the person, except `github-<login>.json`. Passwords in the files are masked.
 - The files in `output/` have the full addresses. No report and no tool shows a street: you see the city, the state and a mark.
-- `output/audit.log.jsonl` records who was scanned, and when. No command deletes it.
-- The command `delete` deletes the folder of a person, or with `--older-than` only the old scans.
+- The command `delete` deletes all data of a person, or with `--older-than` only the old scans.
 
 ## Intended use
 
@@ -189,7 +188,7 @@ This is what stops a wrong use today:
 | A violent ex-partner who knows a name and a city | Find pages that show a new address | No report and no tool shows a street. They can still open the pages, or read the files on their own computer. |
 | The same person, with your phone or email | Find the accounts and the usernames that you use | Nothing |
 | A thief who has your email address | See your leaked passwords | A paid key of DeHashed. With a key, nothing. |
-| A person who has your computer | Read your scans and your answers | The login and the disk encryption of your computer. `eidolon delete` removes the folder of a person, but the audit log still says who was scanned. |
+| A person who has your computer | Read your scans and your answers | The login and the disk encryption of your computer. `eidolon delete` removes all data of a person. |
 | An employer or a landlord | Check a person without their consent | The law of some places, such as the FCRA in the US. Eidolon asks for the consent, but it cannot check the answer. |
 | The author of a false page or email | Give orders to your AI agent, or send it to a false site | Nothing stops the order itself. Eidolon tells the agent that a page is only data, and it limits a wrong step. The server asks you before it scans a new person, and for each batch, and `check_link` refuses a link outside the playbook. In Claude Code, the skill `broker-optout` has a hook. It asks you before another site, and before each click and each typed text until you approve a batch. It refuses each script, except one that only reads the forms. The other skills have no hook. In another client, `eidolon-browser` does the same, if you put it in front of the browser. It also stops a form that sends to another site. |
 | A person who changes a public playbook | Send the data of many people to a stranger | No playbook can ask for an ID, a payment or a password. The check of the project marks a new domain, link or field. GitHub asks for one review, but an administrator of the project can merge without it. |

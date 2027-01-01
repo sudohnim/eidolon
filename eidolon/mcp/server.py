@@ -30,7 +30,7 @@ from eidolon.app.runner import (
     result_of,
     state_of,
 )
-from eidolon.core import log, people, playbooks, progress, repository
+from eidolon.core import people, playbooks, progress, repository
 from eidolon.core.leaks import Leak, Skill
 from eidolon.core.leaks import progress as leak_progress
 from eidolon.core.optout import numbers
@@ -473,7 +473,7 @@ def reveal_credentials(person: str = "") -> str:
     lines = dossier_lines(state)
     if not lines:
         return "No leaked credentials on record."
-    log.record("reveal_credentials", person=one)
+    repository.log(one, "reveal_credentials")
     lines.append(
         "Passwords show exactly as they leaked."
         if live

@@ -315,6 +315,8 @@ def _join(person: str, other: str) -> None:
     for path in sorted(repository.folder(other).iterdir()):
         if not (now := repository.folder(person) / path.name).exists():
             path.rename(now)
+        elif path.name == repository.LOG_NAME:
+            repository.write(now, now.read_text() + path.read_text())
     delete(other)
 
 
@@ -367,4 +369,14 @@ def _move(path: Path) -> None:
         _write(person)
     for file, name in moves.items():
         file.rename(folder / name)
+    _move_log(path.parent.parent / "audit.log.jsonl", folder, [*old["scans"]])
     path.unlink()
+
+
+def _move_log(path: Path, folder: Path, scans: list[str]) -> None:
+    """One log had the lines of all people."""
+    lines = path.read_text().splitlines(True) if path.exists() else []
+    ours = [x for x in lines if any(f'"{scan}"' in x for scan in scans)]
+    if ours:
+        repository.write(folder / repository.LOG_NAME, "".join(ours))
+        repository.write(path, "".join(x for x in lines if x not in ours))

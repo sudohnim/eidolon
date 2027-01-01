@@ -82,9 +82,13 @@ def test_a_scan_with_the_identifiers_of_two_folders_joins_them():
     scan(email="jane@b.com", mine=[PAGE], not_mine=["1 Oak St"])
     scan(username="janed", not_mine=[PAGE])
     assert known() == 2
+    for one in people.everyone():
+        repository.log(one.id, "scan")
     state = scan(email="jane@b.com", username="janed")
     assert (state.mine, state.not_mine) == ([], ["1 Oak St", PAGE])
     assert (known(), len(repository.scans(state.person))) == (1, 3)
+    log = repository.folder(state.person) / repository.LOG_NAME
+    assert len(log.read_text().splitlines()) == 2
 
 
 def test_a_shared_phone_does_not_mix_two_people():
@@ -153,7 +157,7 @@ def test_delete_removes_all_data_of_a_person(output_folder, monkeypatch, capsys)
     assert [x.id for x in people.everyone()] == [other]
     assert repository.live_state(person) is None
     for path in output_folder.rglob("*"):
-        if path.is_file() and path.name != "audit.log.jsonl":
+        if path.is_file():
             text = path.read_bytes().lower()
             assert b"quackenbush" not in text and b"jane.q" not in text
 

@@ -25,6 +25,8 @@ _live: dict[str, ScanState] = {}
 
 _KEY_LOCK = threading.Lock()
 
+LOG_NAME = "log.jsonl"
+
 #: "found" has the findings of all sources
 _COPIES = {"results": {"__all__": {"findings"}}}
 
@@ -89,6 +91,14 @@ def _unpack(data: dict) -> dict:
             for row in found["findings"]
         ]
     return data
+
+
+def log(person: str, event: str) -> None:
+    """One line for a scan, or for a look at the leaked passwords. It raises OSError:
+    without the line, the event does not happen."""
+    line = {"event": event, "at": datetime.now(timezone.utc).isoformat()}
+    with (folder(person) / LOG_NAME).open("a", encoding="utf-8") as file:
+        file.write(json.dumps(line) + "\n")
 
 
 def write(path: Path, text: str) -> Path:
