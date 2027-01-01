@@ -144,14 +144,14 @@ In a clone of this repository, the skill `update-playbook` also corrects the ste
 
 ## Your data
 
-- Each person has one folder: `output/people/<id>/`. It has one JSON file for each scan, and what you said: who the person is, which pages and leaks are theirs, which changes are done, and each request to a site. A later scan uses it.
+- Each person has one folder: `output/people/<id>/`. It has one JSON file for each of the two newest scans, and what you said: who the person is, which pages and leaks are theirs, which changes are done, and each request to a site. A later scan uses it.
 - The details of the person are in `details.toml` there. You can change this file.
 - The folder also has a log of the scans.
 - `output/` is in a clone with a `.env` file, and in `~/.eidolon/` in all other cases. `RESULTS_OUTPUT_PATH` changes it.
 - No name of a file or a folder shows the person. Passwords in the files are masked.
 - The files in `output/` have the full addresses. No report and no tool shows a street: you see the city, the state and a mark.
 - The browser of eidolon has its own profile in `~/.eidolon/browser`, with the history of the sites. To remove it, close the window and delete the folder.
-- The command `delete` deletes all data of a person, or with `--older-than` only the old scans.
+- The command `delete` deletes all data of a person, or with `--older-than` only the old scans. Each new scan deletes all but the two newest scans of its person.
 
 ## Intended use
 

@@ -22,6 +22,8 @@ from eidolon.core.state import ScanState
 _KEY_LOCK = threading.Lock()
 
 LOG_NAME = "log.jsonl"
+#: the newest scan, and the one that it is compared with
+KEPT = 2
 
 #: "found" has the findings of all sources
 _COPIES = {"results": {"__all__": {"findings"}}}
@@ -53,6 +55,12 @@ def scans(person: str) -> list[Path]:
 def save(state: ScanState) -> Path:
     data = _pack(state.model_dump(mode="json", exclude=_COPIES))
     return write(path_of(state), json.dumps(data, indent=2, ensure_ascii=False))
+
+
+def remove(scan: Path) -> None:
+    """Delete a scan, and the reports that an older version wrote next to it."""
+    for file in scan.parent.glob(f"{scan.stem}*"):
+        file.unlink()
 
 
 def _pack(data: dict) -> dict:

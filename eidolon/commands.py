@@ -110,7 +110,5 @@ def delete(args: argparse.Namespace) -> None:
     what = counted(len(old), "scan")
     if args.yes or terminal.yes(f"Delete {what} for good?"):
         for path in old:
-            # an older version wrote reports next to the scan
-            for file in path.parent.glob(f"{path.stem}*"):
-                file.unlink()
+            repository.remove(path)
         print(f"Deleted: {what}.")

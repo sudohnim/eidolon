@@ -44,7 +44,7 @@ Each key is optional.
 6. `analysis_node` makes the summary and the known facts.
 7. `monitoring_node` compares with the last scan.
 8. `closing_node` makes the list of leaks.
-9. `save_node` writes the scan and the answers.
+9. `save_node` writes the scan and the answers, and deletes all but the two newest scans.
 
 **Scheduler** (`eidolon/pipeline/schedule.py`): a `SourceSpec` names the sources that it waits for in `after`, and `early_kind` is the input that makes the wait unnecessary.
 Each source has its own time limit (`Tool.timeout_s`), and a source with many vendors keeps each answer that arrives.

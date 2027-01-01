@@ -3,7 +3,7 @@
 import json
 import subprocess
 import sys
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -35,22 +35,27 @@ def scan(**request):
     return save_node(intake(ScanRequest(**request)))
 
 
+def before(state):
+    """The time of the scan that this one is compared with."""
+    return datetime.fromisoformat(repository.last_scan(state)["scanned_at"])
+
+
 def known():
     return len(people.everyone())
 
 
 def test_one_identifier_in_common_keeps_what_the_user_said():
     first = scan(**JANE, mine=[PAGE])
+    assert repository.last_scan(first) == {}
     both = scan(**JANE, email="jane@b.com")
+    assert before(both) == first.scanned_at
     last = scan(email="Jane@b.com", employers=["Acme"])
     for state in (both, last):
         assert state.mine == [PAGE]
     again = scan(**JANE)
     assert again.known.employers == ["Acme"]
     assert known() == 1
-    times = [repository.last_scan(x).get("scanned_at") for x in (first, both, again)]
-    before = [x.model_dump(mode="json")["scanned_at"] for x in (first, last)]
-    assert times == [None, *before]
+    assert before(again) == last.scanned_at
 
 
 def test_a_leak_of_a_path_leaves_the_list():
@@ -97,7 +102,7 @@ def test_a_scan_with_the_identifiers_of_two_folders_joins_them():
         repository.log(one.id, "scan")
     state = scan(email="jane@b.com", username="janed")
     assert (state.mine, state.not_mine) == ([], ["1 Oak St", PAGE])
-    assert (known(), len(repository.scans(state.person))) == (1, 3)
+    assert (known(), len(repository.scans(state.person))) == (1, 2)
     log = repository.folder(state.person) / repository.LOG_NAME
     assert len(log.read_text().splitlines()) == 2
 
@@ -181,6 +186,20 @@ def test_a_scan_that_ends_after_the_delete_writes_nothing(monkeypatch):
     with pytest.raises(FileNotFoundError, match="the user deleted this person"):
         scan_person(ScanRequest(**JANE))
     assert known() == 0
+
+
+def test_only_the_two_newest_scans_of_a_person_stay():
+    other = scan(email="mark@b.com").person
+    every = []
+    for _ in range(4):
+        state = scan(email="jane@b.com", mine=[PAGE])
+        every.append(repository.path_of(state))
+        every[-1].with_suffix(".pdf").write_text("an old report")
+    assert repository.scans(state.person) == every[-2:]
+    assert len([*every[0].parent.glob("*.pdf")]) == 2
+    # the answers and the scans of other people stay
+    assert repository.load(state.person).mine == [PAGE]
+    assert len(repository.scans(other)) == 1
 
 
 def test_delete_can_remove_only_the_old_scans(capsys):
