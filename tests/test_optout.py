@@ -11,7 +11,7 @@ from eidolon.app.optouts import SiteResult
 from eidolon.core import fields, people, repository
 from eidolon.core.optout import FOLLOWS, SEARCHED, OptOut
 from eidolon.core.pages import SeenPage
-from eidolon.core.playbooks import playbook_of, rank, version
+from eidolon.core.playbooks import playbook_of, playbooks, rank, version
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
 from eidolon.pipeline.leaks.brokers import deletion_request
@@ -356,6 +356,34 @@ def test_a_link_that_works_long_waits_until_all_requests_are_sent(person):
     assert sent("radaris.com", short, 50) == ("confirm", ["spokeo.com"])
     assert sent("spokeo.com", long, 50) == ("confirm", ["spokeo.com"])
     assert sent("spokeo.com", long, 80) == ("list", ["unmask.com"])
+
+
+def test_an_agent_that_reads_the_mail_confirms_20_requests_alone(person):
+    all_searched(person)
+    every = {b.site: b for b in playbooks().values() if b.confirm_by[:5] == "email"}
+    books = [b for b in every.values() if b.can_send(True)]
+    # nobody knows how long these links work
+    assert any(not b.alone for b in books)
+    pages = [
+        OptOut(site=b.site, page=f"https://{b.site}/p/{n}", status="approved")
+        for n in range(20)
+        for b in books
+    ][:20]
+    remember(person, *pages)
+    assert "list" in server.next_step(person)["left"]
+    with people.edit(person) as one:
+        one.details = one.details.model_copy(update={"reads_mail": "Yes"})
+    seen = []
+    while (run := server.next_step(person))["step"] in ("send", "confirm"):
+        status = {"send": "sent", "confirm": "confirmed"}[run["step"]]
+        for row in run["sites"]:
+            # the agent knows where to look, also if nobody saw an email of the site
+            assert row["mail_from"] and "user" not in row
+            page = next(p for p in pages if p.page == row["page"])
+            old = next(x for x in people.load(person).optouts if x.key == page.key)
+            remember(person, old.to(status))
+            seen.append((status, row["page"]))
+    assert len(seen) == len({*seen}) == 40 and run["step"] == "wait"
 
 
 def test_a_link_that_stops_soon_comes_before_the_next_request(person):

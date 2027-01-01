@@ -9,7 +9,7 @@ from collections.abc import Iterable
 from contextlib import suppress
 from datetime import date, datetime
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     AfterValidator,
@@ -165,6 +165,12 @@ class Details(BaseModel):
         title="Email address",
         description="The sites send their answers to it, so the person must be able "
         "to open this mailbox.",
+    )
+    reads_mail: Literal["No", "Yes"] = Field(
+        default="No",
+        title="Can your AI app read this mailbox?",
+        description="Yes, if you connected it, for example Gmail. Then the app opens "
+        "the links that the sites send. It searches only for emails of these sites.",
     )
     phone: Annotated[str, AfterValidator(clean_phone)] = Field(
         default="",

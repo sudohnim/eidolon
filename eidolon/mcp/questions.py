@@ -6,7 +6,7 @@ import json
 import shlex
 from collections import Counter
 from collections.abc import Callable, Collection, Sequence
-from typing import Any, NamedTuple, get_args
+from typing import Any, Literal, NamedTuple, get_args, get_origin
 
 from pydantic import BaseModel, Field, ValidationError, create_model
 
@@ -175,6 +175,12 @@ def _line_of(name: str, value: str, why: str) -> Any:
     """One line of a form for a detail."""
     field = Details.model_fields[name]
     about = " ".join(filter(None, [why, field.description]))
+    if get_origin(field.annotation) is Literal:
+        options = get_args(field.annotation)
+        more: dict[str, Any] = {"enum": [*options]}
+        return str, Field(
+            default=value, title=field.title, description=about, json_schema_extra=more
+        )
     return str, Field(default=value, title=field.title, description=about)
 
 

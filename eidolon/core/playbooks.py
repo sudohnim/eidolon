@@ -128,9 +128,14 @@ class Playbook(BaseModel):
     @property
     def alone(self) -> bool:
         """If an agent can try the whole request without the user, after their OK."""
+        return self.can_send()
+
+    def can_send(self, reads_mail: bool = False) -> bool:
+        """The same for an agent that can also read the emails of the site."""
         known = self.checked and not self.broken and "account" not in self.needs
         form = self.way == "form" and self.person_check != "always"
-        return bool(known and form and self.can_wait)
+        by_mail = reads_mail and self.confirm_by in ("email link", "email code")
+        return bool(known and form and (self.can_wait or by_mail))
 
     def owns(self, url: str) -> bool:
         """If a page or a form is on the site, with https."""

@@ -99,22 +99,20 @@ Then run `eidolon answer` in a terminal, and answer there.
 
 Keep the window visible, because some sites refuse a browser without one.
 
-## 6. A mailbox for the answers of the sites (optional)
+## 6. Your mailbox for the answers of the sites (optional)
 
-Many sites confirm a request with a link in an email.
-Your AI client can open it, but do not connect your main mailbox: it has password resets and mail of your bank.
-Make a second mailbox that gets only the mail of the sites.
+Many sites confirm a request with a link or a code in an email.
+Your AI client can open it, and then you do not have to.
 
-1. Make a new Gmail account. Put nothing else in it.
-2. In your main mailbox, open **Settings**, then **Forwarding and POP/IMAP**. Add the new address, and confirm it with the code that Gmail sends there. Do not turn on the forwarding of all mail.
-3. In **Settings**, **Filters and Blocked Addresses**, make a filter that forwards only the mail of the sites. `mail_from` in each playbook has its sender.
+1. Connect your mailbox in the settings of your AI client. In Claude, this is the connector Gmail.
+2. In the form of Eidolon, give the address of this mailbox, and answer "Yes" to "Can your AI app read this mailbox?".
 
-4. Connect only the new account to your AI client. The [guide of Google](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server) has the steps.
-5. Use the address `https://gmailmcp.googleapis.com/mcp/v1self`. It can write a draft, but it cannot send, reply or forward.
-6. In the settings of the connector, forbid the tools that delete or change: `trash_message`, `trash_thread`, `create_filter`, `mark_message_spam` and `mark_thread_spam`. If your client gives you no other address than `/mcp/v1`, also forbid `forward`, `reply` and `send_message`.
+The skill searches only for emails from the sites that got a request, from the day of the request on.
+It opens only links to these sites.
+But the connector itself can read all your emails, and nothing in Eidolon can stop that.
+In the settings of the connector, you can forbid the tools that send, delete or change.
 
-Still type your real address in the forms, because a site can use it to find your page.
-Without this mailbox, you open the links yourself.
+Without a connector, you open the links yourself. Eidolon shows a list of them.
 
 ## 7. Tests
 

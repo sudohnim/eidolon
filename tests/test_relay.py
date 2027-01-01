@@ -383,6 +383,19 @@ def test_a_list_gets_the_option_of_the_value(approved):
     assert typed(client)["text"] == JANE.birth_date
 
 
+def test_only_a_site_that_sends_a_code_gets_one(approved, monkeypatch):
+    client = Client()
+    client.step("browser_navigate", url=FORM)
+    assert not client.step("browser_type", target="e1", text="482915")
+    page = relay.playbook_of("nuwber.com").model_copy(
+        update={"confirm_by": "email code"}
+    )
+    monkeypatch.setattr(relay, "playbook_of", lambda _: page)
+    assert client.step("browser_type", target="e1", text="482915")
+    for text in ("Jane", "jane@example.com", "12 Oak St"):
+        assert not client.step("browser_type", target="e1", text=text)
+
+
 def test_before_the_ok_only_a_search_is_possible(monkeypatch):
     jane = people.Person(id="41ab", consent=ME, details=JANE)
     monkeypatch.setattr(people, "everyone", lambda: [jane])

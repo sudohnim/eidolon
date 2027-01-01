@@ -423,6 +423,9 @@ class _Form:
         """If a text is in the playbook, or is an option that is no detail."""
         if not self.batch:
             return False
+        code = self.playbook.confirm_by == "email code"
+        if code and re.fullmatch(r"(?=.*\d)[A-Za-z0-9-]{4,10}", text):
+            return True
         steps = " ".join(" ".join(steps_for(self.playbook).values()).split())
         if text.casefold() in steps.casefold():
             return True

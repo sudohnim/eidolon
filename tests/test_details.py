@@ -131,6 +131,8 @@ def test_one_form_has_all_details():
     # the agent gets the names of the fields, and no value
     assert {"email", "address", "birth_date"} < {*said["user_gave"]}
     assert said["name"] == "Jane Quackenbush, Albany, NY"
+    # the id is random, and can have the digits of a value
+    del said["person"]
     for value in (JANE.email, JANE.phone, JANE.birth_date, JANE.address, JANE.zip):
         assert value not in json.dumps(said)
     assert people.named().details == JANE
@@ -268,7 +270,7 @@ def test_a_site_that_finds_nobody_gets_the_corrected_value():
 
 
 def test_the_terminal_has_the_same_form(monkeypatch, capsys):
-    said = ["1", "", "R", "", "1/1/1986", "jane", JANE.email, "", "12 Oak St"]
+    said = ["1", "", "R", "", "1/1/1986", "jane", JANE.email, "2", "", "12 Oak St"]
     given = iter([*said, "", "", "12207", *[""] * 7, "y"])
     monkeypatch.setattr("builtins.input", lambda _: next(given))
     cli.main(["answer", "Jane Quackenbush, Albany, NY"])
@@ -277,7 +279,8 @@ def test_the_terminal_has_the_same_form(monkeypatch, capsys):
     known = people.named().details
     assert (known.middle_name, known.birth_date) == ("R", "1986-01-01")
     assert (known.city, known.zip, known.phone) == ("Albany", "12207", "")
-    given = iter(["", "", "-", *[""] * 15, "y"])
+    assert known.reads_mail == "Yes"
+    given = iter(["", "", "-", *[""] * 16, "y"])
     cli.main(["answer", "--details"])
     assert "Is this right for Jane Quackenbush" in capsys.readouterr().out
     assert next(given, None) is None

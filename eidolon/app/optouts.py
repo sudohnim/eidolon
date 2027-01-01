@@ -47,8 +47,8 @@ MOST = 20
 MINUTES = 3
 #: the steps in their order: what needs the user never stops the rest
 STEPS = {
-    "confirm": "Open the link in the email of each site, then record 'confirmed'. If "
-    "you cannot read the mailbox, record 'needs user'",
+    "confirm": "Open the link, or type the code, in the email of each site, then "
+    "record 'confirmed'. If you cannot read the mailbox, record 'needs user'",
     "send": "Do the steps in playbooks for each page, with only the values that it "
     "needs, then record 'sent'. If the form shows a check for a person, record "
     "'needs user'",
@@ -181,12 +181,13 @@ def _need(page: OptOut, playbook: Playbook) -> str:
     return "add" if page.lacks and need in ("approve", "send") else need
 
 
-def _step(page: OptOut, playbook: Playbook) -> str:
+def _step(page: OptOut, playbook: Playbook, reads_mail: bool) -> str:
     """The step that does it. What only the user can do is on their list."""
     need = _need(page, playbook)
     known = {
-        "confirm": playbook.confirm_by != "email link",
-        "send": not playbook.alone,
+        "confirm": playbook.confirm_by != "email link"
+        and not (reads_mail and playbook.confirm_by == "email code"),
+        "send": not playbook.can_send(reads_mail),
         "search": not _can_search(playbook),
         "check": True,
         "write": True,
@@ -231,12 +232,13 @@ def _in_one_go(pages: list[OptOut], books: dict[str, Playbook]) -> list[OptOut]:
 
 def _todo(state: ScanState) -> dict[str, list[OptOut]]:
     """step -> its pages and searches, the worst sites first."""
-    past, pages = people.load(state.person).optouts, people.requests_of(state)
+    one, pages = people.load(state.person), people.requests_of(state)
+    past, reads_mail = one.optouts, one.details.reads_mail == "Yes"
     every = [*_searches(state, pages, past), *pages]
     books = {p.site: b for p in every if (b := playbook_of(p.site))}
     todo: dict[str, list[OptOut]] = {step: [] for step in STEPS}
     for page in sorted(every, key=lambda x: rank(books[x.site])):
-        todo[_step(page, books[page.site])].append(page)
+        todo[_step(page, books[page.site], reads_mail)].append(page)
     return todo
 
 
@@ -461,7 +463,8 @@ def _row(
     person: people.Person,
 ) -> dict[str, Any]:
     need = _need(page, playbook)
-    user = BY_USER[need] if _step(page, playbook) == "list" else ""
+    reads_mail = person.details.reads_mail == "Yes"
+    user = BY_USER[need] if _step(page, playbook, reads_mail) == "list" else ""
     if need == "send" and not playbook.checked:
         user = "Do each step together with the agent: nobody tried them yet"
     # without a detail, all that a site asks for is missing
@@ -493,6 +496,7 @@ def _row(
         "needs": playbook.needs or ["page link"],
         "can_wait": playbook.can_wait,
         **playbook.model_dump(include=FACTS),
+        "mail_from": playbook.mail_from or playbook.own,
     }
 
 
