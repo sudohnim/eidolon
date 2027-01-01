@@ -338,7 +338,7 @@ So this table does not have the questions that Claude Code itself can ask in its
 
 | ID | Status | Where | Finding and proof | Fix | Done when |
 |---|---|---|---|---|---|
-| DOC-01 | open | The last two sections of this file, `tests/test_playbooks.py:16`, `tests/test_skills.py:77` | Two tests read a work plan | Move the example to `eidolon/skills/broker-optout/sites/README.md`. Remove the last section, because the skill has the same table | No test reads this file |
+| DOC-01 | done | The last two sections of this file, `tests/test_playbooks.py:16`, `tests/test_skills.py:77` | Two tests read a work plan | Move the example to `eidolon/skills/broker-optout/sites/README.md`. Remove the last section, because the skill has the same table | No test reads this file |
 | DOC-02 | later | `README.md` (203 lines), `docs/SETUP_CHECKLIST.md` (168 lines) | After WEB-02. Two documents have the setup. The mailbox alone has 6 steps, and Eidolon knows the sender of only 5 of 26 sites | One readme for one way: install it, make the mailbox, say one sentence, what you do, and what leaves your computer. The keys are in `.env.example`. Remove the checklist | A new person starts the first request in less than 5 minutes without a mailbox, with only the readme |
 | DOC-03 | open | `CLAUDE.md` | About 8,300 of 18,200 characters are about a private tool of the user (RTK) and about paid services, most of them not in use. Each session reads them, and the file is public | Remove both parts. The global file of the user has RTK, and Git keeps the ideas | The file has less than 10,000 characters |
 | REL-01 | later | `pyproject.toml`, `.claude-plugin/plugin.json`, `server.json` | After TRY-01 (USER-09). No version was released | Publish version 0.2.0 with a tag | The install with the tag starts the server |
@@ -471,58 +471,3 @@ The sites of each row:
 - Nobody can prove what a company without a page of the person did with a letter.
 - An order in a page can confuse the agent. The locks limit the damage, but they do not stop the order.
 - A site that sells data can learn a new fact from a form. So each request has only the necessary fields.
-
-The next two sections keep their old numbers, because two tests read them.
-DOC-01 moves them.
-
-## 19. The playbook
-
-The example shows the format, not a real site.
-
-```
-+++
-site = "example.com"
-name = "Example People Search"
-covers = ["clone-of-example.com"]
-level = "confirm"
-harm = "address"
-way = "form"
-search = "https://example.com/{dashed}"
-optout = "https://example.com/optout"
-domains = ["example.com"]
-mail_from = ["mail.example.com"]
-needs = ["page link", "email"]
-goal = "The page of the person is gone, and a new search does not find it"
-confirmation = "The page says: check your email"
-confirm_by = "email link"
-records = "one at a time"
-link_minutes = 15
-days = 7
-checked = 2026-12-27
-worked = ""
-references = ["https://github.com/example/playbooks"]
-+++
-
-The site can ask for an ID: stop, and ask the user.
-
-1. Open the search link, and find the page of the person.
-2. Copy its link into the opt-out form.
-3. Open the link in the email.
-```
-
-## 21. The check of a form
-
-The agent compares the page with the playbook before it types personal data.
-
-| The page shows | The agent does |
-|---|---|
-| Same fields, new layout | Continue, and note the new layout |
-| A new harmless field, such as a state | Stop, and show it in the batch |
-| A new sensitive field, such as an ID, a birth date or a payment | Stop. Never fill it without an answer of the user. |
-| Another domain, also in the `action` of the form | Stop. It can be a new owner or a false site. |
-| No form, or an error | Set the state `broken`. Look for the new link on the privacy page of the same site. |
-
-### The update of a playbook
-
-The steps can change, but the goal stays the same.
-The skill `update-playbook` has the steps.

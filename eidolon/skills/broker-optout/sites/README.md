@@ -68,6 +68,42 @@ The check of the project marks such a change.
 | `references` | Where a fact came from |
 | `steps_of` | Another site with the same form. This file has only what is different. |
 
+## An example
+
+The site does not exist.
+The facts are between the two lines of `+++`, and the steps come after them.
+
+```
++++
+site = "example.com"
+name = "Example People Search"
+covers = ["clone-of-example.com"]
+level = "confirm"
+harm = "address"
+way = "form"
+search = "https://example.com/{dashed}"
+optout = "https://example.com/optout"
+domains = ["example.com"]
+mail_from = ["mail.example.com"]
+needs = ["page link", "email"]
+goal = "The page of the person is gone, and a new search does not find it"
+confirmation = "The page says: check your email"
+confirm_by = "email link"
+records = "one at a time"
+link_minutes = 15
+days = 7
+checked = 2026-12-27
+worked = ""
+references = ["https://github.com/example/playbooks"]
++++
+
+The site can ask for an ID: stop, and ask the user.
+
+1. Open the search link, and find the page of the person.
+2. Copy its link into the opt-out form.
+3. Open the link in the email.
+```
+
 ## License
 
 [CC0 1.0](LICENSE). A playbook that you send gets the same license.

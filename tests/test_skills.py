@@ -73,18 +73,19 @@ def _table(text):
     return {shows.strip(): do.strip() for shows, do in rows}
 
 
-def test_the_check_before_a_form_has_each_case_of_the_plan():
-    plan = (PROJECT_ROOT / "docs/PLAN.md").read_text()
-    plan = plan.split("## 21. The check of a form")[1].split("### The update")[0]
-    skill = (PACKAGE_DIR / "skills/broker-optout/SKILL.md").read_text()
-    repair = (PACKAGE_DIR / "skills/update-playbook/SKILL.md").read_text()
-    cases = _table(plan).keys()
-    assert len(cases) == 6
-    assert cases <= _table(skill).keys()
+def test_two_skills_know_each_change_of_a_form():
+    cases = {
+        "Same fields, new layout",
+        "A new harmless field",
+        "A new sensitive field",
+        "Another domain",
+        "No form, or an error",
+    }
+    for name in ("broker-optout", "update-playbook"):
+        shown = _table((PACKAGE_DIR / "skills" / name / "SKILL.md").read_text())
+        assert {x for x in cases if any(y.startswith(x) for y in shown)} == cases
     # the test site has a page for each case
     assert {"layout", "harmless", "sensitive", "domain", "moved", "error"} <= set(CASES)
-    for case in cases:
-        assert case.partition(",")[0] in repair
 
 
 def test_only_the_confirmation_of_the_playbook_records_sent():

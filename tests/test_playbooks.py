@@ -13,11 +13,11 @@ from eidolon.core import playbooks
 from eidolon.core.playbooks import Level, Playbook, link_problem, playbook_of, read
 from eidolon.utils import PROJECT_ROOT
 
-PLAN = (PROJECT_ROOT / "docs/PLAN.md").read_text()
-EXAMPLE = PLAN.split("## 19. The playbook")[1].split("```\n")[1]
+GUIDE = (playbooks.SITES / "README.md").read_text()
+EXAMPLE = GUIDE.split("## An example")[1].split("```\n")[1]
 
 
-def test_the_example_of_the_plan_is_correct():
+def test_the_example_of_the_guide_is_correct():
     playbook = read(EXAMPLE)
     assert (playbook.site, playbook.level, playbook.days) == (
         "example.com",
@@ -179,13 +179,12 @@ def test_a_playbook_that_asks_for_a_forbidden_value_does_not_load(step, bad):
 
 
 def test_the_guide_for_a_person_names_each_field():
-    guide = (playbooks.SITES / "README.md").read_text()
     for name in Playbook.model_fields.keys() - {"steps"}:
-        assert f"`{name}`" in guide, name
+        assert f"`{name}`" in GUIDE, name
     for word in re.findall(r"\{\w+\}", "".join(f.read_text() for f in FILES)):
-        assert f"`{word}`" in guide, word
+        assert f"`{word}`" in GUIDE, word
     for level in get_args(Level):
-        assert f"`{level}`" in guide
+        assert f"`{level}`" in GUIDE
 
 
 PC = "suppression.peopleconnect.us"
