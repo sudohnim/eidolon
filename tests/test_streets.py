@@ -12,7 +12,7 @@ from eidolon.core import repository
 from eidolon.core.findings import BrokerExposure, BrokerRecord, PersonRecord
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
-from eidolon.core.streets import hider, is_street, label, resolve, streets
+from eidolon.core.streets import hider, home, is_street, label, resolve, streets
 from eidolon.mcp import server
 from eidolon.report import dossier_lines, render
 
@@ -100,10 +100,39 @@ def test_an_address_becomes_its_town(address, town):
 
 
 @pytest.mark.parametrize(
-    "text", ["Reno, NV", "St. Paul, MN", "jane92@b.com", "192.168.0.1", "94102", ""]
+    "address, parts",
+    [
+        ("12-34 N 31st Ave Apt 4, Astoria, NY 11102", ("1234", "31st", "11102")),
+        ("12 Oak St, Albany, NY", ("12", "oak", "albany")),
+        ("12B Oak St, Albany, NY", ("12b", "oak", "albany")),
+        ("PO Box 12, Albany, NY 12207", None),
+        ("P.O. Box 12, Albany, NY 12207", None),
+        ("N65 County Road 12, Fond du Lac, WI", None),
+        ("Main Street, Reno, NV", None),
+        ("12 Oak St", None),
+    ],
+)
+def test_a_street_and_its_parts(address, parts):
+    assert is_street(address) and home(address) == parts
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Reno, NV",
+        "St. Paul, MN",
+        "Federal Way, WA",
+        "Port St Lucie, FL 34952",
+        "US, san diego ca us 92115",
+        "us, ca, 803, los angeles, 90013",
+        "jane92@b.com",
+        "192.168.0.1",
+        "94102",
+        "",
+    ],
 )
 def test_a_town_an_email_and_a_number_stay(text):
-    assert not is_street(text)
+    assert not is_street(text) and not home(text)
     assert hider(state_with(HOME, text))(text) == text
 
 

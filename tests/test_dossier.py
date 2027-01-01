@@ -1,4 +1,4 @@
-"""Tests for the exact-mailbox filter and the Leaked Credentials dossier."""
+"""Tests for the Leaked Credentials dossier."""
 
 from pydantic import SecretStr
 
@@ -10,22 +10,6 @@ from eidolon.report.text import (
     clean_cred_hash,
     clean_cred_username,
 )
-from eidolon.sources.dehashed import same_mailbox
-
-# ── same_mailbox: the exact-email gate ────────────────────────────────────────
-
-
-def test_same_mailbox_gmail_dot_and_alias():
-    assert same_mailbox("nicholelopez@gmail.com", "nichole.lopez@gmail.com")
-    assert same_mailbox("nicholelopez@gmail.com", "nicholelopez+spam@gmail.com")
-    assert same_mailbox("a@gmail.com", "a@googlemail.com")
-
-
-def test_same_mailbox_rejects_other_domains():
-    assert not same_mailbox("nicholelopez@gmail.com", "nicholelopez@yahoo.com")
-    assert not same_mailbox("nicholelopez@gmail.com", "nicholelopez@ymail.com")
-    assert not same_mailbox("nicholelopez@gmail.com", "nicholelopez@earthlink.net")
-
 
 # ── dossier field cleaners ────────────────────────────────────────────────────
 

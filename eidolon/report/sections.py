@@ -38,11 +38,7 @@ class DossierRecord(BaseModel):
     phone: str = ""
 
     def display(self, reveal: bool = False) -> str:
-        """Render one record. Plaintext password only when ``reveal=True`` - the
-        gated reveal surface (``report.dossier_lines`` → MCP
-        ``reveal_credentials``). Every default caller (the renderers,
-        ``model_dump``, ``render_json``) leaves it masked, so no plaintext
-        credential is ever written to disk or stdout by the normal report path."""
+        """One line. Only ``reveal_credentials`` asks for the password."""
         parts: list[str] = []
         if self.username:
             parts.append(f"username: {self.username}")

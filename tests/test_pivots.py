@@ -55,6 +55,15 @@ def test_phone_pivots_come_from_the_targets_records_only():
     ]
 
 
+def test_a_leak_of_the_old_name_of_gmail_is_the_targets():
+    state = intake(ScanRequest(email="jane.b@gmail.com"))
+    leak = _leak(email="janeb@googlemail.com", phone="+14155550123")
+    state = state.model_copy(update={"findings": [leak]})
+    assert ("phone", "+14155550123") in {
+        (p.type, p.value) for p in new_pivots(state, set())
+    }
+
+
 def test_a_scan_follows_at_most_three_usernames():
     state = _scan(*(_leak(username=f"janed{n}") for n in range(5)))
     first = new_pivots(state, {"janed0"})

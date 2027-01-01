@@ -13,7 +13,7 @@ from eidolon.core.findings import (
 from eidolon.core.request import ScanRequest
 from eidolon.pipeline.intake import intake
 from eidolon.pipeline.matching import match_node
-from eidolon.pipeline.people import _home, namesakes
+from eidolon.pipeline.people import namesakes
 from eidolon.report.builders import build_report_model
 
 
@@ -128,16 +128,3 @@ def test_a_parent_at_the_same_address_is_another_person():
     father = record(person="John R Doe", key="father", confidence="possible")
     state = resolve(son, father, name="John Doe", state="NY")
     assert levels(state) == ["confirmed", "possible"]
-
-
-@pytest.mark.parametrize(
-    "address, home",
-    [
-        ("12-34 N 31st Ave Apt 4, Astoria, NY 11102", ("1234", "31st", "11102")),
-        ("12 Oak St, Albany, NY", ("12", "oak", "albany")),
-        ("PO Box 12, Albany, NY 12207", None),
-        ("12 Oak St", None),
-    ],
-)
-def test_the_parts_of_an_address(address, home):
-    assert _home(address) == home

@@ -6,6 +6,7 @@ from collections import Counter
 
 from eidolon.analysis.facts import confirmed_usernames
 from eidolon.analysis.normalize import clean_handles
+from eidolon.core.emails import mailbox
 from eidolon.core.findings import Account, Confidence, Credential
 from eidolon.core.phones import e164
 from eidolon.core.state import InputClassification, ScanState, Selector
@@ -22,22 +23,13 @@ def _covered(state: ScanState) -> set[tuple[str, str]]:
     }
 
 
-def _mailbox(email: str) -> str:
-    """The mailbox behind an address: no +tag, and no dots for Gmail."""
-    local, _, domain = email.lower().partition("@")
-    local = local.split("+")[0]
-    if domain in ("gmail.com", "googlemail.com"):
-        local = local.replace(".", "")
-    return f"{local}@{domain}"
-
-
 def new_pivots(state: ScanState, searched: set[str]) -> list[InputClassification]:
     """Aliases, usernames and phones in the leaked records and the confirmed
     profiles of the target that no search used before."""
-    mailboxes = {_mailbox(c.value) for c in state.classifications if c.type == "email"}
+    mailboxes = {mailbox(c.value) for c in state.classifications if c.type == "email"}
     found: dict[str, list[str]] = {"email": [], "username": [], "phone": []}
     for c in state.findings_of(Credential):
-        if _mailbox(c.email) in mailboxes:
+        if mailbox(c.email) in mailboxes:
             found["email"].append(c.email)
             found["username"] += clean_handles([c.username])
             found["phone"].append(e164(c.phone))

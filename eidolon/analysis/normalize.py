@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 
+from eidolon.core.streets import is_street
+
 _HANDLE_NOISE = {
     "me",
     "user",
@@ -75,26 +77,10 @@ def clean_handles(handles: list) -> list[str]:
     return out
 
 
-def _looks_like_street_address(s: str) -> bool:
-    """True only for real street addresses - rejects raw GEOINFO fragments like
-    'US, san diego ca us 92115' that have no street number."""
-    s = (s or "").strip()
-    if not s:
-        return False
-    # a street number, then a word or a numbered street such as 33RD
-    if re.search(r"\b\d{1,6}\s+(\d+(st|nd|rd|th)\b|[a-z])", s.lower()):
-        return True
-    return "po box" in s.lower()
-
-
 def clean_addresses(addresses: list) -> list[str]:
-    """Extract unique street-like addresses from a list of strings."""
-    out: list[str] = []
-    seen = set()
-    for addr in addresses:
-        if isinstance(addr, str) and _looks_like_street_address(addr):
-            key = addr.lower().strip()
-            if key not in seen:
-                seen.add(key)
-                out.append(addr.strip())
-    return out
+    """The street addresses, each one time."""
+    found: dict[str, str] = {}
+    for address in addresses:
+        if isinstance(address, str) and is_street(address):
+            found.setdefault(address.lower().strip(), address.strip())
+    return list(found.values())

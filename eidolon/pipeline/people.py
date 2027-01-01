@@ -16,6 +16,7 @@ from functools import cache
 from itertools import combinations
 from typing import NamedTuple, cast
 
+from eidolon.core.emails import mailbox
 from eidolon.core.findings import (
     Account,
     BrokerExposure,
@@ -30,7 +31,7 @@ from eidolon.core.phones import e164, numbers_in
 from eidolon.core.places import STATES, places_in
 from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
-from eidolon.pipeline.correlate import _mailbox
+from eidolon.core.streets import home
 from eidolon.utils import load_data
 
 WEIGHTS = {
@@ -159,21 +160,6 @@ def born_from_age(age: str) -> int | None:
     return date.today().year - int(years[0]) if years else None
 
 
-def _home(address: str) -> tuple[str, str, str] | None:
-    """(house number, first word of the street, zip code or city)."""
-    street, _, rest = address.partition(",")
-    found = re.match(r"\s*(\d+(?:-\d+)?)\s+(.+)", street)
-    words = name_words(found[2]) if found else []
-    first = next(
-        (w for w in words if not re.fullmatch("[nsew]|north|south|east|west", w)), ""
-    )
-    zips = re.findall(r"\b\d{5}\b", rest)
-    where = zips[-1] if zips else _plain(rest.split(",")[0])
-    if not (found and first and where):
-        return None
-    return found[1].replace("-", ""), first, where
-
-
 def _town(address: str) -> tuple[str, str]:
     """(city, state code) of "1 Oak St, Astoria, NY 11102"."""
     found = re.search(r"([^,]+),\s*([A-Za-z]{2})\b(?:\s+[\d-]+)?\s*$", address)
@@ -228,12 +214,12 @@ def of_account(a: Account) -> Person:
 
 
 def _at(address: str) -> dict:
-    home, town = _home(address), _town(address)
-    return {"homes": [home] if home else [], "places": {town} if town[1] else set()}
+    lives, town = home(address), _town(address)
+    return {"homes": [lives] if lives else [], "places": {town} if town[1] else set()}
 
 
 def _people(state: ScanState, name: str, findings: list[Finding]) -> list[Person]:
-    mailboxes = {_mailbox(c.value) for c in state.classifications if c.type == "email"}
+    mailboxes = {mailbox(c.value) for c in state.classifications if c.type == "email"}
     people = []
     for f in findings:
         if isinstance(f, Account) and not f.payload.get("other_person"):
@@ -252,7 +238,7 @@ def _people(state: ScanState, name: str, findings: list[Finding]) -> list[Person
                 person.relatives = {_plain(x) for x in r.relatives}
                 person.contacts = set(r.phones)
                 people.append(person)
-        elif isinstance(f, Credential) and _mailbox(f.email) in mailboxes:
+        elif isinstance(f, Credential) and mailbox(f.email) in mailboxes:
             shown = _in_order(f.name).strip()
             if name and " " in shown and not same_person(name, shown):
                 continue  # an old owner of the address, or a typing error

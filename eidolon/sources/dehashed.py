@@ -22,6 +22,7 @@ import structlog
 from pydantic import BaseModel, SecretStr
 
 from eidolon import config
+from eidolon.core.emails import mailbox
 from eidolon.core.findings import Confidence, Credential, Finding, Severity
 from eidolon.core.repository import private_mark
 from eidolon.sources._http import client
@@ -75,30 +76,6 @@ def _values(hit: dict, field: str) -> list[str]:
     """A field is a list in the answer, or one text in an older record."""
     value = hit.get(field) or []
     return [str(v) for v in (value if isinstance(value, list) else [value]) if v]
-
-
-def _mailbox_key(email: str) -> tuple[str, str]:
-    """(local, domain) normalized to identify the same mailbox.
-
-    DeHashed matches loosely on the local-part, so an ``email:X`` search returns
-    records for OTHER domains that share the local-part (different people). We
-    normalize so only the same mailbox compares equal: subaddress (+tag) is
-    stripped everywhere; Gmail additionally ignores dots and googlemail == gmail.
-    """
-    email = (email or "").strip().lower()
-    if "@" not in email:
-        return (email, "")
-    local, _, domain = email.partition("@")
-    local = local.split("+", 1)[0]  # drop +alias (same inbox)
-    if domain in ("gmail.com", "googlemail.com"):
-        local = local.replace(".", "")  # Gmail ignores dots
-        domain = "gmail.com"
-    return (local, domain)
-
-
-def same_mailbox(a: str, b: str) -> bool:
-    """True if two addresses are the same mailbox (Gmail dot/+alias aware)."""
-    return bool(a) and bool(b) and _mailbox_key(a) == _mailbox_key(b)
 
 
 class Dehashed(Tool[EmailInput, DehashedOutput]):
@@ -181,7 +158,7 @@ class Dehashed(Tool[EmailInput, DehashedOutput]):
         dropped = 0
         for hit in raw.get("entries") or []:
             # it matches loosely on the part before the "@": another person
-            mine = [e for e in _values(hit, "email") if same_mailbox(e, email)]
+            mine = [e for e in _values(hit, "email") if mailbox(e) == mailbox(email)]
             if not mine:
                 dropped += 1
                 continue

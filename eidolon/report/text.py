@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from typing import Iterable
 
 
@@ -13,9 +12,9 @@ def clean_cred_username(u: str) -> str:
 
 
 def clean_cred_address(a: str) -> str:
-    """Show only real addresses (street number present)."""
+    """Some records have only the code of a country, such as PH."""
     a = (a or "").strip()
-    return a if (len(a) >= 6 and re.search(r"\d", a)) else ""
+    return a if len(a) > 3 else ""
 
 
 def clean_cred_hash(h: str) -> tuple[str, str]:

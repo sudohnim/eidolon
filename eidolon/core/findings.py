@@ -290,9 +290,7 @@ class GoogleFootprint(Finding):
     public_calendar: bool = False
 
 
-#: Every Finding subtype, in report-render order. A concept earns a place on
-#: this list only when a consumer actually renders it (PLAN.md: do not
-#: over-model).
+#: each type of finding, in the order of the report
 FINDING_TYPES: tuple[type[Finding], ...] = (
     Breach,
     Credential,

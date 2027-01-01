@@ -24,13 +24,13 @@ from eidolon.core.findings import (
 from eidolon.core.places import state_code
 from eidolon.core.playbooks import playbook_of
 from eidolon.core.state import HideKind, InputClassification, ScanState
+from eidolon.core.streets import home
 from eidolon.pipeline.decisions import _handle
 from eidolon.pipeline.people import (
     WEIGHTS,
     Person,
     Proof,
     _at,
-    _home,
     _people,
     _plain,
     _same_name,
@@ -115,7 +115,7 @@ def _shown(person: Person, address: str = "") -> dict[str, str]:
     mails = sorted(c for c in person.contacts if "@" in c)
     phones = sorted(c for c in person.contacts if "@" not in c)
     facts = {
-        "address": address if _home(address) else "",
+        "address": address if home(address) else "",
         "email": ", ".join(mails),
         "phone": ", ".join(phones),
         "name": person.name if " " in person.name else "",
@@ -133,7 +133,7 @@ def _raw_address(person: Person) -> str:
             for r in f.records
             if r.name == person.name
             for a in r.addresses
-            if _home(a) in person.homes
+            if home(a) in person.homes
         ]
         return "; ".join(found)
     return getattr(f, "address", "")

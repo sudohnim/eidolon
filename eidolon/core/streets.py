@@ -11,6 +11,7 @@ from collections.abc import Callable, Iterator
 from typing import Any
 from urllib.parse import unquote_plus, urlsplit
 
+from eidolon.core.names import name_words
 from eidolon.core.places import STATES
 from eidolon.core.repository import private_mark
 from eidolon.core.state import ScanState
@@ -47,8 +48,25 @@ def _split(address: str) -> tuple[list[str], str]:
 
 
 def is_street(text: str) -> bool:
-    parts, _ = _split(text)
+    parts, code = _split(text)
+    if code and len(parts) == 1 and not re.search(r"\d", parts[0]):
+        return False  # a town, such as "Federal Way, WA"
     return any(_HOUSE.search(p) or _STREET.search(p) for p in parts)
+
+
+def home(address: str) -> tuple[str, str, str] | None:
+    """(house number, first word of the street, zip code or city)."""
+    street, _, rest = address.partition(",")
+    found = re.match(r"\s*(\d+(?:-\d+)?[a-z]?)\s+(.+)", street, re.I)
+    words = name_words(found[2]) if found else []
+    first = next(
+        (w for w in words if not re.fullmatch("[nsew]|north|south|east|west", w)), ""
+    )
+    zips = re.findall(r"\b\d{5}\b", rest)
+    where = zips[-1] if zips else " ".join(name_words(rest.split(",")[0]))
+    if not (found and first and where):
+        return None
+    return found[1].replace("-", "").lower(), first, where
 
 
 def town(address: str) -> str:
