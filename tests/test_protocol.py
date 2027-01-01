@@ -11,10 +11,10 @@ import anyio
 import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from mcp.types import ElicitResult
 
 from eidolon.utils import PACKAGE_DIR, PROJECT_ROOT
 
-WHO = {"authorized_by": "op", "reason": "test"}
 VERSIONS = (
     "import importlib.metadata as m, json;"
     "print(json.dumps([[d.name, d.version] for d in m.distributions()]))"
@@ -64,12 +64,22 @@ async def _wait(session, person):
             await anyio.sleep(0.1)
 
 
+async def _user(context, params):
+    """The user fills in the form of ``start``."""
+    said = {"consent": "This is me", "email": "test@example.com"}
+    said |= {"name": "John Smith", "state": "CA"}
+    return ElicitResult(action="accept", content=said)
+
+
 @asynccontextmanager
 async def _client(command, folder):
     env = {"PATH": os.environ["PATH"], "HOME": str(folder)}
     env["RESULTS_OUTPUT_PATH"] = str(folder)
     server = StdioServerParameters(command=command[0], args=command[1:], env=env)
-    async with stdio_client(server) as pipes, ClientSession(*pipes) as session:
+    async with (
+        stdio_client(server) as pipes,
+        ClientSession(*pipes, elicitation_callback=_user) as session,
+    ):
         started = await session.initialize()
         assert "get_plan" in started.instructions
         yield session
@@ -83,8 +93,8 @@ async def _start(folder):
 
 async def _use(folder):
     async with _client(INVENTED, folder) as session:
-        target = {"email": "test@example.com", "name": "John Smith", "state": "CA"}
-        scan = await _call(session, "scan_target", target=target, **WHO)
+        await _call(session, "start")
+        scan = await _call(session, "scan")
         done = await _wait(session, scan["person"])
         assert done["status"] == "done", done
 
@@ -98,7 +108,7 @@ async def _use(folder):
         [after] = [x for x in plan["leaks"] if x["id"] == leak["id"]]
         assert after["status"] == "done"
 
-        again = await _call(session, "verify_plan", **WHO)
+        again = await _call(session, "scan")
         assert (await _wait(session, again["person"]))["status"] == "done"
         plan = await _call(session, "get_plan")
         assert leak["id"] in {x["id"] for x in plan["leaks"]}

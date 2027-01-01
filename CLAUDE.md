@@ -22,18 +22,18 @@ No model, graph or print library. Do not add them back.
 ```bash
 uv run eidolon-mcp      # the MCP server
 uv run eidolon start    # one form with all details of a person
-uv run eidolon --email you@example.com --authorized-by you --reason self
+uv run eidolon --email you@example.com
 uv run eidolon fix      # go through the leaks
 uv run eidolon optout   # leave the people-search sites; --due says what is due
 uv run eidolon verify   # scan again, and close the leaks that are gone
 uv run eidolon report
 uv run eidolon undo     # the old values of the GitHub profile
 uv run eidolon delete --older-than 90
-./bin/run.sh --email you@example.com --authorized-by you --reason self
+./bin/run.sh --email you@example.com
 ./bin/check.sh          # is Docker ready?
 ```
 
-Each scan needs `--authorized-by` and `--reason`. Both go to `audit.log.jsonl`.
+Eidolon asks one time for each person: is it the user, or a person who agreed? No scan starts without this `Consent`. Each scan is in `audit.log.jsonl`.
 
 `eidolon/config.py` has each variable, its default and the source that it opens.
 `.env` is read from the clone and `~/.eidolon`, in this order, and never from the working folder.

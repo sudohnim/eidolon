@@ -30,14 +30,12 @@ from eidolon.app.runner import (
     result_of,
     state_of,
 )
-from eidolon.core import people, playbooks, progress, repository
-from eidolon.core.authorization import Authorization, record_reveal
-from eidolon.core.details import Details
+from eidolon.core import log, people, playbooks, progress, repository
 from eidolon.core.leaks import Leak, Skill
 from eidolon.core.leaks import progress as leak_progress
 from eidolon.core.optout import numbers
 from eidolon.core.pages import SeenPage
-from eidolon.core.request import ScanRequest, normalize_decision, problems
+from eidolon.core.request import Hide, ScanRequest, normalize_decision, problems
 from eidolon.core.state import ScanState
 from eidolon.core.streets import hider
 from eidolon.mcp import questions
@@ -100,19 +98,19 @@ UNTRUSTED = (
 )
 WORKFLOW = """eidolon finds what strangers see about a person, and helps to remove it.
 
-1. For a new person, start asks the user for all details in one form. Then verify_plan
-   starts a scan. Poll scan_status until it is done.
+1. For a new person, start asks the user who it is, in one form. Then scan starts a
+   scan. Poll scan_status until it is done.
 2. get_plan gives the leaks, the most important first. For an undecided one, ask the
    user, then call update_plan.
 3. Do one leak at a time. Read its steps: the skill that its fix names, or get_steps.
    Always show the proof, prepare the change, get the OK of the user,
    do it, then record it with update_plan. The user does each login and CAPTCHA.
-4. verify_plan scans again. Only a new scan closes a leak.
+4. Call scan again: only a new scan closes a leak.
 5. next_step removes the pages on people-search sites. Do what it gives, and call
    record with all results: it gives the next step.
 
-Scan only the user, or a person who agreed. Each tool takes the ``person``, as an id
-or a name. Leave it out if eidolon knows only one. """
+eidolon works only for the user, or for a person who agreed. Each tool takes the
+``person``, as an id or a name. Leave it out if eidolon knows only one. """
 #: the longest text of a page in the JSON
 MAX_TEXT = 500
 
@@ -135,57 +133,69 @@ WRITES = ToolAnnotations(
 )
 
 
-async def _details(said: dict[str, str], seen: str = "") -> Details:
-    """The details that the user typed. A wrong value gives them the form again."""
+async def _told(said: dict[str, str], seen: str = "") -> people.Person:
+    """The person whom the user typed. A wrong value gives them the form again."""
     while True:
         try:
-            return questions.details_of(said, seen)
+            return questions.told(said, seen)
         except ValueError as exc:
             seen = str(exc)
         question = questions.about_person(said, problem=seen)
-        said = (await mcp.ask(question, "start", {})).model_dump()
+        said = (await mcp.ask(question, "start", {"person": ""})).model_dump()
+
+
+async def _consent(one: people.Person, tool: str) -> people.Consent:
+    """What the user said about a person. eidolon asks only one time."""
+    if one.consent:
+        return one.consent
+    who = {"person": one.id or one.label}
+    said = await mcp.ask(questions.about_consent(one), tool, who)
+    return people.Consent.model_validate({"said": said.model_dump()["consent"]})
 
 
 @mcp.tool(annotations=WRITES)
 async def start(person: str = "") -> dict:
-    """Let eidolon ask the USER who the person is, in one form with all details that
-    the sites can need. Ask for no detail in the chat.
+    """Let eidolon ask the USER who the person is, in one form: if it is them or a
+    person who agreed, and all details that the sites can need. Ask for no detail in
+    the chat.
 
     Call it first for a new ``person``, with what the user said, such as "Jane Doe,
     Albany, NY". For a known one, the form shows the details, and the user corrects
-    them. Returns the names of the details that are ``given`` and ``empty``, and never
-    a value. Then call next_step or a scan.
+    them. ``user_gave`` has the names of the details that they typed, and never a
+    value. Then call next_step or scan.
     """
     one = people.meant(person)
-    known = one.label if one.id else ""
-    question = questions.about_person(questions.typed(one.details), known)
-    said = (await mcp.ask(question, "start", {})).model_dump()
-    one = people.tell(await _details(said), one.id)
-    typed = questions.typed(one.details)
-    return {
-        "person": one.id,
-        "name": one.label,
-        "given": [name for name, value in typed.items() if value],
-        "empty": [name for name, value in typed.items() if not value],
-    }
+    typed = questions.typed(one)
+    question = questions.about_person(typed, one.label if one.id else "")
+    said = (await mcp.ask(question, "start", {"person": person})).model_dump()
+    one = people.tell(await _told(said), one.id)
+    gave = [name for name, value in questions.typed(one).items() if value]
+    return {"person": one.id, "name": one.label, "user_gave": gave}
 
 
 @mcp.tool(annotations=SCANS)
-def scan_target(authorized_by: str, reason: str, target: ScanRequest) -> dict:
-    """Start a scan of one person. Returns immediately with the id of the ``person``.
+async def scan(
+    person: str = "",
+    orgs: list[str] | None = None,
+    hide: list[Hide] | None = None,
+    start_from: list[str] | None = None,
+) -> dict:
+    """Search what strangers can find about a person whom ``start`` knows. Call it again
+    after the changes: only a new scan proves which leaks are closed.
 
-    ``authorized_by`` (the operator) and ``reason`` (why this person is scanned)
-    are REQUIRED: a scan is about a real person, so each one is in the audit log.
-
-    The scan runs in the background and usually takes less than a minute. Poll
-    scan_status until it reports "done", then call get_plan. At most 3 scans run at a
-    time. Leaked credentials are never in the result: use reveal_credentials for
-    those.
+    Returns at once. Poll scan_status until it says "done", then call get_plan. The
+    other inputs are only for what the USER said, and later scans remember them:
+    ``orgs`` has the companies and websites of the person, ``hide`` what must stay
+    private, and ``start_from`` the identifiers that a stranger knows.
     """
-    auth = Authorization(operator=authorized_by, reason=reason)
-    person = people.remember(target).id
-    jobs.start([person], auth)
-    return _status(person)
+    one = people.named(person)
+    more = {"orgs": orgs or [], "hide": hide or [], "start_from": start_from or []}
+    request = ScanRequest.model_validate(one.details.model_dump() | more)
+    consent = await _consent(one, "scan")
+    with people.edit(one.id) as known:
+        known.add(people.Person.of(request, consent))
+    jobs.start([one.id])
+    return _status(one.id)
 
 
 @mcp.tool(annotations=READS)
@@ -256,14 +266,16 @@ async def approve(person: str = "") -> dict:
     page on their ``list``.
     """
     state = state_of(person)
-    known = people.load(state.person).details
+    one = people.load(state.person)
+    people.allow(one.id, await _consent(one, "approve"))
+    known = people.load(one.id)
     rows, typed = optouts.to_answer(state), questions.typed(known)
     look = optouts.to_correct(state, rows)
     question = questions.about_pages(rows, hider(state), typed, look)
     said = await mcp.ask(question, "approve", {"person": state.person})
     new = typed | {name: getattr(said, name) for name in look}
-    details = await _details(new, known.doubt) if new != typed else None
-    return _run_of(optouts.answer(state, questions.said_of(rows, said), details))
+    told = await _told(new, known.details.doubt) if new != typed else None
+    return _run_of(optouts.answer(state, questions.said_of(rows, said), told))
 
 
 @mcp.tool(annotations=WRITES)
@@ -359,18 +371,6 @@ def add_page(page: SeenPage, link_from_user: bool = False, person: str = "") -> 
     return _plan_of(add_pages(state, [page], link_from_user))
 
 
-@mcp.tool(annotations=SCANS)
-def verify_plan(authorized_by: str, reason: str, person: str = "") -> dict:
-    """Scan the same person again, to prove which leaks are closed. Returns at once:
-    poll scan_status, then call get_plan. ``authorized_by`` and ``reason`` are
-    REQUIRED and audit-logged.
-    """
-    auth = Authorization(operator=authorized_by, reason=reason)
-    one = people.named(person).id
-    jobs.start([one], auth)
-    return _status(one)
-
-
 def _leak(leak: Leak) -> dict:
     shown = leak.model_dump(
         mode="json",
@@ -397,19 +397,22 @@ def _plan_of(state: ScanState) -> dict:
 
 
 @mcp.tool(annotations=SCANS)
-def scan_batch(authorized_by: str, reason: str, targets: list[ScanRequest]) -> dict:
-    """Start the scans of many people. Returns immediately with their ids.
-
-    ``authorized_by`` (operator) and ``reason`` are REQUIRED and cover the whole
-    batch; each target's scan is audit-logged individually.
+async def scan_batch(targets: list[ScanRequest]) -> dict:
+    """Start the scans of many people. Returns at once with their ids. eidolon asks the
+    USER about each new person: is it them, or a person who agreed?
 
     At most 3 scans run at a time, and the others wait. scan_status without a person
     shows each scan; read a person who is done with get_report(person), also while the
     others still run.
     """
-    auth = Authorization(operator=authorized_by, reason=reason)
-    found = list(dict.fromkeys(people.remember(x).id for x in targets))
-    jobs.start(found, auth)
+    found: dict[str, None] = {}
+    for target in targets:
+        known, new = people.met(target), people.Person.of(target)
+        # nobody agreed yet to a search for another email or phone number
+        one = new if {*new.signs} - {*known.signs} else known
+        consent = await _consent(one, "scan_batch")
+        found[people.remember(target, consent).id] = None
+    jobs.start([*found])
     return {"scans": [_status(x) for x in found]}
 
 
@@ -459,7 +462,7 @@ def reveal_credentials(person: str = "") -> str:
 
     This is the explicit gate for the most sensitive output - only call it when
     the user has clearly asked to see the actual leaked credentials. Each call is in
-    the audit log.
+    the log.
     """
 
     from eidolon.report import dossier_lines
@@ -470,7 +473,7 @@ def reveal_credentials(person: str = "") -> str:
     lines = dossier_lines(state)
     if not lines:
         return "No leaked credentials on record."
-    record_reveal(state.authorization or Authorization.unattested(), person=one)
+    log.record("reveal_credentials", person=one)
     lines.append(
         "Passwords show exactly as they leaked."
         if live

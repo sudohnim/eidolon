@@ -32,7 +32,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="Local privacy OSINT scanner. At least one input flag is required.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
-Examples (add --authorized-by and --reason to each one):
+Examples:
   eidolon --email target@example.com --phone +14155550100
   eidolon --name "John Smith" --city "San Francisco" --state CA
   eidolon --name "John Smith" --state CA --username jsmith
@@ -146,18 +146,6 @@ a ';' separates them. A key can come two times when its flag is repeatable.
         type=_validate_concurrency,
         default=3,
         help="Concurrent scans when running --targets-file (default: 3)",
-    )
-    p.add_argument(
-        "--authorized-by",
-        metavar="OPERATOR",
-        required=True,
-        help="Operator attesting this scan is authorized (required; audit-logged)",
-    )
-    p.add_argument(
-        "--reason",
-        metavar="REASON",
-        required=True,
-        help="Why this target is being scanned (required; audit-logged)",
     )
     return p
 

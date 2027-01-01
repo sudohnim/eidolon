@@ -336,8 +336,6 @@ def _decide_group(state: ScanState) -> list[KnownGroup]:
         ("--city", state.location_city),
         ("--state", state.location_state),
         ("--zip", state.location_zip),
-        ("--authorized-by", state.authorization and state.authorization.operator),
-        ("--reason", state.authorization and state.authorization.reason),
         ("--mine", "YOURS"),
         ("--not-mine", "NOT_YOURS"),
     ):

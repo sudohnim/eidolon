@@ -12,7 +12,7 @@ from eidolon.core import people, repository
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.report import render
-from tests.invented import scan_person
+from tests.invented import remember, scan_person
 
 
 def _fixture(tmp_path):
@@ -29,7 +29,6 @@ def _fixture(tmp_path):
     )
     args = cli.build_parser().parse_args(
         ["--targets-file", str(targets), "--max-concurrency", "2"]
-        + ["--authorized-by", "op", "--reason", "test"]
     )
     return out, targets, args
 
@@ -37,6 +36,7 @@ def _fixture(tmp_path):
 def test_targets_file_writes_one_scan_per_target(tmp_path, monkeypatch):
     out, targets, args = _fixture(tmp_path)
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(out))
+    monkeypatch.setattr("builtins.input", lambda _: "m")
 
     commands.run(args, cli.build_parser())
 
@@ -54,7 +54,7 @@ def test_a_command_takes_the_id_or_the_name_of_a_person(capsys):
     jane = scan_person(ScanRequest(name="Jane Doe", city="Reno", state="NV")).person
     fix.main(["report"])
     assert "# Your Privacy Report" in capsys.readouterr().out
-    john = people.remember(ScanRequest(name="John Doe", state="CA")).id
+    john = remember(ScanRequest(name="John Doe", state="CA")).id
     for name in (jane, "jane", "reno"):
         fix.main(["report", name])
         assert "# Your Privacy Report" in capsys.readouterr().out
@@ -71,9 +71,9 @@ def test_a_command_takes_the_id_or_the_name_of_a_person(capsys):
 
 def test_a_scan_ends_with_a_few_lines(monkeypatch, capsys):
     monkeypatch.setenv("HIBP_API_KEY", "")
-    who = ["--authorized-by", "op", "--reason", "test"]
-    name = ["--name", "Jane Quackenbush", "--city", "Albany", "--state", "NY"]
-    monkeypatch.setattr("sys.argv", ["eidolon", "--email", "a@b.com", *name, *who])
+    jane = {"name": "Jane Quackenbush", "city": "Albany", "state": "NY"}
+    remember(ScanRequest(email="a@b.com", **jane))
+    monkeypatch.setattr("sys.argv", ["eidolon", "--email", "a@b.com"])
     cli.main()
     out = capsys.readouterr().out
     assert len(out.splitlines()) <= 15
@@ -123,31 +123,20 @@ def test_targets_file_rejects_single_target_flags(monkeypatch):
     import sys
 
     parser = cli.build_parser()
-    auth = ["--authorized-by", "op", "--reason", "test"]
     args = parser.parse_args(
-        ["--targets-file", "targets.txt", "--max-concurrency", "2", *auth]
+        ["--targets-file", "targets.txt", "--max-concurrency", "2"]
     )
     assert args.targets_file == "targets.txt"
     assert args.max_concurrency == 2
     # normal flags still parse the single-target path
-    args = parser.parse_args(["--email", "a@b.com", *auth])
+    args = parser.parse_args(["--email", "a@b.com"])
     assert args.email == "a@b.com"
     assert args.targets_file is None
     # combining them is a dispatch-time error (the manual guard in main)
     monkeypatch.setattr(
         sys,
         "argv",
-        [
-            "eidolon",
-            "--targets-file",
-            "targets.txt",
-            "--email",
-            "a@b.com",
-            "--authorized-by",
-            "op",
-            "--reason",
-            "test",
-        ],
+        ["eidolon", "--targets-file", "targets.txt", "--email", "a@b.com"],
     )
     with pytest.raises(SystemExit) as exc:
         cli.main()
@@ -155,9 +144,9 @@ def test_targets_file_rejects_single_target_flags(monkeypatch):
 
 
 def test_a_place_without_a_name_gives_no_warning(monkeypatch, capsys):
-    who = ["--authorized-by", "op", "--reason", "test"]
     argv = ["eidolon", "--email", "test@example.com", "--city", "Reno", "--state", "NV"]
-    monkeypatch.setattr("sys.argv", [*argv, *who])
+    monkeypatch.setattr("sys.argv", argv)
+    monkeypatch.setattr("builtins.input", lambda _: "m")
     cli.main()
     assert "no effect" not in capsys.readouterr().out
 

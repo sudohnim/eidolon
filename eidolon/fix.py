@@ -11,13 +11,13 @@ import subprocess
 import sys
 import webbrowser
 from datetime import datetime, timedelta, timezone
+from functools import partial
 
 from pydantic import ValidationError
 
 from eidolon import optout
 from eidolon.app import optouts, runner
 from eidolon.core import people, repository
-from eidolon.core.authorization import Authorization
 from eidolon.core.details import Details
 from eidolon.core.leaks import Leak, LeakFix, progress
 from eidolon.core.optout import numbers
@@ -33,27 +33,47 @@ from eidolon.report.sanitize import sanitize_inline
 from eidolon.utils import counted
 
 
-def _ask(question: str, answers: str) -> str:
+def _ask(question: str, answers: str, old: str = "") -> str:
     while True:
         try:
-            answer = input(f"{question} ").strip().lower()[:1]
+            answer = input(f"{question} ").strip().lower()[:1] or old
         except EOFError:
             return "q"
         if answer and answer in answers + "q":
             return answer
 
 
+def consent(one: people.Person) -> people.Consent:
+    """What the user said about this person. It asks only one time."""
+    if one.consent:
+        return one.consent
+    asked = questions.about_consent(one)
+    print(f"\n{asked.text} {asked.form.model_fields['consent'].description}")
+    return people.Consent(said=_who())
+
+
+def _who(old: str = "") -> people.Said:
+    answers: dict[str, people.Said] = {"m": "This is me", "a": "This person agreed"}
+    key = next((x for x in answers if answers[x] == old), "")
+    now = f"  [{old}]" * bool(old)
+    said = _ask(f"  [m]e  [a] person who agreed  [q]uit{now}:", "ma", key)
+    if said == "q":
+        raise ValueError("without this answer, eidolon does nothing for this person")
+    return answers[said]
+
+
 def _start(one: people.Person) -> people.Person:
     """Ask for the details of a person, one line for each."""
-    said, problem = questions.typed(one.details), ""
+    said, problem = questions.typed(one), ""
     while True:
         form = questions.about_person(said, one.label if one.id else "", problem)
         print(f"\n{form.text}\nPress Enter to keep a value, or - to remove it.")
         for name, field in form.form.model_fields.items():
             print(f"\n{field.title}. {field.description}")
-            said[name] = _value(name, said[name])
+            ask = _who if name == "consent" else partial(_value, name)
+            said[name] = ask(said[name])
         try:
-            return people.tell(questions.details_of(said, problem), one.id)
+            return people.tell(questions.told(said, problem), one.id)
         except ValueError as e:
             problem = f"{e}"
 
@@ -280,7 +300,7 @@ def _delete(args: argparse.Namespace) -> None:
         what = f"all data of {sanitize_inline(one.label)}"
         if args.yes or _ask(f"Delete {what} for good? [y]es [n]o:", "yn") == "y":
             people.delete(one.id)
-            print(f"Deleted: {what}. The audit log still has the name.")
+            print(f"Deleted: {what}. The log still has the name.")
         return
     if args.older_than < 1:
         raise ValueError("--older-than needs 1 day or more")
@@ -342,8 +362,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="Delete only the scans of this age. Default: of each person",
     )
     delete.add_argument("--yes", action="store_true", help="Do not ask")
-    for flag in ("--authorized-by", "--reason"):
-        commands.choices["verify"].add_argument(flag, help="Default: as in that scan")
     commands.choices["verify"].add_argument(
         "--due",
         action="store_true",
@@ -374,11 +392,13 @@ def _run(args: argparse.Namespace) -> None:
         return print(f"Next: eidolon optout{people.hint(one.id)}")
     if args.command == "optout":
         ask = not (people.everyone() or args.due or args.results)
-        state = runner.state_of(_start(people.meant("")).id if ask else args.person)
+        one = _start(people.meant("")) if ask else people.named(args.person)
+        state = runner.state_of(one.id)
         if args.results:
             return print(optout.results(state), end="")
         if args.due:
             return print(optouts.status(state))
+        people.allow(one.id, consent(one))
         return optout.run(state, _ask)
     if args.command == "report":
         from eidolon.report import render
@@ -389,10 +409,9 @@ def _run(args: argparse.Namespace) -> None:
         return _fix(state, args.all)
     if args.due and not due(state):
         return print("No change is due for a check.")
-    old = state.authorization or Authorization.unattested()
-    operator = args.authorized_by or old.operator
-    auth = Authorization(operator=operator, reason=args.reason or old.reason)
-    state = runner.scan_person(state.person, auth)
+    one = people.load(state.person)
+    people.allow(one.id, consent(one))
+    state = runner.scan_person(one.id)
     _print(state)
     for source in state.failed_sources():
         print(f"[FAILED] {source}")

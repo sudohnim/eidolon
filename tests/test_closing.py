@@ -1,7 +1,7 @@
 """The paths to a private fact, the plan that breaks them, and the proof."""
 
 import json
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 from itertools import combinations
 from types import SimpleNamespace
 
@@ -12,7 +12,6 @@ from hypothesis import strategies as st
 from eidolon import fix
 from eidolon.app import runner
 from eidolon.core import repository
-from eidolon.core.authorization import Authorization
 from eidolon.core.findings import (
     Account,
     Breach,
@@ -35,7 +34,7 @@ from eidolon.pipeline.paths import Fix, cheapest
 from eidolon.pipeline.steps import save_node
 from eidolon.report.builders import build_report_model
 from eidolon.report.markdown import render_markdown
-from tests.invented import intake
+from tests.invented import intake, run_scan
 
 HOME = "12 Oak St, Albany, NY 12207"
 
@@ -207,7 +206,7 @@ def test_a_leak_shows_the_address_and_cannot_be_closed():
 
 def test_a_result_for_the_exact_email_is_sure():
     request = ScanRequest(email="testuser@example.com", hide=["address"])
-    state = repository.load(runner.run_scan(request).person)
+    state = repository.load(run_scan(request).person)
     ways = {p.steps[-1].label: p.status for p in state.paths}
     assert ways["the domain testuserconsulting.com"] == "open"
     assert ways["a leaked record of your email"] == "open"
@@ -716,7 +715,7 @@ def test_fix_asks_which_pages_are_about_the_user(monkeypatch, capsys):
 
 def test_fix_does_not_choose_between_two_people(monkeypatch):
     for name in ("John Smith", "Mary Jones"):
-        runner.run_scan(ScanRequest(name=name, state="CA"))
+        run_scan(ScanRequest(name=name, state="CA"))
     monkeypatch.setattr("builtins.input", lambda _: pytest.fail("it asked"))
     with pytest.raises(SystemExit, match="name the person"):
         fix.main(["fix"])
@@ -738,25 +737,22 @@ def test_fix_never_changes_the_github_account_of_somebody_else(monkeypatch):
 
 def test_a_full_scan_writes_the_plan_and_the_next_one_continues_it():
     john = ScanRequest(name="John Smith", state="CA")
-    first = runner.run_scan(john.model_copy(update={"hide": ["address"]}))
+    first = run_scan(john.model_copy(update={"hide": ["address"]}))
     state = runner.scan_person(first.person)
     assert state.hide == ["address"]
     assert len(repository.scans(first.person)) == 2
     text = render_markdown(build_report_model(state))
     assert "## How to Close the Leaks" in text
-    assert runner.run_scan(john).person == first.person
+    assert run_scan(john).person == first.person
     assert repository.load(first.person).hide == ["address"]
 
 
-def test_verify_has_a_new_permission():
-    john = ScanRequest(name="John Smith", state="CA", hide=["address"])
-    old = datetime(2020, 1, 1, tzinfo=timezone.utc)
-    auth = Authorization(operator="op", reason="audit", authorized_at=old)
-    runner.run_scan(john, auth)
-    fix.main(["verify", "--reason", "check"])
+def test_verify_scans_again_and_asks_nothing(monkeypatch):
+    first = run_scan(ScanRequest(name="John Smith", state="CA"))
+    monkeypatch.setattr("builtins.input", lambda _: pytest.fail("it asked"))
+    fix.main(["verify"])
     last = runner.plan_of()
-    assert (last.authorization.operator, last.authorization.reason) == ("op", "check")
-    assert last.authorization.authorized_at > old and last.diff.compared
+    assert last.diff.compared and len(repository.scans(first.person)) == 2
 
 
 def test_the_mcp_tools_show_and_change_the_plan():

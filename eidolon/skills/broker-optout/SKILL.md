@@ -27,14 +27,13 @@ Call `next_step()` first. For a new person, call `start` before it.
 
 ## Ask one time
 
-`start(person)` shows the user one form with all details that the sites can need. Give it what the user said, such as "Jane Doe, Albany, NY".
+`start(person)` shows the user one form: who the person is, and all details that the sites can need. Give it what the user said, such as "Jane Doe, Albany, NY".
 Ask for no detail in the chat, also not later. `approve` asks for a value that a site still needs, and for a value that does not agree with the pages.
 For a known person, call `start` only if they want to change a detail.
 
-Ask in the chat only who sends the requests: the person, or somebody who acts for them with their OK. Then ask for the name and the email address of this agent, and choose the agent in each form.
-
 Before the OK, a site gets only the name, the city and the state.
 After it, `next_step` gives the `values` for the forms of this step. Type these as they are, and no other value.
+If the `values` have a `helper name`, somebody acts for the person, with their permission. Then choose the agent in each form that asks who sends the request, and give the name and the email address of the helper only there.
 
 ## The loop
 

@@ -16,9 +16,9 @@ from eidolon.core.details import Details, field_of
 from eidolon.core.optout import OptOut
 from eidolon.core.pages import SeenPage
 from eidolon.core.playbooks import playbooks
-from eidolon.mcp import questions, server
+from eidolon.mcp import server
 from eidolon.pipeline.look import site_links
-from tests.invented import JANE
+from tests.invented import JANE, tell, typed
 
 SPOKEO = "https://www.spokeo.com/p/1"
 #: the site asks for the name, the birth date, the street and the city
@@ -78,7 +78,7 @@ def test_a_form_gets_only_what_the_user_said():
 
 
 def test_the_user_can_change_the_file():
-    person = people.tell(JANE).id
+    person = tell(JANE).id
     path = repository.folder(person) / "details.toml"
     text = path.read_text()
     assert 'name = "Jane Quackenbush"' in text and "# Birth date." in text
@@ -117,25 +117,19 @@ def call(name, *answers, **arguments):
     return json.loads(text), asked
 
 
-def typed(**changes):
-    return questions.typed(JANE) | changes
-
-
 def test_one_form_has_all_details():
     said, [form] = call("start", typed(), person="Jane Quackenbush, Albany, NY")
     fields = form.requestedSchema["properties"]
     needs = {field_of(x) for b in playbooks().values() for x in b.needs}
     assert needs - {"page_link", "account"} <= {*fields}
     assert {x["type"] for x in fields.values()} == {"string"}
+    # nobody answers it for the user
+    assert form.requestedSchema["required"] == ["consent"]
     assert fields["city"]["default"] == "Albany"
     assert "sites ask for it." in fields["email"]["description"]
     assert len(form.message.splitlines()) <= 3 and "password" in form.message
     # the agent gets the names of the fields, and no value
-    assert {"email", "address", "birth_date"} < {*said["given"]}
-    assert said["empty"] == [
-        *("other_names", "past_places", "relatives"),
-        *("username", "employers", "schools"),
-    ]
+    assert {"email", "address", "birth_date"} < {*said["user_gave"]}
     assert said["name"] == "Jane Quackenbush, Albany, NY"
     for value in (JANE.email, JANE.phone, JANE.birth_date, JANE.address, JANE.zip):
         assert value not in json.dumps(said)
@@ -156,17 +150,19 @@ def test_a_wrong_value_comes_back_to_the_user():
 
 
 def test_a_name_alone_needs_a_place():
-    alone = questions.typed(Details(name="Jane Quackenbush"))
+    alone = typed(Details(name="Jane Quackenbush"))
     _, forms = call("start", alone, typed())
     assert "needs a city" in forms[1].message
 
 
 def test_a_known_person_corrects_the_details():
-    person = people.tell(JANE).id
+    person = tell(JANE).id
     said, [form] = call("start", typed(city="Troy", phone=""))
     assert "Is this right for Jane Quackenbush, Albany, NY?" in form.message
-    assert form.requestedSchema["properties"]["email"]["default"] == JANE.email
-    assert (said["person"], "phone" in said["empty"]) == (person, True)
+    fields = form.requestedSchema["properties"]
+    assert fields["email"]["default"] == JANE.email
+    assert fields["consent"]["default"] == "This is me"
+    assert said["person"] == person and "phone" not in said["user_gave"]
     [one] = people.everyone()
     assert (one.details.city, one.details.phone) == ("Troy", "")
     assert not [x for x in one.signs if "albany" in x or "phone" in x]
@@ -200,7 +196,7 @@ def statuses():
 
 def test_a_missing_value_is_in_the_same_question():
     left = JANE.model_copy(update={"birth_date": "", "email": ""})
-    person = people.tell(left).id
+    person = tell(left).id
     ready(person, SPOKEO, PEOPLEFINDERS)
     assert server.next_step()["step"] == "approve"
     _, [form] = call("approve", {"birth_date": "1/1/1986", "email": ""})
@@ -222,7 +218,7 @@ def test_a_missing_value_is_in_the_same_question():
 
 
 def test_no_value_goes_out_before_the_ok():
-    person = people.tell(JANE).id
+    person = tell(JANE).id
     assert "values" not in server.next_step()
     ready(person, SPOKEO)
     assert "values" not in server.next_step()
@@ -231,7 +227,7 @@ def test_no_value_goes_out_before_the_ok():
 
 
 def test_a_value_that_the_pages_do_not_show_is_in_the_question():
-    person = people.tell(JANE).id
+    person = tell(JANE).id
     home = ["21 Oak Street, Albany, NY 12207"]
     ready(person, SPOKEO, PEOPLEFINDERS, age="42, born in 1985", addresses=home)
     _, [form] = call("approve", {"address": "21 Oak St"})
@@ -252,7 +248,7 @@ def test_a_value_that_the_pages_do_not_show_is_in_the_question():
 
 
 def test_a_site_that_finds_nobody_gets_the_corrected_value():
-    person = people.tell(JANE).id
+    person = tell(JANE).id
     ready(person, PEOPLEFINDERS)
     call("approve", {})
     refused = SiteResult(
@@ -270,8 +266,8 @@ def test_a_site_that_finds_nobody_gets_the_corrected_value():
 
 
 def test_the_terminal_has_the_same_form(monkeypatch, capsys):
-    said = ["", "R", "", "1/1/1986", "jane", JANE.email, "", "12 Oak St"]
-    given = iter([*said, "", "", "12207", *[""] * 5])
+    said = ["m", "", "R", "", "1/1/1986", "jane", JANE.email, "", "12 Oak St"]
+    given = iter([*said, "", "", "12207", *[""] * 7])
     monkeypatch.setattr("builtins.input", lambda _: next(given))
     fix.main(["start", "Jane Quackenbush, Albany, NY"])
     out = capsys.readouterr().out
@@ -279,8 +275,9 @@ def test_the_terminal_has_the_same_form(monkeypatch, capsys):
     known = people.named().details
     assert (known.middle_name, known.birth_date) == ("R", "1986-01-01")
     assert (known.city, known.zip, known.phone) == ("Albany", "12207", "")
-    given = iter(["", "-", *[""] * 13])
+    given = iter(["", "", "-", *[""] * 15])
     fix.main(["start"])
     assert "Is this right for Jane Quackenbush" in capsys.readouterr().out
+    assert next(given, None) is None
     assert people.named().details == known.model_copy(update={"middle_name": ""})
-    monkeypatch.setattr("builtins.input", lambda _: [][0])
+    assert people.named().consent.said == "This is me"

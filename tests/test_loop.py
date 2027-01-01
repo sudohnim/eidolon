@@ -10,9 +10,9 @@ from mcp.types import ElicitResult
 from eidolon.app import runner
 from eidolon.core import people
 from eidolon.core.optout import numbers
-from eidolon.mcp import questions, server
+from eidolon.mcp import server
 from eidolon.pipeline.look import site_links
-from tests.invented import JANE
+from tests.invented import JANE, tell, typed
 
 SHOWN = {
     "name": "Jane R Quackenbush",
@@ -36,10 +36,8 @@ class Agent:
     async def _user(self, context, params):
         self.questions.append(params.message)
         fields = params.requestedSchema["properties"]
-        typed = questions.typed(JANE).items()
-        return ElicitResult(
-            action="accept", content={k: v for k, v in typed if k in fields}
-        )
+        said = {name: text for name, text in typed().items() if name in fields}
+        return ElicitResult(action="accept", content=said)
 
     def run(self, pages, **start):
         """Do the loop until nothing is left. ``pages`` has what the searches show."""
@@ -59,7 +57,7 @@ class Agent:
 
             if start:
                 said = await call("start", **start)
-                assert {"email", "address"} < {*said["given"]}
+                assert {"email", "address"} < {*said["user_gave"]}
             run = await call("next_step")
             while run["step"] != "wait":
                 if run["step"] == "approve":
@@ -86,7 +84,7 @@ def counted():
 
 
 def test_twenty_pages_need_few_calls_and_little_text():
-    known = people.tell(JANE).id
+    known = tell().id
     sites = list(site_links(runner.state_of(known)))
     people.delete(known)
     pages = {

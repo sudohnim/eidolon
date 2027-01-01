@@ -211,6 +211,16 @@ class Details(BaseModel):
         title="Schools",
         description="Only a scan for leaks compares them. No site gets them.",
     )
+    helper_name: Annotated[str, AfterValidator(clean_name)] = Field(
+        default="",
+        title="Your own name, if this person agreed",
+        description="You act for them, and some sites ask who sends the request.",
+    )
+    helper_email: Annotated[str, AfterValidator(clean_email)] = Field(
+        default="",
+        title="Your own email address, if this person agreed",
+        description="Some sites send the answer to you too.",
+    )
 
     @model_validator(mode="before")
     @classmethod

@@ -11,6 +11,7 @@ from eidolon.core import people
 from eidolon.core.details import Details
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
+from eidolon.mcp import questions
 from eidolon.pipeline import intake as first
 from eidolon.pipeline import pictures
 from eidolon.sources.base import Tool
@@ -32,17 +33,38 @@ JANE = Details(
 )
 
 
+ME = people.Consent(said="This is me")
+
+
 def load_fixture(name):
     return json.loads((FIXTURES / f"{name}_response.json").read_text())
 
 
+def remember(request: ScanRequest) -> people.Person:
+    return people.remember(request, ME)
+
+
+def tell(details: Details = JANE, person: str = "") -> people.Person:
+    """The user filled in the form of ``start``."""
+    return people.tell(people.Person(consent=ME, details=details), person)
+
+
+def typed(details: Details = JANE, **changes: str) -> dict[str, str]:
+    """What the user types into this form."""
+    return questions.typed(people.Person(consent=ME, details=details)) | changes
+
+
 def intake(request: ScanRequest) -> ScanState:
     """The first state of a scan of this person."""
-    return first.intake(people.remember(request))
+    return first.intake(remember(request))
 
 
 def scan_person(request: ScanRequest) -> ScanState:
-    return runner.scan_person(people.remember(request).id)
+    return runner.scan_person(remember(request).id)
+
+
+def run_scan(request: ScanRequest) -> runner.ScanResult:
+    return runner.result_of(scan_person(request))
 
 
 def _answer(source, inp):

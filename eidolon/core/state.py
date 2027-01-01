@@ -4,7 +4,6 @@ from typing import Literal, TypeVar
 from pydantic import BaseModel, Field
 
 from eidolon.config import SOURCE_KEYS
-from eidolon.core.authorization import Authorization
 from eidolon.core.findings import Confidence, Finding, FindingUnion, Provenance
 from eidolon.core.leaks import Leak
 
@@ -203,7 +202,6 @@ class ScanState(BaseModel):
     #: the folder of the person
     person: str = ""
     scanned_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    authorization: Authorization | None = None
     classifications: list[InputClassification] = []
     #: every identifier searched on, input vs derived (entity resolution)
     selectors: list[Selector] = []

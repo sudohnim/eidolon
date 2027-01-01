@@ -47,7 +47,7 @@ def test_a_script_calls_no_old_program():
 
 def test_the_script_without_arguments_shows_the_usage():
     done = subprocess.run([ROOT / "bin" / "run.sh"], capture_output=True, text=True)
-    assert done.returncode == 1 and "--authorized-by" in done.stdout
+    assert done.returncode == 1 and "--email you@example.com" in done.stdout
 
 
 def test_the_container_gets_the_file_of_an_option(tmp_path):
@@ -61,7 +61,7 @@ def test_the_container_gets_the_file_of_an_option(tmp_path):
     script = tmp_path / "bin" / "run.sh"
     script.write_text((ROOT / "bin" / "run.sh").read_text())
     done = subprocess.run(
-        ["bash", script, "--targets-file", targets.name, "--reason", "self"],
+        ["bash", script, "--targets-file", targets.name, "--max-concurrency", "2"],
         cwd=tmp_path,
         env={"PATH": f"{tmp_path}:/usr/bin:/bin", "HOME": str(tmp_path)},
         capture_output=True,
@@ -69,7 +69,7 @@ def test_the_container_gets_the_file_of_an_option(tmp_path):
     )
     mount = f"|-v|{tmp_path.resolve()}/{targets.name}:/app/targets-file:ro|"
     assert mount in done.stdout, done.stderr
-    assert "|--targets-file|/app/targets-file|--reason|self|" in done.stdout
+    assert "|--targets-file|/app/targets-file|--max-concurrency|2|" in done.stdout
 
 
 def test_the_guides_agree_with_the_code():

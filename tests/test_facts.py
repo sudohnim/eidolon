@@ -158,7 +158,6 @@ def test_the_command_to_decide_runs_for_each_target():
             location_city="Reno",
             location_state="NV",
             location_zip="89501",
-            authorization={"operator": "Pat O'Doe", "reason": "self audit"},
             findings=[
                 Account(dedup_key="a", url="https://a.com/x", confidence="possible")
             ],
@@ -173,7 +172,6 @@ def test_the_command_to_decide_runs_for_each_target():
     assert (args.phone, args.username) == (targets["phone"], targets["username"])
     assert args.orgs == ["example.com"] and args.zip == "89501"
     assert (args.mine, args.not_mine) == (["YOURS"], ["NOT_YOURS"])
-    assert args.authorized_by == "Pat O'Doe" and args.reason == "self audit"
 
 
 @pytest.mark.parametrize("kind, missing", [("email", "--name"), ("name", "--email")])

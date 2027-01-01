@@ -20,7 +20,7 @@ The user can stop at any time, and the next start continues there.
 ## Start
 
 1. Call `get_plan()`. If eidolon knows more than one person, its error names them: ask which one, and give this `person` to each tool. Never continue with the plan of another person.
-2. If there is no scan, call `start`: eidolon asks the user for their details. Ask for the operator and the reason. Then call `verify_plan(authorized_by, reason, person)`, and `scan_status()` until it is done.
+2. If there is no scan, call `start`: eidolon asks the user who the person is. Then call `scan(person)`, and `scan_status()` until it is done.
 3. Say in three lines: the `progress`, the number of `pages` on people-search sites, and the most important leak. Then say which sources did not run.
 
 ## The loop
@@ -42,4 +42,4 @@ The `pages` on people-search sites are no leaks. They are one job for the skill 
 ## The end
 
 1. Say the `progress`, what is done, and what waits for the user.
-2. Say the first `check_on` day. A leak closes only when a new scan does not find it: on that day, call `verify_plan(authorized_by, reason)`.
+2. Say the first `check_on` day. A leak closes only when a new scan does not find it: on that day, call `scan()`.

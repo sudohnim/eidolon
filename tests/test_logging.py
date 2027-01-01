@@ -46,11 +46,11 @@ def test_a_word_that_only_contains_the_identifier_stays(log):
 
 
 def test_a_scan_writes_no_identifier_to_the_log(log, monkeypatch):
-    who = ["--authorized-by", "op", "--reason", "test", "--state", "CA"]
     given = ["test@example.com", "+14155550100", "John Smith", "jsmith77"]
     flags = ["--email", "--phone", "--name", "--username"]
     pairs = [x for pair in zip(flags, given) for x in pair]
-    monkeypatch.setattr(sys, "argv", ["eidolon", *pairs, *who])
+    monkeypatch.setattr(sys, "argv", ["eidolon", *pairs, "--state", "CA"])
+    monkeypatch.setattr("builtins.input", lambda _: "m")
     configure_logging()
     cli.main()
     text = log().lower()

@@ -33,19 +33,23 @@ def deletion_right(place: str) -> str:
     return "Your rights depend on your place: add it to the next scan"
 
 
-def deletion_request(place: str, write_to: str) -> str:
-    """The email to a site. It has the names of the fields, not their values."""
+def deletion_request(place: str, write_to: str, helped: bool = False) -> str:
+    """The email to a site. It has the names of the fields, not their values.
+    ``helped`` is for a person for whom somebody acts."""
+    my, me = ("their", "them") if helped else ("my", "me")
+    agent = "I am {helper name}. I act for this person, with their permission.\n"
     code = state_code(place)
     right = ""
     if code == "ca":
-        right = "The California Consumer Privacy Act (CCPA) gives me this right.\n"
+        right = f"The California Consumer Privacy Act (CCPA) gives {me} this right.\n"
     elif code in _DELETION_STATES:
-        right = "The privacy law of my state gives me this right.\n"
+        right = f"The privacy law of {my} state gives {me} this right.\n"
     return (
         f"To: {write_to or '{privacy address of the site}'}\n"
-        "Subject: Request to delete my personal data\n\n"
-        "Please delete my personal data, and do not sell or share it.\n"
-        "My page: {page link}\nMy name: {name}\n"
+        f"Subject: Request to delete {my} personal data\n\n"
+        f"{agent * helped}"
+        f"Please delete {my} personal data, and do not sell or share it.\n"
+        f"{my.title()} page: {{page link}}\n{my.title()} name: {{name}}\n"
         f"{right}Please confirm when it is done.\n"
     )
 

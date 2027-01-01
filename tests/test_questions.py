@@ -7,14 +7,14 @@ import pytest
 from mcp.shared.memory import create_connected_server_and_client_session as connect
 from mcp.types import ElicitResult
 
-from eidolon.app import optouts, runner
+from eidolon.app import optouts
 from eidolon.app.optouts import SiteResult
 from eidolon.core import people, repository
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
 from eidolon.pipeline.look import site_links
-from tests.invented import JANE
+from tests.invented import JANE, run_scan, tell
 
 NUWBER = "https://nuwber.com/person/1"
 HOME = "12 Oak St, Albany, NY 12207"
@@ -23,7 +23,7 @@ HOME = "12 Oak St, Albany, NY 12207"
 @pytest.fixture
 def person():
     who = ScanRequest(name="Jane Quackenbush", city="Albany", state="NY")
-    person = people.tell(JANE, runner.run_scan(who).person).id
+    person = tell(JANE, run_scan(who).person).id
     page = SeenPage(url=NUWBER, name="Jane Quackenbush", addresses=[HOME])
     server.add_page(page, person=person)
     return person
@@ -237,7 +237,7 @@ def test_a_wrong_call_gives_an_error_and_no_question(person):
         ("update_plan", {"done": ["x"]}),
         ("record", results("sent", page=NUWBER)),
         ("record", results("confirmed", page=NUWBER)),
-        ("verify_plan", {"authorized_by": "me", "reason": "self"}),
+        ("scan", {}),
         ("start", {}),
     ],
 )

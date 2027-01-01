@@ -4,14 +4,13 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from eidolon.core import people
 from eidolon.core.details import Details
 from eidolon.core.findings import Breach, Confidence, Finding, Severity
 from eidolon.core.monitoring import apply_temporal, not_searched, previous_findings
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanDiff, ScanState, SourceResult
 from eidolon.pipeline.steps import monitoring_node, save_node
-from tests.invented import intake
+from tests.invented import intake, tell
 
 
 def _breach(name: str, first_seen: datetime | None = None) -> Breach:
@@ -133,7 +132,7 @@ def test_an_identifier_that_is_not_searched_resolves_nothing(change, gone):
     who = {"email": "a@b.com", "username": "janed", "name": "Jane Doe"}
     found = [("A", "a@b.com"), ("B", "janed"), ("C", "Jane Doe")]
     person = scan(*found, **who).person
-    people.tell(Details(**who | change), person)
+    tell(Details(**who | change), person)
     assert scan(email="a@b.com").diff.resolved_findings == gone
 
 

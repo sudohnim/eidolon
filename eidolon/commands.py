@@ -7,9 +7,9 @@ import sys
 
 from pydantic import ValidationError
 
+from eidolon import fix
 from eidolon.app import batch, optouts, runner
 from eidolon.core import people
-from eidolon.core.authorization import Authorization
 from eidolon.core.findings import Severity
 from eidolon.core.logging import configure_logging, get_logger
 from eidolon.core.request import ScanRequest, problems
@@ -69,9 +69,9 @@ def _run_batch(args: argparse.Namespace) -> None:
     logger.info(
         "Batch scan: %d targets, max_concurrency=%d", len(targets), args.max_concurrency
     )
-    auth = Authorization(operator=args.authorized_by, reason=args.reason)
     try:
-        states = batch.run_batch(targets, args.max_concurrency, auth)
+        found = [_known(target) for target in targets]
+        states = batch.run_batch(found, args.max_concurrency)
     except ValueError as e:
         sys.exit(f"Error: {e}")
     for state in states:
@@ -79,6 +79,11 @@ def _run_batch(args: argparse.Namespace) -> None:
         _print_end(state)
     if len(states) < len(targets):
         sys.exit(f"{len(targets) - len(states)} of {len(targets)} scans failed")
+
+
+def _known(request: ScanRequest) -> str:
+    """The id of this person. It asks one time who a new person is."""
+    return people.remember(request, fix.consent(people.met(request))).id
 
 
 def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
@@ -94,11 +99,13 @@ def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
     except ValidationError as e:
         parser.error(problems(e))
 
+    try:
+        person = _known(request)
+    except ValueError as e:
+        sys.exit(f"Error: {e}")
     logger.info("Starting OSINT pipeline")
     for c in request.identifiers():
         logger.info("  input: %s", c.type)
-
-    auth = Authorization(operator=args.authorized_by, reason=args.reason)
-    state = runner.scan_person(people.remember(request).id, auth)
+    state = runner.scan_person(person)
     logger.info("Pipeline complete")
     _print_end(state)

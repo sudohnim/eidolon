@@ -12,7 +12,7 @@ from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.mcp import server
 from eidolon.pipeline.look import places_to_look
-from tests.invented import scan_person
+from tests.invented import run_scan, scan_person
 
 NUWBER = "https://nuwber.com/person/1"
 JANE = {"name": "Jane Quackenbush", "city": "Albany", "state": "NY"}
@@ -26,7 +26,7 @@ SHOWN = {
 
 @pytest.fixture
 def person():
-    return runner.run_scan(ScanRequest(**JANE)).person
+    return run_scan(ScanRequest(**JANE)).person
 
 
 def add(person, url=NUWBER, link_from_user=False, **shown):

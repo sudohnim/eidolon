@@ -13,7 +13,6 @@ from typing import Literal, NamedTuple
 from eidolon import config
 from eidolon.app.runner import scan_person
 from eidolon.core import progress
-from eidolon.core.authorization import Authorization
 
 
 class Job(NamedTuple):
@@ -28,7 +27,7 @@ _LOCK = threading.Lock()
 _SLOTS = threading.Semaphore(3)
 
 
-def start(people: list[str], authorization: Authorization) -> None:
+def start(people: list[str]) -> None:
     """Scan these people, each one on a background thread."""
     with _LOCK:
         for person in people:
@@ -36,15 +35,14 @@ def start(people: list[str], authorization: Authorization) -> None:
                 raise ValueError("a scan of this person is already running")
         JOBS.update(dict.fromkeys(people, Job("waiting")))
     for person in people:
-        given = (person, authorization)
-        threading.Thread(target=_scan, args=given, daemon=True).start()
+        threading.Thread(target=_scan, args=(person,), daemon=True).start()
 
 
-def _scan(person: str, authorization: Authorization) -> None:
+def _scan(person: str) -> None:
     with _SLOTS:
         JOBS[person] = Job("running")
         try:
-            scan_person(person, authorization)
+            scan_person(person)
             JOBS[person] = Job("done")
         except Exception as exc:  # never let the thread die silently
             JOBS[person] = Job("error", config.scrub(str(exc)))

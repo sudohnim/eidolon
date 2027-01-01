@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from eidolon.core.authorization import Authorization
 from eidolon.core.findings import Confidence
 from eidolon.core.logging import keep_private
 from eidolon.core.people import Person
@@ -30,7 +29,7 @@ def said(person: Person) -> dict[str, Any]:
     }
 
 
-def intake(person: Person, authorization: Authorization | None = None) -> ScanState:
+def intake(person: Person) -> ScanState:
     given = said(person)
     # what the user gave is the target; what the scan derives starts unverified
     selectors = [
@@ -39,6 +38,4 @@ def intake(person: Person, authorization: Authorization | None = None) -> ScanSt
     ]
     logger.info("intake: %d identifiers", len(person.details.identifiers()))
     keep_private(*(s.value for s in selectors if s.kind != "org"))
-    return ScanState(
-        **given, person=person.id, authorization=authorization, selectors=selectors
-    )
+    return ScanState(**given, person=person.id, selectors=selectors)

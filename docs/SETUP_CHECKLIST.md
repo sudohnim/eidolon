@@ -54,17 +54,17 @@ uv run eidolon start
 
 To leave the people-search sites, no scan is necessary: run `eidolon optout`.
 
-Each scan needs `--authorized-by` and `--reason`.
-Both go to the audit log on your computer.
+Eidolon works only for you, or for a person who agreed.
+It asks you this one time for each person, and keeps the answer in the folder of the person.
 
 ```bash
-uv run eidolon --email you@example.com --authorized-by "you" --reason "self"
+uv run eidolon --email you@example.com
 ```
 
 A name needs a city, a state or a zip code.
 
 ```bash
-uv run eidolon --name "Your Name" --state CA --authorized-by "you" --reason "self"
+uv run eidolon --name "Your Name" --state CA
 ```
 
 The scan ends with the three worst leaks.

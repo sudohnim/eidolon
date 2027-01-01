@@ -11,10 +11,10 @@ from pathlib import Path
 
 import pytest
 
-from eidolon.app import runner
 from eidolon.core import repository
 from eidolon.core.request import ScanRequest
 from eidolon.report import render
+from tests.invented import run_scan
 
 SECRET = "hunter2"  # the plaintext password in tests/fixtures/dehashed_response.json
 
@@ -22,7 +22,7 @@ SECRET = "hunter2"  # the plaintext password in tests/fixtures/dehashed_response
 @pytest.fixture()
 def scanned(tmp_path, monkeypatch):
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
-    res = runner.run_scan(ScanRequest(email="test@example.com"))
+    res = run_scan(ScanRequest(email="test@example.com"))
     return res, tmp_path
 
 

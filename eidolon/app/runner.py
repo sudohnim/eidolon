@@ -12,12 +12,10 @@ from typing import Concatenate
 
 from pydantic import BaseModel
 
-from eidolon.core import people, repository
-from eidolon.core.authorization import Authorization
+from eidolon.core import log, people, repository
 from eidolon.core.leaks import progress
 from eidolon.core.optout import numbers, seen_pages
 from eidolon.core.pages import SeenPage, with_pages
-from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.core.streets import hider, resolve
 
@@ -39,29 +37,17 @@ class ScanResult(BaseModel):
     path: str = ""
 
 
-def scan_person(person: str, authorization: Authorization | None = None) -> ScanState:
+def scan_person(person: str) -> ScanState:
     """Scan a person with the details in their folder, and wait until the end. Only a
-    scan proves which leaks of the last one are closed.
-
-    A call from code can leave out the authorization: the audit log then says
-    "unattested".
-    """
-    from eidolon.core.authorization import record_authorization
+    scan proves which leaks of the last one are closed."""
     from eidolon.pipeline.intake import intake
     from eidolon.pipeline.steps import run_steps
 
-    auth = authorization or Authorization.unattested()
-    if not auth.is_attested:
-        logger.warning("scan without an authorization, recorded as 'unattested'")
     one = people.load(person)
-    record_authorization(auth, person=person, target=one.label)
-    return run_steps(intake(one, auth))
-
-
-def run_scan(
-    request: ScanRequest, authorization: Authorization | None = None
-) -> ScanResult:
-    return result_of(scan_person(people.remember(request).id, authorization))
+    if not one.consent:
+        raise ValueError("the user did not say if this is them, or a person who agreed")
+    log.record("scan", person=person, name=one.label)
+    return run_steps(intake(one))
 
 
 def change[**P](

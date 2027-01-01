@@ -12,8 +12,9 @@ import threading
 import uuid
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -56,9 +57,21 @@ def alone() -> Iterator[None]:
                 _held = False
 
 
+Said = Literal["This is me", "This person agreed"]
+
+
+class Consent(BaseModel):
+    """What the user said about a person before the first scan or request."""
+
+    said: Said
+    on: date = Field(default_factory=date.today)
+
+
 class Person(BaseModel):
     #: the name of the folder
     id: str = ""
+    #: only a person from an older version has none
+    consent: Consent | None = None
     changed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     #: "email:jane@b.com": a request with the same sign is about the same person
     signs: list[str] = []
@@ -78,10 +91,11 @@ class Person(BaseModel):
     optouts: list[OptOut] = []
 
     @classmethod
-    def of(cls, request: ScanRequest) -> Person:
+    def of(cls, request: ScanRequest, consent: Consent | None = None) -> Person:
         """What one request says."""
         said = {"mine", "not_mine", "orgs", "hide", "start_from"}
         return cls(
+            consent=consent,
             signs=sorted(_signs(request)),
             details=Details(**request.model_dump(include=set(Details.model_fields))),
             **request.model_dump(include=said),
@@ -101,6 +115,7 @@ class Person(BaseModel):
             if isinstance(value, list):
                 facts[name] = keep(getattr(self.details, name), set(), value)
         self.details = self.details.model_copy(update=facts)
+        self.consent = newer.consent or self.consent
         self.signs = keep(self.signs, set(), newer.signs)
         self.mine = keep(self.mine, said, newer.mine)
         self.not_mine = keep(self.not_mine, said, newer.not_mine)
@@ -120,6 +135,16 @@ class Person(BaseModel):
         place = filter(None, (given.city, given.state or given.zip))
         named = ", ".join([given.name, *place]) if given.name else ""
         return named or given.email or given.phone or given.username or self.id
+
+    @property
+    def helper(self) -> list[str]:
+        """Who sends the requests, if somebody acts for the person."""
+        agreed = self.consent and self.consent.said == "This person agreed"
+        return ["helper name", "helper email"] * bool(agreed)
+
+    def lacks(self, needs: list[str]) -> list[str]:
+        """What a request needs, and the user did not say."""
+        return self.details.lacks([*needs, *self.helper])
 
 
 def _signs(given: Details) -> set[str]:
@@ -245,14 +270,22 @@ def edit(person: str) -> Iterator[Person]:
         _write(one)
 
 
-def remember(request: ScanRequest) -> Person:
+def met(request: ScanRequest) -> Person:
+    """The person of this request. A new one is not kept."""
+    new = Person.of(request)
+    return next(iter(_same(new, everyone())), new)
+
+
+def remember(request: ScanRequest, consent: Consent | None) -> Person:
     """Keep what the user said, in the folder of this person or in a new one."""
     with alone():
-        new = Person.of(request)
+        new = Person.of(request, consent)
         first = Person(id=uuid.uuid4().hex[:8])
         person, *others = _same(new, everyone()) or [first]
         for other in (*others, new):
             person.add(other)
+        if not person.consent:
+            raise ValueError("say first if this is you, or a person who agreed")
         person.changed_at = new.changed_at
         _write(person)
         for other in others:
@@ -260,14 +293,21 @@ def remember(request: ScanRequest) -> Person:
         return person
 
 
-def tell(said: Details, person: str = "") -> Person:
-    """Keep the details of the form, for a known person or for a new one."""
+def tell(said: Person, person: str = "") -> Person:
+    """Keep what the user typed into the form, for a known person or for a new one."""
     if not person:
-        return remember(ScanRequest(**said.model_dump()))
+        return remember(ScanRequest(**said.details.model_dump()), said.consent)
     with edit(person) as one:
-        one.signs = sorted({*one.signs} - _signs(one.details) | _signs(said))
-        one.details = said
+        one.signs = sorted({*one.signs} - _signs(one.details) | _signs(said.details))
+        one.details, one.consent = said.details, said.consent
     return one
+
+
+def allow(person: str, consent: Consent) -> None:
+    """Keep what the user said about a person from an older version."""
+    if load(person).consent != consent:
+        with edit(person) as one:
+            one.consent = consent
 
 
 def _join(person: str, other: str) -> None:
@@ -291,7 +331,7 @@ def requests_of(state: ScanState) -> list[OptOut]:
     pages = pages_of(state, one.optouts)
     for page in pages:
         if playbook := playbook_of(page.site):
-            page.lacks = one.details.lacks(playbook.needs)
+            page.lacks = one.lacks([*playbook.needs])
     return pages
 
 

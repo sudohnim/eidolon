@@ -17,7 +17,7 @@ from eidolon.mcp import server
 from eidolon.pipeline import steps
 from eidolon.pipeline.look import site_links
 from eidolon.pipeline.steps import save_node
-from tests.invented import intake, scan_person
+from tests.invented import intake, remember, scan_person
 
 JANE = {"name": "Jane Doe", "city": "Queens", "state": "NY"}
 PAGE = "https://x.com/janed"
@@ -119,7 +119,7 @@ def test_the_file_keeps_the_last_answer_to_a_leak():
 def test_the_requests_start_without_a_scan():
     """From the search to "sent" with only the name, and a later scan keeps it."""
     who = ScanRequest(name="Jane Quackenbush", city="Albany", state="NY")
-    person = people.remember(who).id
+    person = remember(who).id
     assert server.next_step()["step"] == "search"
     link = "https://nuwber.com/person/1"
     page = SeenPage(url=link, name=who.name, addresses=["12 Oak St, Albany, NY"])
@@ -211,7 +211,7 @@ def programs(*codes):
 
 
 def test_two_programs_keep_every_answer():
-    person = people.remember(ScanRequest(**JANE)).id
+    person = remember(ScanRequest(**JANE)).id
     code = """
 for number in range(40):
     with people.edit("PERSON") as person:

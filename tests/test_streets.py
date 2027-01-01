@@ -7,7 +7,6 @@ from types import SimpleNamespace
 import pytest
 
 from eidolon import fix, optout
-from eidolon.app import runner
 from eidolon.core import repository
 from eidolon.core.findings import BrokerExposure, BrokerRecord, PersonRecord
 from eidolon.core.request import ScanRequest
@@ -15,6 +14,7 @@ from eidolon.core.state import ScanState
 from eidolon.core.streets import hider, home, is_street, label, resolve, streets
 from eidolon.mcp import server
 from eidolon.report import dossier_lines
+from tests.invented import run_scan
 
 HOME = "12-34 31st Ave Apt 2, Astoria, NY 11101"
 #: the streets of the fixtures
@@ -38,7 +38,7 @@ def state_with(*addresses, links=()):
 
 
 def test_no_report_and_no_tool_shows_a_street(capsys, monkeypatch):
-    result = runner.run_scan(PERSON)
+    result = run_scan(PERSON)
     state = repository.load(result.person)
     assert len(streets(state)) > 3
     plan = server.get_plan(result.person)
@@ -62,7 +62,7 @@ def test_no_report_and_no_tool_shows_a_street(capsys, monkeypatch):
 
 
 def test_the_user_answers_with_the_mark_or_with_their_own_street():
-    person = runner.run_scan(PERSON).person
+    person = run_scan(PERSON).person
     leaks = server.get_plan(person)["leaks"]
     values = [
         v

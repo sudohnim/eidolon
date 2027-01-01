@@ -10,8 +10,6 @@ from pydantic import ValidationError
 
 from eidolon import config
 from eidolon.app.runner import scan_person
-from eidolon.core import people
-from eidolon.core.authorization import Authorization
 from eidolon.core.request import ScanRequest, problems
 from eidolon.core.state import ScanState
 
@@ -41,31 +39,26 @@ def parse_target(line: str) -> ScanRequest:
         raise ValueError(problems(exc)) from exc
 
 
-def run_batch(
-    targets: list[ScanRequest],
-    max_concurrency: int = 3,
-    authorization: Authorization | None = None,
-) -> list[ScanState]:
-    """The finished scans in the order of the targets, without those that died.
-    Raises only if every scan died. ``authorization`` covers each target."""
-    if not targets:
+def run_batch(people: list[str], max_concurrency: int = 3) -> list[ScanState]:
+    """The finished scans in the order of the people, without those that died.
+    Raises only if every scan died."""
+    if not people:
         return []
     if max_concurrency < 1:
         raise ValueError("max_concurrency must be >= 1")
-    found = [people.remember(target).id for target in targets]
-    if len({*found}) < len(found):
+    if len({*people}) < len(people):
         raise ValueError("two targets are the same person")
 
     def _one(person: str) -> ScanState | Exception:
         try:
-            return scan_person(person, authorization)
+            return scan_person(person)
         except Exception as exc:
             logger.error("the scan of %s failed: %s", person, config.scrub(str(exc)))
             return exc
 
-    logger.info("batch: %d targets, %d at a time", len(targets), max_concurrency)
+    logger.info("batch: %d people, %d at a time", len(people), max_concurrency)
     with ThreadPoolExecutor(max_workers=max_concurrency) as pool:
-        outcomes = list(pool.map(_one, found))
+        outcomes = list(pool.map(_one, people))
     states = [x for x in outcomes if isinstance(x, ScanState)]
     if not states:
         raise next(x for x in outcomes if isinstance(x, Exception))

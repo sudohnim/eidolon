@@ -107,7 +107,7 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 
 if [[ $FAIL -eq 0 ]]; then
   echo -e "  ${GREEN}All checks passed${NC} ($PASS passed)"
-  echo "  Run a scan: ./bin/run.sh --email you@example.com --authorized-by you --reason self"
+  echo "  Run a scan: ./bin/run.sh --email you@example.com"
 else
   echo -e "  ${RED}$FAIL check(s) failed${NC}, $PASS passed"
   echo "  Fix the issues above before running scans."

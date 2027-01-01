@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shlex
 from collections import Counter
 from collections.abc import Callable
 from typing import Any, NamedTuple, get_args
@@ -91,10 +92,11 @@ _NO_FORM = (
 
 def unasked(name: str, arguments: dict[str, Any]) -> str:
     """The error for a client that cannot show the question of a call."""
-    if name == "start":
+    if name in ("start", "scan", "scan_batch"):
+        who = shlex.join(["eidolon", "start", *filter(None, [arguments["person"]])])
         return (
-            f"{_NO_FORM} Ask the user to run `eidolon start` in a terminal. Then call "
-            "next_step. Never run it yourself."
+            f"{_NO_FORM} Ask the user to run `{who}` in a terminal. Then call "
+            "next_step or scan. Never run it yourself."
         )
     person = people.hint(people.named(str(arguments.get("person") or "")).id)
     said = [*(arguments.get("mine") or []), *(arguments.get("not_mine") or [])]
@@ -131,23 +133,46 @@ def _box(title: str, about: str) -> Any:
     return bool | None, Field(default=None, title=title, description=about, **more)
 
 
-def typed(details: Details) -> dict[str, str]:
-    """The details as the texts of a form."""
-    values = {name: getattr(details, name) for name in Details.model_fields}
-    return {k: "; ".join(v) if isinstance(v, list) else v for k, v in values.items()}
+def typed(one: people.Person) -> dict[str, str]:
+    """What the user said about a person, as the texts of a form."""
+    values = {name: getattr(one.details, name) for name in Details.model_fields}
+    texts = {k: "; ".join(v) if isinstance(v, list) else v for k, v in values.items()}
+    return {"consent": one.consent.said if one.consent else ""} | texts
 
 
-def details_of(said: dict[str, str], seen: str = "") -> Details:
-    """The details that the user typed, or an error for the user. ``seen`` is a doubt
+def told(said: dict[str, str], seen: str = "") -> people.Person:
+    """The person whom the user typed, or an error for the user. ``seen`` is a doubt
     that they saw, so a second time it is their answer."""
+    given = dict(said)
     try:
-        details = Details.model_validate(said)
+        consent = people.Consent.model_validate({"said": given.pop("consent")})
+        details = Details.model_validate(given)
     except ValidationError as exc:
         raise ValueError(problems(exc)) from None
     details.check()
     if details.doubt not in ("", seen):
         raise ValueError(details.doubt)
-    return details
+    return people.Person(consent=consent, details=details)
+
+
+def _who(said: str) -> Any:
+    """The line of a form for the consent."""
+    options: dict[str, Any] = {"enum": [*get_args(people.Said)]}
+    return str, Field(
+        # without an answer, a client does not send the form
+        default=said or ...,
+        title="Who is this?",
+        description="Eidolon works only for you, or for a person who agreed.",
+        json_schema_extra=options,
+    )
+
+
+def about_consent(one: people.Person) -> Question:
+    """Asked one time, if no form of ``start`` has the answer."""
+    said = one.details
+    each = [one.label, said.email, said.phone, said.username]
+    who = sanitize_inline(", ".join(dict.fromkeys(filter(None, each))))
+    return Question(f"Who is {who}?", create_model("Who", consent=_who("")))
 
 
 #: Claude Code shows three lines of it
@@ -163,7 +188,7 @@ def about_person(said: dict[str, str], known: str = "", problem: str = "") -> Qu
     ``known`` is the label of a person who has a folder."""
     books = {x.site: x for x in playbooks().values()}.values()
     asks = Counter(x for b in books for x in {field_of(n) for n in b.needs})
-    fields = {}
+    fields = {"consent": _who(said["consent"])}
     for name in Details.model_fields:
         why = f"{asks[name]} of {len(books)} sites ask for it." if asks[name] else ""
         fields[name] = _line_of(name, said[name], why)

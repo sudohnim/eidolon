@@ -310,12 +310,13 @@ def _values(
     state: ScanState, pages: list[OptOut], books: dict[str, Playbook]
 ) -> dict[str, str]:
     """What the forms and the letters of these pages get, after the OK of the user."""
-    details = people.load(state.person).details
+    one = people.load(state.person)
     needs: list[str] = []
     for page in pages:
-        need, playbook = _need(page, books[page.site]), books[page.site]
-        needs += playbook.needs if need == "send" else ["name"] * (need == "write")
-    return {x: value for x in needs if (value := details.value(x))}
+        playbook = books[page.site]
+        if (need := _need(page, playbook)) in ("send", "write"):
+            needs += [*(playbook.needs if need == "send" else ["name"]), *one.helper]
+    return {x: value for x in needs if (value := one.details.value(x))}
 
 
 def to_answer(state: ScanState) -> list[dict[str, Any]]:
@@ -368,8 +369,9 @@ def _doubts(details: Details, pages: list[dict[str, Any]]) -> dict[str, str]:
 def _rows(state: ScanState, pages: list[OptOut]) -> list[dict[str, Any]]:
     shown = {decision_key(p.page): record for p, record, _ in seen_pages(state)}
     links, place = site_links(state), state.location_state or ""
+    helped = bool(people.load(state.person).helper)
     return [
-        _row(p, book, links.get(p.site), shown.get(decision_key(p.page)), place)
+        _row(p, book, links.get(p.site), shown.get(decision_key(p.page)), place, helped)
         for p in pages
         if (book := playbook_of(p.site))
     ]
@@ -381,6 +383,7 @@ def _row(
     link: str | None,
     record: BrokerRecord | None,
     place: str,
+    helped: bool,
 ) -> dict[str, Any]:
     need = _need(page, playbook)
     user = BY_USER[need] if _step(page, playbook) == "list" else ""
@@ -402,7 +405,7 @@ def _row(
         return row | {"search": link}
     if need == "write" or playbook.way == "email":
         row["law"] = deletion_right(place)
-        row["request"] = deletion_request(place, playbook.write_to)
+        row["request"] = deletion_request(place, playbook.write_to, helped)
     if record:
         row["shows"] = record.model_dump(exclude={"url"})
     return row | {
@@ -489,23 +492,23 @@ def outcome(state: ScanState, said: SiteResult) -> list[str]:
 def answer(
     state: ScanState,
     said: Mapping[tuple[str, str], bool | None],
-    details: Details | None = None,
+    typed: people.Person | None = None,
 ) -> ScanState:
     """Keep what the user said: (the step of a page, the page) -> yes, no or nothing.
-    A yes to "is this yours?" is also the OK for its request. ``details`` has the
-    values that the user corrected in the same answer."""
+    A yes to "is this yours?" is also the OK for its request. ``typed`` has the
+    details that the user corrected in the same answer."""
     shown = {p.page: record for p, record, _ in seen_pages(state)}
     steps = {page: step for step, page in said}
     books = {p.page: b for p in _asked(state, steps) if (b := playbook_of(p.site))}
     if steps != {p.page: _need(p, books[p.page]) for p in _asked(state, steps)}:
         raise ValueError("the pages changed during the question, so ask the user again")
-    if details:
-        people.tell(details, state.person)
+    if typed:
+        people.tell(typed, state.person)
     mine: dict[bool | None, list[str]] = {True: [], False: [], None: []}
     for (step, page), yes in said.items():
         if step == "ask":
             mine[yes].append(_value(page, shown.get(page)))
-    if details or mine[True] or mine[False]:
+    if typed or mine[True] or mine[False]:
         state = decide(state, mine[True], mine[False])
     new = [
         _answered(p, books[p.page], steps[p.page], said[steps[p.page], p.page])

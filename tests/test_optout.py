@@ -19,6 +19,7 @@ from eidolon.pipeline.leaks.brokers import deletion_request
 from eidolon.pipeline.look import site_links
 from eidolon.sources.base import SourceLocked, Tool
 from tests import invented
+from tests.invented import run_scan
 
 JANE = {"name": "Jane Quackenbush", "city": "Albany", "state": "NY"}
 HOME = "12 Oak St, Albany"
@@ -70,14 +71,14 @@ def test_the_next_search_has_a_day():
 
 
 def test_the_status_stays_after_a_restart_and_goes_with_the_person():
-    person = runner.run_scan(ScanRequest(**JANE)).person
+    person = run_scan(ScanRequest(**JANE)).person
     page = OptOut(
         site="nuwber.com", page=NUWBER, status="sent", playbook=version("nuwber.com")
     )
     with people.edit(person) as one:
         one.add(people.Person(optouts=[page]))
     # a later scan of the same person keeps it
-    assert runner.run_scan(ScanRequest(**JANE)).person == person
+    assert run_scan(ScanRequest(**JANE)).person == person
     assert people.load(person).optouts == [page]
     with people.edit(person) as one:
         one.add(people.Person(optouts=[page.to("confirmed", days=1)]))
@@ -91,8 +92,8 @@ def test_the_status_stays_after_a_restart_and_goes_with_the_person():
 @pytest.fixture
 def person():
     """A scan in which no source found a people-search site."""
-    person = runner.run_scan(ScanRequest(**JANE)).person
-    return people.tell(invented.JANE, person).id
+    person = run_scan(ScanRequest(**JANE)).person
+    return invented.tell(invented.JANE, person).id
 
 
 def remember(person, *pages):
@@ -702,7 +703,7 @@ def test_the_loop_asks_only_about_the_pages_of_the_sites(
 
 
 def test_a_page_without_a_link_can_be_decided():
-    person = people.tell(invented.JANE).id
+    person = invented.tell().id
     repository.save(runner.state_of(person))
     all_searched(person)
     # a scan before 2026-12-28 can have a result with only the domain of a site
@@ -723,6 +724,10 @@ def test_the_request_has_only_names_of_fields(place, right):
     assert text.count("@") == 1 and text.startswith("To: dpo@thryv.com\n")
     assert right in text and ("gives me" in text) == bool(right)
     assert "{privacy address of the site}" in deletion_request(place, "")
+    # who acts for a person does not write as this person
+    text = deletion_request(place, "", helped=True)
+    assert "I am {helper name}." in text and not re.search(r"\b[Mm][ey]\b", text)
+    assert ("gives them" in text) == bool(right)
 
 
 def test_a_site_without_a_form_gets_an_email(person, monkeypatch, capsys):
@@ -741,7 +746,7 @@ def test_a_site_without_a_form_gets_an_email(person, monkeypatch, capsys):
 
 def test_a_batch_has_the_pages_of_one_person():
     jane, mark = (
-        runner.run_scan(ScanRequest(**{**JANE, "name": name}, phone="+15185550123"))
+        run_scan(ScanRequest(**{**JANE, "name": name}, phone="+15185550123"))
         for name in ("Jane Quackenbush", "Mark Quackenbush")
     )
     add(jane.person, NUWBER)
@@ -812,7 +817,7 @@ def test_the_whole_loop_needs_no_key(monkeypatch):
         return run(self, inp)
 
     monkeypatch.setattr(Tool, "run", only_free)
-    person = runner.run_scan(ScanRequest(**JANE, email="jane@b.test")).person
+    person = run_scan(ScanRequest(**JANE, email="jane@b.test")).person
     state = repository.load(person)
     assert {"hibp", "dehashed", "whoxy"} <= {
         name for name, r in state.results.items() if r.status == "skipped"

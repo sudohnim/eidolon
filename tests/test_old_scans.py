@@ -13,6 +13,7 @@ from eidolon.core import people, repository
 from eidolon.core.optout import OptOut
 from eidolon.mcp import server
 from eidolon.report import render
+from tests.invented import ME
 
 FOLDER = Path(__file__).parent / "fixtures/scans"
 PAGE = OptOut(site="nuwber.com", page="https://nuwber.com/person/1", status="sent")
@@ -84,6 +85,7 @@ def test_an_old_scan_has_a_report_and_a_plan(output_folder, day):
     assert "hunter2" not in report
     assert len(server.get_plan()["leaks"]) > 5
     # a new scan compares itself with it
+    people.allow("abcd1234", ME)
     assert runner.scan_person("abcd1234").diff.compared
 
 

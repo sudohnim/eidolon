@@ -16,8 +16,8 @@ NC='\033[0m'
 # ── Usage ─────────────────────────────────────────────────────────────────────
 if [[ $# -eq 0 ]]; then
   echo "Usage (for all flags: ./bin/run.sh --help):"
-  echo "  ./bin/run.sh --email you@example.com --authorized-by you --reason self"
-  echo "  ./bin/run.sh --name 'John Smith' --city Reno --state NV --authorized-by you --reason self"
+  echo "  ./bin/run.sh --email you@example.com"
+  echo "  ./bin/run.sh --name 'John Smith' --city Reno --state NV"
   exit 1
 fi
 

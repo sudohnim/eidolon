@@ -68,8 +68,8 @@ For the opt-outs, put `eidolon-browser` in front of its browser: see [the checkl
 
 | Tool | What it does |
 |---|---|
-| `start` | Asks you for all details in one form |
-| `scan_target` | Starts a scan of one person |
+| `start` | Asks you who the person is, and all details, in one form |
+| `scan` | Scans a person. After the changes, it closes the leaks that are gone |
 | `scan_batch` | Starts a scan of several people |
 | `scan_status` | Shows if a scan is done |
 | `get_plan` | Gives the leaks of a person |
@@ -81,7 +81,6 @@ For the opt-outs, put `eidolon-browser` in front of its browser: see [the checkl
 | `record` | Records what happened on the sites, many in one call, and gives the next step |
 | `update_plan` | Records your answers and the changes that you made |
 | `add_page` | Records a page that you found in a browser |
-| `verify_plan` | Scans again, and closes the leaks that are gone |
 | `get_report` | Gives the full report |
 | `reveal_credentials` | Gives your leaked passwords |
 
@@ -92,23 +91,23 @@ git clone https://github.com/sudohnim/eidolon && cd eidolon
 uv sync
 install -m 600 .env.example .env    # your keys: each one is optional
 
-# scan yourself from the CLI
-uv run eidolon --email you@example.com --authorized-by "you" --reason "self"
+# scan yourself; the first time, eidolon asks who the person is
+uv run eidolon --email you@example.com
 
 # a name needs a place; a username that you use finds more accounts
-uv run eidolon --name "Your Name" --city Queens --state NY --username yourhandle --authorized-by "you" --reason "self"
+uv run eidolon --name "Your Name" --city Queens --state NY --username yourhandle
 
 # tell the scan which results are yours; later scans remember it
-uv run eidolon --name "Your Name" --city Queens --state NY --mine https://github.com/yourhandle --not-mine "1 Oak St, Queens, NY" --authorized-by "you" --reason "self"
+uv run eidolon --name "Your Name" --city Queens --state NY --mine https://github.com/yourhandle --not-mine "1 Oak St, Queens, NY"
 
 # facts tell you apart from people with your name; no source gets them
-uv run eidolon --name "Your Name" --city Queens --state NY --employer "Acme" --school "Queens College" --past-place "Reno, NV" --relative "Ada Name" --middle-name Q --birth-date 1990 --authorized-by "you" --reason "self"
+uv run eidolon --name "Your Name" --city Queens --state NY --employer "Acme" --school "Queens College" --past-place "Reno, NV" --relative "Ada Name" --middle-name Q --birth-date 1990
 
 # also look up a company that you confirm is yours
-uv run eidolon --name "Your Name" --state NY --org "Your Company LLC" --authorized-by "you" --reason "self"
+uv run eidolon --name "Your Name" --state NY --org "Your Company LLC"
 
 # how does a stranger get from your username to your address?
-uv run eidolon --name "Your Name" --state NY --username yourhandle --from yourhandle --hide address --authorized-by "you" --reason "self"
+uv run eidolon --name "Your Name" --state NY --username yourhandle --from yourhandle --hide address
 uv run eidolon start          # give or correct all details in one form
 uv run eidolon fix            # go through the leaks, one at a time
 uv run eidolon fix --all      # also change the answers that you gave
@@ -167,18 +166,18 @@ Then run `eidolon optout`, or say "continue the opt-outs", and give your answers
 
 ## Your data
 
-- Each person has one folder: `output/people/<id>/`. It has one JSON file for each scan, and what you said: which results are theirs, which changes are done, and each request to a site. A later scan uses it.
+- Each person has one folder: `output/people/<id>/`. It has one JSON file for each scan, and what you said: who the person is, which results are theirs, which changes are done, and each request to a site. A later scan uses it.
 - The details of the person are in `details.toml` there. You can change this file.
 - The folder also has the old values of a GitHub profile before a change.
 - `output/` is in a clone with a `.env` file, and in `~/.eidolon/` in all other cases. `RESULTS_OUTPUT_PATH` changes it.
 - No name of a file or a folder shows the person. Passwords in the files are masked.
 - The files in `output/` have the full addresses. No report and no tool shows a street: you see the city, the state and a mark.
-- `output/audit.log.jsonl` records each scan: who was scanned, who started it, and why. No command deletes it.
+- `output/audit.log.jsonl` records who was scanned, and when. No command deletes it.
 - The command `delete` deletes the folder of a person, or with `--older-than` only the old scans.
 
 ## Intended use
 
-Eidolon is for scanning **yourself**, or targets you are **explicitly authorized** to assess (a person who agreed). It surfaces real secrets, including plaintext passwords from breach dumps. **Do not use it to profile or surveil people without their consent.** You are responsible for complying with the terms of the data sources you configure and with applicable law.
+Eidolon is for scanning **yourself**, or targets you are **explicitly authorized** to assess (a person who agreed). It surfaces real secrets, including plaintext passwords from breach dumps. **Do not use it to profile or surveil people without their consent.** Eidolon asks one time for each person if this is you, or a person who agreed. Without your answer, it does not search. You are responsible for complying with the terms of the data sources you configure and with applicable law.
 
 A tool that finds your data also finds the data of another person.
 The code is open, so anyone can remove a check from their own copy.
@@ -191,8 +190,8 @@ This is what stops a wrong use today:
 | The same person, with your phone or email | Find the accounts and the usernames that you use | Nothing |
 | A thief who has your email address | See your leaked passwords | A paid key of DeHashed. With a key, nothing. |
 | A person who has your computer | Read your scans and your answers | The login and the disk encryption of your computer. `eidolon delete` removes the folder of a person, but the audit log still says who was scanned. |
-| An employer or a landlord | Check a person without their consent | The law of some places, such as the FCRA in the US. The tool stops nothing. |
-| The author of a false page or email | Give orders to your AI agent, or send it to a false site | Nothing stops the order itself. Eidolon tells the agent that a page is only data, and it limits a wrong step. The server asks you for each batch, and `check_link` refuses a link outside the playbook. In Claude Code, the skill `broker-optout` has a hook. It asks you before another site, and before each click and each typed text until you approve a batch. It refuses each script, except one that only reads the forms. The other skills have no hook. In another client, `eidolon-browser` does the same, if you put it in front of the browser. It also stops a form that sends to another site. |
+| An employer or a landlord | Check a person without their consent | The law of some places, such as the FCRA in the US. Eidolon asks for the consent, but it cannot check the answer. |
+| The author of a false page or email | Give orders to your AI agent, or send it to a false site | Nothing stops the order itself. Eidolon tells the agent that a page is only data, and it limits a wrong step. The server asks you before it scans a new person, and for each batch, and `check_link` refuses a link outside the playbook. In Claude Code, the skill `broker-optout` has a hook. It asks you before another site, and before each click and each typed text until you approve a batch. It refuses each script, except one that only reads the forms. The other skills have no hook. In another client, `eidolon-browser` does the same, if you put it in front of the browser. It also stops a form that sends to another site. |
 | A person who changes a public playbook | Send the data of many people to a stranger | No playbook can ask for an ID, a payment or a password. The check of the project marks a new domain, link or field. GitHub asks for one review, but an administrator of the project can merge without it. |
 | A helper of several people | Mix their data | One folder for each person, and one batch for each person |
 

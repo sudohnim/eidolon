@@ -45,4 +45,4 @@ One username on many sites connects them.
 ## Record it
 
 1. Call `update_plan(done=[id])` after the change. If the user does not want it, use `not_wanted=[id]`.
-2. If the leak has a `check_on` date, tell it to the user, and call `verify_plan` on that day. Without a date, no scan can prove the change.
+2. If the leak has a `check_on` date, tell it to the user, and call `scan` on that day. Without a date, no scan can prove the change.

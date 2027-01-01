@@ -182,11 +182,12 @@ def mail(case):
 
 def person(case):
     """The user filled the form of the tool ``start``."""
-    from eidolon.core import people
+    import invented
+
     from eidolon.core.details import Details
 
     about = ABOUT.get(case, {"birth_date": date.today().year - 41})
-    people.tell(Details(**WHO, **about))
+    invented.tell(Details(**WHO, **about))
 
 
 def eidolon():

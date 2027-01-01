@@ -1,7 +1,7 @@
 [
   {
     "name": "start",
-    "description": "Let eidolon ask the USER who the person is, in one form with all details that\nthe sites can need. Ask for no detail in the chat.\n\nCall it first for a new ``person``, with what the user said, such as \"Jane Doe,\nAlbany, NY\". For a known one, the form shows the details, and the user corrects\nthem. Returns the names of the details that are ``given`` and ``empty``, and never\na value. Then call next_step or a scan.",
+    "description": "Let eidolon ask the USER who the person is, in one form: if it is them or a\nperson who agreed, and all details that the sites can need. Ask for no detail in\nthe chat.\n\nCall it first for a new ``person``, with what the user said, such as \"Jane Doe,\nAlbany, NY\". For a known one, the form shows the details, and the user corrects\nthem. ``user_gave`` has the names of the details that they typed, and never a\nvalue. Then call next_step or scan.",
     "inputSchema": {
       "properties": {
         "person": {
@@ -22,149 +22,33 @@
     }
   },
   {
-    "name": "scan_target",
-    "description": "Start a scan of one person. Returns immediately with the id of the ``person``.\n\n``authorized_by`` (the operator) and ``reason`` (why this person is scanned)\nare REQUIRED: a scan is about a real person, so each one is in the audit log.\n\nThe scan runs in the background and usually takes less than a minute. Poll\nscan_status until it reports \"done\", then call get_plan. At most 3 scans run at a\ntime. Leaked credentials are never in the result: use reveal_credentials for\nthose.",
+    "name": "scan",
+    "description": "Search what strangers can find about a person whom ``start`` knows. Call it again\nafter the changes: only a new scan proves which leaks are closed.\n\nReturns at once. Poll scan_status until it says \"done\", then call get_plan. The\nother inputs are only for what the USER said, and later scans remember them:\n``orgs`` has the companies and websites of the person, ``hide`` what must stay\nprivate, and ``start_from`` the identifiers that a stranger knows.",
     "inputSchema": {
-      "$defs": {
-        "ScanRequest": {
-          "additionalProperties": false,
-          "description": "One person to scan. Give an email, a phone, a name or a username. A name\nalone also needs a city, a state or a zip code.",
-          "properties": {
-            "name": {
-              "default": "",
-              "description": "Without the middle name.",
-              "title": "First and last name",
-              "type": "string"
-            },
-            "middle_name": {
-              "default": "",
-              "description": "Or its first letter. It tells this person from others with the same name.",
-              "title": "Middle name",
-              "type": "string"
-            },
-            "other_names": {
-              "default": [],
-              "description": "For example an earlier last name.",
+      "properties": {
+        "person": {
+          "default": "",
+          "title": "Person",
+          "type": "string"
+        },
+        "orgs": {
+          "anyOf": [
+            {
               "items": {
                 "type": "string"
               },
-              "title": "Other names",
               "type": "array"
             },
-            "birth_date": {
-              "default": "",
-              "description": "For example 1980-02-28. The year alone helps to find the pages, but the forms need the full date.",
-              "title": "Birth date",
-              "type": "string"
-            },
-            "email": {
-              "default": "",
-              "description": "The sites send their answers to it, so the person must be able to open this mailbox.",
-              "title": "Email address",
-              "type": "string"
-            },
-            "phone": {
-              "default": "",
-              "description": "For example (518) 555-0123.",
-              "title": "Phone number",
-              "type": "string"
-            },
-            "address": {
-              "default": "",
-              "description": "For example 12 Oak St. One wrong digit, and a site finds nobody.",
-              "title": "House number and street",
-              "type": "string"
-            },
-            "city": {
-              "default": "",
-              "description": "Where the person lives now.",
-              "title": "City",
-              "type": "string"
-            },
-            "state": {
-              "default": "",
-              "description": "For example NY or New York.",
-              "title": "State",
-              "type": "string"
-            },
-            "zip": {
-              "default": "",
-              "description": "For example 12207.",
-              "title": "ZIP code",
-              "type": "string"
-            },
-            "past_places": {
-              "default": [],
-              "description": "For example Reno, NV; Troy, NY. Many pages show an old city. No site gets them.",
-              "items": {
-                "type": "string"
-              },
-              "title": "Earlier cities",
-              "type": "array"
-            },
-            "relatives": {
-              "default": [],
-              "description": "Their full names. The pages show them too. No site gets them.",
-              "items": {
-                "type": "string"
-              },
-              "title": "Two relatives",
-              "type": "array"
-            },
-            "username": {
-              "default": "",
-              "description": "Only a scan for leaks needs it, without the @.",
-              "title": "Username",
-              "type": "string"
-            },
-            "employers": {
-              "default": [],
-              "description": "Only a scan for leaks compares them. No site gets them.",
-              "items": {
-                "type": "string"
-              },
-              "title": "Employers",
-              "type": "array"
-            },
-            "schools": {
-              "default": [],
-              "description": "Only a scan for leaks compares them. No site gets them.",
-              "items": {
-                "type": "string"
-              },
-              "title": "Schools",
-              "type": "array"
-            },
-            "orgs": {
-              "default": [],
-              "description": "Companies and websites that the USER confirmed as the person's own. A report names the candidates. Never add one yourself.",
-              "items": {
-                "type": "string"
-              },
-              "title": "Orgs",
-              "type": "array"
-            },
-            "mine": {
-              "default": [],
-              "description": "Profile links, addresses and employers from a report that the USER said are the person's. Later scans remember them.",
-              "items": {
-                "type": "string"
-              },
-              "title": "Mine",
-              "type": "array"
-            },
-            "not_mine": {
-              "default": [],
-              "description": "Profile links, addresses and employers from a report that the USER said are another person's. Later scans remember them.",
-              "items": {
-                "type": "string"
-              },
-              "title": "Not Mine",
-              "type": "array"
-            },
-            "hide": {
-              "default": [],
-              "description": "What the USER wants to keep private. The scan then finds the paths to it: see get_plan.",
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Orgs"
+        },
+        "hide": {
+          "anyOf": [
+            {
               "items": {
                 "enum": [
                   "address",
@@ -176,42 +60,32 @@
                 ],
                 "type": "string"
               },
-              "title": "Hide",
               "type": "array"
             },
-            "start_from": {
-              "default": [],
-              "description": "The identifiers in this request that a stranger knows. Default: each one.",
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hide"
+        },
+        "start_from": {
+          "anyOf": [
+            {
               "items": {
                 "type": "string"
               },
-              "title": "Start From",
               "type": "array"
+            },
+            {
+              "type": "null"
             }
-          },
-          "title": "ScanRequest",
-          "type": "object"
+          ],
+          "default": null,
+          "title": "Start From"
         }
       },
-      "properties": {
-        "authorized_by": {
-          "title": "Authorized By",
-          "type": "string"
-        },
-        "reason": {
-          "title": "Reason",
-          "type": "string"
-        },
-        "target": {
-          "$ref": "#/$defs/ScanRequest"
-        }
-      },
-      "required": [
-        "authorized_by",
-        "reason",
-        "target"
-      ],
-      "title": "scan_targetArguments",
+      "title": "scanArguments",
       "type": "object"
     },
     "annotations": {
@@ -731,42 +605,8 @@
     }
   },
   {
-    "name": "verify_plan",
-    "description": "Scan the same person again, to prove which leaks are closed. Returns at once:\npoll scan_status, then call get_plan. ``authorized_by`` and ``reason`` are\nREQUIRED and audit-logged.",
-    "inputSchema": {
-      "properties": {
-        "authorized_by": {
-          "title": "Authorized By",
-          "type": "string"
-        },
-        "reason": {
-          "title": "Reason",
-          "type": "string"
-        },
-        "person": {
-          "default": "",
-          "title": "Person",
-          "type": "string"
-        }
-      },
-      "required": [
-        "authorized_by",
-        "reason"
-      ],
-      "title": "verify_planArguments",
-      "type": "object"
-    },
-    "annotations": {
-      "title": null,
-      "readOnlyHint": false,
-      "destructiveHint": false,
-      "idempotentHint": false,
-      "openWorldHint": true
-    }
-  },
-  {
     "name": "scan_batch",
-    "description": "Start the scans of many people. Returns immediately with their ids.\n\n``authorized_by`` (operator) and ``reason`` are REQUIRED and cover the whole\nbatch; each target's scan is audit-logged individually.\n\nAt most 3 scans run at a time, and the others wait. scan_status without a person\nshows each scan; read a person who is done with get_report(person), also while the\nothers still run.",
+    "description": "Start the scans of many people. Returns at once with their ids. eidolon asks the\nUSER about each new person: is it them, or a person who agreed?\n\nAt most 3 scans run at a time, and the others wait. scan_status without a person\nshows each scan; read a person who is done with get_report(person), also while the\nothers still run.",
     "inputSchema": {
       "$defs": {
         "ScanRequest": {
@@ -878,6 +718,18 @@
               "title": "Schools",
               "type": "array"
             },
+            "helper_name": {
+              "default": "",
+              "description": "You act for them, and some sites ask who sends the request.",
+              "title": "Your own name, if this person agreed",
+              "type": "string"
+            },
+            "helper_email": {
+              "default": "",
+              "description": "Some sites send the answer to you too.",
+              "title": "Your own email address, if this person agreed",
+              "type": "string"
+            },
             "orgs": {
               "default": [],
               "description": "Companies and websites that the USER confirmed as the person's own. A report names the candidates. Never add one yourself.",
@@ -937,14 +789,6 @@
         }
       },
       "properties": {
-        "authorized_by": {
-          "title": "Authorized By",
-          "type": "string"
-        },
-        "reason": {
-          "title": "Reason",
-          "type": "string"
-        },
         "targets": {
           "items": {
             "$ref": "#/$defs/ScanRequest"
@@ -954,8 +798,6 @@
         }
       },
       "required": [
-        "authorized_by",
-        "reason",
         "targets"
       ],
       "title": "scan_batchArguments",
@@ -1015,7 +857,7 @@
   },
   {
     "name": "reveal_credentials",
-    "description": "Return the leaked-credentials dossier of a person (plaintext passwords).\n\nThis is the explicit gate for the most sensitive output - only call it when\nthe user has clearly asked to see the actual leaked credentials. Each call is in\nthe audit log.",
+    "description": "Return the leaked-credentials dossier of a person (plaintext passwords).\n\nThis is the explicit gate for the most sensitive output - only call it when\nthe user has clearly asked to see the actual leaked credentials. Each call is in\nthe log.",
     "inputSchema": {
       "properties": {
         "person": {

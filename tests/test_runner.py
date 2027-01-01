@@ -6,11 +6,11 @@ from unittest.mock import ANY
 import pytest
 from pydantic import ValidationError
 
-from eidolon.app import runner
 from eidolon.core import people, repository
 from eidolon.core.request import ScanRequest, problems
 from eidolon.pipeline.intake import intake
 from eidolon.report import render
+from tests.invented import remember, run_scan
 
 
 def test_the_request_cleans_each_value():
@@ -58,7 +58,7 @@ def test_the_same_scan_again_has_the_same_request(tmp_path, monkeypatch):
         hide=["address"],
         start_from=["janed"],
     )
-    first = intake(people.remember(request))
+    first = intake(remember(request))
     again = intake(people.load(first.person))
     assert again == first.model_copy(update={"scanned_at": ANY})
 
@@ -67,7 +67,7 @@ def test_the_same_scan_again_has_the_same_request(tmp_path, monkeypatch):
 
 
 def test_run_scan_returns_result_and_writes_one_file():
-    res = runner.run_scan(ScanRequest(email="test@example.com"))
+    res = run_scan(ScanRequest(email="test@example.com"))
     assert res.identifier == "test@example.com"
     assert repository.scans(res.person) == [Path(res.path)]
     assert "# Your Privacy Report" in render(repository.load(res.person))

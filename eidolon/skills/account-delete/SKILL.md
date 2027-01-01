@@ -40,4 +40,4 @@ Call `get_plan()` first.
 ## Record it
 
 1. Call `update_plan(done=[id])` after the change. If the user does not want it, use `not_wanted=[id]`.
-2. Tell the user the `check_on` date. On that day, call `verify_plan`: only a new scan closes the leak. For a group, record it as done only when each account has an answer.
+2. Tell the user the `check_on` date. On that day, call `scan`: only a new scan closes the leak. For a group, record it as done only when each account has an answer.

@@ -1,18 +1,15 @@
 """Keys, leaked values and personal data do not leave through a side door."""
 
 import httpx
-import pytest
 
 from eidolon import config
-from eidolon.app import batch, runner
 from eidolon.core import repository
-from eidolon.core.authorization import Authorization
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import EmailInput
 from eidolon.sources.whoxy import Whoxy
-from tests.invented import load_fixture, scan_person
+from tests.invented import load_fixture, run_scan, scan_person
 
 
 def test_a_failed_request_does_not_show_the_key_or_the_target(real, monkeypatch):
@@ -46,7 +43,7 @@ def test_scrub_removes_a_key_outside_a_url(monkeypatch):
 
 
 def test_the_file_and_the_report_have_no_leaked_value_and_reveal_shows_them():
-    res = runner.run_scan(ScanRequest(email="test@example.com"))
+    res = run_scan(ScanRequest(email="test@example.com"))
     text = server.get_report(res.person)
     hashes = [e["hashed_password"] for e in load_fixture("dehashed")["entries"]]
     assert any(hashes)
@@ -61,29 +58,3 @@ def test_the_file_and_the_report_have_no_leaked_value_and_reveal_shows_them():
     assert "hunter2" not in after and "never stored on disk" in after
     assert "exactly as they leaked" not in after
     assert "hash: ******** (MD5)" in after
-
-
-@pytest.mark.parametrize("many", [False, True])
-def test_the_audit_entry_is_written_before_the_scan(monkeypatch, many):
-    from eidolon.core import authorization
-    from eidolon.pipeline import steps
-
-    log = []
-
-    def broken(state):
-        log.append(("scan", state.person))
-        raise RuntimeError("scan died")
-
-    def record(auth, *, person, target):
-        log.append((target, person))
-
-    monkeypatch.setattr(authorization, "record_authorization", record)
-    monkeypatch.setattr(steps, "run_steps", broken)
-    auth = Authorization(operator="op", reason="test")
-    with pytest.raises(RuntimeError):
-        if many:
-            batch.run_batch([ScanRequest(email="a@b.com")], authorization=auth)
-        else:
-            runner.run_scan(ScanRequest(email="a@b.com"), auth)
-    assert [what for what, _ in log] == ["a@b.com", "scan"]
-    assert log[0][1] == log[1][1] != ""
