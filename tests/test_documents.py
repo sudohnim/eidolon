@@ -4,13 +4,11 @@ import re
 import shlex
 import subprocess
 from pathlib import Path
-from typing import get_args
 
 import anyio
 
 from eidolon import config, fix
 from eidolon import main as cli
-from eidolon.core.leaks import Skill
 from eidolon.mcp import server
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -80,8 +78,8 @@ def test_the_guides_agree_with_the_code():
         )
     for tool in anyio.run(server.mcp.list_tools):
         assert f"`{tool.name}`" in readme
-    for skill in get_args(Skill):
-        assert f"`{skill}`" in readme
+    for skill in (ROOT / "eidolon/skills").glob("*/SKILL.md"):
+        assert f"`{skill.parent.name}`" in readme
     for key in config.SOURCE_KEYS:
         assert f"`{key}`" in setup or key in setup
 

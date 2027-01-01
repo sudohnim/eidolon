@@ -18,7 +18,6 @@ from eidolon.core.state import ScanState
 from eidolon.mcp import server
 from eidolon.report.builders import build_report_model
 from eidolon.report.markdown import render_markdown
-from eidolon.utils import PACKAGE_DIR
 from tests.invented import remember, run_scan
 
 
@@ -50,9 +49,7 @@ def test_a_client_can_see_which_tool_changes_or_sends_something():
 def test_a_client_without_plugins_gets_the_steps_of_a_fix():
     out = asyncio.run(server.mcp.call_tool("get_steps", {"skill": "breach-response"}))
     text = out[0][0].text
-    assert text.startswith("# After a breach")
-    file = PACKAGE_DIR / "skills" / "breach-response" / "SKILL.md"
-    assert file.read_text().endswith(text + "\n")
+    assert text.startswith("## Rules") and "\n# After a breach\n" in text
     with pytest.raises(ToolError):
         asyncio.run(server.mcp.call_tool("get_steps", {"skill": "../../.env"}))
 

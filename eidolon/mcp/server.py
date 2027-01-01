@@ -102,7 +102,7 @@ WORKFLOW = """eidolon finds what strangers see about a person, and helps to remo
    scan. Poll scan_status until it is done.
 2. get_plan gives the leaks, the most important first. For an undecided one, ask the
    user, then call update_plan.
-3. Do one leak at a time. Read its steps: the skill that its fix names, or get_steps.
+3. Do one leak at a time, with its steps from get_steps.
    Always show the proof, prepare the change, get the OK of the user,
    do it, then record it with update_plan. The user does each login and CAPTCHA.
 4. Call scan again: only a new scan closes a leak.
@@ -219,9 +219,19 @@ def get_plan(person: str = "") -> dict:
 
 @mcp.tool(annotations=READS)
 def get_steps(skill: Skill) -> str:
-    """The steps of a fix: the text of the skill that ``fix.skill`` in a leak names.
-    Read it before you start the fix, unless you have the skill itself."""
-    text = (PACKAGE_DIR / "skills" / skill / "SKILL.md").read_text()
+    """The steps of a fix: ``fix.skill`` in a leak names it. Read them before you start
+    the fix."""
+    if skill == "broker-optout":
+        return _skill(skill)
+    fix, every = PACKAGE_DIR / f"skills/close-leaks/{skill}.md", _skill("close-leaks")
+    if not fix.exists():
+        return every
+    rules = every.split("\n## ")[1]
+    return f"## {rules}\n{fix.read_text()}".strip()
+
+
+def _skill(name: str) -> str:
+    text = (PACKAGE_DIR / "skills" / name / "SKILL.md").read_text()
     return text.split("---\n", 2)[2].strip()
 
 

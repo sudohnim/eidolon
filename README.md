@@ -152,17 +152,12 @@ Then run `eidolon optout`, or say "continue the opt-outs", and give your answers
 
 ## The skills
 
-| Skill | Leak |
+| Skill | What it does |
 |---|---|
-| `close-leaks` | All of them, one after the other. Only you can start it: `/eidolon:close-leaks` |
-| `confirm-identity` | A page or a record that can be about you or about another person |
-| `breach-response` | A leaked password, or a login that malware copied |
-| `broker-optout` | An entry on a people-search site |
-| `profile-cleanup` | A public profile that shows a private fact |
-| `account-delete` | An old account that you do not need |
-| `public-record` | An entry in a public register |
-| `search-removal` | A page about you in a search engine or an archive |
-| `update-playbook` | None. It corrects the steps for a people-search site when its form changed |
+| `broker-optout` | Removes your pages from the people-search sites |
+| `close-leaks` | Closes the leaks of a scan: a leaked password, a public profile, an old account, an entry in a register, or a page in a search engine |
+
+In a clone of this repository, the skill `update-playbook` also corrects the steps for a site when its form changed.
 
 ## Your data
 

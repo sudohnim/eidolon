@@ -101,7 +101,7 @@ async def _use(folder):
         plan = await _call(session, "get_plan", person=scan["person"])
         leak = next(x for x in plan["leaks"] if x["status"] == "open")
         steps = await session.call_tool("get_steps", {"skill": leak["fix"]["skill"]})
-        assert steps.content[0].text.startswith("# ")
+        assert steps.content[0].text.startswith("## Rules")
         plan = await _call(
             session, "update_plan", person=scan["person"], done=[leak["id"]]
         )

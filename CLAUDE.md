@@ -73,7 +73,7 @@ The pages of people-search sites are no leaks: `eidolon/core/optout.py`.
 **Paths** (`eidolon/pipeline/paths.py`): `--hide` names the private facts, and `--from` what a stranger knows.
 The stranger goes from page to page with only the facts that they saw. The plan keeps the easiest set of changes after which no path is left.
 
-**Skills**: `eidolon/skills/` has one folder for each value of `Skill`. The tool `get_steps` gives the same text to a client without skills.
+**Skills**: `broker-optout` is for the sites, and `close-leaks` has a file for each type of fix (`Skill`). `get_steps` gives one with the rules.
 
 ## Sources
 

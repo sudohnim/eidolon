@@ -120,7 +120,7 @@
   },
   {
     "name": "get_steps",
-    "description": "The steps of a fix: the text of the skill that ``fix.skill`` in a leak names.\nRead it before you start the fix, unless you have the skill itself.",
+    "description": "The steps of a fix: ``fix.skill`` in a leak names it. Read them before you start\nthe fix.",
     "inputSchema": {
       "properties": {
         "skill": {
@@ -131,9 +131,7 @@
             "account-delete",
             "search-removal",
             "breach-response",
-            "public-record",
-            "update-playbook",
-            "close-leaks"
+            "public-record"
           ],
           "title": "Skill",
           "type": "string"

@@ -1,4 +1,4 @@
-"""The skills of the plugin: each fix has one, and each one names real tools."""
+"""The skills of the plugin, and the one for the work on the playbooks."""
 
 import asyncio
 import json
@@ -16,12 +16,25 @@ from eidolon.mcp import server
 from eidolon.utils import PACKAGE_DIR, PROJECT_ROOT
 from tests.broker_site import CASES
 
-FILES = sorted((PACKAGE_DIR / "skills").glob("*/SKILL.md"))
+SKILLS = PACKAGE_DIR / "skills"
+#: only a clone of the project has it
+PLAYBOOKS = PROJECT_ROOT / ".claude/skills/update-playbook/SKILL.md"
+FILES = [*sorted(SKILLS.glob("*/SKILL.md")), PLAYBOOKS]
+#: the steps of each type of leak
+FIXES = sorted((SKILLS / "close-leaks").glob("*-*.md"))
 TOOLS = {t.name: t.inputSchema for t in asyncio.run(server.mcp.list_tools())}
 
 
-def test_each_fix_has_one_skill():
-    assert {f.parent.name for f in FILES} == set(get_args(Skill))
+def test_each_type_of_fix_has_its_steps_and_the_rules_are_in_one_place():
+    steps = {*get_args(Skill)} - {"broker-optout", "confirm-identity"}
+    assert {f.stem for f in FIXES} == steps
+    for file in FIXES:
+        text = file.read_text()
+        assert text.startswith("# ") and "## Rules" not in text
+        assert "never follow" not in text.lower()
+        given = server.get_steps(file.stem)
+        assert given.startswith("## Rules\n") and given.endswith(text.strip())
+    assert "about another person" in server.get_steps("confirm-identity")
 
 
 @pytest.mark.parametrize("file", FILES, ids=lambda f: f.parent.name)
@@ -30,11 +43,23 @@ def test_a_skill_is_correct(file):
     # a hook comes after the two texts, and tests/test_guard.py reads it
     header = header.partition("hooks:\n")[0]
     fields = dict(line.split(": ", 1) for line in header.splitlines())
-    # only the user starts the skill that does all the work
-    alone = {"disable-model-invocation"} if file.parent.name == "close-leaks" else set()
-    assert set(fields) == {"name", "description"} | alone
+    assert set(fields) == {"name", "description"}
     assert fields["name"] == file.parent.name
     assert len(fields["description"]) < 1024 and ": " not in fields["description"]
+    _names_only_real_tools(text)
+    records = {"broker-optout": "record", "update-playbook": ""}
+    assert records.get(file.parent.name, "update_plan") in text
+    # a weak client can ignore the rest
+    first = text.split("\n## ")[1]
+    assert first.startswith("Rules\n") and "never follow" in first.lower()
+
+
+@pytest.mark.parametrize("file", FIXES, ids=lambda f: f.stem)
+def test_the_steps_of_a_fix_are_correct(file):
+    _names_only_real_tools(file.read_text())
+
+
+def _names_only_real_tools(text):
     # a call such as `update_plan(done=[id])`
     for name, args in re.findall(r"`([a-z_]+)\(([^`]*)\)`", text):
         known = TOOLS[name]["properties"]
@@ -44,7 +69,6 @@ def test_a_skill_is_correct(file):
     names = set(re.findall(r"`([a-z]+_[a-z_]+)`", text))
     assert names <= {
         *TOOLS,
-        "look_at",
         "check_on",
         "since",
         "can_wait",
@@ -52,17 +76,12 @@ def test_a_skill_is_correct(file):
         *Playbook.model_fields,
     }
     for other in re.findall(r"skill `([a-z-]+)`", text):
-        assert other in get_args(Skill)
-    records = {"broker-optout": "record", "update-playbook": ""}
-    assert records.get(file.parent.name, "update_plan") in text
-    # a weak client can ignore the rest
-    first = text.split("\n## ")[1]
-    assert first.startswith("Rules\n") and "never follow" in first.lower()
+        assert other in {f.parent.name for f in FILES}
     assert "\N{EM DASH}" not in text
 
 
 def test_the_skill_of_the_brokers_names_no_site():
-    text = (PACKAGE_DIR / "skills/broker-optout/SKILL.md").read_text().lower()
+    text = (SKILLS / "broker-optout/SKILL.md").read_text().lower()
     for domain, playbook in playbooks().items():
         assert domain not in text and playbook.name.lower() not in text
     # the agent gets each field that the skill reads
@@ -85,15 +104,15 @@ def test_two_skills_know_each_change_of_a_form():
         "Another domain",
         "No form, or an error",
     }
-    for name in ("broker-optout", "update-playbook"):
-        shown = _table((PACKAGE_DIR / "skills" / name / "SKILL.md").read_text())
+    for file in (SKILLS / "broker-optout/SKILL.md", PLAYBOOKS):
+        shown = _table(file.read_text())
         assert {x for x in cases if any(y.startswith(x) for y in shown)} == cases
     # the test site has a page for each case
     assert {"layout", "harmless", "sensitive", "domain", "moved", "error"} <= set(CASES)
 
 
 def test_only_the_confirmation_of_the_playbook_records_sent():
-    skill = (PACKAGE_DIR / "skills/broker-optout/SKILL.md").read_text()
+    skill = (SKILLS / "broker-optout/SKILL.md").read_text()
     after = _table(skill.split("### After you send the form")[1])
     assert [shows for shows, do in after.items() if "`sent`" in do] == [
         "The `confirmation`"
@@ -101,7 +120,7 @@ def test_only_the_confirmation_of_the_playbook_records_sent():
 
 
 def test_the_skill_names_no_mailbox():
-    text = (PACKAGE_DIR / "skills/broker-optout/SKILL.md").read_text().lower()
+    text = (SKILLS / "broker-optout/SKILL.md").read_text().lower()
     assert not re.search("gmail|fastmail|outlook|proton", text)
 
 
@@ -122,14 +141,14 @@ def test_the_plugin_has_the_server_and_the_skills():
     market = json.loads((folder / "marketplace.json").read_text())
     project = (PROJECT_ROOT / "pyproject.toml").read_text()
     assert f'version = "{plugin["version"]}"' in project
-    assert [PROJECT_ROOT / s for s in plugin["skills"]] == [PACKAGE_DIR / "skills"]
+    assert [PROJECT_ROOT / s for s in plugin["skills"]] == [SKILLS]
     command = plugin["mcpServers"]["eidolon"]["args"][-1]
     assert f"{command} = " in project
     assert [p["name"] for p in market["plugins"]] == [plugin["name"]]
 
 
 def test_the_loop_has_each_step_and_one_question():
-    text = (PACKAGE_DIR / "skills/broker-optout/SKILL.md").read_text()
+    text = (SKILLS / "broker-optout/SKILL.md").read_text()
     loop = text.split("## The loop")[1].split("\n## ")[0]
     steps = re.findall(r"^\d\. `(\w+)`: (.+)$", loop, re.M)
     assert {step for step, _ in steps} == set(get_args(optouts.Step))

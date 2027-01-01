@@ -4,7 +4,7 @@ eidolon finds what strangers see about a person, and helps to remove it.
    scan. Poll scan_status until it is done.
 2. get_plan gives the leaks, the most important first. For an undecided one, ask the
    user, then call update_plan.
-3. Do one leak at a time. Read its steps: the skill that its fix names, or get_steps.
+3. Do one leak at a time, with its steps from get_steps.
    Always show the proof, prepare the change, get the OK of the user,
    do it, then record it with update_plan. The user does each login and CAPTCHA.
 4. Call scan again: only a new scan closes a leak.

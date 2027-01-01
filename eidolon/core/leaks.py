@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from eidolon.core.findings import Confidence, Severity
 from eidolon.utils import counted
 
+#: a file in eidolon/skills/close-leaks/, or what comes before each fix
 Skill = Literal[
     "confirm-identity",
     "broker-optout",
@@ -19,9 +20,6 @@ Skill = Literal[
     "search-removal",
     "breach-response",
     "public-record",
-    # these fix no leak: one corrects what broker-optout reads, one uses the others
-    "update-playbook",
-    "close-leaks",
 ]
 #: undecided: it can be about another person; done: a new scan must prove it;
 #: unchecked: a source gave no answer; accepted: the user does not want to change it
