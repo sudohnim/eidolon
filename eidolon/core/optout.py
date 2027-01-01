@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+from collections import Counter
+from collections.abc import Iterable
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from eidolon.core.playbooks import Domain, Need
+from eidolon.core.findings import BrokerExposure, BrokerRecord, Confidence
+from eidolon.core.pages import SOURCE
+from eidolon.core.playbooks import Domain, Need, playbook_of
+from eidolon.core.request import decision_key
+from eidolon.core.state import ScanState
 
 SiteStatus = Literal[
     "not searched",
@@ -33,6 +39,14 @@ FOLLOWS: dict[SiteStatus, tuple[SiteStatus, ...]] = {
     "back": ("back", "approved", "broken", "gone"),
     "refused": ("approved", "gone"),
     "broken": ("undecided", "found", "approved", "broken", "gone"),
+}
+#: what the user sees for the statuses of a page
+SHOWN: dict[str, tuple[SiteStatus, ...]] = {
+    "yours?": ("undecided",),
+    "ready": ("found", "approved", "back", "broken"),
+    "sent": ("sent", "confirmed"),
+    "refused": ("refused",),
+    "gone": ("gone",),
 }
 #: what a search on a site can give
 SEARCHED: tuple[SiteStatus, ...] = ("found", "not found", "broken")
@@ -91,3 +105,61 @@ class OptOut(BaseModel):
             "reason": "",
         }
         return self.model_copy(update=update | more)
+
+    @property
+    def day(self) -> date:
+        return self.changed_at.astimezone().date()
+
+
+def seen_pages(state: ScanState) -> list[tuple[OptOut, BrokerRecord, bool]]:
+    """The pages in the results of the scan, what each one shows, and if a person
+    looked at it in a browser."""
+    out = []
+    for f in state.findings_of(BrokerExposure):
+        if not (playbook := playbook_of(f.domain)):
+            continue
+        sure = f.confidence in (Confidence.PROBABLE, Confidence.CONFIRMED)
+        for record in f.records or [BrokerRecord()]:
+            page = OptOut(
+                site=playbook.site,
+                page=record.url or f.domain,
+                status="found" if sure else "undecided",
+                changed_at=f.provenance.retrieved_at or state.scanned_at,
+            )
+            out.append((page, record, f.sources == [SOURCE]))
+    return out
+
+
+def _now(was: OptOut | None, seen: OptOut, by_person: bool) -> OptOut:
+    """The state of a page that the results show."""
+    if was is None or was.status in ("undecided", "found"):
+        return seen
+    # a page of the browser has a day, and no time
+    day = seen.changed_at.date()
+    newer = day > was.day if by_person else seen.changed_at > was.changed_at
+    if was.status == "gone":
+        return was.to("back") if newer else was
+    late = was.check_on and was.check_on <= day
+    return was.to("back") if was.status in ("sent", "confirmed") and late else was
+
+
+def pages_of(state: ScanState, past: list[OptOut]) -> list[OptOut]:
+    """The state of each page of the person, from the results and from the past."""
+    known = {decision_key(x.page): x for x in past if x.page and playbook_of(x.site)}
+    others = {decision_key(x) for x in state.not_mine}
+    out = [
+        _now(known.pop(decision_key(seen.page), None), seen, by_person)
+        for seen, _, by_person in seen_pages(state)
+    ]
+    return out + [
+        was
+        for key, was in known.items()
+        if key not in others and was.status not in ("undecided", "found")
+    ]
+
+
+def numbers(pages: Iterable[OptOut]) -> dict[str, int]:
+    """How many pages the user sees in each state."""
+    count = Counter(p.status for p in pages)
+    shown = {word: sum(count[s] for s in every) for word, every in SHOWN.items()}
+    return {word: number for word, number in shown.items() if number}

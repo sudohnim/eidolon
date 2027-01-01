@@ -23,6 +23,11 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 
 ## How to Close the Leaks
 
+### Pages on People-Search Sites
+
+- Yours?: 1 (Nuwber)
+- For the next step, run: eidolon optout <scan 1>
+
 ### Open Leaks, the Easiest Fix First
 
 - Malware on the computer DESKTOP-A1B2C3 copied your saved passwords and logins. A stranger can sign in to your accounts as you, also with two-step login, because this malware copies the open sessions too. Fix: Clean the computer DESKTOP-A1B2C3, then change each saved password. Do not type a new password on it. Use a clean device, start with your email and your bank, and sign out of all devices. Ask your phone company for a SIM PIN
@@ -53,7 +58,6 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 
 ### Is This You?
 
-- Nuwber sells a page that can be about you with your name, age, address, phone and relatives. If yes, a stranger who knows your email can find your home address: https://nuwber.com/person/1
 - New York attorneys shows your phone number with Test User, New York, NY (address 60c1cf). It can be about you
 - A company register shows your name as officer, director or promoter at Example Robotics, Inc. It can be about you: https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001999999
 - 4 public records have your name, but nothing else matches: https://www.fec.gov/data/receipts/individual-contributions/?contributor_name=DOE%2C%20JOHN

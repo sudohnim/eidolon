@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 from eidolon.core import repository
 from eidolon.core.leaks import Leak
 from eidolon.core.names import given_names, name_words
-from eidolon.core.optout import OptOut
+from eidolon.core.optout import OptOut, pages_of
 from eidolon.core.pages import SeenPage
 from eidolon.core.places import WHOLE_CITY, state_code
 from eidolon.core.request import decision_key
@@ -239,6 +239,11 @@ def person_of(state: ScanState) -> Subject:
     """What is known about the person of this scan. A change to it is not saved."""
     with alone():
         return _join(_same(Subject.of(state), _every()))
+
+
+def requests_of(state: ScanState) -> list[OptOut]:
+    """The state of each page of the person on a people-search site."""
+    return pages_of(state, person_of(state).optouts)
 
 
 def last_scan(state: ScanState) -> dict:

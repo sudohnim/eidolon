@@ -93,12 +93,10 @@ def test_the_loop_removes_each_record_and_proves_it(site, peek):
         status = "sent" if run["step"] == "send" else "confirmed"
         run = server.update_run(scan_id, row["site"], status, row["page"])
     assert [x["record"] for x in broker_site.Site.sent] == links
-    [leak] = [x for x in server.get_plan(scan_id)["leaks"] if "Peek" in x["leak"]]
-    assert leak["status"] == "done"
+    assert server.get_plan(scan_id)["pages"] == {"sent": len(links)}
     assert "No results" in site("https://peek.localhost/same/search")[1]
     server.update_run(scan_id, "peek.localhost", "not found")
-    [leak] = [x for x in server.get_plan(scan_id)["leaks"] if "Peek" in x["leak"]]
-    assert leak["status"] == "closed"
+    assert server.get_plan(scan_id)["pages"] == {"gone": len(links)}
     [person] = subjects.everyone()
     assert all(isinstance(x, OptOut) for x in person.optouts)
     assert {x.status for x in person.optouts} == {"gone", "not found"}

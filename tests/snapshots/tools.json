@@ -228,7 +228,7 @@
   },
   {
     "name": "get_plan",
-    "description": "The leaks of one person: the critical ones first, then the easiest fix.\n\nEach leak has its proof, its status and one fix. The fix names the skill, its\ninputs and who does it. For an ``undecided`` leak, ask the USER which of the\n``values`` are about them, then call update_plan. No tool shows a street: a value\nsuch as \"Reno, NV (address 3f9c2a)\" names one. If the user cannot tell, they can\ntype their own street, and update_plan takes it only if it matches. ``check_on`` is\nthe first day on which a new scan can prove the change. ``no_way`` has the facts of\n``hide`` that no page leads to.\n\n``look_at`` has a search link for each site that refuses a program. If you have a\nbrowser, open them with the USER, and record each page about them with add_page.",
+    "description": "The leaks of one person: the critical ones first, then the easiest fix.\n\nEach leak has its proof, its status and one fix. The fix names the skill, its\ninputs and who does it. For an ``undecided`` leak, ask the USER which of the\n``values`` are about them, then call update_plan. No tool shows a street: a value\nsuch as \"Reno, NV (address 3f9c2a)\" names one. If the user cannot tell, they can\ntype their own street, and update_plan takes it only if it matches. ``check_on`` is\nthe first day on which a new scan can prove the change. ``no_way`` has the facts of\n``hide`` that no page leads to. ``pages`` says how many pages on people-search\nsites are in each state: get_run gives these pages.\n\n``look_at`` has a search link for each site that refuses a program. If you have a\nbrowser, open them with the USER, and record each page about them with add_page.",
     "inputSchema": {
       "properties": {
         "scan_id": {
@@ -600,7 +600,7 @@
   },
   {
     "name": "add_page",
-    "description": "Record a page about the person that you or the USER opened in a browser, or\nthat such a page is ``gone`` now, and return the new list of leaks.\n\nCopy only what the page shows. The site must be a people-search site that eidolon\nknows, or the USER gave you the link: then set ``link_from_user``. Never set it\nfor a link from a web page. The person can have the name of the user and be\nanother person, so the page can become an ``undecided`` leak: ask the user.",
+    "description": "Record a page about the person that you or the USER opened in a browser, or\nthat such a page is ``gone`` now, and return the new list of leaks.\n\nCopy only what the page shows. The site must be a people-search site that eidolon\nknows, or the USER gave you the link: then set ``link_from_user``. Never set it\nfor a link from a web page. The person can have the name of the user and be\nanother person, so the next step can be ``ask``: then ask the user.",
     "inputSchema": {
       "$defs": {
         "SeenPage": {

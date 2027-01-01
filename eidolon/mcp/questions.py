@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from typing import Any
+from urllib.parse import urlsplit
 
-from eidolon.app import optouts
 from eidolon.app.runner import plan_of
 from eidolon.core import repository, subjects
 from eidolon.core.optout import Approval
@@ -55,8 +55,11 @@ def is_alone(name: str, arguments: dict[str, Any]) -> bool:
     return name in _SEARCHES and searched and not question(name, arguments)
 
 
-def unasked(name: str, scan_id: str) -> str:
+def unasked(name: str, arguments: dict[str, Any]) -> str:
     """The error for a client that cannot show the question of a call."""
+    scan_id = arguments["scan_id"]
+    said = [*(arguments.get("mine") or []), *(arguments.get("not_mine") or [])]
+    about_pages = any(playbook_of(urlsplit(x).hostname or "") for x in said)
     error = (
         "This client cannot show the question of eidolon to the user, so eidolon "
         "stopped this call."
@@ -64,7 +67,9 @@ def unasked(name: str, scan_id: str) -> str:
     if name == "reveal_credentials":
         return error
     command, then = (
-        ("fix", "get_plan") if name == "update_plan" else ("optout", "get_run")
+        ("fix", "get_plan")
+        if name == "update_plan" and not about_pages
+        else ("optout", "get_run")
     )
     return (
         f"{error} Ask the user to run `eidolon {command} {scan_id}` in a terminal, and "
@@ -108,7 +113,7 @@ def _result(scan_id: str, site: str, status: str, page: str = "", **_: Any) -> s
     if status not in ("gone", "not found") or not playbook:
         return ""
     state = plan_of(scan_id)
-    pages = optouts.pages_of(state, subjects.person_of(state).optouts)
+    pages = subjects.requests_of(state)
     left = [p.page for p in pages if p.site == playbook.site and p.status != "gone"]
     closed = [page] if page else left
     title = f"{playbook.name} does not show these pages now. Did you see this?"

@@ -20,13 +20,17 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 
 ## How to Close the Leaks
 
+### Pages on People-Search Sites
+
+- Yours?: 1 (Nuwber)
+- For the next step, run: eidolon optout <scan 1>
+
 ### Open Leaks, the Easiest Fix First
 
 - US election donations shows DOE, JOHN P: Astoria, NY (address 74b43a). Anybody can see where you live. Fix: Prevent the next entry in US election donations. Ask the campaign or the holder to correct an error in the address.: https://www.fec.gov/
 
 ### Is This You?
 
-- Nuwber sells a page that can be about you with your name, age, address, phone and relatives: https://nuwber.com/person/1
 - Stack Overflow shows your real name (Test User) and your place (Reno, NV). It can be yours: https://stackoverflow.com/users/1/test-user
 - A company register shows your name as legal contact at DOE HOLDINGS LLC. It can be about you: https://data.ny.gov/resource/n9v6-gdp6.json?dos_id=5839343
 - A company register shows your name as officer, director or promoter at Example Robotics, Inc. It can be about you: https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001999999

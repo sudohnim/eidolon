@@ -117,6 +117,8 @@ def decision_node(state: ScanState) -> ScanState:
             logger.warning("decisions: no result has one of the addresses given")
             continue
         site = (urlsplit(url).hostname or "").removeprefix("www.")
+        if playbook_of(site):
+            continue  # a page that is gone is no account
         account = Account(
             dedup_key=f"account:{key}",
             title=site,

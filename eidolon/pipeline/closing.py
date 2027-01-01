@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 from eidolon.analysis.sites import deletion_url
 from eidolon.core import subjects
-from eidolon.core.findings import Account, Severity
+from eidolon.core.findings import Account, BrokerExposure, Severity
 from eidolon.core.leaks import (
     AGENT,
     Leak,
@@ -36,6 +36,7 @@ from eidolon.core.state import (
 from eidolon.pipeline import paths as search
 from eidolon.pipeline.decisions import decision_node, decision_value
 from eidolon.pipeline.leaks import leaks_of
+from eidolon.pipeline.leaks.brokers import broker_fix
 from eidolon.pipeline.leaks.common import leak_id, listed, make, page_id
 from eidolon.pipeline.leaks.profiles import FACETS, GITHUB, shown_facts
 from eidolon.pipeline.paths import Fix, Page, Tie
@@ -117,8 +118,13 @@ def _opens(state: ScanState, known: set[str]) -> dict[str, int]:
     return out
 
 
-def _change(fix: Fix, page: Page) -> LeakFix:
+def _change(fix: Fix, page: Page, pages: list[Page]) -> LeakFix:
     f, label = page.finding, page.person.label
+    if isinstance(f, BrokerExposure):
+        # one request can cover several sites
+        same = [p.finding for p in pages if search._whole(p) == fix]
+        found = {x.dedup_key: x for x in same}
+        return broker_fix(cast(list[BrokerExposure], [*found.values()]))
     site = getattr(f, "platform", "") or label
     url = getattr(f, "url", "")
     if fix.method == "delete":
@@ -223,7 +229,9 @@ def _on_paths(
         group = out.pop(leak_id(*whole) if whole else "", None)
         # the results have a leak for each full page, except for an account
         leak = group if group and fix == whole else None
-        leak = leak or make(leak_id(*fix), "", _change(fix, page), [page.finding])
+        leak = leak or make(
+            leak_id(*fix), "", _change(fix, page, pages), [page.finding]
+        )
         out[leak.id] = leak.model_copy(
             update={
                 "leak": f"A {_finds(ways)} through {page.person.label}",
@@ -433,6 +441,8 @@ def close(
     ``looked`` the results that the user looked at now."""
     now: list[Leak] = []
     every: list[LeakPath] = []
+    # an older list has the pages that are now only in the list of the requests
+    leaks = [x for x in leaks if x.paths or x.fix.skill != "broker-optout"]
     if state.hide:
         pages = search.pages(state, resolve_name(state) or "")
         sure = [p for p in pages if p.finding.confidence in ("probable", "confirmed")]

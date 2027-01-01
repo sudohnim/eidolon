@@ -8,7 +8,6 @@ from eidolon.app import runner
 from eidolon.core.findings import (
     FINDING_TYPES,
     Account,
-    BrokerExposure,
     CorporateRecord,
     Severity,
 )
@@ -16,7 +15,6 @@ from eidolon.core.leaks import Leak, LeakFix, in_order, progress
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
-from eidolon.pipeline.decisions import decision_node
 from eidolon.pipeline.leaks import NO_LEAK, leaks_of
 from eidolon.sources import websites
 from eidolon.sources.registry import REGISTRY
@@ -133,35 +131,6 @@ def test_a_page_of_an_unknown_site_gives_no_form():
     }
 
 
-@pytest.mark.parametrize("answer, status", [("mine", "open"), ("not_mine", None)])
-def test_a_broker_page_without_a_person_can_be_decided(answer, status):
-    page = BrokerExposure(dedup_key="b", broker="Spokeo", domain="spokeo.com")
-    state = ScanState(findings=[page])
-    [question] = leaks_of(state)
-    state = state.model_copy(update={answer: question.fix.inputs["values"]})
-    leaks = leaks_of(decision_node(state))
-    assert [x.status for x in leaks] == ([status] if status else [])
-
-
-@pytest.mark.parametrize(
-    "place, says",
-    [
-        ("CA", "CCPA"),
-        ("TX", "law of your state"),
-        ("NY", "has no such law"),
-        ("Bavaria", "GDPR"),
-        ("", "next scan"),
-    ],
-)
-def test_a_removal_names_the_law_of_the_place(place, says):
-    page = BrokerExposure(
-        dedup_key="b", broker="Spokeo", domain="spokeo.com", confidence="confirmed"
-    )
-    [leak] = leaks_of(ScanState(location_state=place, findings=[page]))
-    assert says in leak.fix.inputs["law"]
-    assert ("drop" in leak.fix.inputs) is (place == "CA")
-
-
 def test_a_profile_names_each_way_to_contact_the_person():
     for shown, says in (
         ({"email": "j@b.com"}, "your email address (j@b.com)"),
@@ -187,14 +156,6 @@ def test_a_change_of_a_company_record_names_its_register():
         page.payload["register_name"] = name
         [leak] = leaks_of(ScanState(findings=[page]))
         assert leak.fix.title == f"Change what {title} shows"
-
-
-def test_a_removal_has_what_the_site_needs():
-    page = BrokerExposure(
-        dedup_key="b", broker="MyLife", domain="mylife.com", confidence="confirmed"
-    )
-    [leak] = leaks_of(ScanState(findings=[page]))
-    assert leak.fix.inputs["playbook"] == "mylife.com"
 
 
 def test_sites_that_train_ai_give_one_leak_with_their_settings():

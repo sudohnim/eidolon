@@ -123,9 +123,8 @@ def test_the_path_goes_from_the_username_over_the_name_to_the_address():
         f"{HOME}",
     ]
     assert first.fix.inputs["github"] == ["name"]
-    # the page is in the list one time
-    pages = [p for x in state.leaks for p in x.pages]
-    assert sorted(pages) == ["account:GitHub", "broker:spokeo.com"]
+    # the other page is in the list of the requests
+    assert [p for x in state.leaks for p in x.pages] == ["account:GitHub"]
 
 
 def test_the_first_question_has_the_most_effect():
@@ -217,7 +216,9 @@ def test_a_result_for_the_exact_email_is_sure():
 
 def test_a_possible_page_gets_no_change_before_the_user_decides():
     target = {"name": "Jane Quackenbush", "city": "Albany", "state": "NY"}
-    state = scan(broker("possible"), **target)
+    entry = record("possible")
+    entry.payload = {"in_area": True}
+    state = scan(entry, **target)
     assert [p.status for p in state.paths] == ["undecided"]
     [leak] = state.leaks
     assert leak.status == "undecided" and leak.fix.inputs["values"] == [HOME]
@@ -460,7 +461,7 @@ def test_a_page_from_an_earlier_scan_is_no_proof():
 def test_a_leak_that_becomes_part_of_a_path_is_not_closed():
     pages = account("GitHub", **NAMED), broker()
     first = scan(*pages, username="nightowl", hide=[])
-    assert len(first.leaks) == 2
+    assert len(first.leaks) == 1
     second = scan(*pages, old=first)
     assert not [x.leak for x in second.leaks if x.status == "closed"]
 
@@ -534,10 +535,10 @@ def test_a_page_without_its_proof_is_not_closed_if_a_source_failed(failed, statu
 
 
 def test_a_leak_with_a_new_id_is_not_closed():
-    target = {"name": "Jane Quackenbush", "state": "NY", "hide": []}
-    first = scan(broker(), **target)
+    alone = {"username": "nightowl", "hide": []}
+    first = scan(account("GitHub", **NAMED), **alone)
     first.leaks[0].id = "the id of an earlier version"
-    second = scan(broker(), old=first, **target)
+    second = scan(account("GitHub", **NAMED), old=first, **alone)
     assert [x.status for x in second.leaks] == ["open"]
 
 
@@ -551,34 +552,27 @@ def test_a_copy_does_not_say_that_a_change_failed():
     assert (after.status, after.back) == ("done", False)
 
 
-def clone(name):
-    """A site of PeopleConnect: one form covers all of them."""
-    domain = f"{name.lower()}.com"
-    update = {"dedup_key": f"broker:{domain}", "broker": name, "domain": domain}
-    return broker().model_copy(update=update)
-
-
 @pytest.mark.parametrize(
     "found, more, status",
     [
-        ([clone("Intelius"), clone("TruthFinder")], {}, "open"),
-        ([clone("TruthFinder")], {}, "open"),
+        (["Chess", "Flickr"], {}, "open"),
+        (["Flickr"], {}, "open"),
         ([], {}, "closed"),
-        ([], {"failed": ["broker_scan"]}, "unchecked"),
-        ([], {"ran": ["maigret"]}, "unchecked"),
+        ([], {"failed": ["maigret"]}, "unchecked"),
+        ([], {"ran": ["broker_scan"]}, "unchecked"),
     ],
 )
-def test_a_broker_page_closes_only_when_a_new_search_does_not_find_it(
+def test_a_leak_of_several_pages_closes_only_when_a_new_search_finds_none(
     found, more, status
 ):
-    """The user sent the form, and its waiting time is over."""
-    target = {"name": "Jane Quackenbush", "state": "NY", "hide": []}
-    first = scan(clone("Intelius"), clone("TruthFinder"), **target)
+    """The user made the change, and its waiting time is over."""
+    target = {"username": "nightowl", "hide": []}
+    first = scan(account("Chess"), account("Flickr"), **target)
     leak = first.leaks[0].answered("done")
-    assert "Intelius and TruthFinder" in leak.leak and leak.check_on
+    assert "Chess and Flickr" in leak.leak and leak.check_on
     leak.check_on = f"{date.today() - timedelta(days=1)}"
     first = first.model_copy(update={"leaks": [leak]})
-    (now,) = scan(*found, old=first, **more, **target).leaks
+    (now,) = scan(*map(account, found), old=first, **more, **target).leaks
     assert now.status == ("done" if status == "unchecked" else status)
     assert now.back == (status == "open")
 
@@ -651,7 +645,7 @@ def github(monkeypatch):
 
 def test_fix_asks_before_each_change(monkeypatch, capsys, github):
     state = scan(account("GitHub", **NAMED), broker())
-    answers = iter(["a", "q", "y"])
+    answers = iter(["a", "y"])
     monkeypatch.setattr("builtins.input", lambda _: next(answers))
     repository.save(state)
     fix.main(["fix"])
@@ -696,14 +690,14 @@ def test_nothing_changes_when_the_old_values_are_not_saved(monkeypatch, github):
     assert not fix._github(["name"]) and github["name"] == "Jane Doe"
 
 
-def test_fix_shows_the_steps_of_the_site(monkeypatch, capsys):
+def test_fix_names_the_command_for_the_pages_of_the_sites(monkeypatch, capsys):
     target = {"name": "Jane Quackenbush", "state": "NY", "hide": []}
-    monkeypatch.setattr("builtins.input", lambda _: "l")
+    monkeypatch.setattr("builtins.input", lambda _: pytest.fail("it asked"))
     repository.save(scan(broker(), **target))
     fix.main(["fix"])
     shown = capsys.readouterr().out
-    assert "  2. Give an email address, and send the form.\n" in shown
-    assert "https://www.spokeo.com/optout" in shown
+    assert "PAGES ON PEOPLE-SEARCH SITES: 1 ready\n" in shown
+    assert "'eidolon optout abcd1234'" in shown
 
 
 def test_fix_asks_which_pages_are_about_the_user(monkeypatch, capsys):
@@ -795,7 +789,7 @@ def test_a_private_fact_that_no_page_leads_to_gets_an_answer():
 
 
 def test_an_answer_about_a_person_takes_no_id():
-    state = scan(broker("possible"))
+    state = scan(account("GitHub", level="possible", **NAMED))
     repository.save(state)
     [leak] = state.leaks
     with pytest.raises(ValueError, match=f"{leak.id} is a leak: give its values"):
@@ -804,7 +798,7 @@ def test_an_answer_about_a_person_takes_no_id():
 
 @pytest.mark.parametrize("status", ["undecided", "closed"])
 def test_a_leak_that_takes_no_answer_gives_an_error(status):
-    state = scan(broker("possible"))
+    state = scan(account("GitHub", level="possible", **NAMED))
     repository.save(
         state.model_copy(
             update={
@@ -820,7 +814,9 @@ def test_a_leak_that_takes_no_answer_gives_an_error(status):
 
 def test_the_plan_has_only_what_a_client_needs():
     runner.replan(scan(account("GitHub", **NAMED), broker()))
-    first, second = server.get_plan("abcd1234")["leaks"]
+    plan = server.get_plan("abcd1234")
+    assert plan["pages"] == {"ready": 1}
+    [first] = plan["leaks"]
     assert first == {
         "id": first["id"],
         "leak": "A stranger who knows your username can find your home address through "
@@ -848,7 +844,6 @@ def test_the_plan_has_only_what_a_client_needs():
         },
         "back": False,
     }
-    assert second["fix"]["skill"] == "broker-optout"
 
 
 def test_each_answer_can_change():
@@ -866,9 +861,11 @@ def test_each_answer_can_change():
         ("done", "done"),
     ):
         assert after(**{key: [first]})[first] == status
-    before = after()
-    assert len(after(not_mine=[HOME])) < len(before)
-    assert after(mine=[HOME]) == before
+    assert len(repository.load("abcd1234").paths) == 1
+    after(not_mine=[HOME])
+    assert repository.load("abcd1234").paths == []
+    after(mine=[HOME])
+    assert len(repository.load("abcd1234").paths) == 1
 
 
 def test_the_command_and_the_mcp_tool_show_the_same_leaks(monkeypatch, capsys):
@@ -877,13 +874,14 @@ def test_the_command_and_the_mcp_tool_show_the_same_leaks(monkeypatch, capsys):
     fix.main(["fix", "abcd1234"])
     out = capsys.readouterr().out
     leaks = server.get_plan("abcd1234")["leaks"]
-    assert len(leaks) == 3
+    assert len(leaks) == 2
     for leak in leaks:
         assert f"\n{leak['leak']}." in out and leak["fix"]["title"] in out
 
 
 def test_fix_can_change_an_answer(monkeypatch):
-    first = runner.replan(scan(broker(), hide=[], username="nightowl"))
+    page = account("GitHub", **NAMED)
+    first = runner.replan(scan(page, hide=[], username="nightowl"))
     runner.answer(first, [first.leaks[0].id], "accepted")
     monkeypatch.setattr("builtins.input", lambda _: pytest.fail("it asked"))
     fix.main(["fix", "abcd1234"])

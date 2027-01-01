@@ -25,11 +25,11 @@ from eidolon import config
 from eidolon.app import jobs, optouts
 from eidolon.app.runner import add_page as record_page
 from eidolon.app.runner import answer, decide, plan_of, result_of
-from eidolon.core import playbooks, progress, repository
+from eidolon.core import playbooks, progress, repository, subjects
 from eidolon.core.authorization import Authorization, record_reveal
 from eidolon.core.leaks import Leak, Skill
 from eidolon.core.leaks import progress as leak_progress
-from eidolon.core.optout import Approval
+from eidolon.core.optout import Approval, numbers
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest, normalize_decision, problems
 from eidolon.core.state import ScanState
@@ -56,7 +56,7 @@ class _Server(FastMCP):
             if config.is_unattended() and not questions.is_alone(name, arguments):
                 raise ToolError(questions.ALONE)
             if asked and not await self._ask(asked):
-                raise ToolError(questions.unasked(name, arguments["scan_id"]))
+                raise ToolError(questions.unasked(name, arguments))
             return await super().call_tool(name, arguments)
         except ToolError as exc:
             cause = exc.__cause__
@@ -99,6 +99,7 @@ WORKFLOW = """eidolon finds what strangers see about a person, and helps to remo
    Always show the proof, prepare the change, get the OK of the user,
    do it, then record it with update_plan. The user does each login and CAPTCHA.
 4. verify_plan scans again. Only a new scan closes a leak.
+5. get_run removes the pages on people-search sites, one step at a time.
 
 Scan only the user, or a person who agreed. """
 #: the longest text of a page in the JSON
@@ -149,7 +150,8 @@ def get_plan(scan_id: str) -> dict:
     such as "Reno, NV (address 3f9c2a)" names one. If the user cannot tell, they can
     type their own street, and update_plan takes it only if it matches. ``check_on`` is
     the first day on which a new scan can prove the change. ``no_way`` has the facts of
-    ``hide`` that no page leads to.
+    ``hide`` that no page leads to. ``pages`` says how many pages on people-search
+    sites are in each state: get_run gives these pages.
 
     ``look_at`` has a search link for each site that refuses a program. If you have a
     browser, open them with the USER, and record each page about them with add_page.
@@ -272,9 +274,12 @@ def add_page(scan_id: str, page: SeenPage, link_from_user: bool = False) -> dict
     Copy only what the page shows. The site must be a people-search site that eidolon
     knows, or the USER gave you the link: then set ``link_from_user``. Never set it
     for a link from a web page. The person can have the name of the user and be
-    another person, so the page can become an ``undecided`` leak: ask the user.
+    another person, so the next step can be ``ask``: then ask the user.
     """
-    return _plan_of(record_page(plan_of(scan_id), page, link_from_user))
+    state = plan_of(scan_id)
+    if page.gone and page.site:
+        return _plan_of(optouts.record(state, page.site.site, "gone", page.url))
+    return _plan_of(record_page(state, page, link_from_user))
 
 
 @mcp.tool(annotations=SCANS)
@@ -301,11 +306,13 @@ def _leak(leak: Leak) -> dict:
 
 def _plan_of(state: ScanState) -> dict:
     hide = hider(state)
+    pages = numbers(subjects.requests_of(state))
     return {
         "scan_id": state.run_id,
         "note": UNTRUSTED,
         **({"no_way": hide(text)} if (text := no_way(state)) else {}),
         "progress": leak_progress(state.leaks),
+        **({"pages": pages} if pages else {}),
         "leaks": hide([_leak(x) for x in state.leaks]),
         "look_at": hide(places_to_look(state)),
     }

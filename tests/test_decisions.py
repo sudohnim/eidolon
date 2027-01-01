@@ -77,9 +77,9 @@ def test_a_profile_that_the_scan_did_not_find_is_added():
         "https://www.usphonebook.com/jane-doe/UwQzMxIDN1YTN20yR",
     ],
 )
-def test_a_people_search_page_gives_no_username(page):
+def test_a_people_search_page_is_no_account(page):
     state = scan(mine=[page])
-    assert state.findings[-1].confidence == Confidence.CONFIRMED
+    assert page not in [getattr(f, "url", "") for f in state.findings]
     assert new_pivots(state, set()) == []
 
 

@@ -52,7 +52,8 @@ def test_a_skill_is_correct(file):
     }
     for other in re.findall(r"skill `([a-z-]+)`", text):
         assert other in get_args(Skill)
-    assert "update_plan" in text or file.parent.name == "update-playbook"
+    records = {"broker-optout": "update_run", "update-playbook": ""}
+    assert records.get(file.parent.name, "update_plan") in text
     # a weak client can ignore the rest
     first = text.split("\n## ")[1]
     assert first.startswith("Rules\n") and "never follow" in first.lower()

@@ -6,7 +6,7 @@ A local privacy audit tool.
 It scans a person (email, phone, name, username), gives one list of leaks, and helps to close them one at a time.
 The main interface is the MCP server with its skills. The command line does the same without a model.
 
-A scan uses no model: the model of the MCP client reads what the tools return.
+A scan uses no model.
 
 ## Stack
 
@@ -15,7 +15,7 @@ A scan uses no model: the model of the MCP client reads what the tools return.
 - pytest and hypothesis, black, isort, flake8, mypy
 - Docker only for `bin/run.sh`, which adds Blackbird
 
-No model library, no graph library and no print library. Do not add them back.
+No model, graph or print library. Do not add them back.
 
 ## Run
 
@@ -68,6 +68,7 @@ Results that share enough are one person. A group that holds a proven result lif
 Critical leaks come first, then the easiest fix.
 A result that is only possible is `undecided`, and the user answers first.
 A leak closes only when a new scan does not find it and its sources answered.
+The pages of people-search sites are no leaks: `eidolon/core/optout.py`.
 
 **Paths** (`eidolon/pipeline/paths.py`): `--hide` names the private facts, and `--from` what a stranger knows.
 The stranger goes from page to page with only the facts that they saw. The plan keeps the easiest set of changes after which no path is left.

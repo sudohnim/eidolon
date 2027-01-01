@@ -99,10 +99,16 @@ def test_a_client_without_questions_cannot_answer_for_the_user(
     result, _ = call(name, None, scan_id=scan_id, **arguments)
     [text] = result.content
     assert result.isError and "cannot show the question" in text.text
-    command = {"update_plan": "fix", "reveal_credentials": ""}.get(name, "optout")
-    assert (f"`eidolon {command} {scan_id}`" in text.text) == bool(command)
+    command = "" if name == "reveal_credentials" else f"`eidolon optout {scan_id}`"
+    assert command in text.text and ("`eidolon" in text.text) == bool(command)
     assert (statuses(scan_id), repository.load(scan_id).leaks) == before
     assert not call("get_plan", None, scan_id=scan_id)[0].isError
+
+
+def test_an_answer_about_another_page_has_its_own_command(scan_id):
+    said = ["https://github.com/jane"]
+    result, _ = call("update_plan", None, scan_id=scan_id, mine=said)
+    assert f"`eidolon fix {scan_id}`" in result.content[0].text
 
 
 def test_the_user_sees_what_a_text_argument_does(scan_id):

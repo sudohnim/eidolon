@@ -284,14 +284,8 @@ def approved(page=NUWBER, site="nuwber.com"):
 
 
 def status_of(scan_id, page=NUWBER):
-    state = repository.load(scan_id)
-    pages = optouts.pages_of(state, subjects.person_of(state).optouts)
+    pages = subjects.requests_of(repository.load(scan_id))
     return next(p.status for p in pages if p.page == page)
-
-
-def leak_of(scan_id, site="Nuwber"):
-    leaks = server.get_plan(scan_id)["leaks"]
-    return next(x["status"] for x in leaks if site in x["leak"])
 
 
 def test_a_request_goes_from_the_search_to_the_proof(scan_id):
@@ -300,25 +294,33 @@ def test_a_request_goes_from_the_search_to_the_proof(scan_id):
     server.update_run(scan_id, "nuwber.com", "found")
     remember(scan_id, approved())
     assert server.update_run(scan_id, "nuwber.com", "sent", NUWBER)["step"] == "confirm"
-    assert leak_of(scan_id) == "open"
     assert (
         server.update_run(scan_id, "nuwber.com", "confirmed", NUWBER)["step"] == "wait"
     )
-    assert leak_of(scan_id) == "done"
     server.update_run(scan_id, "www.nuwber.com", "not found")
-    assert (status_of(scan_id), leak_of(scan_id)) == ("gone", "closed")
+    assert status_of(scan_id) == "gone"
     assert server.get_run(scan_id)["step"] == "wait"
 
 
-def test_a_leak_waits_until_each_of_its_pages_is_done(scan_id):
-    second = NUWBER + "2"
-    for page in (NUWBER, second):
-        add(scan_id, page)
-        remember(scan_id, approved(page).to("sent"))
-    server.update_run(scan_id, "nuwber.com", "confirmed", NUWBER)
-    assert leak_of(scan_id) == "open"
-    server.update_run(scan_id, "nuwber.com", "confirmed", second)
-    assert leak_of(scan_id) == "done"
+def test_a_page_has_its_state_only_in_the_requests(scan_id):
+    for link in (NUWBER, NUWBER + "2", SPOKEO):
+        add(scan_id, link)
+    add(scan_id, "https://radaris.com/p/1", mine=False, address="1 Elm St, Troy")
+    remember(scan_id, approved().to("sent"))
+    server.update_run(scan_id, "nuwber.com", "gone", NUWBER + "2")
+    plan = server.get_plan(scan_id)
+    assert plan["pages"] == {"yours?": 1, "ready": 1, "sent": 1, "gone": 1}
+    assert plan["pages"] == runner.result_of(repository.load(scan_id)).pages
+    said = f"{plan['leaks']} {subjects.everyone()[0].leaks}"
+    assert not re.search("nuwber|spokeo|radaris", said, re.I)
+    text = server.get_report(scan_id)
+    for line in ("Yours?: 1 (Radaris)", "Ready: 1 (Spokeo)", "Sent: 1 (Nuwber)"):
+        assert f"- {line}\n" in text
+    # the next scan keeps each state, and calls nothing closed
+    second = runner.verify_scan(scan_id, Authorization.unattested()).scan_id
+    plan = server.get_plan(second)
+    assert plan["pages"] == {"yours?": 1, "ready": 1, "sent": 1, "gone": 1}
+    assert "closed" not in [x["status"] for x in plan["leaks"]]
 
 
 def test_a_wrong_order_is_an_error(scan_id):
@@ -422,11 +424,9 @@ def test_a_site_is_done_when_a_new_search_shows_no_record(scan_id):
     assert (status_of(scan_id), status_of(scan_id, second)) == ("gone", "approved")
     assert run["left"] == {"send": 1, "search": 1}
     server.update_run(scan_id, "nuwber.com", "found")
-    assert leak_of(scan_id) == "open"
     server.update_run(scan_id, "nuwber.com", "sent", second)
     run = server.update_run(scan_id, "nuwber.com", "not found")
     assert (run["step"], status_of(scan_id, second)) == ("wait", "gone")
-    assert leak_of(scan_id) == "closed"
 
 
 def test_the_same_loop_works_on_the_command_line(scan_id, monkeypatch, capsys):
@@ -449,7 +449,7 @@ def test_the_same_loop_works_on_the_command_line(scan_id, monkeypatch, capsys):
     assert f"Nuwber  {NUWBER}, Jane Quackenbush, {label(HOME)}" in out
     assert "Never go around the block." in out
     assert [x.split("/")[2] for x in opened] == ["www.google.com", "nuwber.com"]
-    assert (status_of(scan_id), leak_of(scan_id)) == ("confirmed", "done")
+    assert status_of(scan_id) == "confirmed"
     assert f"again on {date.today() + timedelta(days=7)}" in out
 
 
@@ -621,10 +621,5 @@ def test_the_whole_loop_needs_no_key(monkeypatch):
     server.update_run(scan_id, "spokeo.com", "sent", SPOKEO)
     server.update_run(scan_id, "spokeo.com", "confirmed", SPOKEO)
     server.update_run(scan_id, "spokeo.com", "gone", SPOKEO)
-    assert leak_of(scan_id, "Spokeo") == "closed"
     new = runner.verify_scan(scan_id, Authorization.unattested()).scan_id
-    assert not [
-        x
-        for x in server.get_plan(new)["leaks"]
-        if x["status"] == "open" and "Spokeo" in x["leak"]
-    ]
+    assert server.get_plan(new)["pages"] == {"gone": 1}

@@ -8,7 +8,6 @@ from eidolon.app import runner
 from eidolon.core import repository, subjects
 from eidolon.core.findings import BrokerExposure, BrokerRecord
 from eidolon.core.pages import SeenPage, with_pages
-from eidolon.core.playbooks import playbook_of
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.mcp import server
@@ -31,43 +30,28 @@ def scan_id():
 
 def add(scan_id, url=NUWBER, link_from_user=False, **shown):
     page = SeenPage(url=url, **shown)
-    return server.add_page(scan_id, page, link_from_user)["leaks"]
+    return server.add_page(scan_id, page, link_from_user)
 
 
 def of_site(leaks, site):
     return [x for x in leaks if site in x["leak"]]
 
 
-def test_a_page_gives_a_question_then_a_leak_with_a_fix(scan_id):
-    [question] = of_site(add(scan_id, **SHOWN), "Nuwber")
-    assert question["status"] == "undecided"
-    assert question["fix"]["inputs"]["values"] == [NUWBER]
-    leaks = server.update_plan(scan_id, mine=[NUWBER])["leaks"]
-    [leak] = of_site(leaks, "Nuwber")
-    assert leak["leak"] == (
-        "Nuwber sells a page about you with your name, age, address and phone"
-    )
-    assert leak["fix"]["skill"] == "broker-optout"
-    assert leak["fix"]["inputs"]["form"] == "https://nuwber.com/removal/link"
-
-
 def test_the_next_scan_keeps_the_page_until_the_user_says_that_it_is_gone(scan_id):
-    add(scan_id, **SHOWN)
-    server.update_plan(scan_id, mine=[NUWBER])
+    assert add(scan_id, **SHOWN)["pages"] == {"yours?": 1}
+    assert server.update_plan(scan_id, mine=[NUWBER])["pages"] == {"ready": 1}
     second = runner.run_scan(ScanRequest(**JANE)).scan_id
-    [leak] = of_site(server.get_plan(second)["leaks"], "Nuwber")
-    assert leak["status"] == "open"
-    [leak] = of_site(add(second, gone=True), "Nuwber")
-    assert leak["status"] == "closed"
+    assert server.get_plan(second)["pages"] == {"ready": 1}
+    assert add(second, gone=True)["pages"] == {"gone": 1}
     third = runner.run_scan(ScanRequest(**JANE)).scan_id
-    [leak] = of_site(server.get_plan(third)["leaks"], "Nuwber")
-    assert leak["status"] == "closed"
+    assert server.get_plan(third)["pages"] == {"gone": 1}
 
 
 def test_an_old_look_is_no_proof_that_a_change_failed(scan_id):
-    add(scan_id, **SHOWN)
-    leaks = server.update_plan(scan_id, mine=[NUWBER])["leaks"]
-    server.update_plan(scan_id, done=[of_site(leaks, "Nuwber")[0]["id"]])
+    link = "https://club.example/members"
+    add(scan_id, url=link, link_from_user=True, **SHOWN)
+    leaks = server.update_plan(scan_id, mine=[link])["leaks"]
+    server.update_plan(scan_id, done=[of_site(leaks, "club.example")[0]["id"]])
     past = date.today() - timedelta(days=60)
     with subjects.edit(repository.load(scan_id)) as subject:
         [page] = subject.pages
@@ -76,22 +60,11 @@ def test_an_old_look_is_no_proof_that_a_change_failed(scan_id):
             if leak.status == "done":
                 leak.check_on = f"{date.today() - timedelta(days=5)}"
     second = runner.run_scan(ScanRequest(**JANE)).scan_id
-    [leak] = of_site(server.get_plan(second)["leaks"], "Nuwber")
+    [leak] = of_site(server.get_plan(second)["leaks"], "club.example")
     assert leak["status"] == "done"
-    [leak] = of_site(add(second, **SHOWN), "Nuwber")
+    leaks = add(second, url=link, link_from_user=True, **SHOWN)["leaks"]
+    [leak] = of_site(leaks, "club.example")
     assert (leak["status"], leak["back"]) == ("open", True)
-
-
-def test_two_sites_with_one_form_are_one_leak(scan_id):
-    links = ["https://www.truthfinder.com/p/1", "https://www.intelius.com/p/1"]
-    for link in links:
-        add(scan_id, url=link, **SHOWN)
-    leaks = server.update_plan(scan_id, mine=links)["leaks"]
-    [leak] = of_site(leaks, "intelius.com")
-    assert leak["fix"]["title"] == (
-        "Ask truthfinder.com and intelius.com to remove your page"
-    )
-    assert len({x["id"] for x in leaks}) == len(leaks)
 
 
 def test_an_archive_without_an_opt_out_is_no_people_search_site(scan_id):
@@ -106,7 +79,7 @@ def test_a_link_of_another_site_must_come_from_the_user(scan_id):
         add(scan_id, url=link, **SHOWN)
     with pytest.raises(ValueError, match="ask the user for the link"):
         add(scan_id, url="https://nuwber.com.evil.test/1", **SHOWN)
-    leaks = add(scan_id, url=link, link_from_user=True, **SHOWN)
+    add(scan_id, url=link, link_from_user=True, **SHOWN)
     leaks = server.update_plan(scan_id, mine=[link])["leaks"]
     [leak] = of_site(leaks, "club.example")
     assert leak["fix"]["skill"] == "search-removal"
@@ -194,15 +167,3 @@ def test_a_page_that_is_gone_leaves_the_other_pages_of_the_broker():
     state, changed = with_pages(ScanState(findings=[found]), gone)
     assert [r.url for r in state.findings[0].records] == urls[1:]
     assert found.dedup_key in changed
-
-
-def test_a_new_form_of_a_site_does_not_close_its_leak(scan_id, monkeypatch):
-    add(scan_id, **SHOWN)
-    [before] = of_site(server.update_plan(scan_id, mine=[NUWBER])["leaks"], "Nuwber")
-    new = playbook_of("nuwber.com").model_copy(
-        update={"optout": "https://nuwber.com/x"}
-    )
-    monkeypatch.setattr("eidolon.core.pages.playbook_of", lambda host: new)
-    [after] = of_site(add(scan_id, **SHOWN), "Nuwber")
-    assert after["fix"]["inputs"]["form"] == "https://nuwber.com/x"
-    assert (after["id"], after["status"]) == (before["id"], "open")

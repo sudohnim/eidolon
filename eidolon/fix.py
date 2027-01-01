@@ -19,7 +19,8 @@ from eidolon.app import runner
 from eidolon.core import repository, subjects
 from eidolon.core.authorization import Authorization
 from eidolon.core.leaks import Leak, LeakFix, progress
-from eidolon.core.playbooks import mail_filters, playbook_of
+from eidolon.core.optout import numbers
+from eidolon.core.playbooks import mail_filters
 from eidolon.core.state import ScanState
 from eidolon.core.streets import hider
 from eidolon.pipeline.closing import due, safe_link
@@ -126,8 +127,6 @@ def _do(leak: Leak) -> str:
     if leak.status != "open":
         print(f"  You said: {_TITLES[leak.status].lower()}.")
         options, keys = "[r]eopen  " + options, keys + "r"
-    if playbook := playbook_of(str(fix.inputs.get("playbook"))):
-        print("\n".join(f"  {line}" for line in playbook.steps.splitlines()))
     if safe_link(page):
         print(f"  {page}")
         options, keys = "[o]pen the page  " + options, keys + "o"
@@ -238,6 +237,10 @@ def _print(state: ScanState) -> None:
             for leak in found:
                 back = " (it is back)" * leak.back
                 print(f"  {sanitize_inline(leak.leak)}{back}")
+    if pages := numbers(subjects.requests_of(state)):
+        shown = ", ".join(f"{count} {word}" for word, count in pages.items())
+        print(f"\nPAGES ON PEOPLE-SEARCH SITES: {shown}")
+        print(f"  Run 'eidolon optout {state.run_id}' for the next step.")
     print(f"\n{progress(state.leaks)}.")
     if waits := [x.check_on for x in state.leaks if x.status == "done" and x.check_on]:
         print(f"\nTo prove the changes, run 'eidolon verify' on {min(waits)} or later.")

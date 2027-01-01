@@ -45,45 +45,6 @@
     "back": false
   },
   {
-    "id": "0e1c08",
-    "leak": "Nuwber sells a page that can be about you with your name, age, address, phone and relatives",
-    "harm": "",
-    "proof": [
-      {
-        "text": "Test User, 41, 12 Oak St, San Francisco, CA",
-        "url": "https://nuwber.com/person/1"
-      }
-    ],
-    "is_it_you": "possible",
-    "status": "undecided",
-    "severity": "medium",
-    "fix": {
-      "skill": "confirm-identity",
-      "title": "Say if this is about you",
-      "how": "",
-      "inputs": {
-        "values": [
-          "https://nuwber.com/person/1"
-        ]
-      },
-      "done_by": "the user",
-      "effort": 1,
-      "days": null
-    },
-    "paths": [],
-    "pages": [
-      "broker:nuwber.com/person/1"
-    ],
-    "sources": [
-      "browser"
-    ],
-    "searched": [],
-    "done_on": "",
-    "check_on": "",
-    "closed_on": "",
-    "back": false
-  },
-  {
     "id": "55dc6b",
     "leak": "Stack Overflow shows your real name (Test User) and your place (Reno, NV). It can be yours",
     "harm": "",

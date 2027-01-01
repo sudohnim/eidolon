@@ -16,8 +16,12 @@ from eidolon.core.findings import (
     confidence_rank,
 )
 from eidolon.core.leaks import Leak, progress
+from eidolon.core.optout import SHOWN
+from eidolon.core.playbooks import playbook_of
 from eidolon.core.state import ScanState, WhatIsKnown
+from eidolon.core.subjects import requests_of
 from eidolon.pipeline.closing import no_way
+from eidolon.pipeline.leaks.common import some
 from eidolon.pipeline.look import places_to_look
 from eidolon.report.accounts import candidate_groups, name_only, reason, ties
 from eidolon.report.sections import (
@@ -260,12 +264,29 @@ def _closing_groups(state: ScanState) -> list[KnownGroup]:
         text = ". ".join(filter(None, parts))
         return f"{text}: {link}" if link and leak.status != "closed" else text
 
-    groups = {
+    groups = {"Pages on People-Search Sites": _pages(state)}
+    groups |= {
         title: [line(x) for x in state.leaks if x.status == s]
         for s, title in _STATUS.items()
     }
     groups["Your Private Facts"] = list(filter(None, [no_way(state)]))
     return [KnownGroup(title=t, items=items) for t, items in groups.items() if items]
+
+
+def _pages(state: ScanState) -> list[str]:
+    """How many pages are in each state, and on which sites."""
+    sites: dict[str, list[str]] = {}
+    for page in requests_of(state):
+        word = next(word for word, every in SHOWN.items() if page.status in every)
+        playbook = playbook_of(page.site)
+        sites.setdefault(word, []).append(playbook.name if playbook else page.site)
+    if not sites:
+        return []
+    return [
+        f"{word.capitalize()}: {len(sites[word])} ({some(sites[word], 10)})"
+        for word in SHOWN
+        if word in sites
+    ] + [f"For the next step, run: eidolon optout {state.run_id}"]
 
 
 def _missing_group(state: ScanState) -> list[KnownGroup]:

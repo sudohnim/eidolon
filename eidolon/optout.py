@@ -74,7 +74,10 @@ def results(state: ScanState) -> str:
 def run(state: ScanState, ask: Ask) -> None:
     """Do the next step until nothing is left, or the user stops."""
     later: set[str] = set()
-    _came_back(optouts.next_step(state)["came_back"])
+    first = optouts.next_step(state)
+    _came_back(first["came_back"])
+    if first["drop"]:
+        print(f"\nOne request goes to each registered broker: {first['drop']}")
     while True:
         now = optouts.next_step(state, later)
         step, hide = now["step"], hider(state)

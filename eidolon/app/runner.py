@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from eidolon.core import repository, subjects
 from eidolon.core.authorization import Authorization
 from eidolon.core.leaks import progress
+from eidolon.core.optout import numbers, seen_pages
 from eidolon.core.pages import SeenPage, with_pages
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
@@ -29,6 +30,8 @@ class ScanResult(BaseModel):
     identifier: str
     #: 5 of 12 leaks closed
     progress: str = ""
+    #: how many pages on people-search sites are in each state
+    pages: dict[str, int] = {}
     summary: str = ""
     top_risks: list[str] = []
     skipped_sources: list[str] = []
@@ -105,10 +108,10 @@ def decide(state: ScanState, mine: list[str], not_mine: list[str]) -> ScanState:
 
 def _meant(state: ScanState, said: list[str]) -> list[str]:
     """The values of the results, for the values without a street that a user saw."""
-    hide, shown = hider(state), {}
-    for leak in state.leaks:
-        for value in leak.fix.inputs.get("values") or []:
-            shown[hide(value)] = value
+    values = [x for leak in state.leaks for x in leak.fix.inputs.get("values") or []]
+    values += [page.page for page, _, _ in seen_pages(state) if "/" in page.page]
+    hide = hider(state)
+    shown = {hide(value): value for value in values}
     out = []
     for value in said:
         if not (found := [shown[value]] if value in shown else resolve(state, value)):
@@ -185,6 +188,7 @@ def result_of(scan_state: ScanState) -> ScanResult:
         scan_id=scan_state.run_id,
         identifier=_identifier(scan_state),
         progress=progress(scan_state.leaks),
+        pages=numbers(subjects.requests_of(scan_state)),
         summary=hide(analysis.identity_summary),
         top_risks=hide(analysis.top_risks),
         skipped_sources=scan_state.skipped_sources(),
