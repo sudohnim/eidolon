@@ -330,7 +330,7 @@ def _decide_group(state: ScanState) -> list[KnownGroup]:
         for a in state.findings_of(Account)
     ):
         return []
-    parts = ["uv", "run", "eidolon"]
+    parts = ["uv", "run", "eidolon", "scan"]
     for c in state.classifications:
         parts += [f"--{c.type}", c.value]
     for flag, value in (

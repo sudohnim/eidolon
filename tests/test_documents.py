@@ -6,7 +6,7 @@ from pathlib import Path
 
 import anyio
 
-from eidolon import config, fix
+from eidolon import config
 from eidolon import main as cli
 from eidolon.mcp import server
 
@@ -32,8 +32,7 @@ def test_the_printed_commands_work():
         words = shlex.split(command.strip().rstrip("):`"))
         if "--help" in words:
             continue
-        parser = fix.build_parser() if words[0] in cli.COMMANDS else cli.build_parser()
-        parser.parse_args(words)
+        cli.build_parser().parse_args(words)
 
 
 def test_the_guides_agree_with_the_code():

@@ -47,17 +47,17 @@ Eidolon works only for you, or for a person who agreed.
 It asks you this one time for each person, and keeps the answer in the folder of the person.
 
 ```bash
-uv run eidolon --email you@example.com
+uv run eidolon scan --email you@example.com
 ```
 
 A name needs a city, a state or a zip code.
 
 ```bash
-uv run eidolon --name "Your Name" --state CA
+uv run eidolon scan --name "Your Name" --state CA
 ```
 
 The scan ends with the three worst leaks.
-`uv run eidolon report` has all of them.
+`uv run eidolon status` has all of them.
 
 Say which results are yours, and which requests can go out:
 

@@ -7,7 +7,7 @@ from datetime import timedelta
 
 import pytest
 
-from eidolon import fix
+from eidolon import main as cli
 from eidolon.app import optouts, runner
 from eidolon.app.optouts import SiteResult
 from eidolon.core import people, repository
@@ -159,9 +159,9 @@ def test_delete_removes_all_data_of_a_person(output_folder, monkeypatch, capsys)
     scan_person(ScanRequest(**jane))
     other = scan(email="other@b.com").person
     monkeypatch.setattr("builtins.input", lambda _: "n")
-    fix.main(["delete", "jane"])
+    cli.main(["delete", "jane"])
     assert known() == 2
-    fix.main(["delete", "jane", "--yes"])
+    cli.main(["delete", "jane", "--yes"])
     assert (
         "Deleted: all data of Jane Quackenbush, Albany, NY" in capsys.readouterr().out
     )
@@ -186,13 +186,13 @@ def test_a_scan_that_ends_after_the_delete_writes_nothing(monkeypatch):
 def test_delete_can_remove_only_the_old_scans(capsys):
     new = scan(email="jane@b.com")
     with pytest.raises(SystemExit, match="there is no such scan"):
-        fix.main(["delete", "--older-than", "1", "--yes"])
+        cli.main(["delete", "--older-than", "1", "--yes"])
     for days in (9, 5):
         old = new.model_copy(
             update={"scanned_at": new.scanned_at - timedelta(days=days)}
         )
         repository.save(old).with_suffix(".pdf").write_text("an old report")
-    fix.main(["delete", "--older-than", "7", "--yes"])
+    cli.main(["delete", "--older-than", "7", "--yes"])
     assert "Deleted: 1 scan.\n" in capsys.readouterr().out
     folder = repository.folder(new.person)
     assert len(repository.scans(new.person)) == 2

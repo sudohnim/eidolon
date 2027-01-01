@@ -6,28 +6,55 @@ import sys
 
 from eidolon import config
 
-#: the words that start a command. All other options start a scan
+#: command -> what it does
 COMMANDS = {
-    *("answer", "verify", "report", "delete"),
+    "scan": "Search what strangers find about a person",
+    "answer": "Answer the open questions: who it is, what is theirs, the OK",
+    "status": "Show the leaks, the requests and what waits for you",
+    "delete": "Delete all data of a person, or the old scans",
 }
 
 
-# ── CLI ───────────────────────────────────────────────────────────────────────
-
-
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(
+    parser = argparse.ArgumentParser(
         prog="eidolon",
-        description="Find what strangers see about a person. Give one detail or more.",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""
-Examples:
-  eidolon --email jane@example.com --phone +14155550100
-  eidolon --name "John Smith" --city "San Francisco" --state CA
-  eidolon --name "John Smith" --state CA --username jsmith
-  eidolon --name "John Smith" --state CA --mine https://github.com/jsmith
-""",
+        description="Find what strangers see about a person, and help to remove it.",
+        epilog="Without a command, eidolon shows the status.",
     )
+    commands = parser.add_subparsers(
+        dest="command", metavar="command", required=True, title="commands"
+    )
+    for name, text in COMMANDS.items():
+        command = commands.add_parser(name, help=text, description=f"{text}.")
+        command.add_argument(
+            "person",
+            nargs="?",
+            default="",
+            help="The id or a part of the name. Default: the only person",
+        )
+    _scan_options(commands.choices["scan"])
+    which = commands.choices["answer"].add_mutually_exclusive_group()
+    which.add_argument(
+        "--details", action="store_true", help="Correct the details of the person"
+    )
+    which.add_argument(
+        "--again", action="store_true", help="Correct the answers that you gave"
+    )
+    commands.choices["status"].add_argument(
+        "--full", action="store_true", help="Print the full report of the last scan"
+    )
+    delete = commands.choices["delete"]
+    delete.add_argument(
+        "--older-than",
+        type=int,
+        metavar="DAYS",
+        help="Delete only the scans of this age. Default: of each person",
+    )
+    delete.add_argument("--yes", action="store_true", help="Do not ask")
+    return parser
+
+
+def _scan_options(p: argparse.ArgumentParser) -> None:
     p.add_argument("--email", metavar="ADDRESS", help="The email address of the person")
     p.add_argument("--phone", metavar="NUMBER", help="The phone number of the person")
     p.add_argument("--name", metavar="FULLNAME", help="The full name of the person")
@@ -89,24 +116,25 @@ Examples:
         metavar="DATE",
         help="The birth date of the person, such as 1980-02-28, or only the year",
     )
-    return p
 
 
-def main():
+def main(argv: list[str] | None = None) -> None:
     os.umask(0o077)  # reports hold personal data
-    if set(sys.argv[1:2]) & COMMANDS:
-        from eidolon import fix
-
-        return fix.main(sys.argv[1:])
+    args = build_parser().parse_args((argv or sys.argv[1:]) or ["status"])
     config.validate()
 
-    parser = build_parser()
-    args = parser.parse_args()
-
     # the sources take a second to load, and --help does not need them
-    from eidolon import commands
+    from pydantic import ValidationError
 
-    commands.run(args, parser)
+    from eidolon import commands
+    from eidolon.core.request import problems
+
+    try:
+        getattr(commands, args.command)(args)
+    except ValidationError as e:
+        sys.exit(f"Error: {problems(e)}")
+    except (FileNotFoundError, ValueError) as e:
+        sys.exit(f"Error: {e}")
 
 
 if __name__ == "__main__":

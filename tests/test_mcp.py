@@ -16,7 +16,7 @@ from eidolon.core.findings import Account
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
-from eidolon.mcp import server
+from eidolon.mcp import page, server
 from eidolon.report.builders import build_report_model
 from eidolon.report.markdown import render_markdown
 from tests.invented import remember, scan_person, see
@@ -257,10 +257,10 @@ def test_a_failed_source_is_not_a_clean_result():
         "paste: FAILED. The result is unknown. Reason: down",
     ]
     repository.save(state)
-    page = server._scan_of(state)
-    assert "It found no leak.\nThere can be more leaks, because" in page
-    assert "- US election donations: no answer today. We used the results of" in page
-    assert "- Paste sites: no answer (down)" in page
+    text = page._scan_of(state)
+    assert "It found no leak.\nThere can be more leaks, because" in text
+    assert "- US election donations: no answer today. We used the results of" in text
+    assert "- Paste sites: no answer (down)" in text
     md = render_markdown(build_report_model(state))
     assert "These gave no answer: " in md
     assert (

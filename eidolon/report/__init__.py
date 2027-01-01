@@ -9,7 +9,7 @@ from eidolon.report.markdown import render_markdown
 from eidolon.report.sections import Dossier
 
 HIDDEN_INTRO = (
-    "The leaked records are hidden. `eidolon report` shows them in a terminal, "
+    "The leaked records are hidden. `eidolon status --full` shows them in a terminal, "
     "without the passwords."
 )
 

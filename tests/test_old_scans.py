@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from eidolon import fix
+from eidolon import main as cli
 from eidolon.app import runner
 from eidolon.core import people, repository
 from eidolon.core.optout import OptOut
@@ -101,5 +101,5 @@ def test_a_scan_of_the_first_format_asks_for_a_new_scan(output_folder):
     for read in (server.status, server.get_report):
         with pytest.raises(ValueError, match="old version of eidolon: scan again"):
             read()
-    fix.main(["delete", "test user", "--yes"])
+    cli.main(["delete", "test user", "--yes"])
     assert people.everyone() == []

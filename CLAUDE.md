@@ -20,10 +20,9 @@ No model, graph or print library. Do not add them back.
 
 ```bash
 uv run eidolon-mcp      # the MCP server
-uv run eidolon --email you@example.com
+uv run eidolon scan     # a known person, a new one with a form, or --email and other options
 uv run eidolon answer   # the questions of the server: the details, "yours?", the OK and "gone?"
-uv run eidolon verify   # scan again, and close the leaks that are gone
-uv run eidolon report
+uv run eidolon status   # the page of the server; --full prints the report
 uv run eidolon delete --older-than 90
 ```
 
@@ -136,9 +135,10 @@ The hook `.githooks/pre-commit` runs `bin/lint.sh` before each commit. `git conf
 
 | Path | What it has |
 |---|---|
-| `eidolon/main.py`, `eidolon/commands.py`, `eidolon/fix.py` | The options, a scan, and the commands after a scan |
+| `eidolon/main.py`, `eidolon/commands.py`, `eidolon/terminal.py` | The options, the four commands, and the questions in a terminal |
 | `eidolon/mcp/server.py` | The tools of the MCP server |
-| `eidolon/mcp/questions.py` | What the server asks the user itself, before a tool runs |
+| `eidolon/mcp/questions.py`, `eidolon/mcp/dialog.py` | What the server and the terminal ask the user |
+| `eidolon/mcp/page.py` | The page of `status` |
 | `eidolon/guard.py` | The hook that checks each step of the browser in Claude Code, and the rules of both checks |
 | `eidolon/relay.py` | `eidolon-browser`: the same check for a client without the hook. It also reads the page before each step |
 | `eidolon/core/` | The models and the rules: findings, leaks, scans on disk |

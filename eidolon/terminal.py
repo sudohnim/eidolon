@@ -91,7 +91,10 @@ def _choice(options: list[str], old: Any) -> str:
 def _text(name: str, old: str) -> str:
     """The value that the user types, or the old one. A wrong value comes again."""
     while True:
-        said = _read(f"[{old}] Enter keeps it, - removes it" if old else "Value") or old
+        said = (
+            _read(f"[{old}] Enter keeps it, - removes it" if old else "Enter skips it")
+            or old
+        )
         said = "" if said == "-" else said
         try:
             Details.model_validate({name: said})

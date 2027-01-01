@@ -135,7 +135,7 @@ def test_the_report_gives_the_command_to_decide():
         found = groups.get("Say What Is Yours")
         return shlex.split(found[2].partition(": ")[2]) if found else []
 
-    assert command()[3:7] == ["--name", "Pat O'Doe", "--state", "NV"]
+    assert command()[3:8] == ["scan", "--name", "Pat O'Doe", "--state", "NV"]
     assert command()[-4:] == ["--mine", "YOURS", "--not-mine", "NOT_YOURS"]
     record.confidence = Confidence.CONFIRMED
     assert not command()

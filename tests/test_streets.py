@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from eidolon import fix
+from eidolon import main as cli
 from eidolon.app import optouts
 from eidolon.core import repository
 from eidolon.core.findings import BrokerExposure, BrokerRecord, PersonRecord
@@ -57,8 +57,8 @@ def test_no_report_and_no_tool_shows_a_street(capsys, monkeypatch):
         "builtins.input", lambda q: next((said[x] for x in said if x in q), "")
     )
     with pytest.raises(SystemExit, match="nothing changed"):
-        fix.main(["answer", result.person])
-    fix.main(["report", result.person])
+        cli.main(["answer", result.person])
+    cli.main(["status", "--full", result.person])
     for text in [*outputs, capsys.readouterr().out]:
         assert not FOUND.findall(text)
     # the results on the disk keep it, so that later scans can compare

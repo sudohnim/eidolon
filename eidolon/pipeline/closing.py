@@ -138,9 +138,3 @@ def closing_node(state: ScanState) -> ScanState:
         # the report must still come out
         logger.error("closing: no list - %s", type(exc).__name__)
         return state
-
-
-def due(state: ScanState) -> bool:
-    """A change is old enough for a scan to prove it."""
-    today = date.today().isoformat()
-    return any("" < x.check_on <= today for x in state.leaks if x.status == "done")

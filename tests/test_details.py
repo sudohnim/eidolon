@@ -8,7 +8,7 @@ import pytest
 from mcp.shared.memory import create_connected_server_and_client_session as connect
 from mcp.types import ElicitResult
 
-from eidolon import fix
+from eidolon import main as cli
 from eidolon.app import optouts, runner
 from eidolon.app.optouts import SiteResult
 from eidolon.core import people, repository
@@ -269,14 +269,14 @@ def test_the_terminal_has_the_same_form(monkeypatch, capsys):
     said = ["1", "", "R", "", "1/1/1986", "jane", JANE.email, "", "12 Oak St"]
     given = iter([*said, "", "", "12207", *[""] * 7, "y"])
     monkeypatch.setattr("builtins.input", lambda _: next(given))
-    fix.main(["answer", "Jane Quackenbush, Albany, NY"])
+    cli.main(["answer", "Jane Quackenbush, Albany, NY"])
     out = capsys.readouterr().out
     assert next(given, None) is None and "invalid email address" in out
     known = people.named().details
     assert (known.middle_name, known.birth_date) == ("R", "1986-01-01")
     assert (known.city, known.zip, known.phone) == ("Albany", "12207", "")
     given = iter(["", "", "-", *[""] * 15, "y"])
-    fix.main(["answer", "--details"])
+    cli.main(["answer", "--details"])
     assert "Is this right for Jane Quackenbush" in capsys.readouterr().out
     assert next(given, None) is None
     assert people.named().details == known.model_copy(update={"middle_name": ""})

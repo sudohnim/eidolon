@@ -109,7 +109,7 @@ def test_no_tool_and_no_command_has_the_old_fields(capsys):
     tools = asyncio.run(server.mcp.list_tools())
     assert "authoriz" not in json.dumps([x.model_dump() for x in tools]).lower()
     with pytest.raises(SystemExit):
-        cli.build_parser().parse_args(["--email", "a@b.com", "--reason", "x"])
+        cli.build_parser().parse_args(["scan", "--email", "a@b.com", "--reason", "x"])
     assert "--reason" in capsys.readouterr().err
 
 
@@ -123,7 +123,7 @@ def scan_in_terminal(monkeypatch, *options, answer):
         return answer
 
     monkeypatch.setattr("builtins.input", said)
-    monkeypatch.setattr("sys.argv", ["eidolon", *options])
+    monkeypatch.setattr("sys.argv", ["eidolon", "scan", *options])
     cli.main()
     return len(questions)
 

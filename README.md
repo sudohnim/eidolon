@@ -85,25 +85,23 @@ uv sync
 install -m 600 .env.example .env    # your keys: each one is optional
 
 # scan yourself; the first time, eidolon asks who the person is
-uv run eidolon --email you@example.com
+uv run eidolon scan --email you@example.com
 
 # a name needs a place; a username that you use finds more accounts
-uv run eidolon --name "Your Name" --city Queens --state NY --username yourhandle
+uv run eidolon scan --name "Your Name" --city Queens --state NY --username yourhandle
 
 # tell the scan which pages are yours; later scans remember it
-uv run eidolon --name "Your Name" --city Queens --state NY --mine https://github.com/yourhandle --not-mine "1 Oak St, Queens, NY"
+uv run eidolon scan --name "Your Name" --city Queens --state NY --mine https://github.com/yourhandle --not-mine "1 Oak St, Queens, NY"
 
 # facts tell you apart from people with your name; no source gets them
-uv run eidolon --name "Your Name" --city Queens --state NY --employer "Acme" --school "Queens College" --past-place "Reno, NV" --relative "Ada Name" --middle-name Q --birth-date 1990
+uv run eidolon scan --name "Your Name" --city Queens --state NY --employer "Acme" --school "Queens College" --past-place "Reno, NV" --relative "Ada Name" --middle-name Q --birth-date 1990
 
 uv run eidolon answer             # answer the open questions, or give the details of a new person
 uv run eidolon answer --details   # correct the details
 uv run eidolon answer --again     # correct the answers
-uv run eidolon verify         # scan again, and show which leaks are closed
-uv run eidolon verify --due   # for a daily job: scan only when a change is due
-
-# print the report of the last scan
-uv run eidolon report
+uv run eidolon status             # the leaks, the requests, and what waits for you
+uv run eidolon status --full      # the report of the last scan
+uv run eidolon scan               # scan again: only this proves which leaks are closed
 
 # delete all data of a person; each of these commands takes the name or the id of a person
 uv run eidolon delete "Your Name"
@@ -113,6 +111,8 @@ uv run eidolon delete "Your Name"
 
 The sites buy new data, so a page can come back.
 A search each 4 months is sufficient.
+
+`eidolon status` asks nothing, starts no scan and sends nothing, so a daily job of your computer can run it as a reminder.
 
 Claude Code can also do the searches without you:
 

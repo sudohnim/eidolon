@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from eidolon import fix
+from eidolon import main as cli
 from eidolon.app import runner
 from eidolon.core import repository
 from eidolon.core.findings import (
@@ -17,7 +17,7 @@ from eidolon.core.leaks import NEXT, next_status
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import SourceResult
 from eidolon.mcp import server
-from eidolon.pipeline.closing import close, due
+from eidolon.pipeline.closing import close
 from eidolon.pipeline.decisions import decision_node
 from eidolon.pipeline.steps import save_node
 from eidolon.report.builders import build_report_model
@@ -299,12 +299,6 @@ def test_a_leak_of_several_pages_closes_only_when_a_new_search_finds_none(
     assert now.back == (status == "open")
 
 
-def test_a_change_waits_before_the_check():
-    state = done(scan(account("GitHub", **NAMED), broker()))
-    assert not due(state)
-    assert due(done(scan(account("GitHub", **NAMED), broker()), days_ago=1))
-
-
 def test_a_full_scan_writes_the_plan_and_the_next_one_continues_it():
     john = ScanRequest(name="John Smith", state="CA")
     first = scan_person(john)
@@ -318,7 +312,7 @@ def test_a_full_scan_writes_the_plan_and_the_next_one_continues_it():
 def test_verify_scans_again_and_asks_nothing(monkeypatch):
     first = scan_person(ScanRequest(name="John Smith", state="CA"))
     monkeypatch.setattr("builtins.input", lambda _: pytest.fail("it asked"))
-    fix.main(["verify"])
+    cli.main(["scan"])
     last = runner.plan_of()
     assert last.diff.compared and len(repository.scans(first.person)) == 2
 
