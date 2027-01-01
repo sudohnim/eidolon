@@ -65,6 +65,7 @@ def site_links(state: ScanState) -> dict[str, str]:
         "slug": _slug(name),
         "first": quote(first),
         "last": quote(last),
+        "initial": _slug(last)[:1],
         "quoted": quote_plus(exact),
         "city": _slug(city) if code else "",
         "state": code,

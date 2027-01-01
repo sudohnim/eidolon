@@ -62,6 +62,15 @@ def test_the_next_scan_keeps_the_page_until_the_user_says_that_it_is_gone(person
     assert shown() == {"gone": 1}
 
 
+def test_two_people_on_one_list_are_two_pages(person):
+    """A list without a link for each person gets the age at the end of its link."""
+    link = "https://www.intelius.com/results/?firstName=Jane&lastName=Quackenbush"
+    pages = [SeenPage(url=f"{link}#{x}", **SHOWN | {"age": x}) for x in ("41", "70")]
+    said = SiteResult(site="peopleconnect.us", status="found", pages=pages)
+    server.record([said], person)
+    assert shown(person) == {"yours?": 2}
+
+
 def test_an_old_look_is_no_proof_that_a_change_failed(person):
     add(person, CLUB, **SHOWN)
     decide(person, mine=[CLUB])
@@ -147,6 +156,8 @@ def test_a_search_link_has_the_name_without_accents():
                 "PeopleSearchNow": "/person/jose-nunez_st-louis_mo",
                 "ThatsThem": "/name/Jose-Nunez/st-louis-mo",
                 "AnyWho": "/people/jose+nunez/missouri/st+louis",
+                "NICTUSA": "/directory/n/jose-nunez/mo/st-louis/",
+                "PeopleConnect": "&lastName=Nunez&state=mo&city=st-louis",
                 "FamilyTreeNow": "?first=Jose&last=Nunez&citystatezip=St+Louis%2C+MO",
             },
         ),
@@ -157,6 +168,7 @@ def test_a_search_link_has_the_name_without_accents():
                 "PeopleSearchNow": "/person/jose-nunez",
                 "ThatsThem": "/name/Jose-Nunez",
                 "AnyWho": "/people/jose+nunez/new+york",
+                "PeopleConnect": "&lastName=Nunez&state=ny&city=",
             },
         ),
         (

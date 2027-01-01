@@ -5,7 +5,7 @@ covers = ["clustal.org"]
 person_check = "sometimes"
 harm = "address"
 way = "form"
-search = "https://www.google.com/search?q=site%3Anictusa.com+OR+site%3Aclustal.org+{quoted}"
+search = "https://nictusa.com/directory/{initial}/{slug}/{state}/{city}/"
 optout = "https://nictusa.com/privacy-control/"
 domains = ["nictusa.com", "clustal.org"]
 needs = ["page link", "email"]

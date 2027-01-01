@@ -13,9 +13,9 @@ covers = [
 person_check = "sometimes"
 harm = "address"
 way = "form"
-search = "https://www.google.com/search?q=site%3Aaddresses.com+OR+site%3Ainstantcheckmate.com+OR+site%3Aintelius.com+OR+site%3Apeoplefinder.com+OR+site%3Atruthfinder.com+OR+site%3Aussearch.com+OR+site%3Azabasearch.com+{quoted}"
+search = "https://www.intelius.com/results/?firstName={first}&lastName={last}&state={state}&city={city}"
 optout = "https://suppression.peopleconnect.us/login"
-domains = ["peopleconnect.us", "pstmrk.it"]
+domains = ["peopleconnect.us", "pstmrk.it", "intelius.com"]
 mail_from = ["verifications.peopleconnect.us"]
 needs = ["email", "birth date", "name", "other names"]
 goal = "The control page shows the state Suppressed for each record of the person, after it loads again"
@@ -25,6 +25,8 @@ link_minutes = 15
 days = 14
 checked = 2026-12-28
 +++
+
+One search on `intelius.com` shows the records of the whole group. If a window asks for more details, press `SKIP`.
 
 Send the form and open the link in the same browser. A link from another browser does not work.
 

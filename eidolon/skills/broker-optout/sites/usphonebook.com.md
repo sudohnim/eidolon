@@ -4,7 +4,7 @@ name = "USPhoneBook"
 person_check = "sometimes"
 harm = "address"
 way = "form"
-search = "https://www.google.com/search?q=site%3Ausphonebook.com+{quoted}"
+search = "https://www.usphonebook.com/{slug}/{state}/{city}"
 optout = "https://privacy.usphonebook.com/optout"
 domains = ["usphonebook.com"]
 needs = ["name", "email", "state", "address", "city", "zip", "birth date"]

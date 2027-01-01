@@ -14,7 +14,7 @@ covers = [
 person_check = "sometimes"
 harm = "address"
 way = "form"
-search = "https://www.google.com/search?q=site%3Abeenverified.com+OR+site%3Abumper.com+OR+site%3Amoneybot5000.com+OR+site%3Aneighborwho.com+OR+site%3Anumberguru.com+OR+site%3Aownerly.com+OR+site%3Apeoplelooker.com+OR+site%3Apeoplesmart.com+OR+site%3Areversephone.com+{quoted}"
+search = "https://www.beenverified.com/people/{slug}/{state}/{city}/"
 optout = "https://www.beenverified.com/svc/optout/search/optouts"
 domains = [
     "beenverified.com",

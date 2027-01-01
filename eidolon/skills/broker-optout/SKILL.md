@@ -72,7 +72,7 @@ Do this part only if you have a browser that the user can see, or give the links
    Change the site after each search. Before you open another page of the same site, wait 10 seconds.
    If a site says "too many requests" or "rate limit", open nothing more on it today. Record `broken` for its search, with the text as the `reason`: `next_step` gives it again tomorrow.
 2. Look for the name, and for the place, also as an earlier one. eidolon knows the other details of the person, and compares them: never leave out a person because of the age or the middle name. If more than five persons fit, first record `found` with what the list shows of each one. Then `changed` in the answer says which ones are `another person`.
-3. Open the full page of each person who is left, because a list leaves out facts.
+3. Open the full page of each person who is left, because a list leaves out facts. If a list has no link for each person, give its own link with the age at the end, such as `https://example.com/list#42`.
 4. Record `found` with each of these pages in `pages`, also one from before. Give only what the page shows: also the middle name, the age with the month of birth, the relatives, and the address of today first. Ask nothing about it: if eidolon is not sure, `approve` asks the user.
 
 ## Remove a page

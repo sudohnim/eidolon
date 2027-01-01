@@ -236,7 +236,7 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - Google, with Example Health: https://www.google.com/search?q=%22Test+User%22+%22Example+Health%22
 - LinkedIn, through Google: https://www.google.com/search?q=site%3Alinkedin.com%2Fin+%22Test+User%22+San+Francisco
 - PDF files, through Google: https://www.google.com/search?q=%22Test+User%22+San+Francisco+filetype%3Apdf
-- BeenVerified: https://www.google.com/search?q=site%3Abeenverified.com+OR+site%3Abumper.com+OR+site%3Amoneybot5000.com+OR+site%3Aneighborwho.com+OR+site%3Anumberguru.com+OR+site%3Aownerly.com+OR+site%3Apeoplelooker.com+OR+site%3Apeoplesmart.com+OR+site%3Areversephone.com+%22Test+User%22+San+Francisco
+- BeenVerified: https://www.beenverified.com/people/test-user/ca/san-francisco/
 - PeopleFinders: https://www.peoplefinders.com/people/test-user/ca/san-francisco
 - AdvancedBackgroundChecks: https://www.advancedbackgroundchecks.com/find/name/test-user
 - America Explained: https://www.google.com/search?q=site%3Aamericaexplained.org+%22Test+User%22+San+Francisco
@@ -249,43 +249,41 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - Find A Neighborhood: https://www.google.com/search?q=site%3Afindaneighborhood.com+%22Test+User%22+San+Francisco
 - Florida Residents Directory: https://www.google.com/search?q=site%3Afloridaresidentsdirectory.com+%22Test+User%22+San+Francisco
 - Glad I Know: https://gladiknow.com/
-- Ohio Resident Database: https://www.google.com/search?q=site%3Aohioresidentdatabase.com+%22Test+User%22+San+Francisco
+- Ohio Resident Database: https://www.ohioresidentdatabase.com/name/test-user/san-francisco
 - PeopleSearchNow: https://www.peoplesearchnow.com/person/test-user_san-francisco_ca
 - SearchPeopleFree: https://www.searchpeoplefree.com/find/test-user/ca/san-francisco
 - SmartBackgroundChecks: https://www.smartbackgroundchecks.com/people/test-user/san-francisco/ca
 - Spokeo: https://www.spokeo.com/Test-User
-- SpyDialer: https://www.google.com/search?q=site%3Aspydialer.com+%22Test+User%22+San+Francisco
-- Stud or Dud: https://www.google.com/search?q=site%3Astudordud.com+%22Test+User%22+San+Francisco
+- SpyDialer: https://www.spydialer.com/
+- Stud or Dud: https://www.studordud.com/search?firstName=Test&lastName=User
 - United States Phone Book: https://www.unitedstatesphonebook.com/
 - UnMask: https://unmask.com/Test-User/
 - USA People Search: https://www.usa-people-search.com/name/test-user/san-francisco-ca
-- USPhoneBook: https://www.google.com/search?q=site%3Ausphonebook.com+%22Test+User%22+San+Francisco
-- InfoTracer: https://www.google.com/search?q=site%3Ainfotracer.com+OR+site%3Arecordsfinder.com+%22Test+User%22+San+Francisco
-- PrivateReports: https://www.google.com/search?q=site%3Aprivatereports.com+OR+site%3Abackgroundcheckers.net+OR+site%3Achecksecrets.com+OR+site%3Ainmatessearcher.com+OR+site%3Amugshotlook.com+OR+site%3Apeoplesearch123.com+OR+site%3Apeoplesearcher.com+OR+site%3Apeoplesearchusa.org+OR+site%3Apersonsearchers.com+OR+site%3Aprivaterecords.net+OR+site%3Apublicsearcher.com+OR+site%3Asealedrecords.net+OR+site%3Asecretinfo.org+OR+site%3Atruthrecord.org+OR+site%3Aweinform.org+%22Test+User%22+San+Francisco
+- USPhoneBook: https://www.usphonebook.com/test-user/ca/san-francisco
+- InfoTracer: https://infotracer.com/do-not-sell-share-my-personal-information/
 - CourtRec: https://dashboard.courtrec.com/opt-out/records?name=Test+User&citystatezip=San+Francisco%2C+CA&city=san-francisco&state=ca
-- PeopleConnect: https://www.google.com/search?q=site%3Aaddresses.com+OR+site%3Ainstantcheckmate.com+OR+site%3Aintelius.com+OR+site%3Apeoplefinder.com+OR+site%3Atruthfinder.com+OR+site%3Aussearch.com+OR+site%3Azabasearch.com+%22Test+User%22+San+Francisco
+- PeopleConnect: https://www.intelius.com/results/?firstName=Test&lastName=User&state=ca&city=san-francisco
 - MyLife: https://www.google.com/search?q=site%3Amylife.com+OR+site%3Areunion.com+%22Test+User%22+San+Francisco
-- NICTUSA: https://www.google.com/search?q=site%3Anictusa.com+OR+site%3Aclustal.org+%22Test+User%22+San+Francisco
+- NICTUSA: https://nictusa.com/directory/u/test-user/ca/san-francisco/
 - ThisNation: https://www.google.com/search?q=site%3Athisnation.com+%22Test+User%22+San+Francisco
 - Whitepages: https://www.whitepages.com/name/Test-User
 - AnyWho: https://www.anywho.com/people/test+user/california/san+francisco
-- FreePeopleDirectory: https://www.google.com/search?q=site%3Afreepeopledirectory.com+%22Test+User%22+San+Francisco
+- FreePeopleDirectory: https://www.freepeopledirectory.com/name/Test-User/ca/san-francisco
 - FreePeopleSearch: https://www.google.com/search?q=site%3Afreepeoplesearch.com+%22Test+User%22+San+Francisco
 - Information.com: https://information.com/people/test-user/
-- Kids Live Safe: https://www.google.com/search?q=site%3Akidslivesafe.com+%22Test+User%22+San+Francisco
+- Kids Live Safe: https://www.kidslivesafe.com/
 - Men Stopping Violence: https://www.google.com/search?q=site%3Amenstoppingviolence.org+%22Test+User%22+San+Francisco
-- National Public Data: https://www.google.com/search?q=site%3Anationalpublicdata.com+%22Test+User%22+San+Francisco
-- North Carolina Resident Database: https://www.google.com/search?q=site%3Anorthcarolinaresidentdatabase.com+%22Test+User%22+San+Francisco
+- National Public Data: https://nationalpublicdata.com/people/u/test-user/ca/san-francisco/
+- North Carolina Resident Database: https://www.northcarolinaresidentdatabase.com/name/test-user/san-francisco
 - PeopleByName: https://www.google.com/search?q=site%3Apeoplebyname.com+%22Test+User%22+San+Francisco
-- PeopleWin: https://www.google.com/search?q=site%3Apeoplewin.com+%22Test+User%22+San+Francisco
-- PublicDataCheck: https://www.google.com/search?q=site%3Apublicdatacheck.com+%22Test+User%22+San+Francisco
-- PublicInfoServices: https://www.google.com/search?q=site%3Apublicinfoservices.com+%22Test+User%22+San+Francisco
+- PeopleWin: https://peoplewin.com/Test-User/ca/san-francisco
+- PublicDataCheck: https://www.publicdatacheck.com/
+- PublicInfoServices: https://www.publicinfoservices.com/
 - PublicRecord.com: https://www.google.com/search?q=site%3Apublicrecord.com+%22Test+User%22+San+Francisco
-- PublicRecordReports: https://www.google.com/search?q=site%3Apublicrecordreports.com+%22Test+User%22+San+Francisco
-- QuickPublicRecords: https://www.google.com/search?q=site%3Aquickpublicrecords.com+%22Test+User%22+San+Francisco
+- PublicRecordReports: https://www.publicrecordreports.com/
 - Radaris: https://radaris.com/p/Test/User/
-- SearchPublicRecords: https://www.google.com/search?q=site%3Asearchpublicrecords.com+%22Test+User%22+San+Francisco
-- SpyFly: https://www.google.com/search?q=site%3Aspyfly.com+%22Test+User%22+San+Francisco
+- SearchPublicRecords: https://www.searchpublicrecords.com/
+- SpyFly: https://www.spyfly.com/
 - ThatsThem: https://thatsthem.com/name/Test-User/san-francisco-ca
 - TruePeopleSearch: https://www.truepeoplesearch.com/results?name=Test+User&citystatezip=San+Francisco%2C+CA
 - VeriPages: https://www.google.com/search?q=site%3Averipages.com+%22Test+User%22+San+Francisco

@@ -4,7 +4,7 @@ name = "National Public Data"
 person_check = "sometimes"
 harm = "address"
 way = "form"
-search = "https://www.google.com/search?q=site%3Anationalpublicdata.com+{quoted}"
+search = "https://nationalpublicdata.com/people/{initial}/{slug}/{state}/{city}/"
 optout = "https://nationalpublicdata.com/optout.html"
 domains = ["nationalpublicdata.com"]
 needs = ["page link", "email"]

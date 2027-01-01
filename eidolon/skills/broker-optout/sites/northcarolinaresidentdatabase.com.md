@@ -4,7 +4,7 @@ name = "North Carolina Resident Database"
 person_check = "always"
 harm = "address"
 way = "form"
-search = "https://www.google.com/search?q=site%3Anorthcarolinaresidentdatabase.com+{quoted}"
+search = "https://www.northcarolinaresidentdatabase.com/name/{slug}/{city}"
 optout = "https://www.northcarolinaresidentdatabase.com/opt-out"
 domains = ["northcarolinaresidentdatabase.com"]
 needs = ["page link"]

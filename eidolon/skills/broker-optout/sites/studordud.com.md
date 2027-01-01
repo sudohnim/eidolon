@@ -4,7 +4,7 @@ name = "Stud or Dud"
 person_check = "sometimes"
 harm = "address"
 way = "form"
-search = "https://www.google.com/search?q=site%3Astudordud.com+{quoted}"
+search = "https://www.studordud.com/search?firstName={first}&lastName={last}"
 optout = "https://privacy.studordud.com/optout"
 domains = ["studordud.com"]
 needs = ["name", "email", "state", "address", "city", "zip", "birth date"]
@@ -17,6 +17,7 @@ references = ["https://easyoptouts.com/sites"]
 +++
 
 The site sells reports about a person before a date. Its privacy text is almost the same as the one of PeopleFinders.
+Its search shows a check for a person, and the user does it. Then give the city and the state there.
 The site gives a right to leave only to people in a state with a privacy law. Never choose a state where the user does not live.
 
 1. Open the form. The page checks the browser first, and that can take 10 seconds. If the check needs a click, the user does it.

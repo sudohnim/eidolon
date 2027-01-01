@@ -19,7 +19,6 @@ covers = [
 ]
 harm = "address"
 way = "form"
-search = "https://www.google.com/search?q=site%3Aprivatereports.com+OR+site%3Abackgroundcheckers.net+OR+site%3Achecksecrets.com+OR+site%3Ainmatessearcher.com+OR+site%3Amugshotlook.com+OR+site%3Apeoplesearch123.com+OR+site%3Apeoplesearcher.com+OR+site%3Apeoplesearchusa.org+OR+site%3Apersonsearchers.com+OR+site%3Aprivaterecords.net+OR+site%3Apublicsearcher.com+OR+site%3Asealedrecords.net+OR+site%3Asecretinfo.org+OR+site%3Atruthrecord.org+OR+site%3Aweinform.org+{quoted}"
 optout = "https://www.privatereports.com/api/helper/optOutLight/search"
 domains = [
     "privatereports.com",
@@ -49,7 +48,7 @@ references = ["https://github.com/leakydata/broker-remove"]
 
 All these sites have the same form, and one request counts for all of them.
 
-On 2026-12-28 the search of the site showed no list before the visitor accepts its terms. The user decides about them.
+Nobody can look there first: on 2026-12-28 the search showed no list before the visitor accepts its terms. On 2027-01-01 `peoplesearcher.com` also wanted a credit card: stop, and ask the user.
 
 1. Open the form, and choose `Remove My Information`. The other choice, `Your Privacy Choices`, does not remove a page.
 2. Give the name, the birth date, the city, the ZIP code, the state and the email address.

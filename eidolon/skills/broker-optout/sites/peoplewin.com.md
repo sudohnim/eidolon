@@ -4,7 +4,7 @@ name = "PeopleWin"
 person_check = "sometimes"
 harm = "address"
 way = "form"
-search = "https://www.google.com/search?q=site%3Apeoplewin.com+{quoted}"
+search = "https://peoplewin.com/{dashed}/{state}/{city}"
 optout = "https://peoplewin.com/optout"
 domains = ["peoplewin.com"]
 needs = ["page link", "email"]

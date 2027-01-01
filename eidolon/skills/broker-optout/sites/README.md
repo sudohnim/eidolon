@@ -7,13 +7,14 @@ You need only a browser.
 
 1. Open the file of the site, such as `spokeo.com.md`. Look in `covers` too: one request can leave several sites.
 2. Look at `broken`. If it has a reason, no request works on this site now. If `checked` is not there, nobody tried the steps yet, so go slowly.
-3. Open the link in `search`. Put your own data in place of the words in braces, and remove the braces:
+3. Open the link in `search`. Without one, the site shows no page to a visitor: continue with step 5. Put your own data in place of the words in braces, and remove the braces:
 
    | Word | Put this | Example |
    |---|---|---|
    | `{dashed}` | Your name with a dash | `Jane-Doe` |
    | `{slug}` | The same in small letters | `jane-doe` |
    | `{first}`, `{last}` | Your first name, and your last name | `Jane`, `Doe` |
+   | `{initial}` | The first letter of your last name, small | `d` |
    | `{city}` | Your city in small letters, with a dash. Without a city, remove the rest of the link. | `new-york` |
    | `{state}` | The two letters of your state. Without a state, remove the rest of the link. | `ny` |
    | `{path}` | Your name, state and city in small letters, with `+` between two words | `jane+doe/new+york/albany` |

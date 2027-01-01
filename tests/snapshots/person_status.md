@@ -37,7 +37,7 @@ Last scan: <today + 0>.
 | Sites | State | You do | Until |
 |---|---|---|---|
 | Nuwber | yours? | Say if this is the right person | any time |
-| America Phone Book, Glad I Know, United States Phone Book | to search | Open the search of the site, and look for the person | any time |
+| America Phone Book, Glad I Know, SpyDialer, United States Phone Book, InfoTracer, Kids Live Safe, PublicDataCheck, PublicInfoServices, PublicRecordReports, SearchPublicRecords, SpyFly | to search | Open the search of the site, and look for the person | any time |
 
-Left to do: 50 searches.
+Left to do: 40 searches.
 Pages: 1 yours?

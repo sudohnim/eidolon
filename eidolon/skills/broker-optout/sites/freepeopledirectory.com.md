@@ -4,7 +4,7 @@ name = "FreePeopleDirectory"
 person_check = "sometimes"
 harm = "address"
 way = "form"
-search = "https://www.google.com/search?q=site%3Afreepeopledirectory.com+{quoted}"
+search = "https://www.freepeopledirectory.com/name/{dashed}/{state}/{city}"
 optout = "https://www.freepeopledirectory.com/optout"
 domains = ["freepeopledirectory.com"]
 needs = ["page link", "email"]

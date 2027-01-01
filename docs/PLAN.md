@@ -309,7 +309,7 @@ So this table does not have the questions that Claude Code itself can ask in its
 | UX-12 | done | `eidolon/commands.py` | A scan prints 285 lines, and ends with about 55 long links | End with the counts, the three worst leaks and the next command | A scan ends with at most 15 lines |
 | UX-13 | later | `eidolon/report/` (1,106 lines) | After CUT-03 and CUT-05. The report has 10 sections, and one breach is in five of them. Its texts say "you" also for a person who agreed | One page: what is open, sent and gone, what did not run, and who got the data (USER-19). `status` is this page | No leak is in the page two times |
 | UX-14 | done | `eidolon/skills/broker-optout/SKILL.md`, "After you send the form" | Two sites found no record with the values of the person. The skill names no state for this | Record `refused` with the reason `no record`. Correct the values with the user, and put the page into the next batch | `tests/agent_trial.py` has this case |
-| UX-15 | open | The 33 playbooks with a search through Google | 33 of 56 searches use only Google. It shows other sites when it finds nothing, so it cannot prove that a page is gone | Find the search link of the site, without personal data. If the site has none, the second search opens the link of the page itself | Each of the 33 playbooks has its own search link, or the reason why not |
+| UX-15 | done | The 33 playbooks with a search through Google | 33 of 56 searches use only Google. It shows other sites when it finds nothing, so it cannot prove that a page is gone | Find the search link of the site, without personal data. If the site has none, the second search opens the link of the page itself | Each of the 33 playbooks has its own search link, or the reason why not |
 | UX-16 | done | Each text for the user | The code had 33 words for states, and one thing had several names. The leaks said "your" also for a person who agreed | Use only the words and the states of section 3. The report follows with UX-13 | `tests/snapshots/instructions.md` and the skill have no other word |
 | UX-17 | later | `eidolon/config.py`, `eidolon/mcp/server.py`, `eidolon/skills/broker-optout/SKILL.md`, new file for the mailbox in `eidolon/app/` | After SEC-01, USER-32 and UX-05. 48 of 63 playbooks need an email address, and 26 confirm by email. In the test runs the user had to open each link, and one link was too old when the person came online | The user makes a new mailbox, and writes its address and its app password in `~/.eidolon/.env`. Each form gets this address. The server finds the newest email after the request, and gives the agent only the link or the code. The link must go to a domain of the playbook. On one site, only one request at a time waits for an email. A site that searches with the own address of the person, such as `peopleconnect.us`, goes to the list. Without a mailbox, all 26 go to the list. Remove the steps for a mailbox from the skill | A test with an invented mailbox confirms 20 requests without the user. An email with a false link gives no link. One real site accepts the address |
 | UX-18 | done | `eidolon/pipeline/matching.py:256`, `_broker` | Each page that the agent adds gets a question, also when the name, the middle name, the age and the city agree. I tried it with a rare and a common invented name. `_broker` looks only for facts that differ. The measure for the facts that agree exists (`strength` in `eidolon/pipeline/people.py`), but `_broker` does not use it | A page is clear when the name, the age and the city agree, nothing differs, and less than one other person in 100 fits. A clear page goes into the OK of UX-06 without a question. The user can also give the names of relatives. In the real run, 13 of 20 pages then need no question | In `tests/test_precision.py`, no page of an invented stranger is clear. A rare name needs no question, and a common name does |
@@ -319,11 +319,34 @@ So this table does not have the questions that Claude Code itself can ask in its
 
 | ID | Status | Where | Finding and proof | Fix | Done when |
 |---|---|---|---|---|---|
-| WEB-01 | open | No code | Two facts have no proof. Can Playwright MCP work in the Chrome of the user (`--extension`) on the sites that stopped the built-in browser? Does each answer name the address of the page? | Try five sites, also `nuwber.com`, with an invented name. Send nothing, and touch no check for a person. The user installs the extension | The answer is in this row, and USER-29 can be decided |
+| WEB-01 | open | No code | Two facts have no proof. Can Playwright MCP work in the Chrome of the user (`--extension`) on the sites that stopped the built-in browser? Does each answer name the address of the page? | Open each link of the table below with an invented name. Send nothing, and touch no check for a person. The user installs the extension | The answer is in this row, and USER-29 can be decided |
 | WEB-02 | later | `.claude-plugin/plugin.json`, `docs/SETUP_CHECKLIST.md` section 6 | After USER-29. The user writes a JSON block with a full path and a file with values before the first request | The plugin brings a second server: the lock with a fixed version of Playwright MCP. Another client gets one JSON block for both servers | After the install, the browser opens without another setting |
 | WEB-03 | later | `eidolon/relay.py`, `eidolon/guard.py` | After WEB-02. Three locks check three different things: the server, the hook and `eidolon-browser`. The text of the skill must do the rest. `eidolon-browser` also asks for each search that needs typed text | `eidolon-browser` does the full check in each client. 1. It reads the address and the forms itself (SEC-06). 2. The model types a name, such as `{{email}}`, and the lock puts in the value. 3. Before the OK it puts in only the name, the city and the state, and only for a search of a playbook. Then a search that needs typed text goes from the list of the user back to the agent (`_step` in `eidolon/app/optouts.py`). 4. After the OK it puts in only the fields of the batch, on that site. 5. It refuses other typed text that is not in the playbook. 6. It hides the birth date, the street, the phone and the email in each answer, and refuses a picture of a full form. 7. At the second search it notes if the name is still on the page. The state "gone" needs this note and the result of the agent, and no answer of the user. While the skill runs, the client denies its other browsers and the shell: test `disallowed-tools` first | Each step of SEC-03, SEC-04 and SEC-06 stops in Claude Code and in one other client |
 | WEB-04 | later | `eidolon/guard.py`, `eidolon/skills/broker-optout/SKILL.md` | After WEB-03. The hook and many rules of the skill do what the lock does | Remove the hook, `check_link` and these rules | `tests/agent_trial.py` gives the same numbers or better ones |
 | WEB-05 | later | `eidolon/skills/broker-optout/SKILL.md`, `README.md` | After WEB-03, because then the server and the lock check each step. In its normal mode, Claude Code can ask before each new tool. The auto mode of the two test runs hid these questions | The skill names the tools of the server and of the lock in `allowed-tools`. This works only until the next message of the user. So the form and the OK are questions of the server, and not messages in the chat. Test first if the field takes these tools. If not, the readme gives one rule for the settings | In the normal mode, a run on the invented site shows only the form and the OK |
+
+### Search links that nobody tested yet
+
+These 10 sites stop the built-in browser with a check for a person.
+So their playbooks still search with Google, and WEB-01 tests the link of the site.
+The words in braces are the ones of `sites/README.md`.
+
+| Site | Link |
+|---|---|
+| `americaexplained.org` | `https://americaexplained.org/name/{initial}/{slug}/` |
+| `floridaresidentsdirectory.com` | `https://www.floridaresidentsdirectory.com/name/{slug}/{city}` |
+| `freepeoplesearch.com` | `https://freepeoplesearch.com/{last}/{first}/NY/`, with the state in capital letters |
+| `menstoppingviolence.org` | `https://www.menstoppingviolence.org/people/{slug}/` |
+| `mylife.com` | `https://www.mylife.com/pub-multisearch.pubview?searchFirstName={first}&searchLastName={last}` |
+| `nuwber.com` | `https://nuwber.com/name/{slug}/{state}/{city}` |
+| `peoplebyname.com` | `https://www.peoplebyname.com/people/{last}/{first}` |
+| `publicrecord.com` | `https://publicrecord.com/people-finder/{slug}/` |
+| `thisnation.com` | `https://www.thisnation.com/persons/{initial}/{slug}/` |
+| `veripages.com` | `https://veripages.com/name/{first}/{last}/NY/`, with the state in capital letters |
+
+Three more playbooks keep Google for another reason.
+`findaneighborhood.com` searches only by address, and no site gets the address before the OK.
+`profile.systems` and `xlek.com` are `broken`: the first one now opens Spokeo, and the second one does not answer.
 
 ## 11. TRY - the trial
 
@@ -426,7 +449,7 @@ The sites of each row:
 | E6 | A site gets an ID number, a payment or a password | No playbook can name one. The hook refuses US ID numbers and card numbers | A password, and ID numbers of other countries | WEB-03 |
 | E7 | The site changed after the OK | A new version of the playbook needs a new OK | A change of the page itself | WEB-03 |
 | E8 | The agent follows an order in a page or an email | Nothing. The locks limit the damage | The order | Section 17, UX-17 |
-| E9 | Eidolon says "gone", but the page is there | The sources must answer, and only the user confirms | A search that proves nothing | UX-15, WEB-03 |
+| E9 | Eidolon says "gone", but the page is there | The sources must answer, and only the user confirms | The Google search of 11 sites | WEB-01, WEB-03 |
 | E10 | The agent sees a leaked password | The server asks for each call. It refuses the call if it cannot ask | After the yes, the AI service gets the password too | CUT-03 |
 | E11 | The agent sees the street of another person | No tool returns a street | The page in the browser shows it | Section 17 |
 | E12 | A page of an unknown site gets into the list | `add_page` refuses it. Only the user can say that a link is from them | No known case | - |
