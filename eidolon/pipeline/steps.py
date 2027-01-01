@@ -64,6 +64,7 @@ def monitoring_node(state: ScanState) -> ScanState:
 
 def save_node(state: ScanState) -> ScanState:
     repository.save(state)
+    repository.keep(state)
     said = subjects.Subject(
         signs=sorted(subjects.signs(state)),
         scans={state.run_id: state.scanned_at},

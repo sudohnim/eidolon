@@ -120,6 +120,7 @@ It has all findings and the leaks. Passwords in it are masked.
 
 - `subjects/`: what the user said about each person. Test mode uses `test-subjects/`.
 - `undo/`: the old values of a profile.
+- `lock.db`: an empty file. A program that changes an answer holds it, and the others wait.
 - `local.key`: the key for the marks that replace private values.
 
 `output/` can hold scans of other people. Do not open them.

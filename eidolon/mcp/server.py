@@ -444,7 +444,7 @@ def reveal_credentials(scan_id: str) -> str:
     from eidolon.report import dossier_lines
 
     live = repository.live_state(scan_id)
-    state = repository.load(scan_id)
+    state = live or repository.load(scan_id)
     lines = dossier_lines(state)
     if not lines:
         return f"No leaked credentials on record for scan {scan_id}."

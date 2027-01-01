@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import json
 import logging
+import sqlite3
 import threading
 import uuid
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -35,7 +36,28 @@ _KEPT = {
     *("mine", "not_mine", "start_from"),
     *("location_city", "location_state", "location_zip"),
 }
-_LOCK = threading.Lock()
+_THREADS = threading.RLock()
+_held = False
+
+
+@contextmanager
+def alone() -> Iterator[None]:
+    """One at a time, also between programs: each chat has its own server."""
+    global _held
+    with _THREADS:
+        if _held:
+            yield
+            return
+        folder = repository.output_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        # a lock of SQLite works on each system, and ends with its program
+        with closing(sqlite3.connect(folder / "lock.db", timeout=60)) as lock:
+            lock.execute("BEGIN EXCLUSIVE")
+            _held = True
+            try:
+                yield
+            finally:
+                _held = False
 
 
 class Subject(BaseModel):
@@ -201,14 +223,14 @@ def _every() -> list[Subject]:
 
 
 def everyone() -> list[Subject]:
-    with _LOCK:
+    with alone():
         return _every()
 
 
 @contextmanager
 def edit(state: ScanState) -> Iterator[Subject]:
     """The file of the person of this scan. It is saved at the end."""
-    with _LOCK:
+    with alone():
         same = _same(Subject.of(state), _every())
         subject = _join(same)
         yield subject
@@ -220,7 +242,7 @@ def edit(state: ScanState) -> Iterator[Subject]:
 
 def person_of(state: ScanState) -> Subject:
     """What is known about the person of this scan. A change to it is not saved."""
-    with _LOCK:
+    with alone():
         return _join(_same(Subject.of(state), _every()))
 
 
@@ -265,7 +287,7 @@ def scans_of(scan_id: str) -> set[str]:
 def forget(scan_ids: set[str]) -> None:
     """Delete these scans, and the file of each person who has no other scan."""
     everyone()
-    with _LOCK:
+    with alone():
         for scan_id in scan_ids:
             repository.delete(scan_id)
         for path in repository.output_dir().glob("*subjects/*.json"):

@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import logging
 import uuid
-from collections.abc import Collection
+from collections.abc import Callable, Collection
+from functools import wraps
+from typing import Concatenate
 
 from pydantic import BaseModel
 
@@ -75,6 +77,21 @@ def verify_scan(
     return run_scan(ScanRequest.of(state), authorization, run_id)
 
 
+def change[**P](
+    step: Callable[Concatenate[ScanState, P], ScanState],
+) -> Callable[Concatenate[ScanState, P], ScanState]:
+    """A change starts from the newest copy on the disk, and no other program can
+    change the scan at the same time."""
+
+    @wraps(step)
+    def alone(state: ScanState, *args: P.args, **kwargs: P.kwargs) -> ScanState:
+        with subjects.alone():
+            return step(repository.load(state.run_id), *args, **kwargs)
+
+    return alone
+
+
+@change
 def decide(state: ScanState, mine: list[str], not_mine: list[str]) -> ScanState:
     """Apply the decisions of the user to a finished scan, with no new search."""
     from eidolon.pipeline.steps import judge_again
@@ -102,6 +119,7 @@ def _meant(state: ScanState, said: list[str]) -> list[str]:
     return out
 
 
+@change
 def answer(state: ScanState, leak_ids: list[str], status: str) -> ScanState:
     """Record that the user did a change, does not want it, or opens it again."""
     if wrong := set(leak_ids) - {x.id for x in state.leaks}:
@@ -121,11 +139,13 @@ def answer(state: ScanState, leak_ids: list[str], status: str) -> ScanState:
 
 def plan_of(scan_id: str) -> ScanState:
     """A finished personal scan with its list of leaks."""
-    state = repository.load(scan_id)
-    # a scan of an older version has no list
-    return state if state.leaks else replan(state)
+    with subjects.alone():
+        state = repository.load(scan_id)
+        # a scan of an older version has no list
+        return state if state.leaks else replan(state)
 
 
+@change
 def add_page(state: ScanState, page: SeenPage, from_user: bool) -> ScanState:
     """Record what a page showed in the browser. Raises ValueError for a page of an
     unknown site, unless the user gave the link."""

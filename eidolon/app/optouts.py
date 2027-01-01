@@ -9,7 +9,7 @@ from collections.abc import Collection
 from datetime import date, datetime, timezone
 from typing import Any, Literal
 
-from eidolon.app.runner import add_page, answer
+from eidolon.app.runner import add_page, answer, change
 from eidolon.core import subjects
 from eidolon.core.findings import BrokerExposure, BrokerRecord, Confidence
 from eidolon.core.optout import Approval, OptOut, SiteStatus
@@ -283,6 +283,7 @@ def _row(
     }
 
 
+@change
 def record(
     state: ScanState, site: str, status: SiteStatus, page: str = "", reason: str = ""
 ) -> ScanState:
@@ -313,6 +314,7 @@ def record(
     return _save(state, [*before, *gone, new], gone)
 
 
+@change
 def approve(state: ScanState, batch: list[Approval]) -> ScanState:
     """Keep what the user approved: all of the batch, or nothing."""
     pages = pages_of(state, subjects.person_of(state).optouts)

@@ -50,12 +50,15 @@ def output_dir() -> Path:
     return Path(config.get("RESULTS_OUTPUT_PATH"))
 
 
-def save(state: ScanState) -> Path:
-    """Write the scan, and keep it in memory for the reveal gate."""
-    state.run_id = state.run_id or uuid.uuid4().hex[:8]
+def keep(state: ScanState) -> None:
+    """Keep a scan of this session in memory: its file has no password."""
     _live[state.run_id] = state
     while len(_live) > 20:
         _live.pop(next(iter(_live)))
+
+
+def save(state: ScanState) -> Path:
+    state.run_id = state.run_id or uuid.uuid4().hex[:8]
     old = scan_path(state.run_id)
     name = f"{state.scanned_at.astimezone():%Y-%m-%d}_{state.run_id}.json"
     data = _pack(state.model_dump(mode="json", exclude=_COPIES))
@@ -115,8 +118,6 @@ def live_state(scan_id: str) -> ScanState | None:
 
 def load(scan_id: str) -> ScanState:
     """A finished scan. Raises an error that the user can read."""
-    if state := live_state(scan_id):
-        return state
     data = load_scan_state(scan_id)
     if not is_personal(data):
         raise ValueError(

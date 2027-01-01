@@ -1,11 +1,14 @@
 """One file for each person: it keeps what the user said over all scans."""
 
 import json
+import subprocess
+import sys
 from datetime import timedelta
 
 import pytest
 
 from eidolon import fix
+from eidolon.app import runner
 from eidolon.core import repository, subjects
 from eidolon.core.leaks import Leak
 from eidolon.core.request import ScanRequest
@@ -164,3 +167,79 @@ def test_delete_removes_one_scan_then_the_person(folder, monkeypatch):
     repository.save(other)
     fix.main(["delete", "--older-than", "7", "--yes"])
     assert files(folder) == 0 and not repository.list_scans()
+
+
+def programs(*codes):
+    """Run each code in its own program. All of them start their work together."""
+    head = (
+        "from eidolon.app import runner\n"
+        "from eidolon.core import repository, subjects\n"
+        "from eidolon.core.pages import SeenPage\n"
+        "input(print('ready', flush=True) or '')\n"
+    )
+    started = [
+        subprocess.Popen(
+            [sys.executable, "-c", head + code],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        for code in codes
+    ]
+    for program in started:
+        assert program.stdout.readline() == "ready\n"
+    for program in started:
+        program.stdin.write("\n")
+        program.stdin.flush()
+    assert [program.wait() for program in started] == [0] * len(codes)
+
+
+def test_two_programs_keep_every_answer():
+    state = scan(**JANE)
+    code = """
+state = repository.load("SCAN")
+for number in range(40):
+    with subjects.edit(state) as person:
+        person.mine.append(f"WHO{number}")
+"""
+    code = code.replace("SCAN", state.run_id)
+    programs(code.replace("WHO", "a"), code.replace("WHO", "b"))
+    assert len(subjects.person_of(state).mine) == 80
+
+
+def test_two_programs_change_one_scan_at_the_same_time():
+    """Each one has read the scan before the other one changes it."""
+    who = {"name": "Jane Quackenbush", "city": "Albany", "state": "NY"}
+    scan_id = runner.run_scan(ScanRequest(email="you@example.com", **who)).scan_id
+    leaks = repository.load(scan_id).leaks
+    answers = [x.id for x in leaks if x.status == "open"]
+    values = [x.fix.inputs["values"][0] for x in leaks if x.status == "undecided"]
+    assert len(answers) >= 10 and len(values) >= 4
+    code = """
+state = repository.load("SCAN")
+for id_ in ANSWERS:
+    runner.answer(state, [id_], "done")
+for value in VALUES:
+    runner.decide(state, [], [value])
+for number in range(5):
+    url = f"https://nuwber.com/person/WHO{number}"
+    page = SeenPage(url=url, name="Jane Quackenbush", addresses=["Albany, NY"])
+    runner.add_page(state, page, False)
+"""
+    code = code.replace("SCAN", scan_id)
+    programs(
+        *(
+            code.replace("ANSWERS", str(answers[n:10:2]))
+            .replace("VALUES", str(values[n:4:2]))
+            .replace("WHO", "ab"[n])
+            for n in (0, 1)
+        )
+    )
+    state = repository.load(scan_id)
+    status = {x.id: x.status for x in state.leaks}
+    assert {status[x] for x in answers[:10]} == {"done"}
+    assert set(values[:4]) <= set(state.not_mine)
+    pages = {r.url for f in state.findings for r in getattr(f, "records", [])}
+    assert {
+        f"https://nuwber.com/person/{w}{n}" for w in "ab" for n in range(5)
+    } <= pages

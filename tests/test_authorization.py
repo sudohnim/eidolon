@@ -75,7 +75,7 @@ def test_each_reveal_is_in_the_audit_log(tmp_path, monkeypatch):
     monkeypatch.setenv("TEST_MODE", "false")
     found = Credential(dedup_key="c", database="Shop", password="hunter2")
     who = Authorization(operator="analyst", reason="IR case 42")
-    repository.save(ScanState(run_id="abcd1234", findings=[found], authorization=who))
+    repository.keep(ScanState(run_id="abcd1234", findings=[found], authorization=who))
     log = tmp_path / AUDIT_LOG_NAME
     assert "hunter2" in server.reveal_credentials("abcd1234")
     server.reveal_credentials("abcd1234")
