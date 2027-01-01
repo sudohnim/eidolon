@@ -88,3 +88,13 @@ def test_the_entry_of_the_registry_agrees_with_the_code():
     }
     # PyPI shows the readme, and the registry looks for this line in it
     assert f"mcp-name: {server['name']}" in (ROOT / "README.md").read_text()
+
+
+def test_the_plugin_and_the_readme_start_the_same_programs():
+    scripts = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["scripts"]
+    plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
+    [block] = re.findall(r"```json\n(.*?)```", (ROOT / "README.md").read_text(), re.S)
+    for servers in (plugin["mcpServers"], json.loads(block)["mcpServers"]):
+        programs = {name: x["args"][-1] for name, x in servers.items()}
+        assert programs == {"eidolon": "eidolon-mcp", "browser": "eidolon-browser"}
+        assert set(programs.values()) <= set(scripts)

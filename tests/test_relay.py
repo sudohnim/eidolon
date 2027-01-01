@@ -269,3 +269,28 @@ def test_the_program_stands_between_the_client_and_the_browser(tmp_path):
         click = {"id": 3, "method": "tools/call", "params": {"name": "browser_click"}}
         # this browser cannot show its page
         assert say(json.dumps(click))["result"]["isError"]
+
+
+def test_without_a_command_it_starts_chrome_with_its_own_profile(tmp_path):
+    fake = tmp_path / "npx"
+    fake.write_text(
+        f"#!{sys.executable}\n"
+        "import json, os, sys\n"
+        "open('page.yml', 'w').close()\n"
+        "print(json.dumps({'args': sys.argv[1:], 'folder': os.getcwd()}), flush=True)\n"
+        "sys.stdin.read()\n"
+    )
+    fake.chmod(0o755)
+    env = {"HOME": str(tmp_path), "PATH": str(tmp_path), "TMPDIR": str(tmp_path)}
+    command = [sys.executable, "-m", "eidolon.relay"]
+    run = subprocess.run(command, input="", capture_output=True, text=True, env=env)
+    seen = json.loads(run.stdout)
+    assert seen["args"][:2] == ["-y", relay.PLAYWRIGHT]
+    assert str(tmp_path / ".eidolon/browser") in seen["args"]
+    # its files stay in a folder that goes away
+    assert seen["args"][seen["args"].index("--output-dir") + 1] in seen["folder"]
+    assert not list(tmp_path.glob("eidolon-browser-*"))
+
+    fake.unlink()
+    run = subprocess.run(command, input="", capture_output=True, text=True, env=env)
+    assert run.returncode and "needs Node.js" in run.stderr

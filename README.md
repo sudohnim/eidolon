@@ -43,7 +43,8 @@ No API key is necessary. The [setup guide](docs/SETUP_CHECKLIST.md) lists the ke
 /plugin install eidolon --marketplace sudohnim/eidolon
 ```
 
-The plugin has the MCP server and the skills.
+The plugin has the MCP server, the browser for the people-search sites, and the skills.
+The browser needs Chrome and [Node.js](https://nodejs.org).
 Then say "scan my email" or "what can strangers find about me?".
 To add keys, write them in `~/.eidolon/.env`.
 
@@ -56,6 +57,10 @@ To add keys, write them in `~/.eidolon/.env`.
       "command": "uvx",
       "args": ["--from", "git+https://github.com/sudohnim/eidolon", "eidolon-mcp"],
       "env": { "HIBP_API_KEY": "..." }
+    },
+    "browser": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/sudohnim/eidolon", "eidolon-browser"]
     }
   }
 }
@@ -63,7 +68,7 @@ To add keys, write them in `~/.eidolon/.env`.
 
 For a local clone, use `"command": "uv"` and `"args": ["run", "--directory", "/absolute/path/to/eidolon", "eidolon-mcp"]`.
 A client without the skills gets the same steps from the tool `get_steps`.
-For the people-search sites, put `eidolon-browser` in front of its browser: see [the checklist](docs/SETUP_CHECKLIST.md).
+The server `browser` is for the people-search sites. It needs Chrome and Node.js: see [the checklist](docs/SETUP_CHECKLIST.md).
 
 | Tool | What it does |
 |---|---|
@@ -117,7 +122,7 @@ A search each 4 months is sufficient.
 Claude Code can also do the searches without you:
 
 ```bash
-EIDOLON_UNATTENDED=true claude -p "/eidolon:broker-optout Do the searches that are due" --max-turns 100 --allowedTools "Skill,mcp__plugin_eidolon_eidolon,mcp__playwright"
+EIDOLON_UNATTENDED=true claude -p "/eidolon:broker-optout Do the searches that are due" --max-turns 100 --allowedTools "Skill,mcp__plugin_eidolon_eidolon,mcp__plugin_eidolon_browser"
 ```
 
 - `EIDOLON_UNATTENDED` is the lock: the server and the hook refuse each step that sends, decides or confirms, also if a page asks for it.
@@ -141,10 +146,11 @@ In a clone of this repository, the skill `update-playbook` also corrects the ste
 
 - Each person has one folder: `output/people/<id>/`. It has one JSON file for each scan, and what you said: who the person is, which pages and leaks are theirs, which changes are done, and each request to a site. A later scan uses it.
 - The details of the person are in `details.toml` there. You can change this file.
-- The folder also has a log of the scans, and the old values of a GitHub profile before a change.
+- The folder also has a log of the scans.
 - `output/` is in a clone with a `.env` file, and in `~/.eidolon/` in all other cases. `RESULTS_OUTPUT_PATH` changes it.
-- No name of a file or a folder shows the person, except `github-<login>.json`. Passwords in the files are masked.
+- No name of a file or a folder shows the person. Passwords in the files are masked.
 - The files in `output/` have the full addresses. No report and no tool shows a street: you see the city, the state and a mark.
+- The browser of eidolon has its own profile in `~/.eidolon/browser`, with the history of the sites. To remove it, close the window and delete the folder.
 - The command `delete` deletes all data of a person, or with `--older-than` only the old scans.
 
 ## Intended use
@@ -167,7 +173,7 @@ This is what stops a wrong use today:
 | A thief who has your email address | See your leaked passwords | Eidolon shows only the length and the first character. |
 | A person who has your computer | Read your scans and your answers | The login and the disk encryption of your computer. `eidolon delete` removes all data of a person. |
 | An employer or a landlord | Check a person without their consent | The law of some places, such as the FCRA in the US. Eidolon asks for the consent, but it cannot check the answer. |
-| The author of a false page or email | Give orders to your AI agent, or send it to a false site | Nothing stops the order itself. Eidolon tells the agent that a page is only data, and it limits a wrong step. The server asks you before it scans a new person, and for each batch, and `check_link` refuses a link outside the playbook. In Claude Code, the skill `broker-optout` has a hook. It asks you before another site, and before each click and each typed text until you give the OK for a batch. It refuses each script, except one that only reads the forms. The other skills have no hook. In another client, `eidolon-browser` does the same, if you put it in front of the browser. It also stops a form that sends to another site. |
+| The author of a false page or email | Give orders to your AI agent, or send it to a false site | Nothing stops the order itself. Eidolon tells the agent that a page is only data, and it limits a wrong step. The server asks you before it scans a new person, and for each batch, and `check_link` refuses a link outside the playbook. In Claude Code, the skill `broker-optout` has a hook. It asks you before another site, and before each click and each typed text until you give the OK for a batch. It refuses each script, except one that only reads the forms. The other skills have no hook. The browser of eidolon does the same in each client, and it also stops a form that sends to another site. |
 | A person who changes a public playbook | Send the data of many people to a stranger | No playbook can ask for an ID, a payment or a password. The check of the project marks a new domain, link or field. GitHub asks for one review, but an administrator of the project can merge without it. |
 | A helper of several people | Mix their data | One folder for each person, and one batch for each person |
 

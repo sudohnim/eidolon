@@ -73,73 +73,27 @@ The [readme](../README.md#install) has the plugin and the configuration for each
 uv run eidolon-mcp
 ```
 
-## 5. A browser for the people-search sites (optional)
+## 5. The browser for the people-search sites
 
-The skill `broker-optout` fills forms with a browser that your AI client can move.
-The browser of the client works. After your OK, eidolon then gives the model the values that each form needs.
-[Playwright MCP](https://github.com/microsoft/playwright-mcp) can take the values from a file on your computer.
-The model types them by their names.
+The skill `broker-optout` fills forms in a Chrome window of its own.
+The program `eidolon-browser` opens it, and checks each step before it starts.
 
-Write the file `~/.eidolon/me.env`, with only the values that the forms need:
+1. Install [Chrome](https://www.google.com/chrome/) and [Node.js](https://nodejs.org).
+2. With the plugin, do nothing more. In another client, copy the JSON block with the two servers from the [readme](../README.md).
 
-```
-MY_FIRST_NAME=Jane
-MY_LAST_NAME=Doe
-MY_EMAIL=jane@example.com
-MY_CITY=Albany
-MY_STATE=New York
-```
+The first start downloads [Playwright MCP](https://github.com/microsoft/playwright-mcp), always in the same version.
+The window has its own profile in `~/.eidolon/browser`, without your logins and your extensions.
+This folder has the history of the sites. Close the window, and you can delete the folder.
+Only one client at a time can use it.
 
-Let only your user read it:
-
-```bash
-chmod 600 ~/.eidolon/me.env
-```
-
-Add the browser to the configuration of your client, with the full path of the file:
-
-```json
-{
-  "mcpServers": {
-    "playwright": {
-      "command": "npx",
-      "args": ["@playwright/mcp@0.0.88", "--secrets", "/Users/you/.eidolon/me.env"]
-    }
-  }
-}
-```
-
-A client other than Claude Code has no hook, so put `eidolon-browser` in front of the browser:
-
-```json
-{
-  "mcpServers": {
-    "playwright": {
-      "command": "uvx",
-      "args": ["--from", "git+https://github.com/sudohnim/eidolon", "eidolon-browser", "npx", "@playwright/mcp@0.0.88", "--secrets", "/Users/you/.eidolon/me.env"]
-    }
-  }
-}
-```
-
-It stops each step that types or clicks on a site before your OK for the batch, and each link of a page outside the batch.
+`eidolon-browser` stops each step that types or clicks on a site before your OK for the batch, and each link of a page outside the batch.
 It reads the page before each of these steps, and stops the step if the page or its form belongs to another site.
 Give it the same `RESULTS_OUTPUT_PATH` as `eidolon-mcp`, if you set one: it reads your OKs there.
-Remove the other browsers from this client, because it checks only its own.
+Turn off the other browsers of this client, because it checks only its own.
 If the client cannot show a question of the server, the server records no answer and no OK.
 Then run `eidolon answer` in a terminal, and answer there.
 
-Then tell the agent the names in the file, not the values.
 Keep the window visible, because some sites refuse a browser without one.
-
-The names hide the values in most replies, but this is no protection against the model:
-
-- A picture of the page shows each value.
-- A page can show a value in another form, such as capitals. The model then sees it.
-- The list of requests and the files of the tool can have the values.
-- A list, such as the state, needs the value itself.
-
-So let the agent take no picture of a full form, and read no list of requests.
 
 ## 6. A mailbox for the answers of the sites (optional)
 

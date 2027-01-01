@@ -11,6 +11,10 @@
     "eidolon": {
       "command": "uv",
       "args": ["run", "--frozen", "--no-dev", "--project", "${CLAUDE_PLUGIN_ROOT}", "eidolon-mcp"]
+    },
+    "browser": {
+      "command": "uv",
+      "args": ["run", "--frozen", "--no-dev", "--project", "${CLAUDE_PLUGIN_ROOT}", "eidolon-browser"]
     }
   }
 }

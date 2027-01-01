@@ -1,7 +1,7 @@
-"""A program between an AI client and its browser server: it checks each step.
+"""The browser of eidolon: Playwright MCP behind a lock that checks each step.
 
-A client without the hook of Claude Code starts it: eidolon-browser COMMAND...
-The browser server is Playwright MCP, or has the same tools and answers.
+eidolon-browser              Chrome with a profile of its own
+eidolon-browser COMMAND...   another browser server with the same tools and answers
 """
 
 from __future__ import annotations
@@ -9,19 +9,23 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 from collections.abc import Callable
 from queue import Queue
 from typing import IO, Any
 from urllib.parse import urlsplit
 
-from eidolon import guard
+from eidolon import config, guard
 from eidolon.core.logging import configure_logging
 from eidolon.core.playbooks import playbook_of
 from eidolon.report.sanitize import sanitize_inline
 
+#: a fixed version, because the lock reads its answers
+PLAYWRIGHT = "@playwright/mcp@0.0.88"
 Message = dict[str, Any]
 Send = Callable[[Message], None]
 #: the address of the frame of an element, and each address that its form sends to.
@@ -227,27 +231,45 @@ def _writer(out: IO[str]) -> Send:
     return send
 
 
+def _command(files: str) -> list[str]:
+    """Chrome with its own profile. Its other files go to ``files``."""
+    if not (npx := shutil.which("npx")):
+        sys.exit("eidolon-browser needs Node.js: https://nodejs.org")
+    profile = ["--browser", "chrome", "--user-data-dir", str(config.HOME / "browser")]
+    # no file has a page of the person, and no upload takes a file of the user
+    private = ["--output-dir", files, "--ignore-roots", "--snapshot-mode", "none"]
+    quiet = ["--codegen", "none", "--no-webmcp"]
+    return [npx, "-y", PLAYWRIGHT, *profile, *private, *quiet]
+
+
 def main() -> None:
-    if not (command := sys.argv[1:]):
-        sys.exit("Usage: eidolon-browser COMMAND...   the command of a browser server")
     os.umask(0o077)
     configure_logging()
+    files = tempfile.mkdtemp(prefix="eidolon-browser-")
+    given = sys.argv[1:]
     browser = subprocess.Popen(
-        command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8"
+        given or _command(files),
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        encoding="utf-8",
+        cwd=None if given else files,
     )
     assert browser.stdin and browser.stdout
     relay = Relay(_writer(sys.stdout), _writer(browser.stdin))
 
     def answers() -> None:
         _messages(browser.stdout, relay.from_browser)  # type: ignore[arg-type]
+        code = browser.wait()
+        shutil.rmtree(files, ignore_errors=True)
         # without the browser server, the client must see the end
-        os._exit(browser.wait())
+        os._exit(code)
 
     for work in (answers, relay.work):
         threading.Thread(target=work, daemon=True).start()
     _messages(sys.stdin, relay.from_client)
     browser.stdin.close()
     browser.wait()
+    shutil.rmtree(files, ignore_errors=True)
 
 
 if __name__ == "__main__":
