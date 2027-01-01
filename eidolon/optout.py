@@ -16,6 +16,7 @@ from eidolon.core.pages import SeenPage
 from eidolon.core.playbooks import playbook_of, steps_for
 from eidolon.core.state import ScanState
 from eidolon.core.streets import hider
+from eidolon.mcp import questions
 from eidolon.pipeline.closing import safe_link
 from eidolon.report.sanitize import sanitize_inline
 from eidolon.sources.registry import resolve_name
@@ -25,7 +26,7 @@ Row = dict[str, Any]
 Ask = Callable[[str, str], str]
 #: what one answer decides about one page
 QUESTIONS = {
-    "ask": "Is this page about you? A yes is also the OK for the request.",
+    "ask": "Is this page about {}? A yes is also the OK for the request.",
     "gone": "A search did not show this page. Is it gone?",
 }
 #: the answers of each step: the key, the text and the status
@@ -80,8 +81,9 @@ def run(state: ScanState, ask: Ask) -> None:
         left = ", ".join(f"{name}: {count}" for name, count in now["left"].items())
         print(f"\nLEFT  {left}")
         if step in QUESTIONS:
-            _show(rows[0])
-            answer = ask(f"  {QUESTIONS[step]} [y]es  [n]o  [l]ater  [q]uit:", "ynl")
+            _show(state.person, step, rows[:1])
+            text = QUESTIONS[step].format(questions.you(people.load(state.person)))
+            answer = ask(f"  {text} [y]es  [n]o  [l]ater  [q]uit:", "ynl")
             if answer == "q":
                 return
             if answer == "l":
@@ -165,7 +167,8 @@ def _read(question: str) -> str:
 def _pages(state: ScanState, site: str) -> list[tuple[SeenPage, bool]]:
     """The pages that the user found, and if each one is about them."""
     name, out = resolve_name(state) or "", []
-    while url := _read("  Link of a page with your name (Enter: no more): "):
+    who = questions.you(people.load(state.person))
+    while url := _read("  Link of a page with the name (Enter: no more): "):
         address = _read("  An address on it (Enter: none): ")
         try:
             page = SeenPage(url=url, name=name, addresses=[address] if address else [])
@@ -175,19 +178,22 @@ def _pages(state: ScanState, site: str) -> list[tuple[SeenPage, bool]]:
         if not (page.site and page.site.site == site):
             print(f"  This is no page of {site}.")
             continue
-        mine = _read("  Is this page about you? [y]es [n]o: ").lower()
+        mine = _read(f"  Is this page about {who}? [y]es [n]o: ").lower()
         out.append((page, mine[:1] == "y"))
     return out
 
 
-def _show(row: Row) -> None:
-    """One page, and what the site gets in a request."""
-    shows = row.get("shows") or {}
-    facts = [row["link"], shows.get("name"), shows.get("age")]
-    facts += [*shows.get("addresses", [])[:3], *shows.get("relatives", [])[:3]]
-    print(f"\n  {row['name']}  {sanitize_inline(', '.join(filter(None, facts)))}")
-    print(f"    needs: {', '.join(row['needs'])}")
-    print(f"    goes to: {', '.join(row['domains'])}")
+def _show(person: str, step: str, rows: list[Row]) -> None:
+    """The pages, and what their sites get in a request."""
+    for row in rows:
+        shows = row.get("shows") or {}
+        facts = [row["link"], shows.get("name"), shows.get("age")]
+        facts += [*shows.get("addresses", [])[:3], *shows.get("relatives", [])[:3]]
+        print(f"\n  {row['name']}  {sanitize_inline(', '.join(filter(None, facts)))}")
+        print(f"    goes to: {', '.join(row['domains'])}")
+    if step != "gone":
+        values = questions.what_sites_get(people.load(person), rows)
+        print("\n" + textwrap.indent(values, "  "))
 
 
 def _batch(person: str, step: str, rows: list[Row], ask: Ask) -> bool:
@@ -201,8 +207,7 @@ def _batch(person: str, step: str, rows: list[Row], ask: Ask) -> bool:
         print("\nThese sites know nobody with your details.")
         print(f"  To correct them first, run 'eidolon start {person}'.")
     print("\nTHE BATCH")
-    for row in rows:
-        _show(row)
+    _show(person, step, rows)
     return ask("\nDo you want to send these requests? [y]es [n]o:", "yn") == "y"
 
 

@@ -59,7 +59,7 @@ def results(status, site="nuwber.com", **more):
 ELSEWHERE = {"url": "https://jane.example/me", "gone": True}
 CALLS = [
     ("update_plan", {"mine": [NUWBER]}, "About you"),
-    ("approve", {}, "about another person (1)"),
+    ("approve", {}, "1 page can be about another person"),
     ("add_page", {"page": ELSEWHERE, "link_from_user": True}, "Is this page gone?"),
     (
         "add_page",
@@ -110,10 +110,19 @@ def test_one_question_has_all_pages(person):
     said = {f"page_{at[links[22]]}": True, f"page_{at[links[23]]}": False}
     said |= {"send": [at[x] for x in links[1:20]], "gone": [at[links[20]]]}
     result, [asked] = call("approve", "accept", said, person=person)
-    for text in ("remove your pages (20)", "another person (3)", "your pages (2)"):
-        assert text in asked
-    assert links[22] in asked and "Troy, NY" in asked
-    assert "Elm" not in asked and "Oak" not in asked
+    *text, schema = asked.splitlines()
+    assert text == [
+        f"{JANE.name}, Albany, NY: Ask to remove 20 pages? Nobody can take it back.",
+        "3 pages can be about another person. A yes is also the OK.",
+        "A new search does not show 2 pages.",
+    ]
+    assert links[22] in asked and "Troy, NY" in asked and "Elm" not in asked
+    # each value is there one time, with its sites
+    said = json.loads(schema)["properties"]["send"]["description"]
+    for value in (JANE.email, JANE.address, JANE.zip, JANE.birth_date):
+        assert asked.count(value) == said.count(value) == 1
+    assert JANE.phone not in asked  # none of these sites wants it
+    assert len([*text, *said.splitlines()]) <= 15
 
     state = repository.load(person)
     status = {p.page: p.status for p in people.requests_of(state)}
@@ -127,6 +136,28 @@ def test_one_question_has_all_pages(person):
     }
     left = json.loads(result.content[0].text)["left"]
     assert (left["approve"], left["list"] > 1) == (1, True)
+
+
+def test_the_question_says_the_same_facts_one_time(person):
+    shown = {"name": "Jane Quackenbush", "age": "41", "addresses": [HOME]}
+    pages = {
+        "https://radaris.com/p/1": shown,
+        "https://www.spokeo.com/p/1": shown,
+        "https://www.yellowpages.com/p/1": shown | {"name": "Jane R Quackenbush"},
+    }
+    for link, facts in pages.items():
+        server.add_page(SeenPage(url=link, **facts), person=person)
+    server.update_plan(person, mine=[*pages], not_mine=[NUWBER])
+    _, [asked] = call("approve", "decline", person=person)
+    send = json.loads(asked.splitlines()[-1])["properties"]["send"]
+    assert {x["title"] for x in send["items"]["anyOf"]} == {
+        *("Radaris", "Spokeo"),
+        "YellowPages: Jane R Quackenbush, 41, Albany, NY",
+    }
+    first, *values = send["description"].splitlines()
+    usual = "Jane Quackenbush, 41, Albany, NY"
+    assert first == f"A page without another text shows {usual}"
+    assert not any("Oak" in x for x in values)  # none of these sites wants it
 
 
 def test_an_answer_counts_only_for_its_question(person):
@@ -164,7 +195,7 @@ def test_each_field_has_what_a_client_can_show(person):
     assert all(len(x["title"]) < 50 for x in fields.values())
     assert "default" not in next(x for x in fields.values() if x["type"] == "boolean")
     # the user sees what each site gets, and who reads the email
-    assert "YellowPages (dpo@thryv.com): page link, name" in schema
+    assert "By email, without a form: YellowPages (dpo@thryv.com)" in schema
     assert "required" not in json.loads(schema)
 
 

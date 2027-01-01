@@ -33,6 +33,7 @@ from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
 from eidolon.core.streets import hider, home
 from eidolon.pipeline.leaks.brokers import DROP, deletion_request, deletion_right
+from eidolon.pipeline.leaks.common import some
 from eidolon.pipeline.look import site_links
 from eidolon.utils import counted
 
@@ -341,7 +342,7 @@ def to_correct(state: ScanState, rows: list[dict[str, Any]]) -> dict[str, str]:
             for need in row["correct"] if row["step"] == step else []:
                 sites.setdefault(field_of(need), {})[row["name"]] = None
         for field, names in sites.items():
-            said = f"{text} {', '.join(names)}."
+            said = f"{text} {some(names, 3)}."
             out[field] = f"{out[field]} {said}" if field in out else said
     return out
 

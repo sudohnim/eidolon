@@ -651,7 +651,7 @@ def test_the_same_loop_works_on_the_command_line(person, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert next(given, None) is None
     assert "Give the full link" in out and "This is no page of nuwber.com" in out
-    assert "needs: page link" in out and "goes to: nuwber.com" in out
+    assert "each site can get this" in out and "goes to: nuwber.com" in out
     assert f"Nuwber  {NUWBER}, Jane Quackenbush, {label(HOME)}" in out
     assert "Never go around the block." in out
     assert [x.split("/")[2] for x in opened] == ["www.google.com", "nuwber.com"]

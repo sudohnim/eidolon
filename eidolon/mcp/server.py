@@ -271,7 +271,7 @@ async def approve(person: str = "") -> dict:
     known = people.load(one.id)
     rows, typed = optouts.to_answer(state), questions.typed(known)
     look = optouts.to_correct(state, rows)
-    question = questions.about_pages(rows, hider(state), typed, look)
+    question = questions.about_pages(known, rows, hider(state), look)
     said = await mcp.ask(question, "approve", {"person": state.person})
     new = typed | {name: getattr(said, name) for name in look}
     told = await _told(new, known.details.doubt) if new != typed else None

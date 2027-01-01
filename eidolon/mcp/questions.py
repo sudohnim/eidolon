@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import shlex
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Collection, Sequence
 from typing import Any, NamedTuple, get_args
 from urllib.parse import urlsplit
 
@@ -19,7 +19,9 @@ from eidolon.core.pages import SeenPage
 from eidolon.core.playbooks import Need, playbook_of, playbooks
 from eidolon.core.request import problems
 from eidolon.core.streets import hider, town
+from eidolon.pipeline.leaks.common import listed
 from eidolon.report.sanitize import sanitize_inline
+from eidolon.utils import counted
 
 Row = dict[str, Any]
 Hide = Callable[[Any], Any]
@@ -205,53 +207,99 @@ def _line_of(name: str, value: str, why: str) -> Any:
 
 #: what the user says about a page -> the line of the question
 _PAGES = {
-    "approve": "Ask these sites to remove your pages ({})? Nobody can take it back.",
-    "ask": "Some pages can be about another person ({}). A yes is also the OK.",
-    "gone": "A new search does not show some of your pages ({}).",
-    "check": "Some sites found nobody with your values ({}). Correct a value first.",
+    "approve": "Ask to remove {}? Nobody can take it back.",
+    "ask": "{} can be about another person. A yes is also the OK.",
+    "gone": "A new search does not show {}.",
+    "check": "The sites of {} found nobody. Correct a value first.",
 }
 
 
 def about_pages(
-    rows: list[Row], hide: Hide, said: dict[str, str], look: dict[str, str]
+    one: people.Person, rows: list[Row], hide: Hide, look: dict[str, str]
 ) -> Question:
     """One question for all pages: which requests go out, which pages are theirs, and
     which pages are gone. ``look`` has the details that the user corrects first, and
     the reason. ``said_of`` reads the answer."""
     count = Counter("approve" if x["step"] == "add" else x["step"] for x in rows)
-    text = "\n".join(x.format(count[step]) for step, x in _PAGES.items() if count[step])
+    text = "\n".join(
+        x.format(counted(count[step], "page"))
+        for step, x in _PAGES.items()
+        if count[step]
+    )
     asked = {f"{n}": row for n, row in enumerate(rows)}
     send = {n: x for n, x in asked.items() if x["step"] in ("approve", "add", "check")}
     gone = {n: x for n, x in asked.items() if x["step"] == "gone"}
+    said, facts = typed(one), {n: hide(_facts(x)) for n, x in asked.items()}
     fields = {x: _line_of(x, said[x], look[x]) for x in said if x in look}
+    gets = [what_sites_get(one, [x for x in rows if x["step"] != "gone"], look)]
     if send:
-        about = f"What each site gets:\n{_gets(list(send.values()))}"
+        # most pages show the same, so the question says it one time
+        [(usual, _)] = Counter(facts[n] for n in send).most_common(1)
+        gets.insert(0, f"A page without another text shows {usual}")
         # what the user left out before stays out until they tick it
         ticked = [n for n, x in send.items() if x["correct"] or not x["user"]]
-        lines = {n: hide(_line(x)) for n, x in send.items()}
-        fields["send"] = _boxes("Send", about, lines, ticked)
+        lines = {
+            n: x["name"] + f": {facts[n]}" * (facts[n] != usual)
+            for n, x in send.items()
+        }
+        fields["send"] = _boxes("Pages", "\n".join(gets), lines, ticked)
+        gets = []
     if gone:
-        lines = {n: hide(_line(x)) for n, x in gone.items()}
+        lines = {n: f"{x['name']}: {facts[n]}" for n, x in gone.items()}
         about = "Untick a page that you still see"
         fields["gone"] = _boxes("Gone", about, lines, list(gone))
     for n, x in asked.items():
         if x["step"] == "ask":
-            facts = [hide(_line(x)), sanitize_inline(hide(x["page"])), _gets([x])]
-            fields[f"page_{n}"] = _box("Is this you?", "\n".join(facts))
-    return Question(text, create_model("Pages", **fields))
+            # the first field has the values
+            link = sanitize_inline(hide(x["page"]))
+            about = "\n".join([f"{x['name']}: {facts[n]}", link, *gets])
+            gets = []
+            fields[f"page_{n}"] = _box(f"Is this {you(one)}?", about)
+    label = sanitize_inline(one.label)
+    return Question(f"{label}: {text}", create_model("Pages", **fields))
 
 
-def _gets(rows: list[Row]) -> str:
-    """The sites, and the fields that each one gets."""
-    groups: dict[str, list[str]] = {}
-    for row in rows:
-        fields = [x for x in get_args(Need) if x in row["needs"]]
-        name = f"{row['name']} ({row['write_to']})" if row["write_to"] else row["name"]
-        groups.setdefault(", ".join(fields), []).append(name)
-    return "\n".join(
-        f"{', '.join(dict.fromkeys(groups[fields]))}: {fields}"
-        for fields in sorted(groups, key=len, reverse=True)
-    )
+def you(one: people.Person) -> str:
+    """The word for the person in a question to the user."""
+    return sanitize_inline(one.details.name or one.label) if one.helper else "you"
+
+
+def what_sites_get(
+    one: people.Person, rows: list[Row], look: Collection[str] = ()
+) -> str:
+    """Each value one time, and the sites that get it. ``look`` has the details that the
+    user corrects in the same form."""
+    said, every = one.details, {x["name"]: x for x in rows}
+    basic = ", ".join(filter(None, [said.name, said.city, said.state]))
+    lines = [
+        "Look at each value: with a wrong one, a site finds nobody.",
+        f"{basic}: each site can get this, and the link of the page",
+    ]
+    groups: dict[tuple[str, ...], list[str]] = {}
+    for need in get_args(Need):
+        names = [name for name, x in every.items() if need in x["needs"]]
+        value = "as above" if field_of(need) in look else said.value(need)
+        if names and value and need not in ("name", "city", "state"):
+            field = Details.model_fields.get(need.replace(" ", "_"))
+            title = field.title if field else need.capitalize()
+            groups.setdefault((*names,), []).append(f"{title}: {value}")
+    for sites, values in groups.items():
+        lines.append(f"{'; '.join(values)} (for {_sites(sites, [*every])})")
+    if one.helper:
+        own = "as above" if "helper_name" in look else said.helper_name
+        lines.append(f"Who sends it: {own}, {said.helper_email}".rstrip(", "))
+    letters = [f"{k} ({x['write_to']})" for k, x in every.items() if x.get("request")]
+    if letters:
+        lines.append(f"By email, without a form: {listed(letters)}")
+    return "\n".join(lines)
+
+
+def _sites(names: Sequence[str], every: list[str]) -> str:
+    """The sites that get a value, or the others, if they are fewer."""
+    others = [x for x in every if x not in names]
+    if len(names) == 1 or len(others) >= len(names):
+        return listed(names)
+    return f"all but {listed(others)}" if others else "all"
 
 
 def said_of(rows: list[Row], said: BaseModel) -> dict[tuple[str, str], bool | None]:
@@ -266,12 +314,12 @@ def said_of(rows: list[Row], said: BaseModel) -> dict[tuple[str, str], bool | No
     }
 
 
-def _line(row: Row) -> str:
-    """Spokeo: Jane Doe, 41, Albany, NY"""
+def _facts(row: Row) -> str:
+    """Jane Doe, 41, Albany, NY"""
     shows = row.get("shows") or {}
     places = [town(x) for x in shows.get("addresses", [])[:1]]
     facts = filter(None, [shows.get("name"), shows.get("age"), *places])
-    return sanitize_inline(f"{row['name']}: {', '.join(facts)}")
+    return sanitize_inline(", ".join(facts)) or "no name"
 
 
 def _decisions(
