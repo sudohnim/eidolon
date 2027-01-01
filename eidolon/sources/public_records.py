@@ -14,7 +14,6 @@ from eidolon.core.findings import (
     Finding,
     Severity,
 )
-from eidolon.core.logging import get_logger
 from eidolon.core.places import state_code
 from eidolon.sources.base import Tool
 from eidolon.sources.courtlistener import CourtCase, CourtListener
@@ -44,11 +43,6 @@ class PublicRecords(Tool[NameInput, PublicRecordsOutput]):
 
     def check(self, inp: NameInput) -> None:
         inp.need_full_name()
-
-    def run(self, inp: NameInput) -> PublicRecordsOutput:
-        # Composite: no single fixture - each vendor loads its own in TEST_MODE.
-        log = get_logger(f"eidolon.sources.{self.name}").bind(tool=self.name)
-        return self._run(inp, log)
 
     def _run(
         self, inp: NameInput, log: structlog.stdlib.BoundLogger

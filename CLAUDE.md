@@ -109,7 +109,7 @@ One JSON file for each scan in `RESULTS_OUTPUT_PATH`: `YYYY-MM-DD_<scan_id>.json
 It has all findings and the leaks. Passwords in it are masked.
 `eidolon/report/` makes the Markdown report from it on request. The report names the hosts that got data of the person.
 
-- `subjects/`: what the user said about each person. Test mode uses `test-subjects/`.
+- `subjects/`: what the user said about each person.
 - `undo/`: the old values of a profile.
 - `lock.db`: an empty file. A program that changes an answer holds it, and the others wait.
 - `local.key`: the key for the marks that replace private values.
@@ -119,13 +119,13 @@ It has all findings and the leaks. Passwords in it are masked.
 ## Tests
 
 ```bash
-TEST_MODE=true uv run pytest -q
+uv run pytest -q
 ./bin/lint.sh          # black, isort, flake8, mypy
 ./bin/lint.sh --fix    # correct the format first
 uv run python tests/agent_trial.py    # a model does an opt-out on an invented site
 ```
 
-`TEST_MODE=true` makes each source return its fixture, so no test sends a request.
+`tests/invented.py` makes each source return its fixture, so no test sends a request. The pytest fixture `real` runs the source itself.
 The hook `.githooks/pre-commit` runs `bin/lint.sh` before each commit. `git config core.hooksPath .githooks` turns it on.
 `.github/workflows/ci.yml` runs all of it on each push, with Python 3.12 and 3.13.
 `tests/test_documents.py` checks the commands and the paths in this file.

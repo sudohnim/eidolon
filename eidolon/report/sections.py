@@ -7,7 +7,6 @@ from pydantic import BaseModel, Field, SecretStr
 
 class ReportHeader(BaseModel):
     #: the data is not real
-    warning: str = ""
     title: str = "Your Privacy Report"
     generated: str = ""
     target: str = ""

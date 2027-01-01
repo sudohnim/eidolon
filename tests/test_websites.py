@@ -18,7 +18,7 @@ CASINO = "<title>Best casino</title>" + "win " * 200 + "Jane Doe"
 
 
 @pytest.fixture
-def web(monkeypatch, dns):
+def web(real, monkeypatch, dns):
     pages = {"janedoe.com": OWN, "jane-doe.com": OWN, "janedoe.net": CASINO}
     moved = {
         "jane-doe.com": "https://www.janedoe.com/",
@@ -40,7 +40,6 @@ def web(monkeypatch, dns):
             raise httpx.ConnectError("no such host")
         return httpx.Response(200, html=pages[host])
 
-    monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", answer)
     return asked
 

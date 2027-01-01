@@ -13,6 +13,8 @@ from eidolon.sources.email_apis import EmailApis
 from eidolon.sources.holehe import Holehe, _run_async
 from eidolon.sources.inputs import EmailInput
 
+pytestmark = pytest.mark.usefixtures("real")
+
 YES = {
     "auth.services.adobe.com": (200, [{"type": "individual"}]),
     "www.chess.com": (226, {"reason": "Email In Use"}),
@@ -63,7 +65,6 @@ def test_holehe_drops_a_site_that_knows_a_random_address(monkeypatch):
         shy,
         dead_forum,
     ]
-    monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.setattr("eidolon.sources.holehe.MAX_SECONDS", 0.1)
     monkeypatch.setattr("holehe.core.get_functions", lambda *_: sites)
     result = collect(Holehe(), EmailInput(email="jane@proton.me"))
@@ -96,7 +97,6 @@ def _scan(monkeypatch, target: dict, others: dict):
         status, body = (target if "jane" in asked else others)[request.url.host]
         return httpx.Response(status, text=json.dumps(body), request=request)
 
-    monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", answer)
     return collect(EmailApis(), EmailInput(email="jane@example.com"))
 

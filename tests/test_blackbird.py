@@ -17,9 +17,8 @@ FOUND = [{"name": "X", "url": "https://x.com/taken/a@b.com", "status": "FOUND"}]
 
 
 @pytest.fixture
-def run(tmp_path, monkeypatch):
+def run(real, tmp_path, monkeypatch):
     """Blackbird prints the lines, and writes the accounts that it found."""
-    monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.setattr(blackbird, "BLACKBIRD_DIR", tmp_path)
 
     def go(*lines, found=None, wait=0):

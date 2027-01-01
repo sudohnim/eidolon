@@ -26,7 +26,7 @@ from eidolon.core.findings import Finding, Provenance
 from eidolon.core.logging import get_logger
 from eidolon.core.state import SourceResult
 from eidolon.sources._http import contacted, proxy
-from eidolon.utils import daemon_future, load_fixture
+from eidolon.utils import daemon_future
 
 TIn = TypeVar("TIn", bound=BaseModel)
 TOut = TypeVar("TOut", bound=BaseModel)
@@ -45,7 +45,7 @@ class SourceLocked(NotSearched):
 
 
 class Tool(ABC, Generic[TIn, TOut]):
-    #: tool name - also the fixture stem (tests/fixtures/<name>_response.json)
+    #: also the name of its answer in tests/fixtures
     name: ClassVar[str]
     #: pydantic schema the output is validated against
     output_schema: ClassVar[type[BaseModel]]
@@ -101,9 +101,6 @@ class Tool(ABC, Generic[TIn, TOut]):
 
     def run(self, inp: TIn) -> TOut:
         log = get_logger(f"eidolon.sources.{self.name}").bind(tool=self.name)
-        if config.is_test_mode():
-            out = self.output_schema.model_validate(load_fixture(self.name))
-            return out  # type: ignore[return-value]
         return self._run(inp, log)
 
     def _run_vendors(self, calls: "list[tuple[Tool, BaseModel]]") -> list[Any]:
@@ -179,7 +176,7 @@ def _rejected_keys(tool: Tool, exc: Exception) -> dict[str, str]:
 def ask(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
     """Run a source and keep its typed output. It never raises."""
     # a source without its key is not a source that found nothing
-    if not config.is_test_mode() and not tool.available():
+    if not tool.available():
         return SourceResult(
             name=tool.name,
             status="skipped",

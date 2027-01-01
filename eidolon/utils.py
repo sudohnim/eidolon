@@ -1,8 +1,4 @@
-"""Common paths, fixture/data loading, and small shared helpers.
-
-Single source of truth for where data and test fixtures live, so tools don't
-each recompute ``Path(__file__).parent...`` chains.
-"""
+"""The folders of the program, and small shared helpers."""
 
 from __future__ import annotations
 
@@ -17,12 +13,6 @@ from urllib.parse import urlsplit
 PACKAGE_DIR = Path(__file__).resolve().parent  # eidolon/
 PROJECT_ROOT = PACKAGE_DIR.parent  # repo root
 DATA_DIR = PACKAGE_DIR / "data"  # eidolon/data/
-FIXTURES_DIR = PROJECT_ROOT / "tests" / "fixtures"  # repo/tests/fixtures/
-
-
-def load_fixture(name: str) -> dict:
-    """Load tests/fixtures/<name>_response.json as a dict (TEST_MODE payloads)."""
-    return json.loads((FIXTURES_DIR / f"{name}_response.json").read_text())
 
 
 def load_data(filename: str) -> Any:

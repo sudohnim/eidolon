@@ -43,8 +43,7 @@ ROWS = {
 
 
 @pytest.fixture
-def scan(monkeypatch):
-    monkeypatch.setenv("TEST_MODE", "false")
+def scan(real, monkeypatch):
 
     def run(broken=(), providers=(), state="NY"):
         def answer(request):

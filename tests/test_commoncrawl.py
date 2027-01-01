@@ -160,9 +160,7 @@ class TestCommonCrawlNode:
         inp = commoncrawl_input(state)
         assert inp is None  # not applicable -> absent from coverage
 
-    def test_runs_and_stores_result_in_test_mode(self):
-        # With a candidate target, the node runs the tool (TEST_MODE fixture) and
-        # stores its result.
+    def test_runs_and_stores_result(self):
         state = ScanState(
             findings=[
                 Finding(
@@ -190,8 +188,7 @@ def test_matched_property_model_defaults():
 
 
 @pytest.mark.parametrize("broken", ["collinfo", "/cdx"])
-def test_an_index_without_an_answer_is_an_error(broken, monkeypatch):
-    monkeypatch.setenv("TEST_MODE", "false")
+def test_an_index_without_an_answer_is_an_error(real, broken, monkeypatch):
 
     def answer(request):
         if broken in str(request.url):

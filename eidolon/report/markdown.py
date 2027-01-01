@@ -49,8 +49,6 @@ def _groups(groups: list[KnownGroup]) -> list[str]:
 def _header(model: ReportModel) -> list[str]:
     h = model.header
     lines = [f"# {_i(h.title)}", ""]
-    if h.warning:
-        lines += [f"**{_i(h.warning)}**", ""]
     lines += [f"**About:** {_i(h.target)}  ", f"**Date:** {_i(h.generated)}", ""]
     if h.progress:
         lines += [f"**Progress:** {_i(h.progress)}", ""]

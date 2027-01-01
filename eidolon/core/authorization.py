@@ -55,9 +55,8 @@ class Authorization(BaseModel):
 def record_authorization(auth: Authorization, *, scan_id: str, target: str) -> None:
     """Append one authorization to the append-only audit log.
 
-    Never writes scan results or secrets. No-op in TEST_MODE so the suite does
-    not accrete audit files. Best-effort: an audit-write failure is logged, it
-    does not sink the scan.
+    Never writes scan results or secrets. Best-effort: an audit-write failure is
+    logged, it does not sink the scan.
     """
     try:
         _append(
@@ -83,8 +82,6 @@ def record_reveal(auth: Authorization, *, scan_id: str) -> None:
 
 
 def _append(**entry: str | bool) -> None:
-    if config.is_test_mode():
-        return
     out = Path(config.get("RESULTS_OUTPUT_PATH"))
     out.mkdir(parents=True, exist_ok=True)
     entry["recorded_at"] = datetime.now(timezone.utc).isoformat()

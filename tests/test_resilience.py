@@ -61,8 +61,7 @@ def _base_state() -> ScanState:
 
 
 class TestPerToolTimeout:
-    def test_slow_tool_does_not_block_the_wave(self, monkeypatch):
-        monkeypatch.setenv("TEST_MODE", "false")
+    def test_slow_tool_does_not_block_the_wave(self, real, monkeypatch):
         monkeypatch.setenv("PER_TOOL_TIMEOUT_S", "0.3")
         _WAKE.clear()
         monkeypatch.setattr(
@@ -82,8 +81,7 @@ class TestPerToolTimeout:
         assert out.results["sleeper"].status == "error"
         assert "timed out" in (out.results["sleeper"].detail or "").lower()
 
-    def test_fast_tool_returns_ok_within_its_wave(self, monkeypatch):
-        monkeypatch.setenv("TEST_MODE", "false")
+    def test_fast_tool_returns_ok_within_its_wave(self, real, monkeypatch):
         monkeypatch.setenv("PER_TOOL_TIMEOUT_S", "5")
         _WAKE.set()
 
@@ -114,9 +112,8 @@ class TestNodeRaiseIsVisible:
         assert set(out.results) == {"boomer"}
         assert out.results["boomer"].status == "error"
 
-    def test_raising_tool_results_in_error_slot(self, monkeypatch, caplog):
+    def test_raising_tool_results_in_error_slot(self, real, monkeypatch, caplog):
         """The tool-level raise (pre-collect) still lands an error slot."""
-        monkeypatch.setenv("TEST_MODE", "false")
         monkeypatch.setenv("PER_TOOL_TIMEOUT_S", "5")
         monkeypatch.setattr(
             schedule,
@@ -131,12 +128,11 @@ class TestNodeRaiseIsVisible:
 
 
 class TestHttpToolTimeout:
-    def test_slow_transport_surfaces_as_tool_error(self, monkeypatch):
+    def test_slow_transport_surfaces_as_tool_error(self, real, monkeypatch):
         """A black-holed vendor raises inside the tool and the
         envelope reports status='error' instead of hanging indefinitely."""
         import httpx
 
-        monkeypatch.setenv("TEST_MODE", "false")
         monkeypatch.setenv("HIBP_API_KEY", "test")
 
         def hang(self, request):
@@ -153,12 +149,11 @@ class TestHttpToolTimeout:
         assert "timeout" in (sr.detail or "").lower()
 
 
-def test_a_hung_register_does_not_lose_the_others(monkeypatch):
+def test_a_hung_register_does_not_lose_the_others(real, monkeypatch):
     from eidolon.sources import state_registers
     from eidolon.sources.inputs import NameInput
     from eidolon.sources.state_registers import RegisterEntry, StateRegisters
 
-    monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.setenv("PER_TOOL_TIMEOUT_S", "2")
     hung = state_registers.REGISTERS["ny"][0]
     release = threading.Event()

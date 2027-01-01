@@ -27,8 +27,7 @@ ROWS = [
 
 
 @pytest.fixture
-def ask(monkeypatch):
-    monkeypatch.setenv("TEST_MODE", "false")
+def ask(real, monkeypatch):
     asked = []
 
     def handler(request):

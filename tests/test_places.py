@@ -43,8 +43,7 @@ def test_a_typo_gives_the_name_of_the_state(given, meant):
 
 
 @pytest.mark.parametrize("tool", [CourtListener, Fec, StateRegisters])
-def test_a_source_of_the_usa_does_not_search_another_country(tool, monkeypatch):
-    monkeypatch.setenv("TEST_MODE", "false")
+def test_a_source_of_the_usa_does_not_search_another_country(real, tool, monkeypatch):
     monkeypatch.setenv("COURTLISTENER_API_TOKEN", "x")
     result = collect(tool(), NameInput(name="Jane Doe", state="Ontario"))
     assert (result.status, result.findings) == ("skipped", [])

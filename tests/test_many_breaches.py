@@ -36,14 +36,13 @@ def test_first_never_hides_a_single_item():
     assert first("abcd", 2, "{} more") == ["a", "b", "2 more"]
 
 
-def test_stealer_keeps_a_plus_in_the_address(monkeypatch: pytest.MonkeyPatch):
+def test_stealer_keeps_a_plus_in_the_address(real, monkeypatch: pytest.MonkeyPatch):
     asked = []
 
     def answer(request: httpx.Request) -> httpx.Response:
         asked.append(request.url.params["email"])
         return httpx.Response(200, json={"stealers": []})
 
-    monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.setattr(
         stealer,
         "client",
@@ -53,7 +52,7 @@ def test_stealer_keeps_a_plus_in_the_address(monkeypatch: pytest.MonkeyPatch):
     assert asked == ["jane+shop@example.com"]
 
 
-def test_a_computer_with_the_username_is_not_called_yours(monkeypatch):
+def test_a_computer_with_the_username_is_not_called_yours(real, monkeypatch):
     from eidolon.core.findings import InfostealerLog
     from eidolon.core.state import ScanState
     from eidolon.report import build_report_model
@@ -71,7 +70,6 @@ def test_a_computer_with_the_username_is_not_called_yours(monkeypatch):
         assert dict(request.url.params) == {"username": "patdoe"}
         return httpx.Response(200, json={"stealers": [log]})
 
-    monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.setattr(
         stealer,
         "client",

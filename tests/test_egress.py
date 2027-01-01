@@ -104,8 +104,7 @@ def test_a_client_does_not_wait_without_a_limit():
         assert http.timeout.read <= 60
 
 
-def test_the_evidence_names_each_host_that_got_a_request(monkeypatch):
-    monkeypatch.setenv("TEST_MODE", "false")
+def test_the_evidence_names_each_host_that_got_a_request(real, monkeypatch):
     answer = httpx.MockTransport(lambda _: httpx.Response(200))
     monkeypatch.setattr(_http, "_connections", lambda _: answer)
 

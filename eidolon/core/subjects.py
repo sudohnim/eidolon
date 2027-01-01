@@ -18,7 +18,6 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
-from eidolon.config import is_test_mode
 from eidolon.core import repository
 from eidolon.core.leaks import Leak
 from eidolon.core.names import given_names, name_words
@@ -187,9 +186,7 @@ def _join(same: list[Subject]) -> Subject:
 
 
 def _folder() -> Path:
-    # invented data must not get into the file of a real person
-    name = "test-subjects" if is_test_mode() else "subjects"
-    return repository.output_dir() / name
+    return repository.output_dir() / "subjects"
 
 
 def _write(subject: Subject) -> None:
@@ -205,8 +202,6 @@ def _every() -> list[Subject]:
     every: list[Subject] = []
     for ref in reversed(repository.list_scans()):
         data = repository.load_scan_state(ref.scan_id)
-        if data.get("test_data") and not is_test_mode():
-            continue
         kept = {k: data[k] for k in _KEPT & data.keys()}
         try:
             one = Subject.of(ScanState.model_validate(kept))

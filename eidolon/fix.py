@@ -231,8 +231,6 @@ _TITLES = {
 
 
 def _print(state: ScanState) -> None:
-    if state.warning:
-        print(f"\n{state.warning}")
     leaks = _leaks(state)
     for status, title in _TITLES.items():
         if found := [x for x in leaks if x.status == status]:

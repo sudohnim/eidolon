@@ -14,14 +14,13 @@ from eidolon.mcp import server
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import EmailInput
 from eidolon.sources.whoxy import Whoxy
-from eidolon.utils import load_fixture
+from tests.invented import load_fixture
 
 
-def test_a_failed_request_does_not_show_the_key_or_the_target(monkeypatch):
+def test_a_failed_request_does_not_show_the_key_or_the_target(real, monkeypatch):
     def fail(self, request):
         return httpx.Response(500, request=request)
 
-    monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.setenv("WHOXY_API_KEY", "sekret-key")
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", fail)
     sr = collect(Whoxy(), EmailInput(email="jane@b.com"))

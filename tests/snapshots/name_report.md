@@ -1,7 +1,5 @@
 # Your Privacy Report
 
-**TEST DATA: TEST_MODE is on, so each result here is invented.**
-
 **About:** Test User  
 **Date:** <today>
 

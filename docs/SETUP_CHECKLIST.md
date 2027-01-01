@@ -166,5 +166,5 @@ Without this mailbox, you open the links yourself.
 The tests use fixtures and send nothing.
 
 ```bash
-TEST_MODE=true uv run pytest -q
+uv run pytest -q
 ```

@@ -45,7 +45,7 @@ def _profile(name="Jane Doe", default_photo=False, number="104"):
 
 
 @pytest.fixture
-def ghunt(monkeypatch, tmp_path):
+def ghunt(real, monkeypatch, tmp_path):
     """Run the source with this answer of the program."""
 
     def run(answer=None, stderr="", code=0):
@@ -55,7 +55,6 @@ def ghunt(monkeypatch, tmp_path):
                 Path(args[args.index("--json") + 1]).write_text(text)
             return subprocess.CompletedProcess(args, code, "", stderr)
 
-        monkeypatch.setenv("TEST_MODE", "false")
         monkeypatch.setattr("eidolon.sources.ghunt.CREDS_PATH", tmp_path)
         monkeypatch.setattr("subprocess.run", program)
         return collect(Ghunt(), EmailInput(email="jane.doe@example.com"))

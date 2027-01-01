@@ -1,43 +1,28 @@
-"""Blindspot #2 - every source's fixture stays valid against its output schema.
+"""The invented answer of each source still has the fields of the source.
 
-Registry-driven guard: for each registered source, the TEST_MODE fixture (the
-payload every tool returns when TEST_MODE=true) must still validate against that
-tool's ``output_schema``. This is the schema-drift canary - a new field, a
-renamed key, or a type change between a fixture and its schema fails here rather
-than silently returning a half-empty result through the whole pipeline.
-
-Scope note: this guards the fixture↔schema contract. It does NOT guard the
-vendor↔fixture contract (whether the fixture still matches what the live API
-returns) - that needs recorded real-response cassettes and network, tracked
-separately. This canary is the cheap half that catches the common regression.
+A source ignores a field that it does not know, so a wrong name gives a result
+without this fact. This says nothing about the real answer of the site.
 """
 
 import pytest
 
 from eidolon.sources.registry import REGISTRY
-from eidolon.utils import FIXTURES_DIR
+from tests.invented import FIXTURES, load_fixture
+
+# these ask other sources, which have their own files
+JOINED = {"public_records"}
+TOOLS = [spec.tool() for spec in REGISTRY]
 
 
-def _sources_with_fixtures():
-    out = []
-    for spec in REGISTRY:
-        tool = spec.tool()
-        if (FIXTURES_DIR / f"{tool.name}_response.json").exists():
-            out.append(pytest.param(tool, id=tool.name))
-    return out
+def test_each_source_has_an_invented_answer():
+    missing = {
+        t.name for t in TOOLS if not (FIXTURES / f"{t.name}_response.json").exists()
+    }
+    assert missing == JOINED
 
 
-@pytest.mark.parametrize("tool", _sources_with_fixtures())
-def test_fixture_validates_against_output_schema(tool):
-    from eidolon.utils import load_fixture
-
-    # raises pydantic.ValidationError if the fixture has drifted from the schema
+@pytest.mark.parametrize(
+    "tool", [t for t in TOOLS if t.name not in JOINED], ids=lambda t: t.name
+)
+def test_the_answer_has_the_fields_of_the_source(tool):
     tool.output_schema.model_validate(load_fixture(tool.name))
-
-
-def test_the_canary_actually_covers_sources():
-    """Guard the guard: the parametrization must find real sources, so a future
-    refactor that breaks fixture discovery can't turn this file into a no-op.
-    (Aggregator sources synthesize output from per-vendor fixtures and legitimately
-    have no fixture under their own name, so this is a floor, not a count.)"""
-    assert len(_sources_with_fixtures()) >= 5

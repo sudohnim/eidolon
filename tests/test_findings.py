@@ -20,7 +20,7 @@ from eidolon.core.findings import (
     Provenance,
     Severity,
 )
-from eidolon.utils import load_fixture
+from tests.invented import load_fixture
 
 
 def _hibp_findings() -> list[Breach]:

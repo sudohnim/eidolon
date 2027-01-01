@@ -47,8 +47,7 @@ def account(platform, url, confidence=Confidence.UNVERIFIED):
 
 
 @pytest.fixture
-def link(monkeypatch):
-    monkeypatch.setenv("TEST_MODE", "false")
+def link(real, monkeypatch):
     asked = []
 
     def answer(request):

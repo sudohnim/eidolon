@@ -169,17 +169,15 @@ class TestPerSourceMapping:
 
 
 class TestCollectEnvelopePaths:
-    def test_skipped_source_emits_no_findings(self, monkeypatch):
+    def test_skipped_source_emits_no_findings(self, real, monkeypatch):
         """No key -> skipped, no findings, honest reason (never '0 found')."""
-        monkeypatch.setenv("TEST_MODE", "false")
         monkeypatch.delenv("HIBP_API_KEY", raising=False)
         sr = collect(Hibp(), EmailInput(email=EMAIL))
         assert sr.status == "skipped"
         assert sr.findings == []
         assert sr.detail and "HIBP_API_KEY" in sr.detail
 
-    def test_error_source_emits_no_findings(self, monkeypatch):
-        monkeypatch.setenv("TEST_MODE", "false")
+    def test_error_source_emits_no_findings(self, real, monkeypatch):
         monkeypatch.setenv("HIBP_API_KEY", "test")
 
         class ExplodingHibp(Hibp):

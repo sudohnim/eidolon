@@ -1,6 +1,6 @@
-"""Test mode, invented keys and a scratch output folder, before a test loads.
+"""Invented results, invented keys and a scratch output folder, before a test loads.
 
-.env can hold TEST_MODE=false and real keys, and importing eidolon loads it.
+.env can hold real keys, and importing eidolon loads it.
 """
 
 import os
@@ -9,15 +9,15 @@ import tempfile
 import httpx
 import pytest
 
-os.environ["TEST_MODE"] = "true"
 os.environ["RESULTS_OUTPUT_PATH"] = tempfile.mkdtemp(prefix="eidolon-tests-")
 
 from eidolon import config  # noqa: E402
 from eidolon.core import subjects  # noqa: E402
 from eidolon.core.optout import OptOut  # noqa: E402
 from eidolon.core.playbooks import version  # noqa: E402
+from tests import invented  # noqa: E402
 
-os.environ |= dict.fromkeys(config.SOURCE_KEYS, "test")
+invented.install()
 
 
 @pytest.fixture(autouse=True)
@@ -43,8 +43,15 @@ def approved(monkeypatch):
 
 
 @pytest.fixture
-def vendor(monkeypatch):
-    """Real mode, no keys, and ``vendor["reply"]`` answers each HTTP request.
+def real(monkeypatch):
+    """The sources run, and the test answers their requests."""
+    for (owner, name), value in invented.REAL.items():
+        monkeypatch.setattr(owner, name, value)
+
+
+@pytest.fixture
+def vendor(real, monkeypatch):
+    """No keys, and ``vendor["reply"]`` answers each HTTP request.
 
     The reply is a response, or a function that makes one from the request.
     """
@@ -55,7 +62,6 @@ def vendor(monkeypatch):
         r = reply(request) if callable(reply) else reply
         return httpx.Response(r.status_code, content=r.content, request=request)
 
-    monkeypatch.setenv("TEST_MODE", "false")
     for key in config.SOURCE_KEYS:
         monkeypatch.setenv(key, "")
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)

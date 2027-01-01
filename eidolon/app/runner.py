@@ -29,8 +29,6 @@ class ScanResult(BaseModel):
     identifier: str
     #: 5 of 12 leaks closed
     progress: str = ""
-    #: the data is not real
-    warning: str = ""
     summary: str = ""
     top_risks: list[str] = []
     skipped_sources: list[str] = []
@@ -187,7 +185,6 @@ def result_of(scan_state: ScanState) -> ScanResult:
         scan_id=scan_state.run_id,
         identifier=_identifier(scan_state),
         progress=progress(scan_state.leaks),
-        warning=scan_state.warning,
         summary=hide(analysis.identity_summary),
         top_risks=hide(analysis.top_risks),
         skipped_sources=scan_state.skipped_sources(),

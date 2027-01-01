@@ -67,7 +67,6 @@ VARIABLES: dict[str, Variable] = {
     "PER_TOOL_TIMEOUT_S": Variable("120"),
     # a run on a schedule: nothing that needs the user can happen
     "EIDOLON_UNATTENDED": Variable("false"),
-    "TEST_MODE": Variable("false"),
 }
 
 SOURCE_KEYS = {name: v for name, v in VARIABLES.items() if v.opens}
@@ -110,10 +109,6 @@ def get(key: str) -> str:
 
 def is_on(key: str) -> bool:
     return get(key).lower() in ("1", "true", "yes", "on")
-
-
-def is_test_mode() -> bool:
-    return is_on("TEST_MODE")
 
 
 def is_unattended() -> bool:

@@ -90,7 +90,7 @@ def test_scan_target_is_async_and_polls_to_done():
     scan_id = out["scan_id"]
 
     status = {}
-    for _ in range(100):  # TEST_MODE scan finishes fast
+    for _ in range(100):
         status = server.scan_status(scan_id)
         if status["status"] in ("done", "error"):
             break
@@ -134,7 +134,7 @@ def test_scan_batch_aggregates_two_targets():
     batch_id = out["batch_id"]
 
     status = {}
-    for _ in range(200):  # TEST_MODE batch finishes fast
+    for _ in range(200):
         status = server.scan_status(batch_id)
         if status["status"] in ("done", "error"):
             break
@@ -415,21 +415,6 @@ def test_the_error_of_a_scan_shows_no_key(monkeypatch):
     while (status := server.scan_status(scan_id))["status"] == "running":
         time.sleep(0.01)
     assert status["error"].startswith("bad answer") and "s3cret" not in str(status)
-
-
-@pytest.mark.parametrize("mode", ["true", "false"])
-def test_each_output_marks_invented_data(monkeypatch, mode):
-    monkeypatch.setenv("TEST_MODE", mode)
-    repository.save(ScanState(run_id="abcd1234"))
-    monkeypatch.setenv("TEST_MODE", "false")
-    outputs = [
-        server.scan_status("abcd1234"),
-        server.get_plan("abcd1234"),
-        server.get_report("abcd1234", "md"),
-    ]
-    assert ["TEST DATA" in str(x) for x in outputs] == [mode == "true"] * 3
-    marked = json.loads(server.get_report("abcd1234", "json"))["test_data"]
-    assert marked == (mode == "true")
 
 
 def test_the_text_of_a_stranger_is_marked_and_cut():

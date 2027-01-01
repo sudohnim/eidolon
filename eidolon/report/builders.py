@@ -485,7 +485,6 @@ def build_report_model(state: ScanState) -> ReportModel:
     primary = state.classifications[0] if state.classifications else None
     model = ReportModel(
         header=ReportHeader(
-            warning=state.warning,
             generated=f"{datetime.now():%B %-d, %Y}",
             target=primary.value if primary else "unknown",
             progress=progress(state.leaks) if state.leaks else "",

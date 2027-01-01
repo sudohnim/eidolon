@@ -304,7 +304,6 @@ def _plan_of(state: ScanState) -> dict:
     return {
         "scan_id": state.run_id,
         "note": UNTRUSTED,
-        **({"warning": state.warning} if state.warning else {}),
         **({"no_way": hide(text)} if (text := no_way(state)) else {}),
         "progress": leak_progress(state.leaks),
         "leaks": hide([_leak(x) for x in state.leaks]),

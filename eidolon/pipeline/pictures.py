@@ -16,7 +16,6 @@ from urllib.parse import urlsplit
 import httpx
 from PIL import Image, ImageStat
 
-from eidolon.config import is_test_mode
 from eidolon.core.findings import Account
 from eidolon.core.state import ScanState
 from eidolon.pipeline.decisions import rejected
@@ -78,8 +77,6 @@ def _fetch(url: str) -> int | None:
 
 def picture_node(state: ScanState) -> ScanState:
     """Add the hash of the profile picture to each account."""
-    if is_test_mode():
-        return state
     accounts = [a for a in state.findings_of(Account) if _url(a)]
     accounts = sorted(accounts, key=lambda a: not rejected(state, a))[:MAX_PICTURES]
     if len(accounts) < 2:

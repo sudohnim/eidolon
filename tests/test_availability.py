@@ -16,9 +16,7 @@ from eidolon.sources.xposedornot import XposedOrNot
 HIBP = EmailInput(email="a@b.com")
 
 
-def test_unconfigured_tool_is_skipped_not_empty(monkeypatch):
-    # Real mode (not TEST_MODE) + missing key -> skipped, with a helpful reason.
-    monkeypatch.setenv("TEST_MODE", "false")
+def test_unconfigured_tool_is_skipped_not_empty(real, monkeypatch):
     monkeypatch.delenv("HIBP_API_KEY", raising=False)
 
     r = collect(Hibp(), EmailInput(email="a@b.com"))
@@ -37,8 +35,7 @@ def test_skip_reason_names_missing_key(monkeypatch):
     assert Hibp().available() is True
 
 
-def test_configured_tool_runs_ok(monkeypatch):
-    monkeypatch.setenv("TEST_MODE", "true")  # fixture path
+def test_configured_tool_runs_ok():
     r = collect(Hibp(), EmailInput(email="a@b.com"))
     assert r.status == "ok"
     assert r.findings and r.output is None

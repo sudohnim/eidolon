@@ -18,12 +18,13 @@ from eidolon.sources.inputs import EmailInput
 from eidolon.sources.pgp import Pgp, PgpOutput
 from eidolon.sources.registry import resolve_name
 
+pytestmark = pytest.mark.usefixtures("real")
+
 
 def _serve(monkeypatch, status, body):
     def handle(self, request):
         return httpx.Response(status, json=body, request=request)
 
-    monkeypatch.setenv("TEST_MODE", "false")
     monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)
 
 

@@ -252,7 +252,7 @@ def test_the_program_stands_between_the_client_and_the_browser(tmp_path):
         stdout=subprocess.PIPE,
         text=True,
         cwd=tmp_path,
-        env={"TEST_MODE": "true", "RESULTS_OUTPUT_PATH": str(tmp_path)},
+        env={"RESULTS_OUTPUT_PATH": str(tmp_path)},
     )
 
     def say(line):

@@ -35,8 +35,7 @@ USER = {
 
 
 @pytest.fixture
-def scan(monkeypatch):
-    monkeypatch.setenv("TEST_MODE", "false")
+def scan(real, monkeypatch):
 
     def run(target, commits=(200, COMMITS), user=(200, USER)):
         def answer(request):

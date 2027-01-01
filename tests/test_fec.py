@@ -36,8 +36,7 @@ ROWS = [
 
 
 @pytest.fixture
-def scan(monkeypatch):
-    monkeypatch.setenv("TEST_MODE", "false")
+def scan(real, monkeypatch):
 
     def run(count=5):
         def answer(request):
@@ -104,8 +103,7 @@ def test_area(city, zip_code, near, near_zip, same):
 
 
 @pytest.mark.parametrize("key", ["", "mine"])
-def test_a_used_up_limit_gives_the_real_wait_time(monkeypatch, key):
-    monkeypatch.setenv("TEST_MODE", "false")
+def test_a_used_up_limit_gives_the_real_wait_time(real, monkeypatch, key):
     monkeypatch.setenv("FEC_API_KEY", key)
     transport = httpx.MockTransport(
         lambda _: httpx.Response(429, headers={"retry-after": "8879"})

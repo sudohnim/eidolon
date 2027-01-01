@@ -19,9 +19,8 @@ from eidolon.sources.registry import resolve_name
 
 
 @pytest.fixture
-def answer(monkeypatch):
+def answer(real, monkeypatch):
     """Each register answers with rows; the queries are kept."""
-    monkeypatch.setenv("TEST_MODE", "false")
     seen: dict[str, str] = {}
 
     def use(rows, status=200, total="0"):

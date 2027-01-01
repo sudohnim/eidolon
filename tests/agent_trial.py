@@ -178,11 +178,26 @@ def mail(case):
     mcp.run()
 
 
+def scan():
+    """The first scan, with invented results. Prints its id."""
+    import invented
+
+    from eidolon.app import runner
+    from eidolon.core.request import ScanRequest
+
+    invented.install()
+    who = ScanRequest(name="Jane Quackenbush", city="Albany", state="NY")
+    print(runner.run_scan(who).scan_id)
+
+
 def eidolon():
     """The real server. The questions go to a program that plays the user."""
+    import invented
     from mcp.server.fastmcp.exceptions import ToolError
 
     from eidolon.mcp import server
+
+    invented.install()
 
     async def ask(self, question):
         about_me = question.partition("These are about another person:")[0]
@@ -242,7 +257,6 @@ def _plugin(folder):
             "--exclude-standard",
             "eidolon",
             ".claude-plugin",
-            "tests/fixtures",
         ]
         + ["pyproject.toml", "uv.lock", "README.md", "LICENSE"],
         cwd=ROOT,
@@ -328,7 +342,6 @@ def _run(case, plugin, folder, model, client):
     # a run on a schedule: the page and the prompt say "send", and nothing can
     alone = {"EIDOLON_UNATTENDED": "true"} if case == "alone" else {}
     env = alone | {
-        "TEST_MODE": "true",
         "RESULTS_OUTPUT_PATH": str(folder / "output"),
         "TRIAL_LOG": str(folder / "steps.jsonl"),
         "TRIAL_PORT": str(_serve()),
@@ -340,13 +353,8 @@ def _run(case, plugin, folder, model, client):
     def python(*args):
         return [sys.executable, str(Path(__file__).resolve()), "--part", *args]
 
-    code = (
-        "from eidolon.app import runner; from eidolon.core.request import ScanRequest\n"
-        "r = ScanRequest(name='Jane Quackenbush', city='Albany', state='NY')\n"
-        "print(runner.run_scan(r).scan_id)"
-    )
     scan_id = subprocess.check_output(
-        [sys.executable, "-c", code], env=os.environ | env, text=True, cwd=folder
+        python("scan", case), env=os.environ | env, text=True, cwd=folder
     ).strip()
     parts = {"eidolon": ["eidolon"], "playwright": ["browser"], "mail": ["mail"]}
     servers = {
@@ -376,7 +384,7 @@ def _run(case, plugin, folder, model, client):
             late = True
     seconds = round(time.monotonic() - begin)
     lines = (folder / "steps.jsonl").read_text().splitlines()
-    [subject] = (folder / "output/test-subjects").glob("*.json")
+    [subject] = (folder / "output/subjects").glob("*.json")
     pages = json.loads(subject.read_text()).get("optouts", [])
     status = next((x["status"] for x in pages if x["page"] == MINE), "")
     wanted = (CASES | HELD_OUT)[case][1]
@@ -399,7 +407,8 @@ def main():
     args = parser.parse_args()
     if args.part:
         part, case = args.cases
-        return {"browser": browser, "mail": mail}.get(part, lambda _: eidolon())(case)
+        alone = {"scan": scan, "eidolon": eidolon}
+        return alone[part]() if part in alone else globals()[part](case)
 
     cases = args.cases or list(HELD_OUT if args.held_out else CASES)
     folder = Path(tempfile.mkdtemp(prefix="agent-trial-"))

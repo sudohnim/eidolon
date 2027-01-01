@@ -35,9 +35,8 @@ def test_unattested_is_recorded_not_blocked():
     assert a.is_attested is False
 
 
-def test_record_writes_append_only_audit_without_secrets(tmp_path, monkeypatch):
+def test_record_writes_append_only_audit_without_secrets(real, tmp_path, monkeypatch):
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
-    monkeypatch.setenv("TEST_MODE", "false")  # exercise the real write path
     auth = Authorization(operator="analyst", reason="authorized IR")
     record_authorization(auth, scan_id="abcd1234", target="a@b.com")
     record_authorization(auth, scan_id="efef5656", target="c@d.com")
@@ -70,9 +69,8 @@ def test_mcp_scan_batch_refuses_without_authorization():
         server.scan_batch(authorized_by="op", reason="   ", targets=targets)
 
 
-def test_each_reveal_is_in_the_audit_log(tmp_path, monkeypatch):
+def test_each_reveal_is_in_the_audit_log(real, tmp_path, monkeypatch):
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
-    monkeypatch.setenv("TEST_MODE", "false")
     found = Credential(dedup_key="c", database="Shop", password="hunter2")
     who = Authorization(operator="analyst", reason="IR case 42")
     repository.keep(ScanState(run_id="abcd1234", findings=[found], authorization=who))

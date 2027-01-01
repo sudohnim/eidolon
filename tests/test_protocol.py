@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 import tomllib
+from contextlib import asynccontextmanager
 
 import anyio
 import pytest
@@ -34,6 +35,8 @@ def _commands():
 
 
 SERVER, HOOK = _commands()
+#: the same program and packages, but each source gives an invented result
+INVENTED = [*SERVER[:-1], "python", str(PROJECT_ROOT / "tests/invented.py")]
 
 
 @pytest.mark.parametrize("command", [SERVER, HOOK], ids=["server", "hook"])
@@ -61,20 +64,24 @@ async def _wait(session, scan_id):
     return await _call(session, "scan_status", scan_id=scan_id)
 
 
-async def _use(folder):
-    server = StdioServerParameters(
-        command=SERVER[0],
-        args=SERVER[1:],
-        env={
-            "PATH": os.environ["PATH"],
-            "HOME": str(folder),
-            "TEST_MODE": "true",
-            "RESULTS_OUTPUT_PATH": str(folder),
-        },
-    )
+@asynccontextmanager
+async def _client(command, folder):
+    env = {"PATH": os.environ["PATH"], "HOME": str(folder)}
+    env["RESULTS_OUTPUT_PATH"] = str(folder)
+    server = StdioServerParameters(command=command[0], args=command[1:], env=env)
     async with stdio_client(server) as pipes, ClientSession(*pipes) as session:
         started = await session.initialize()
         assert "get_plan" in started.instructions
+        yield session
+
+
+async def _start(folder):
+    async with _client(SERVER, folder) as session:
+        assert not (await session.call_tool("list_scans")).isError
+
+
+async def _use(folder):
+    async with _client(INVENTED, folder) as session:
         target = {"email": "test@example.com", "name": "John Smith", "state": "CA"}
         scan = await _call(session, "scan_target", target=target, **WHO)
         done = await _wait(session, scan["scan_id"])
@@ -97,6 +104,10 @@ async def _use(folder):
 
         wrong = await session.call_tool("get_plan", {"scan_id": "nothing"})
         assert wrong.isError and "no scan" in wrong.content[0].text
+
+
+def test_the_command_of_the_plugin_starts_the_server(tmp_path):
+    anyio.run(_start, tmp_path)
 
 
 def test_a_client_can_scan_plan_answer_and_verify(tmp_path):
