@@ -54,7 +54,7 @@ def make(id_: str, leak: str, fix: LeakFix, found: Iterable[Any], **more: Any) -
 
 
 def ask(key: str, found: list[Any], leak: str, *values: str, **more: Any) -> Leak:
-    """The user must say first if the results are about them."""
+    """The user must say first if the results are about the person."""
     values = tuple(filter(None, values)) or tuple(
         {decision_key(v): v for f in found if (v := decision_value(f))}.values()
     )
@@ -64,9 +64,9 @@ def ask(key: str, found: list[Any], leak: str, *values: str, **more: Any) -> Lea
         LeakFix(
             skill="confirm-identity",
             title=(
-                "Say if this is about you"
+                "Say if this is the right person"
                 if len(values) < 2
-                else "Say which of these are about you"
+                else "Say which of these are the right person"
             ),
             inputs={"values": list(values)},
             effort=1,

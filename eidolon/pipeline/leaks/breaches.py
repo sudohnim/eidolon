@@ -42,19 +42,19 @@ def stolen_logins(state: ScanState) -> Iterator[Leak]:
         name = log.computer_name or "with no name"
         yield make(
             leak_id("malware", log.dedup_key),
-            f"Malware on the computer {name} copied your saved passwords and logins",
+            f"Malware on the computer {name} copied the saved passwords and logins",
             LeakFix(
                 skill="breach-response",
                 title=f"Clean the computer {name}, then change each saved password",
                 how="Do not type a new password on it. Use a clean device, start with "
-                "your email and your bank, and sign out of all devices. Ask your phone "
+                "the email and the bank, and sign out of all devices. Ask the phone "
                 "company for a SIM PIN",
                 inputs={"computer": name, "date": log.date_compromised[:10]},
                 effort=0,
             ),
             [log],
-            harm="A stranger can sign in to your accounts as you, also with two-step "
-            "login, because this malware copies the open sessions too",
+            harm="A stranger can sign in to the accounts, also with two-step login, "
+            "because this malware copies the open sessions too",
             severity=Severity.CRITICAL,
             proof=[seen(log, f"Hudson Rock: a log of {log.date_compromised[:10]}")],
         )
@@ -62,16 +62,16 @@ def stolen_logins(state: ScanState) -> Iterator[Leak]:
         yield make(
             leak_id("malware", "username"),
             f"Malware copied the saved logins of {len(logs)} computers, and one login "
-            "on each has your username. Another person can have the same username",
+            "on each has the username. Another person can have the same username",
             LeakFix(
                 skill="breach-response",
-                title="Check if one of these computers is yours",
+                title="Check if the person used one of these computers",
                 how="If yes, clean it before you change a password",
                 inputs={"computers": [f.title for f in logs]},
                 effort=1,
             ),
             logs,
-            harm="If one is yours, a stranger can sign in to your accounts as you",
+            harm="If yes, a stranger can sign in to the accounts",
             is_it_you=Confidence.UNVERIFIED,
             proof=[seen(f) for f in logs[:5]],
         )
@@ -97,19 +97,21 @@ def passwords(state: ScanState) -> Iterator[Leak]:
         year = breaches[0].breach_date[:4] if breaches else ""
         how, severity = "", Severity.MEDIUM
         if any(c.password for c in leaked):
-            text = f"Your password from {site} is public in plain text"
+            text = f"The password from {site} is public in plain text"
             severity = Severity.CRITICAL
         elif leaked:
-            text = f"Your password from {site} is public in a scrambled form that "
+            text = f"The password from {site} is public in a scrambled form that "
             text += "criminals can often undo"
             severity = Severity.HIGH
         elif breaches[0].payload.get("collection"):
-            text = f"{site}, a collection of stolen logins from many sites, has you"
-            how = "Change your email password and each password that you use twice"
+            text = (
+                f"{site}, a collection of stolen logins from many sites, has the email"
+            )
+            how = "Start with the password of the email"
             severity = Severity.HIGH
         else:
             points, stored = password_storage(breaches[0])
-            text = f"{site} lost your password" + f" ({stored})" * bool(stored)
+            text = f"{site} lost the password" + f" ({stored})" * bool(stored)
             text += f" in {year}" * bool(year)
             severity = Severity.HIGH if points > 3 else severity
         yield make(
@@ -118,9 +120,9 @@ def passwords(state: ScanState) -> Iterator[Leak]:
             LeakFix(
                 skill="breach-response",
                 title=(
-                    "Change each password that you use on more than one site"
+                    "Change each password that more than one site has"
                     if how
-                    else f"Change your password for {site}, and on each site with the "
+                    else f"Change the password for {site}, and on each site with the "
                     "same one"
                 ),
                 how=how,
@@ -128,7 +130,7 @@ def passwords(state: ScanState) -> Iterator[Leak]:
                 effort=1,
             ),
             found,
-            harm="A stranger can try this password on your other accounts",
+            harm="A stranger can try this password on the other accounts",
             severity=severity,
             proof=[seen(f) for f in {type(f): f for f in found}.values()],
         )
@@ -144,9 +146,9 @@ def other_breaches(state: ScanState) -> Iterator[Leak]:
             f"{some(b.title for b in ids)} lost ID numbers of their users",
             LeakFix(
                 skill="breach-response",
-                title="Freeze your credit",
+                title="Freeze the credit",
                 how=(
-                    "Ask the credit agencies of your country"
+                    "Ask the credit agencies of the country"
                     if abroad
                     else "It is free, and it takes a few minutes at each of the three "
                     "agencies. A PIN of the IRS stops a false tax return"
@@ -157,7 +159,7 @@ def other_breaches(state: ScanState) -> Iterator[Leak]:
                 effort=3,
             ),
             ids,
-            harm="A stranger can open credit in your name. An ID number stays the same "
+            harm="A stranger can open credit in this name. An ID number stays the same "
             "for many years",
             severity=Severity.HIGH,
             proof=[seen(b) for b in ids[:5]],
@@ -171,7 +173,7 @@ def other_breaches(state: ScanState) -> Iterator[Leak]:
         names = [getattr(f, "source_breach", "") or f.title for f in rest]
         yield make(
             leak_id("breaches"),
-            f"{some(names)} leaked your email address and other data",
+            f"{some(names)} leaked the email address and other data",
             LeakFix(
                 skill="breach-response",
                 title="Turn on the alerts for new breaches, and expect false emails",
@@ -180,8 +182,8 @@ def other_breaches(state: ScanState) -> Iterator[Leak]:
                 effort=1,
             ),
             rest,
-            harm="A stranger who knows which sites you use can send you a false "
-            "message that looks real",
+            harm="A stranger who knows these sites can send a false message that "
+            "looks real",
             severity=Severity.LOW,
             proof=[seen(f, url=getattr(f, "url", "")) for f in rest[:5]],
         )

@@ -676,7 +676,7 @@ def test_the_user_can_stop_or_leave_a_site_for_later(person, monkeypatch, capsys
         fix.main(["optout", person])
         assert status_of(person) == status
     out = capsys.readouterr().out
-    assert "Nuwber refused: Not in NY." in out and "Your state has no such law" in out
+    assert "Nuwber refused: Not in NY." in out and "The state has no such law" in out
 
 
 def test_nothing_is_sent_without_the_ok_for_the_batch(person, monkeypatch):

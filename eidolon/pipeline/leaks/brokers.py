@@ -23,14 +23,14 @@ _DELETION_STATES = frozenset(
 def deletion_right(place: str) -> str:
     code = state_code(place)
     if code == "ca":
-        return "The law of California (CCPA) gives you this right"
+        return "The law of California (CCPA) gives this right"
     if code in _DELETION_STATES:
-        return "The law of your state gives you this right"
+        return "The law of the state gives this right"
     if code:
-        return "Your state has no such law, but many sites do it when you ask"
+        return "The state has no such law, but many sites do it on request"
     if place:
-        return "In the EU, the EEA and the UK, the law (GDPR) gives you this right"
-    return "Your rights depend on your place: add it to the next scan"
+        return "In the EU, the EEA and the UK, the law (GDPR) gives this right"
+    return "The rights depend on the place: add it to the details"
 
 
 def deletion_request(place: str, write_to: str, helped: bool = False) -> str:
@@ -59,7 +59,7 @@ def broker_fix(found: list[BrokerExposure]) -> LeakFix:
     sites = listed(dict.fromkeys(b.broker or b.domain for b in found))
     return LeakFix(
         skill="broker-optout",
-        title=f"Ask {sites} to remove your page",
+        title=f"Ask {sites} to remove the page",
         how="The page is in the list of the requests",
         inputs={"site": sites, "form": found[0].opt_out_url},
         done_by=AGENT,

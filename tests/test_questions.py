@@ -164,7 +164,7 @@ def test_the_user_can_say_that_a_profile_is_of_another_person():
     """The scan counts it, and no question had it."""
     person = scan_person(ScanRequest(username="testuser", name="Test User")).person
     link = "https://www.chess.com/member/testuser"
-    chess = "Chess shows your real name (Test User)"
+    chess = "Chess shows the real name (Test User)"
     assert chess in [x.leak for x in repository.load(person).leaks]
     _, [asked] = call("approve", "accept", person=person, again=True)
     yours = json.loads(asked.splitlines()[-1])["properties"]["yours"]

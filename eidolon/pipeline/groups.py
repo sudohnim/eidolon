@@ -39,7 +39,7 @@ WEIGHTS = {
     "age": 1.3,
     "middle name": 1.3,
     "earlier city": 1.3,
-    "relative with your last name": 1.3,
+    "relative with this last name": 1.3,
     # one person in 40 lives in New York
     "large city": 1.6,
     "city": 2.3,
@@ -252,7 +252,7 @@ def _people(state: ScanState, name: str, findings: list[Finding]) -> list[Sketch
             if name and " " in shown and not same_person(name, shown):
                 continue  # an old owner of the address, or a typing error
             phone = e164(f.phone)
-            person = Sketch(f, "a leaked record of your email", name, **_at(f.address))
+            person = Sketch(f, "a leak of the email", name, **_at(f.address))
             person.contacts = {phone} - {""}
             people.append(person)
     return people
@@ -395,7 +395,9 @@ def group_results(
             level = f.confidence
             if wrong:
                 level = Confidence.UNVERIFIED
-                payload["other_person"] = "same person as a result that you rejected"
+                payload["other_person"] = (
+                    "the same person as on a page that you rejected"
+                )
             else:
                 best = [_level(p) for p in members if p.finding is not person.finding]
                 if every and strength(name, every) >= SURE:

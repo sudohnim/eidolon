@@ -95,7 +95,7 @@ _COSTS = {"google": 2, "edit": 2, "whois": 2, "optout": 3, "delete": 5, "ask": 6
 
 def start_page(state: ScanState, given: InputClassification) -> Page:
     """What a stranger knows before the first search."""
-    label = f"your {given.type}"
+    label = f"the {given.type}"
     person = Sketch(Finding(kind="start"), label)
     page = Page("start", person)
     if given.type == "username":
@@ -107,7 +107,7 @@ def start_page(state: ScanState, given: InputClassification) -> Page:
         code = state_code(state.location_state or "")
         if code or state.location_city:
             person.places = {(_plain(state.location_city or ""), code)}
-            person.label = "your name and area"
+            person.label = "the name and the area"
     return page
 
 
@@ -186,7 +186,7 @@ def pages(state: ScanState, name: str) -> list[Page]:
             page.shows.setdefault("phone", "a phone number")
         if isinstance(f, Breach):
             page.shows = {
-                kind: f"your {kind}"
+                kind: f"the {kind}"
                 for kind, words in _LEAKED.items()
                 if any(re.search(words, data, re.I) for data in f.data_classes)
             }

@@ -67,7 +67,7 @@ def _why(tie: Tie) -> str:
     if tie.hidden:
         return f"a search for {where}"
     if tie.source.key == "start":
-        return where if tie.kind != "username" else "your username"
+        return where if tie.kind != "username" else "the username"
     kind = tie.kind.removeprefix("large ")
     return f"a link with {where}" if kind == "link" else f"same {kind} as {where}"
 
@@ -131,8 +131,8 @@ def _change(fix: Fix, page: Page, pages: list[Page]) -> LeakFix:
     if fix.method == "delete":
         return LeakFix(
             skill="account-delete",
-            title=f"Delete your {site} account",
-            how="Save what you want to keep first",
+            title=f"Delete the {site} account",
+            how="Save what must stay first",
             inputs={"site": site, "page": url, "form": deletion_url(site)},
             done_by=AGENT,
             effort=5,
@@ -141,11 +141,11 @@ def _change(fix: Fix, page: Page, pages: list[Page]) -> LeakFix:
     inputs: dict[str, str | list[str]] = {"site": site, "page": url}
     how, effort = "", 2
     if fix.method == "google":
-        title = "Change the name on your Google account"
+        title = "Change the name on the Google account"
         inputs["form"] = "https://myaccount.google.com/profile/name"
     elif fix.facet == "username":
-        title = f"Change your username on {site}"
-        how, effort = "Do not use a name that you use on another site", 4
+        title = f"Change the username on {site}"
+        how, effort = "Do not use a name that another account has", 4
     else:
         title = f"Remove {FACETS[fix.facet]} from {site}"
     if site == "GitHub" and fix.facet == "contact":
@@ -167,14 +167,14 @@ def _change(fix: Fix, page: Page, pages: list[Page]) -> LeakFix:
 def _finds(paths: list[LeakPath]) -> str:
     starts = listed(dict.fromkeys(p.start for p in paths))
     facts = listed(dict.fromkeys(_PRIVATE.get(p.hide, p.hide) for p in paths))
-    return f"stranger who knows {starts} can find your {facts}"
+    return f"stranger who knows {starts} can find the {facts}"
 
 
 def _proof(path: LeakPath) -> list[Proof]:
     steps = [
         Proof(text=f"{s.label} ({', '.join(s.why)})", url=s.url) for s in path.steps
     ]
-    steps[-1].text += f" shows your {_PRIVATE.get(path.hide, path.hide)}: {path.shown}"
+    steps[-1].text += f" shows the {_PRIVATE.get(path.hide, path.hide)}: {path.shown}"
     return steps
 
 
@@ -253,7 +253,7 @@ def _on_paths(
                 "",
                 LeakFix(
                     skill="public-record",
-                    title=f"No change removes your data from {last.label}",
+                    title=f"No change removes the data from {last.label}",
                     effort=6,
                 ),
                 [by_key[last.page]],
@@ -486,7 +486,7 @@ def no_way(state: ScanState) -> str:
     known = starts(state)
     asked = [h for h in state.hide if any(h != _SAME.get(c.type) for c in known)]
     found = {p.hide for p in state.paths if p.status != "closed"}
-    if not (facts := [f"your {h}" for h in asked if h not in found]):
+    if not (facts := [f"the {h}" for h in asked if h not in found]):
         return ""
     return f"We found no way from {listed(c.value for c in known)} to {listed(facts)}"
 

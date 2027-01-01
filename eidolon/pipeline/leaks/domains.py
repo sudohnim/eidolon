@@ -14,7 +14,7 @@ def whois_fix(f: Finding) -> LeakFix:
     return LeakFix(
         skill="public-record",
         title=f"Turn on WHOIS privacy for {f.title}",
-        how="Do it at your registrar. Old copies of the entry stay for sale",
+        how="Do it at the registrar. Old copies of the entry stay for sale",
         inputs={
             "domain": f.title,
             "registrar": str(f.payload.get("registrar") or ""),
@@ -30,7 +30,7 @@ def domains(state: ScanState) -> Iterator[Leak]:
         if f.payload.get("active") is False:
             yield make(
                 leak_id("expired", f.dedup_key),
-                f"Your old domain {f.title} ended",
+                f"The old domain {f.title} ended",
                 LeakFix(
                     skill="public-record",
                     title=f"Remove the email addresses of {f.title} from each account",
@@ -44,16 +44,16 @@ def domains(state: ScanState) -> Iterator[Leak]:
                 proof=proof,
             )
         else:
-            shows = f"your address, {address}" if address else "your email address"
+            shows = f"the address, {address}" if address else "the email address"
             yield make(
                 leak_id("whois", f.dedup_key, ""),
                 f"The register of domains shows {shows}, for {f.title}",
                 whois_fix(f),
                 [f],
                 harm=(
-                    "Anybody can see where you live"
+                    "Anybody can see where the person lives"
                     if address
-                    else "Anybody can see that the domain is yours"
+                    else "Anybody can see who has the domain"
                 ),
                 severity=Severity.HIGH if address else Severity.LOW,
                 proof=proof,
@@ -67,9 +67,9 @@ def archives(state: ScanState) -> Iterator[Leak]:
             f"Common Crawl has copies of {some(f.title for f in pages)}",
             LeakFix(
                 skill="search-removal",
-                title="Stop new copies of your pages",
-                how="On your own website, block CCBot in robots.txt. The copies that "
-                "exist stay",
+                title="Stop new copies of these pages",
+                how="The owner of a website can block CCBot in robots.txt. The copies "
+                "that exist stay",
                 inputs={
                     "pages": [f.title for f in pages],
                     "form": "https://commoncrawl.org/faq",
@@ -77,8 +77,8 @@ def archives(state: ScanState) -> Iterator[Leak]:
                 effort=4,
             ),
             pages,
-            harm="Companies train AI models with these copies, also after you delete "
-            "the page",
+            harm="Companies train AI models with these copies, also after the page "
+            "is gone",
             severity=Severity.LOW,
             proof=[
                 seen(f, f"{f.payload.get('capture_count', 0)} copies of {f.title}")

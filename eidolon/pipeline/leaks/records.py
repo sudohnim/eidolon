@@ -48,7 +48,7 @@ def records(state: ScanState) -> Iterator[Leak]:
         yield ask(
             key,
             found,
-            f"{texts[0].rstrip('.')}. It can be about you",
+            f"{texts[0].rstrip('.')}. It can be about another person",
             severity=found[0].severity,
             proof=[seen(f, t, _url(f)) for f, t in zip(found, texts)][:5],
         )
@@ -56,7 +56,7 @@ def records(state: ScanState) -> Iterator[Leak]:
         yield ask(
             "records",
             unsure,
-            f"{len(unsure)} public records have your name, but nothing else matches",
+            f"{len(unsure)} public records have the name, but nothing else matches",
             severity=Severity.INFO,
             proof=[seen(f, _record_text(f), _url(f)) for f in unsure[:5]],
         )
@@ -74,11 +74,10 @@ def _record_text(f: Any) -> str:
         return f"A court record shows the case {f.case_name or f.docket_number}"
     if isinstance(f, CorporateRecord):
         role = f" as {f.role}" if f.role else ""
-        return f"A company register shows your name{role} at {f.company_name}"
+        return f"A company register shows the name{role} at {f.company_name}"
     where = f.payload.get("address")
-    return (
-        f"{f.payload.get('register_name')} shows your phone number with "
-        + ", ".join(filter(None, [f.title, where]))
+    return f"{f.payload.get('register_name')} shows the phone number with " + ", ".join(
+        filter(None, [f.title, where])
     )
 
 
@@ -108,7 +107,7 @@ def _record(f: Any) -> Leak:
         ),
         [f],
         harm=(
-            "Anybody can see where you live"
+            "Anybody can see where the person lives"
             if getattr(f, "address", "")
             else "Anybody can read it, and the people-search sites copy it"
         ),
@@ -122,17 +121,17 @@ def phone_and_keys(state: ScanState) -> Iterator[Leak]:
     for f in state.generic_findings("phone_complaints"):
         yield make(
             page_id(f.dedup_key),
-            f"People complain about calls that show {f.selector or 'your number'}",
+            f"People complain about calls that show {f.selector or 'the number'}",
             LeakFix(
                 skill="public-record",
-                title="If you did not make the calls, tell your phone company",
-                how="Somebody shows your number in place of their own. The FCC takes "
+                title="If the person did not make the calls, tell the phone company",
+                how="Somebody shows this number in place of their own. The FCC takes "
                 "a complaint too",
                 inputs={"form": "https://consumercomplaints.fcc.gov"},
                 effort=1,
             ),
             [f],
-            harm="People can block your number, or think that you make these calls",
+            harm="People can block the number, or blame the person for these calls",
             proof=[seen(f, f.title, "https://consumercomplaints.fcc.gov")],
         )
     keys = [
@@ -143,18 +142,18 @@ def phone_and_keys(state: ScanState) -> Iterator[Leak]:
     if keys:
         yield make(
             leak_id("pgp"),
-            f"A server for PGP keys shows {some(f.title for f in keys)} next to your "
+            f"A server for PGP keys shows {some(f.title for f in keys)} next to the "
             "email",
             LeakFix(
                 skill="public-record",
-                title="Make the next PGP key without your name",
+                title="Make the next PGP key without the name",
                 how="This server keeps each key. The server keys.openpgp.org shows "
-                "an address only after your OK",
+                "an address only after an OK by email",
                 inputs={"page": "https://keyserver.ubuntu.com"},
                 effort=4,
             ),
             keys,
-            harm="A stranger who has your email can learn your name and your other "
+            harm="A stranger who has the email can learn the name and the other "
             "addresses",
             is_it_you=Confidence.POSSIBLE,
             severity=Severity.LOW,

@@ -27,14 +27,14 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 
 ### Open Leaks, the Easiest Fix First
 
-- US election donations shows DOE, JOHN P: Astoria, NY (address 74b43a). Anybody can see where you live. Fix: Prevent the next entry in US election donations. Ask the campaign or the holder to correct an error in the address.: https://www.fec.gov/
+- US election donations shows DOE, JOHN P: Astoria, NY (address 74b43a). Anybody can see where the person lives. Fix: Prevent the next entry in US election donations. Ask the campaign or the holder to correct an error in the address.: https://www.fec.gov/
 
 ### Is This You?
 
-- Stack Overflow shows your real name (Test User) and your place (Reno, NV). It can be yours: https://stackoverflow.com/users/1/test-user
-- A company register shows your name as legal contact at DOE HOLDINGS LLC. It can be about you: https://data.ny.gov/resource/n9v6-gdp6.json?dos_id=5839343
-- A company register shows your name as officer, director or promoter at Example Robotics, Inc. It can be about you: https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001999999
-- 4 public records have your name, but nothing else matches: https://www.fec.gov/data/receipts/individual-contributions/?contributor_name=DOE%2C%20JOHN
+- Stack Overflow shows the real name (Test User) and the place (Reno, NV). It can be about another person: https://stackoverflow.com/users/1/test-user
+- A company register shows the name as legal contact at DOE HOLDINGS LLC. It can be about another person: https://data.ny.gov/resource/n9v6-gdp6.json?dos_id=5839343
+- A company register shows the name as officer, director or promoter at Example Robotics, Inc. It can be about another person: https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001999999
+- 4 public records have the name, but nothing else matches: https://www.fec.gov/data/receipts/individual-contributions/?contributor_name=DOE%2C%20JOHN
 
 ---
 

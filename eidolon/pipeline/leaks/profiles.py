@@ -29,17 +29,17 @@ from eidolon.pipeline.leaks.common import (
 from eidolon.sources.registry import resolve_name
 
 FACETS = {
-    "name": "your real name",
-    "contact": "your email and phone number",
-    "address": "your address",
-    "place": "your place",
-    "employer": "your employer",
-    "school": "your school",
-    "relatives": "your relatives",
-    "age": "your birth date",
-    "picture": "your picture",
-    "link": "the links to your other pages",
-    "username": "your username",
+    "name": "the real name",
+    "contact": "the email and phone number",
+    "address": "the address",
+    "place": "the place",
+    "employer": "the employer",
+    "school": "the school",
+    "relatives": "the relatives",
+    "age": "the birth date",
+    "picture": "the picture",
+    "link": "the links to other pages",
+    "username": "the username",
 }
 
 #: page part -> the fields of a GitHub profile
@@ -50,7 +50,7 @@ GITHUB = {
     "link": ["blog", "twitter_username"],
 }
 
-_JOINS = "A stranger can join these facts with other pages, and learn more about you"
+_JOINS = "A stranger can join these facts with other pages, and learn more"
 
 
 def shown_facts(person: Sketch) -> dict[str, str]:
@@ -74,7 +74,7 @@ def facts_text(facts: dict[str, str]) -> str:
 
 def facet_text(facet: str, shown: str) -> str:
     if facet == "contact" and not ("@" in shown and re.search(r"\+\d", shown)):
-        return "your email address" if "@" in shown else "your phone number"
+        return "the email address" if "@" in shown else "the phone number"
     return FACETS[facet]
 
 
@@ -95,19 +95,19 @@ def accounts(state: ScanState, opens: Mapping[str, int]) -> Iterator[Leak]:
             yield ask(
                 a.dedup_key,
                 [a],
-                f"{text}. It can be yours",
+                f"{text}. It can be about another person",
                 severity=Severity.LOW,
                 proof=[seen(a, _matches(a) or text, a.url)],
             )
         elif a.title == "Website":
             yield make(
                 leak_id("ask", a.dedup_key, ""),
-                f"The website {a.url} shows {facts_text(facts) or 'your name'}",
+                f"The website {a.url} shows {facts_text(facts) or 'the name'}",
                 website_fix(a),
                 [a],
                 harm=_JOINS,
                 is_it_you=a.confidence,
-                proof=[seen(a, "Your website, or a page about you", a.url)],
+                proof=[seen(a, "A website with the name", a.url)],
             )
         elif facts:
             what = [facet_text(*f) for f in facts.items()]
@@ -145,12 +145,12 @@ def accounts(state: ScanState, opens: Mapping[str, int]) -> Iterator[Leak]:
         yield make(
             leak_id("accounts"),
             f"{some(sorted(sites))} {'has' if len(sites) == 1 else 'have'} an account "
-            "of yours",
+            "of this person",
             LeakFix(
                 skill="account-delete",
-                title="Delete the accounts that you do not use",
-                how="Save what you want to keep first. In the accounts that you keep, "
-                "turn on two-step login with an app",
+                title="Delete the accounts that are not in use",
+                how="Save what must stay first. In the accounts that stay, turn on "
+                "two-step login with an app",
                 inputs={
                     "sites": [
                         f"{site}: {url}" if url else site
@@ -162,7 +162,7 @@ def accounts(state: ScanState, opens: Mapping[str, int]) -> Iterator[Leak]:
                 days=30,
             ),
             plain,
-            harm="Each account can leak your data later",
+            harm="Each account can leak its data later",
             severity=Severity.LOW,
             proof=[seen(a, f"{a.platform}: an account", a.url) for a in plain[:5]],
         )
@@ -178,8 +178,8 @@ def accounts(state: ScanState, opens: Mapping[str, int]) -> Iterator[Leak]:
         yield ask(
             "pages",
             unsure,
-            f"{len(unsure)} pages have your username or your name. Each one can belong "
-            "to another person",
+            f"{len(unsure)} pages have the username or the name. Each one can be "
+            "about another person",
             severity=Severity.INFO,
             proof=[seen(a, _matches(a) or a.platform, a.url) for a in unsure[:5]],
         )
@@ -191,7 +191,7 @@ def _is_yours(a: Account) -> bool:
 
 def _matches(finding: Finding) -> str:
     same = finding.payload.get("matches", [])
-    return f"{finding.title} matches you: {', '.join(same)}" if same else ""
+    return f"{finding.title} matches: {', '.join(same)}" if same else ""
 
 
 def _ai_training(accounts: list[Account]) -> Iterator[Leak]:
@@ -199,7 +199,7 @@ def _ai_training(accounts: list[Account]) -> Iterator[Leak]:
     if settings:
         yield make(
             leak_id("ai-training"),
-            f"{listed(sorted(settings))} can train AI models with your posts, or give "
+            f"{listed(sorted(settings))} can train AI models with the posts, or give "
             "them to a company that does",
             LeakFix(
                 skill="profile-cleanup",
@@ -210,7 +210,7 @@ def _ai_training(accounts: list[Account]) -> Iterator[Leak]:
                 effort=1,
             ),
             [a for a in accounts if a.platform in settings],
-            harm="A model that learned from your posts cannot forget them",
+            harm="A model that learned from the posts cannot forget them",
             severity=Severity.LOW,
             proof=[
                 seen(a, f"{a.platform}: an account", a.url)
@@ -226,7 +226,7 @@ def _recovery(accounts: list[Account]) -> Iterator[Leak]:
             yield make(
                 leak_id("recovery", a.dedup_key),
                 f"{a.platform} shows {listed(hints)} to each person who types "
-                f"{a.selector or 'your email'} in its form for a lost password",
+                f"{a.selector or 'the email'} in its form for a lost password",
                 LeakFix(
                     skill="profile-cleanup",
                     title=f"Turn off the hint of {a.platform}, or delete the account",
@@ -236,8 +236,8 @@ def _recovery(accounts: list[Account]) -> Iterator[Leak]:
                     days=1,
                 ),
                 [a],
-                harm="A stranger learns that you have this account, and a part of "
-                "your other email or phone number",
+                harm="A stranger learns that this account exists, and a part of the "
+                "other email or phone number",
                 proof=[seen(a, f"{a.platform}: the form for a lost password")],
             )
 
@@ -245,8 +245,8 @@ def _recovery(accounts: list[Account]) -> Iterator[Leak]:
 def website_fix(a: Account) -> LeakFix:
     return LeakFix(
         skill="search-removal",
-        title=f"Remove yourself from the website {a.url}",
-        how="If it is not your website, write to the owner",
+        title=f"Remove the facts from the website {a.url}",
+        how="If it belongs to somebody else, write to the owner",
         inputs={"page": a.url},
         done_by=AGENT,
         effort=6,
@@ -258,19 +258,19 @@ def google(state: ScanState) -> Iterator[Leak]:
     for g in state.findings_of(GoogleFootprint):
         facts = {
             f"the name {g.account_name}": g.account_name,
-            "your picture": g.photo_url,
+            "the picture": g.photo_url,
             f"{g.maps_entries} reviews and photos on Maps": g.maps_entries,
             f"the name {g.games_name} in Play Games": g.games_name,
-            "your calendar": g.public_calendar,
+            "the calendar": g.public_calendar,
         }
         if shown := [text for text, found in facts.items() if found]:
             yield make(
                 page_id(g.dedup_key),
                 f"Google shows {listed(shown)} to each person who has "
-                f"{g.selector or 'your email'}",
+                f"{g.selector or 'the email'}",
                 LeakFix(
                     skill="profile-cleanup",
-                    title="Hide or change what your Google account shows",
+                    title="Hide or change what the Google account shows",
                     inputs={
                         "site": "Google",
                         "page": "https://myaccount.google.com/profile",
@@ -281,6 +281,6 @@ def google(state: ScanState) -> Iterator[Leak]:
                     days=1,
                 ),
                 [g],
-                harm="A stranger who has only your email can learn who you are",
-                proof=[seen(g, "Your public Google profile", g.maps_url)],
+                harm="A stranger who has only the email can learn who it is",
+                proof=[seen(g, "The public Google profile", g.maps_url)],
             )

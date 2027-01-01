@@ -1,8 +1,8 @@
 [
   {
     "id": "47e7d7",
-    "leak": "Malware on the computer DESKTOP-A1B2C3 copied your saved passwords and logins",
-    "harm": "A stranger can sign in to your accounts as you, also with two-step login, because this malware copies the open sessions too",
+    "leak": "Malware on the computer DESKTOP-A1B2C3 copied the saved passwords and logins",
+    "harm": "A stranger can sign in to the accounts, also with two-step login, because this malware copies the open sessions too",
     "proof": [
       {
         "text": "Hudson Rock: a log of 2024-11-02",
@@ -15,7 +15,7 @@
     "fix": {
       "skill": "breach-response",
       "title": "Clean the computer DESKTOP-A1B2C3, then change each saved password",
-      "how": "Do not type a new password on it. Use a clean device, start with your email and your bank, and sign out of all devices. Ask your phone company for a SIM PIN",
+      "how": "Do not type a new password on it. Use a clean device, start with the email and the bank, and sign out of all devices. Ask the phone company for a SIM PIN",
       "inputs": {
         "computer": "DESKTOP-A1B2C3",
         "date": "2024-11-02"
@@ -41,8 +41,8 @@
   },
   {
     "id": "4b15ee",
-    "leak": "Malware on the computer LAPTOP-D4E5F6 copied your saved passwords and logins",
-    "harm": "A stranger can sign in to your accounts as you, also with two-step login, because this malware copies the open sessions too",
+    "leak": "Malware on the computer LAPTOP-D4E5F6 copied the saved passwords and logins",
+    "harm": "A stranger can sign in to the accounts, also with two-step login, because this malware copies the open sessions too",
     "proof": [
       {
         "text": "Hudson Rock: a log of 2023-08-14",
@@ -55,7 +55,7 @@
     "fix": {
       "skill": "breach-response",
       "title": "Clean the computer LAPTOP-D4E5F6, then change each saved password",
-      "how": "Do not type a new password on it. Use a clean device, start with your email and your bank, and sign out of all devices. Ask your phone company for a SIM PIN",
+      "how": "Do not type a new password on it. Use a clean device, start with the email and the bank, and sign out of all devices. Ask the phone company for a SIM PIN",
       "inputs": {
         "computer": "LAPTOP-D4E5F6",
         "date": "2023-08-14"
@@ -81,8 +81,8 @@
   },
   {
     "id": "7752cc",
-    "leak": "Your password from EatStreet is public in plain text",
-    "harm": "A stranger can try this password on your other accounts",
+    "leak": "The password from EatStreet is public in plain text",
+    "harm": "A stranger can try this password on the other accounts",
     "proof": [
       {
         "text": "DeHashed: Leaked record in EatStreet",
@@ -94,7 +94,7 @@
     "severity": "critical",
     "fix": {
       "skill": "breach-response",
-      "title": "Change your password for EatStreet, and on each site with the same one",
+      "title": "Change the password for EatStreet, and on each site with the same one",
       "how": "",
       "inputs": {
         "site": "EatStreet"
@@ -120,11 +120,11 @@
   },
   {
     "id": "f8fbe3",
-    "leak": "A stranger who knows your email can find your home address through the domain testuserconsulting.com",
+    "leak": "A stranger who knows the email can find the home address through the domain testuserconsulting.com",
     "harm": "",
     "proof": [
       {
-        "text": "the domain testuserconsulting.com (a search for your email) shows your home address: 123 Main St, San Francisco, CA, 94102, US",
+        "text": "the domain testuserconsulting.com (a search for the email) shows the home address: 123 Main St, San Francisco, CA, 94102, US",
         "url": ""
       }
     ],
@@ -134,7 +134,7 @@
     "fix": {
       "skill": "public-record",
       "title": "Turn on WHOIS privacy for testuserconsulting.com",
-      "how": "Do it at your registrar. Old copies of the entry stay for sale",
+      "how": "Do it at the registrar. Old copies of the entry stay for sale",
       "inputs": {
         "domain": "testuserconsulting.com",
         "registrar": "Namecheap, Inc."
@@ -144,7 +144,7 @@
       "days": 1
     },
     "paths": [
-      "682308"
+      "0aff4c"
     ],
     "pages": [
       "domain:testuserconsulting.com"
@@ -162,11 +162,11 @@
   },
   {
     "id": "1ff0d4",
-    "leak": "A stranger who knows your phone, your name and area, your email and your username can find your home address and phone number through Nuwber",
+    "leak": "A stranger who knows the phone, the name and the area, the email and the username can find the home address and phone number through Nuwber",
     "harm": "",
     "proof": [
       {
-        "text": "Nuwber (your phone) shows your home address: 12 Oak St, San Francisco, CA",
+        "text": "Nuwber (the phone) shows the home address: 12 Oak St, San Francisco, CA",
         "url": ""
       }
     ],
@@ -175,7 +175,7 @@
     "severity": "high",
     "fix": {
       "skill": "broker-optout",
-      "title": "Ask Nuwber to remove your page",
+      "title": "Ask Nuwber to remove the page",
       "how": "The page is in the list of the requests",
       "inputs": {
         "site": "Nuwber",
@@ -186,13 +186,13 @@
       "days": 7
     },
     "paths": [
-      "fcd0dc",
-      "53c9bb",
-      "12a841",
-      "7682ab",
-      "ceaccd",
-      "c40c49",
-      "ed042e"
+      "8b000f",
+      "ead254",
+      "0c0017",
+      "e2d9d2",
+      "3c5761",
+      "56d398",
+      "afecf2"
     ],
     "pages": [
       "broker:nuwber.com/person/1"
@@ -208,11 +208,11 @@
   },
   {
     "id": "cb96ef",
-    "leak": "A stranger who knows your email can find your phone number, and no change closes this path",
+    "leak": "A stranger who knows the email can find the phone number, and no change closes this path",
     "harm": "",
     "proof": [
       {
-        "text": "a leaked record of your email (a search for your email) shows your phone number: +14155551234",
+        "text": "a leak of the email (a search for the email) shows the phone number: +14155551234",
         "url": ""
       }
     ],
@@ -221,7 +221,7 @@
     "severity": "high",
     "fix": {
       "skill": "public-record",
-      "title": "No change removes your data from a leaked record of your email",
+      "title": "No change removes the data from a leak of the email",
       "how": "",
       "inputs": {},
       "done_by": "the user",
@@ -229,8 +229,8 @@
       "days": null
     },
     "paths": [
-      "cad88c",
-      "1e29cf"
+      "d0382c",
+      "eb6291"
     ],
     "pages": [
       "credential:EatStreet:testuser@example.com::pw:e34b247d8d254c3c"
@@ -248,11 +248,11 @@
   },
   {
     "id": "ef5724",
-    "leak": "A stranger who knows your email can find your home address, and no change closes this path",
+    "leak": "A stranger who knows the email can find the home address, and no change closes this path",
     "harm": "",
     "proof": [
       {
-        "text": "the domain oldblog-testuser.net (a search for your email) shows your home address: 456 Oak Ave, Oakland, CA, 94601, US",
+        "text": "the domain oldblog-testuser.net (a search for the email) shows the home address: 456 Oak Ave, Oakland, CA, 94601, US",
         "url": ""
       }
     ],
@@ -261,7 +261,7 @@
     "severity": "high",
     "fix": {
       "skill": "public-record",
-      "title": "No change removes your data from the domain oldblog-testuser.net",
+      "title": "No change removes the data from the domain oldblog-testuser.net",
       "how": "",
       "inputs": {},
       "done_by": "the user",
@@ -269,7 +269,7 @@
       "days": null
     },
     "paths": [
-      "196baa"
+      "d80f6b"
     ],
     "pages": [
       "domain:oldblog-testuser.net"
@@ -287,8 +287,8 @@
   },
   {
     "id": "454f61",
-    "leak": "Your password from Adobe is public in a scrambled form that criminals can often undo",
-    "harm": "A stranger can try this password on your other accounts",
+    "leak": "The password from Adobe is public in a scrambled form that criminals can often undo",
+    "harm": "A stranger can try this password on the other accounts",
     "proof": [
       {
         "text": "DeHashed: Leaked record in Adobe",
@@ -304,7 +304,7 @@
     "severity": "high",
     "fix": {
       "skill": "breach-response",
-      "title": "Change your password for Adobe, and on each site with the same one",
+      "title": "Change the password for Adobe, and on each site with the same one",
       "how": "",
       "inputs": {
         "site": "Adobe"
@@ -332,8 +332,8 @@
   },
   {
     "id": "c06e4a",
-    "leak": "Your password from LinkedIn is public in a scrambled form that criminals can often undo",
-    "harm": "A stranger can try this password on your other accounts",
+    "leak": "The password from LinkedIn is public in a scrambled form that criminals can often undo",
+    "harm": "A stranger can try this password on the other accounts",
     "proof": [
       {
         "text": "DeHashed: Leaked record in LinkedIn",
@@ -349,7 +349,7 @@
     "severity": "high",
     "fix": {
       "skill": "breach-response",
-      "title": "Change your password for LinkedIn, and on each site with the same one",
+      "title": "Change the password for LinkedIn, and on each site with the same one",
       "how": "",
       "inputs": {
         "site": "LinkedIn"
@@ -378,8 +378,8 @@
   },
   {
     "id": "eb24fb",
-    "leak": "Dropbox lost your password in 2012",
-    "harm": "A stranger can try this password on your other accounts",
+    "leak": "Dropbox lost the password in 2012",
+    "harm": "A stranger can try this password on the other accounts",
     "proof": [
       {
         "text": "HIBP: Dropbox",
@@ -391,7 +391,7 @@
     "severity": "medium",
     "fix": {
       "skill": "breach-response",
-      "title": "Change your password for Dropbox, and on each site with the same one",
+      "title": "Change the password for Dropbox, and on each site with the same one",
       "how": "",
       "inputs": {
         "site": "Dropbox"
@@ -418,8 +418,8 @@
   },
   {
     "id": "8f1e13",
-    "leak": "Malware copied the saved logins of 2 computers, and one login on each has your username. Another person can have the same username",
-    "harm": "If one is yours, a stranger can sign in to your accounts as you",
+    "leak": "Malware copied the saved logins of 2 computers, and one login on each has the username. Another person can have the same username",
+    "harm": "If yes, a stranger can sign in to the accounts",
     "proof": [
       {
         "text": "Infostealer logs by username: Windows 10 Pro, 2024-11-02",
@@ -435,7 +435,7 @@
     "severity": "medium",
     "fix": {
       "skill": "breach-response",
-      "title": "Check if one of these computers is yours",
+      "title": "Check if the person used one of these computers",
       "how": "If yes, clean it before you change a password",
       "inputs": {
         "computers": [
@@ -466,7 +466,7 @@
   {
     "id": "268725",
     "leak": "People complain about calls that show +14155552671",
-    "harm": "People can block your number, or think that you make these calls",
+    "harm": "People can block the number, or blame the person for these calls",
     "proof": [
       {
         "text": "3 complaints about calls from +14155551234",
@@ -478,8 +478,8 @@
     "severity": "medium",
     "fix": {
       "skill": "public-record",
-      "title": "If you did not make the calls, tell your phone company",
-      "how": "Somebody shows your number in place of their own. The FCC takes a complaint too",
+      "title": "If the person did not make the calls, tell the phone company",
+      "how": "Somebody shows this number in place of their own. The FCC takes a complaint too",
       "inputs": {
         "form": "https://consumercomplaints.fcc.gov"
       },
@@ -504,8 +504,8 @@
   },
   {
     "id": "f69afe",
-    "leak": "Apollo and Paste on Pastebin leaked your email address and other data",
-    "harm": "A stranger who knows which sites you use can send you a false message that looks real",
+    "leak": "Apollo and Paste on Pastebin leaked the email address and other data",
+    "harm": "A stranger who knows these sites can send a false message that looks real",
     "proof": [
       {
         "text": "DeHashed: Leaked record in Apollo",
@@ -559,11 +559,11 @@
   },
   {
     "id": "a4a875",
-    "leak": "GitHub shows your real name (Test User), your email address (test@old.example) and your place (Reno, NV)",
-    "harm": "A stranger can join these facts with other pages, and learn more about you",
+    "leak": "GitHub shows the real name (Test User), the email address (test@old.example) and the place (Reno, NV)",
+    "harm": "A stranger can join these facts with other pages, and learn more",
     "proof": [
       {
-        "text": "GitHub shows your real name (Test User), your email address (test@old.example) and your place (Reno, NV)",
+        "text": "GitHub shows the real name (Test User), the email address (test@old.example) and the place (Reno, NV)",
         "url": "https://github.com/testuser"
       }
     ],
@@ -572,7 +572,7 @@
     "severity": "high",
     "fix": {
       "skill": "profile-cleanup",
-      "title": "Remove your real name, your email address and your place from GitHub",
+      "title": "Remove the real name, the email address and the place from GitHub",
       "how": "",
       "inputs": {
         "site": "GitHub",
@@ -611,11 +611,11 @@
   },
   {
     "id": "b0c195",
-    "leak": "Google shows the name Test User, your picture and 12 reviews and photos on Maps to each person who has testuser@example.com",
-    "harm": "A stranger who has only your email can learn who you are",
+    "leak": "Google shows the name Test User, the picture and 12 reviews and photos on Maps to each person who has testuser@example.com",
+    "harm": "A stranger who has only the email can learn who it is",
     "proof": [
       {
-        "text": "Your public Google profile",
+        "text": "The public Google profile",
         "url": "https://www.google.com/maps/contrib/100000000000000000001"
       }
     ],
@@ -624,7 +624,7 @@
     "severity": "medium",
     "fix": {
       "skill": "profile-cleanup",
-      "title": "Hide or change what your Google account shows",
+      "title": "Hide or change what the Google account shows",
       "how": "",
       "inputs": {
         "site": "Google",
@@ -632,7 +632,7 @@
         "maps": "https://www.google.com/maps/contrib/100000000000000000001",
         "facts": [
           "the name Test User",
-          "your picture",
+          "the picture",
           "12 reviews and photos on Maps"
         ]
       },
@@ -657,11 +657,11 @@
   },
   {
     "id": "2f76f5",
-    "leak": "Gravatar shows your real name (Test User) and your place (Reno, NV)",
-    "harm": "A stranger can join these facts with other pages, and learn more about you",
+    "leak": "Gravatar shows the real name (Test User) and the place (Reno, NV)",
+    "harm": "A stranger can join these facts with other pages, and learn more",
     "proof": [
       {
-        "text": "Gravatar shows your real name (Test User) and your place (Reno, NV)",
+        "text": "Gravatar shows the real name (Test User) and the place (Reno, NV)",
         "url": "https://gravatar.com/testuser"
       }
     ],
@@ -670,7 +670,7 @@
     "severity": "medium",
     "fix": {
       "skill": "profile-cleanup",
-      "title": "Remove your real name and your place from Gravatar",
+      "title": "Remove the real name and the place from Gravatar",
       "how": "",
       "inputs": {
         "site": "Gravatar",
@@ -701,11 +701,11 @@
   },
   {
     "id": "019ff6",
-    "leak": "Stack Overflow shows your real name (Test User) and your place (Reno, NV)",
-    "harm": "A stranger can join these facts with other pages, and learn more about you",
+    "leak": "Stack Overflow shows the real name (Test User) and the place (Reno, NV)",
+    "harm": "A stranger can join these facts with other pages, and learn more",
     "proof": [
       {
-        "text": "Stack Overflow shows your real name (Test User) and your place (Reno, NV)",
+        "text": "Stack Overflow shows the real name (Test User) and the place (Reno, NV)",
         "url": "https://stackoverflow.com/users/1/test-user"
       }
     ],
@@ -714,7 +714,7 @@
     "severity": "medium",
     "fix": {
       "skill": "profile-cleanup",
-      "title": "Remove your real name and your place from Stack Overflow",
+      "title": "Remove the real name and the place from Stack Overflow",
       "how": "",
       "inputs": {
         "site": "Stack Overflow",
@@ -745,11 +745,11 @@
   },
   {
     "id": "efe43e",
-    "leak": "Chess shows your real name (Test User)",
-    "harm": "A stranger can join these facts with other pages, and learn more about you",
+    "leak": "Chess shows the real name (Test User)",
+    "harm": "A stranger can join these facts with other pages, and learn more",
     "proof": [
       {
-        "text": "Chess shows your real name (Test User)",
+        "text": "Chess shows the real name (Test User)",
         "url": "https://www.chess.com/member/testuser"
       }
     ],
@@ -758,7 +758,7 @@
     "severity": "medium",
     "fix": {
       "skill": "profile-cleanup",
-      "title": "Remove your real name from Chess",
+      "title": "Remove the real name from Chess",
       "how": "",
       "inputs": {
         "site": "Chess",
@@ -789,7 +789,7 @@
   {
     "id": "ce9764",
     "leak": "Twitter shows te**@example.com to each person who types testuser@example.com in its form for a lost password",
-    "harm": "A stranger learns that you have this account, and a part of your other email or phone number",
+    "harm": "A stranger learns that this account exists, and a part of the other email or phone number",
     "proof": [
       {
         "text": "Twitter: the form for a lost password",
@@ -830,7 +830,7 @@
   {
     "id": "3a4b43",
     "leak": "Twitter shows te**@example.com to each person who types test@old.example in its form for a lost password",
-    "harm": "A stranger learns that you have this account, and a part of your other email or phone number",
+    "harm": "A stranger learns that this account exists, and a part of the other email or phone number",
     "proof": [
       {
         "text": "Twitter: the form for a lost password",
@@ -871,7 +871,7 @@
   {
     "id": "511c4e",
     "leak": "US election donations shows DOE, JOHN P: 12-34 31st Ave Apt 2, Astoria, NY 11101",
-    "harm": "Anybody can see where you live",
+    "harm": "Anybody can see where the person lives",
     "proof": [
       {
         "text": "US election donations shows DOE, JOHN P: 12-34 31st Ave Apt 2, Astoria, NY 11101",
@@ -915,7 +915,7 @@
   },
   {
     "id": "c331db",
-    "leak": "Your old domain oldblog-testuser.net ended",
+    "leak": "The old domain oldblog-testuser.net ended",
     "harm": "Another person can register it, and get the email that people still send to it",
     "proof": [
       {
@@ -954,7 +954,7 @@
   },
   {
     "id": "cf019b",
-    "leak": "Your old domain tuser-dev.io ended",
+    "leak": "The old domain tuser-dev.io ended",
     "harm": "Another person can register it, and get the email that people still send to it",
     "proof": [
       {
@@ -993,8 +993,8 @@
   },
   {
     "id": "72f5c6",
-    "leak": "A server for PGP keys shows Test User and test.user@example.org next to your email",
-    "harm": "A stranger who has your email can learn your name and your other addresses",
+    "leak": "A server for PGP keys shows Test User and test.user@example.org next to the email",
+    "harm": "A stranger who has the email can learn the name and the other addresses",
     "proof": [
       {
         "text": "PGP keys: Test User",
@@ -1010,8 +1010,8 @@
     "severity": "low",
     "fix": {
       "skill": "public-record",
-      "title": "Make the next PGP key without your name",
-      "how": "This server keeps each key. The server keys.openpgp.org shows an address only after your OK",
+      "title": "Make the next PGP key without the name",
+      "how": "This server keeps each key. The server keys.openpgp.org shows an address only after an OK by email",
       "inputs": {
         "page": "https://keyserver.ubuntu.com"
       },
@@ -1038,7 +1038,7 @@
   {
     "id": "de848a",
     "leak": "Common Crawl has copies of https://github.com/janedoe and janedoe.com",
-    "harm": "Companies train AI models with these copies, also after you delete the page",
+    "harm": "Companies train AI models with these copies, also after the page is gone",
     "proof": [
       {
         "text": "4 copies of https://github.com/janedoe",
@@ -1054,8 +1054,8 @@
     "severity": "low",
     "fix": {
       "skill": "search-removal",
-      "title": "Stop new copies of your pages",
-      "how": "On your own website, block CCBot in robots.txt. The copies that exist stay",
+      "title": "Stop new copies of these pages",
+      "how": "The owner of a website can block CCBot in robots.txt. The copies that exist stay",
       "inputs": {
         "pages": [
           "https://github.com/janedoe",
@@ -1085,8 +1085,8 @@
   },
   {
     "id": "bc62a3",
-    "leak": "Adobe, Duolingo, Instagram, Reddit, Spotify and 1 more have an account of yours",
-    "harm": "Each account can leak your data later",
+    "leak": "Adobe, Duolingo, Instagram, Reddit, Spotify and 1 more have an account of this person",
+    "harm": "Each account can leak its data later",
     "proof": [
       {
         "text": "Adobe: an account",
@@ -1114,8 +1114,8 @@
     "severity": "low",
     "fix": {
       "skill": "account-delete",
-      "title": "Delete the accounts that you do not use",
-      "how": "Save what you want to keep first. In the accounts that you keep, turn on two-step login with an app",
+      "title": "Delete the accounts that are not in use",
+      "how": "Save what must stay first. In the accounts that stay, turn on two-step login with an app",
       "inputs": {
         "sites": [
           "Adobe: https://www.adobe.com/privacy/privacy-contact.html",
@@ -1162,11 +1162,11 @@
   },
   {
     "id": "74a090",
-    "leak": "New York attorneys shows your phone number with Test User, 1 Example St, New York, NY 10001. It can be about you",
+    "leak": "New York attorneys shows the phone number with Test User, 1 Example St, New York, NY 10001. It can be about another person",
     "harm": "",
     "proof": [
       {
-        "text": "New York attorneys shows your phone number with Test User, 1 Example St, New York, NY 10001",
+        "text": "New York attorneys shows the phone number with Test User, 1 Example St, New York, NY 10001",
         "url": ""
       }
     ],
@@ -1175,7 +1175,7 @@
     "severity": "medium",
     "fix": {
       "skill": "confirm-identity",
-      "title": "Say if this is about you",
+      "title": "Say if this is the right person",
       "how": "",
       "inputs": {
         "values": [
@@ -1203,11 +1203,11 @@
   },
   {
     "id": "f8765f",
-    "leak": "A company register shows your name as officer, director or promoter at Example Robotics, Inc. It can be about you",
+    "leak": "A company register shows the name as officer, director or promoter at Example Robotics, Inc. It can be about another person",
     "harm": "",
     "proof": [
       {
-        "text": "A company register shows your name as officer, director or promoter at Example Robotics, Inc.",
+        "text": "A company register shows the name as officer, director or promoter at Example Robotics, Inc.",
         "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001999999"
       }
     ],
@@ -1216,7 +1216,7 @@
     "severity": "info",
     "fix": {
       "skill": "confirm-identity",
-      "title": "Say if this is about you",
+      "title": "Say if this is the right person",
       "how": "",
       "inputs": {
         "values": [
@@ -1244,7 +1244,7 @@
   },
   {
     "id": "9ac750",
-    "leak": "4 public records have your name, but nothing else matches",
+    "leak": "4 public records have the name, but nothing else matches",
     "harm": "",
     "proof": [
       {
@@ -1260,7 +1260,7 @@
         "url": "https://www.courtlistener.com/docket/12345/"
       },
       {
-        "text": "A company register shows your name as director at Acme Technologies Inc",
+        "text": "A company register shows the name as director at Acme Technologies Inc",
         "url": "https://opencorporates.com/officers/12345"
       }
     ],
@@ -1269,7 +1269,7 @@
     "severity": "info",
     "fix": {
       "skill": "confirm-identity",
-      "title": "Say which of these are about you",
+      "title": "Say which of these are the right person",
       "how": "",
       "inputs": {
         "values": [

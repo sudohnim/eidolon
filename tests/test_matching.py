@@ -106,7 +106,7 @@ def test_a_link_on_a_proven_profile_counts():
     own = account("Own", "confirmed", website="https://site.com/janedoe")
     state = match(account(), own)
     assert level(state) == "probable"
-    assert "a link on your Own profile" in state.findings[0].payload["matches"]
+    assert "a link on the Own profile" in state.findings[0].payload["matches"]
     # anyone can link to someone else
     fan = account(website="https://own.com/janedoe")
     assert level(match(fan, account("Own", "confirmed"))) == "unverified"
@@ -115,7 +115,7 @@ def test_a_link_on_a_proven_profile_counts():
 def test_the_report_says_what_matches():
     state = match(account(location="Queens, NY"))
     (item,) = groups(state)["Accounts That May Be Yours"]
-    assert "Matches you: name, your area (Queens)." in item
+    assert "Matches you: name, same area (Queens)." in item
 
 
 def test_a_second_run_changes_nothing():

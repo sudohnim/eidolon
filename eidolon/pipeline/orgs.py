@@ -74,7 +74,7 @@ def find_leads(state: ScanState) -> list[OrgLead]:
             add(kind, c.value, "you confirmed it with --org", strong=True)
     for f in state.generic_findings("registered_domain"):
         if f.payload.get("active") is not False:
-            link = "its registration shows your email"
+            link = "its registration shows the email"
             add("domain", f.title.lower(), link, strong=True)
             shows = [str(f.payload.get(x) or "") for x in ("company", "address")]
             if shows := [x for x in shows if x and not _HIDDEN_OWNER.search(x)]:

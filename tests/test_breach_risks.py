@@ -67,9 +67,9 @@ def test_the_leak_says_how_the_site_stored_the_password():
     assert leaks["Combo"].leak.startswith("Combo, a collection of stolen logins")
     assert leaks["Combo"].fix.title.startswith("Change each password")
     assert [leaks[x].leak for x in ("OldForum", "NewShop", "GoodShop")] == [
-        "OldForum lost your password (in plain text) in 2012",
-        "NewShop lost your password in 2025",
-        "GoodShop lost your password (hard to crack) in 2026",
+        "OldForum lost the password (in plain text) in 2012",
+        "NewShop lost the password in 2025",
+        "GoodShop lost the password (hard to crack) in 2026",
     ]
 
 

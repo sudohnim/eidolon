@@ -92,9 +92,9 @@ NAMED = {"fullname": "Jane Quackenbush", "location": "Albany, NY"}
 
 
 def line(path):
-    """your username > GitHub (same username) > Spokeo (same name) > the fact"""
+    """the username > GitHub (same username) > Spokeo (same name) > the fact"""
     steps = [f"{s.label} ({', '.join(s.why)})" for s in path.steps]
-    return " > ".join([path.start, *steps, f"your {path.hide}: {path.shown}"])
+    return " > ".join([path.start, *steps, f"the {path.hide}: {path.shown}"])
 
 
 def titles(state, status="open"):
@@ -109,17 +109,17 @@ def change(state):
 def test_the_path_goes_from_the_username_over_the_name_to_the_address():
     state = scan(account("GitHub", **NAMED), broker())
     assert [line(p) for p in state.paths] == [
-        "your username > GitHub (your username) > Spokeo (same name as GitHub, same "
-        f"city as GitHub) > your address: {HOME}"
+        "the username > GitHub (the username) > Spokeo (same name as GitHub, same "
+        f"city as GitHub) > the address: {HOME}"
     ]
-    assert titles(state) == ["Remove your real name from GitHub"]
+    assert titles(state) == ["Remove the real name from GitHub"]
     first = state.leaks[0]
     assert first.leak == (
-        "A stranger who knows your username can find your home address through GitHub"
+        "A stranger who knows the username can find the home address through GitHub"
     )
     assert [p.text for p in first.proof] == [
-        "GitHub (your username)",
-        f"Spokeo (same name as GitHub, same city as GitHub) shows your home address: "
+        "GitHub (the username)",
+        f"Spokeo (same name as GitHub, same city as GitHub) shows the home address: "
         f"{HOME}",
     ]
     assert first.fix.inputs["github"] == ["name"]
@@ -172,7 +172,7 @@ def test_the_plan_closes_the_longer_way_too():
     first = account("GitHub", links=links, **NAMED)
     second = account("GitLab", "other", **NAMED)
     state = scan(first, second, broker())
-    assert titles(state) == ["Ask Spokeo to remove your page"]
+    assert titles(state) == ["Ask Spokeo to remove the page"]
     found = search.pages(state, "")
     start = search.start_page(state, state.classifications[0])
     left = [search.without(p, {Fix("edit", first.dedup_key, "name")}) for p in found]
@@ -185,7 +185,7 @@ def test_no_change_closes_a_public_register():
     assert [p.fixable for p in state.paths] == [False]
     [leak] = state.leaks
     assert leak.leak.endswith(
-        "can find your home address, and no change closes this path"
+        "can find the home address, and no change closes this path"
     )
     assert leak.fix.skill == "public-record" and leak.pages == ["voter"]
 
@@ -209,7 +209,7 @@ def test_a_result_for_the_exact_email_is_sure():
     state = repository.load(scan_person(request).person)
     ways = {p.steps[-1].label: p.status for p in state.paths}
     assert ways["the domain testuserconsulting.com"] == "open"
-    assert ways["a leaked record of your email"] == "open"
+    assert ways["a leak of the email"] == "open"
     shown = {path for leak in state.leaks for path in leak.paths}
     assert shown == {p.id for p in state.paths}
 
@@ -222,7 +222,7 @@ def test_a_possible_page_gets_no_change_before_the_user_decides():
     assert [p.status for p in state.paths] == ["undecided"]
     [leak] = state.leaks
     assert leak.status == "undecided" and leak.fix.inputs["values"] == [HOME]
-    assert "If yes, a stranger who knows your name and area can find" in leak.leak
+    assert "If yes, a stranger who knows the name and the area can find" in leak.leak
 
 
 def test_a_neighborhood_is_in_the_area_of_the_city():
@@ -231,7 +231,7 @@ def test_a_neighborhood_is_in_the_area_of_the_city():
     entry.payload = {"in_area": True}
     entry.person = "MAI, JANE"
     state = scan(entry, name="Jane Mai", city="New York", state="NY")
-    assert [p.steps[0].why for p in state.paths] == [["your name and area"]]
+    assert [p.steps[0].why for p in state.paths] == [["the name and the area"]]
 
 
 def test_the_area_finds_a_person_with_a_more_common_name():
@@ -254,7 +254,7 @@ def test_a_company_at_the_home_address_shows_the_employer():
     pages = account("GitHub", **NAMED), broker(), company
     state = scan(*pages, hide=["employer"], username="nightowl")
     [path] = state.paths
-    assert line(path).endswith("> your employer: quack labs")
+    assert line(path).endswith("> the employer: quack labs")
 
 
 def test_a_broker_that_only_names_the_phone_shows_it():
@@ -262,7 +262,7 @@ def test_a_broker_that_only_names_the_phone_shows_it():
     page.data_points = ["Phone numbers"]
     pages = account("GitHub", **NAMED), page
     [path] = scan(*pages, hide=["phone"], username="nightowl").paths
-    assert line(path).endswith("> your phone: a phone number")
+    assert line(path).endswith("> the phone: a phone number")
 
 
 @pytest.mark.parametrize("site", ["GitHub", "GitLab"])
@@ -271,7 +271,7 @@ def test_the_link_goes_from_the_page_that_has_it(site):
     first = account("GitHub", links=[to["GitHub"]] * (site == "GitHub"))
     second = account("GitLab", "jq", links=[to["GitLab"]] * (site == "GitLab"), **NAMED)
     state = scan(first, second, hide=["name"], username="nightowl")
-    change_of_link = f"Remove the links to your other pages from {site}"
+    change_of_link = f"Remove the links to other pages from {site}"
     assert titles(state) == [change_of_link]
     seen = set()
     while titles(state):
@@ -290,7 +290,7 @@ def test_an_email_leads_to_the_name_of_a_google_account():
         sources=["ghunt"],
     )
     state = scan(page, email="j@b.com", hide=["name"])
-    assert titles(state) == ["Change the name on your Google account"]
+    assert titles(state) == ["Change the name on the Google account"]
 
 
 def test_the_address_of_a_domain_leads_to_a_register():
@@ -364,10 +364,10 @@ def test_the_next_scan_proves_the_change():
     second = scan(account("GitHub"), broker(), old=first)
     today = date.today().isoformat()
     assert [(p.status, p.closed_on) for p in second.paths] == [("closed", today)]
-    assert titles(second, "closed") == ["Remove your real name from GitHub"]
+    assert titles(second, "closed") == ["Remove the real name from GitHub"]
     third = scan(account("GitHub", **NAMED), broker(), old=second)
     assert [(p.status, p.back) for p in third.paths] == [("open", True)]
-    assert titles(third) == ["Remove your real name from GitHub"]
+    assert titles(third) == ["Remove the real name from GitHub"]
     assert change(third).back
 
 
@@ -439,7 +439,7 @@ def test_a_stranger_starts_only_from_what_the_user_said():
 def test_the_setting_that_hides_an_address_on_github():
     page = account("GitHub", email="jane@home.org")
     (leak,) = scan(page, username="nightowl", hide=["email"]).leaks
-    assert leak.fix.title == "Remove your email and phone number from GitHub"
+    assert leak.fix.title == "Remove the email and phone number from GitHub"
     assert leak.fix.inputs["form"] == "https://github.com/settings/emails"
 
 
@@ -651,7 +651,7 @@ def test_fix_asks_before_each_change(monkeypatch, capsys, github):
     fix.main(["fix"])
     assert github["name"] == ""
     saved = runner.plan_of()
-    assert titles(saved, "done") == ["Remove your real name from GitHub"]
+    assert titles(saved, "done") == ["Remove the real name from GitHub"]
     assert "eidolon verify" in capsys.readouterr().out
     fix.main(["undo"])
     assert github["name"] == "Jane Doe"
@@ -676,7 +676,7 @@ def test_fix_clears_a_plain_profile(monkeypatch, capsys, github, email, status):
     assert github["location"] == ""
     if email:
         assert "[a]pply" not in asked[1]
-        assert "Still on the page: your email address. " in capsys.readouterr().out
+        assert "Still on the page: the email address. " in capsys.readouterr().out
     else:
         state = runner.plan_of()
     assert {x.id: x.status for x in state.leaks}[leak.id] == status
@@ -776,7 +776,7 @@ def test_the_mcp_tools_show_and_change_the_plan():
 
 
 def test_a_private_fact_that_no_page_leads_to_gets_an_answer():
-    text = "We found no way from nightowl to your address"
+    text = "We found no way from nightowl to the address"
     safe, known = scan(account("GitHub", **NAMED)), scan(account("GitHub"), broker())
     found = scan(account("GitHub", **NAMED), broker())
     for state, says in ((safe, True), (known, True), (found, False)):
@@ -818,12 +818,12 @@ def test_the_plan_has_only_what_a_client_needs():
     [first] = runner.state_of().leaks
     assert server.get_steps(first.id)["leak"] == {
         "id": first.id,
-        "leak": "A stranger who knows your username can find your home address through "
+        "leak": "A stranger who knows the username can find the home address through "
         "GitHub",
         "proof": [
-            {"text": "GitHub (your username)", "url": "https://github.com/nightowl"},
+            {"text": "GitHub (the username)", "url": "https://github.com/nightowl"},
             {
-                "text": "Spokeo (same name as GitHub, same city as GitHub) shows your "
+                "text": "Spokeo (same name as GitHub, same city as GitHub) shows the "
                 f"home address: {label(HOME)}"
             },
         ],
@@ -832,7 +832,7 @@ def test_the_plan_has_only_what_a_client_needs():
         "severity": "high",
         "fix": {
             "skill": "profile-cleanup",
-            "title": "Remove your real name from GitHub",
+            "title": "Remove the real name from GitHub",
             "inputs": {
                 "site": "GitHub",
                 "page": "https://github.com/nightowl",

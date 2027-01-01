@@ -370,7 +370,7 @@ def _more_reasons(records: list[PersonRecord]) -> str:
     def every(key: str) -> list[str]:
         return list(dict.fromkeys(x for r in records for x in r.payload.get(key, [])))
 
-    same = [x for x in every("matches") if x not in ("name", "your area")]
+    same = [x for x in every("matches") if x not in ("name", "same area")]
     return reason(same, every("conflicts"))
 
 

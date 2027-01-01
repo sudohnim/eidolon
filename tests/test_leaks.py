@@ -123,7 +123,7 @@ def test_a_page_of_an_unknown_site_gives_no_form():
     )
     [found] = leaks_of(ScanState(findings=[page]))
     assert found.leak == (
-        "Odd shows your real name (Jane Doe) and your email address (j@b.com)"
+        "Odd shows the real name (Jane Doe) and the email address (j@b.com)"
     )
     assert found.fix.inputs == {
         "site": "Odd",
@@ -134,11 +134,11 @@ def test_a_page_of_an_unknown_site_gives_no_form():
 
 def test_a_profile_names_each_way_to_contact_the_person():
     for shown, says in (
-        ({"email": "j@b.com"}, "your email address (j@b.com)"),
-        ({"phone": "+14155550100"}, "your phone number (+14155550100)"),
+        ({"email": "j@b.com"}, "the email address (j@b.com)"),
+        ({"phone": "+14155550100"}, "the phone number (+14155550100)"),
         (
             {"email": "j@b.com", "phone": "+14155550100"},
-            "your email and phone number (+14155550100, j@b.com)",
+            "the email and phone number (+14155550100, j@b.com)",
         ),
     ):
         page = Account(

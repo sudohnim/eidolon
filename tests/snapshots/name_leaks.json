@@ -2,7 +2,7 @@
   {
     "id": "511c4e",
     "leak": "US election donations shows DOE, JOHN P: 12-34 31st Ave Apt 2, Astoria, NY 11101",
-    "harm": "Anybody can see where you live",
+    "harm": "Anybody can see where the person lives",
     "proof": [
       {
         "text": "US election donations shows DOE, JOHN P: 12-34 31st Ave Apt 2, Astoria, NY 11101",
@@ -46,11 +46,11 @@
   },
   {
     "id": "55dc6b",
-    "leak": "Stack Overflow shows your real name (Test User) and your place (Reno, NV). It can be yours",
+    "leak": "Stack Overflow shows the real name (Test User) and the place (Reno, NV). It can be about another person",
     "harm": "",
     "proof": [
       {
-        "text": "Stack Overflow matches you: name",
+        "text": "Stack Overflow matches: name",
         "url": "https://stackoverflow.com/users/1/test-user"
       }
     ],
@@ -59,7 +59,7 @@
     "severity": "low",
     "fix": {
       "skill": "confirm-identity",
-      "title": "Say if this is about you",
+      "title": "Say if this is the right person",
       "how": "",
       "inputs": {
         "values": [
@@ -87,11 +87,11 @@
   },
   {
     "id": "92ddc9",
-    "leak": "A company register shows your name as legal contact at DOE HOLDINGS LLC. It can be about you",
+    "leak": "A company register shows the name as legal contact at DOE HOLDINGS LLC. It can be about another person",
     "harm": "",
     "proof": [
       {
-        "text": "A company register shows your name as legal contact at DOE HOLDINGS LLC",
+        "text": "A company register shows the name as legal contact at DOE HOLDINGS LLC",
         "url": "https://data.ny.gov/resource/n9v6-gdp6.json?dos_id=5839343"
       }
     ],
@@ -100,7 +100,7 @@
     "severity": "info",
     "fix": {
       "skill": "confirm-identity",
-      "title": "Say if this is about you",
+      "title": "Say if this is the right person",
       "how": "",
       "inputs": {
         "values": [
@@ -128,11 +128,11 @@
   },
   {
     "id": "f8765f",
-    "leak": "A company register shows your name as officer, director or promoter at Example Robotics, Inc. It can be about you",
+    "leak": "A company register shows the name as officer, director or promoter at Example Robotics, Inc. It can be about another person",
     "harm": "",
     "proof": [
       {
-        "text": "A company register shows your name as officer, director or promoter at Example Robotics, Inc.",
+        "text": "A company register shows the name as officer, director or promoter at Example Robotics, Inc.",
         "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001999999"
       }
     ],
@@ -141,7 +141,7 @@
     "severity": "info",
     "fix": {
       "skill": "confirm-identity",
-      "title": "Say if this is about you",
+      "title": "Say if this is the right person",
       "how": "",
       "inputs": {
         "values": [
@@ -169,7 +169,7 @@
   },
   {
     "id": "9ac750",
-    "leak": "4 public records have your name, but nothing else matches",
+    "leak": "4 public records have the name, but nothing else matches",
     "harm": "",
     "proof": [
       {
@@ -185,7 +185,7 @@
         "url": "https://www.courtlistener.com/docket/12345/"
       },
       {
-        "text": "A company register shows your name as director at Acme Technologies Inc",
+        "text": "A company register shows the name as director at Acme Technologies Inc",
         "url": "https://opencorporates.com/officers/12345"
       }
     ],
@@ -194,7 +194,7 @@
     "severity": "info",
     "fix": {
       "skill": "confirm-identity",
-      "title": "Say which of these are about you",
+      "title": "Say which of these are the right person",
       "how": "",
       "inputs": {
         "values": [

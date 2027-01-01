@@ -76,7 +76,7 @@ def _name_match(account: Account, name: str) -> list[str]:
         return ["name"] * (same or same_person(name, shown))
     handle = "".join(name_words(shown or account.selector))
     fits = bool(name) and handle == "".join(name_words(name))
-    return ["a username like your name"] * fits
+    return ["a username like the name"] * fits
 
 
 def _past(state: ScanState) -> list[str]:
@@ -156,15 +156,15 @@ def _facts(
     proof: list[Proof] = []
     against: list[str] = []
     if job := _same_words(known.employers, text):
-        proof.append(Proof(employer_kind(job), f"your employer ({job})"))
+        proof.append(Proof(employer_kind(job), f"same employer ({job})"))
     elif known.employers and _employer(employer):
         against.append(f"employer ({employer})")
     if place := _same_words(known.schools, text):
-        proof.append(Proof("school", f"your school ({place})"))
+        proof.append(Proof("school", f"same school ({place})"))
     elif known.schools and school:
         against.append(f"school ({school})")
     if job := _rejected_employer(state, text):
-        against.append(f"employer ({job}, as a result that you rejected)")
+        against.append(f"employer ({job}, as on a page that you rejected)")
     weight = len(against)
     full = _full_name(state, name)
     if other_middle(full, shown):
@@ -172,7 +172,7 @@ def _facts(
         against.append(f"middle name ({shown})")
         weight += 2
     elif known.middle_name and middle_name(name, shown) and same_person(name, shown):
-        proof.append(Proof("middle name", "your middle name"))
+        proof.append(Proof("middle name", "same middle name"))
     return proof, against, weight
 
 
@@ -189,7 +189,7 @@ def _birth(state: ScanState, year: int | None) -> tuple[list[Proof], list[str]]:
         return [], []
     # an age gives the year only roughly, and a site can be old
     if abs(known - year) <= 2:
-        return [Proof("age", "your age")], []
+        return [Proof("age", "same age")], []
     return [], [f"age (born about {year})"]
 
 
@@ -210,11 +210,11 @@ def _account(state: ScanState, a: Account, name: str) -> tuple[Account, list[Pro
     if near:
         cities = state.location_city or state.known.past_places
         kind = "city" if cities and not _is_state(near) else "state"
-        proof.insert(0, Proof(kind, f"your area ({near})"))
+        proof.insert(0, Proof(kind, f"same area ({near})"))
     if far:
         against.insert(0, f"place ({far})")
     linked = _linked(state, a)
-    proof += [Proof("link", f"a link on your {site} profile") for site in linked]
+    proof += [Proof("link", f"a link on the {site} profile") for site in linked]
     named = _name_match(a, name)
     # a place without the name fits millions of people
     if not (named or linked or a.selector.lower() in given):
@@ -259,10 +259,10 @@ def _record(
     proof, against, weight = _facts(state, name, r.person, text, r.employer, "")
     if in_area:
         kind = "city" if state.location_city or state.location_zip else "state"
-        proof.insert(0, Proof(kind, "your area"))
+        proof.insert(0, Proof(kind, "same area"))
     elif past := next((p for p in _past(state) if _names(p, r.address)), ""):
         kind = "state" if _is_state(past) else "city"
-        proof.insert(0, Proof(kind, f"a place where you lived ({past})"))
+        proof.insert(0, Proof(kind, f"an earlier place ({past})"))
     payload = {
         **r.payload,
         "in_area": in_area,
@@ -316,12 +316,12 @@ def _on_page(state: ScanState, name: str, page: BrokerRecord) -> list[Proof]:
         "middle name": middle and middle in {x[:1].lower() for x in middles},
         "large city" if borough(now or "") == "new york" else "city": now is not None,
         "earlier city": now is not None and {*homes} - {None, now},
-        "relative with your last name": alone,
+        "relative with this last name": alone,
         "relative": family and not alone,
         "street address": streets & {home(x) for x in page.addresses},
         "email or phone number": phones & {*page.phones},
     }
-    return [Proof(kind, f"your {kind}") for kind, fits in same.items() if fits]
+    return [Proof(kind, f"same {kind}") for kind, fits in same.items() if fits]
 
 
 def _is_clear(name: str, page: BrokerRecord, proof: list[Proof]) -> bool:

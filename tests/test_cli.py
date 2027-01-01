@@ -78,7 +78,7 @@ def test_a_scan_ends_with_a_few_lines(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert len(out.splitlines()) <= 15
     assert "a@b.com: " in out and " 3 critical\n" in out
-    assert "  3. Your password from EatStreet is public in plain text\n" in out
+    assert "  3. The password from EatStreet is public in plain text\n" in out
     assert "gave no answer, so there can be more leaks.\n" in out
     assert re.search(r"Left to do: \d+ searches\.\n", out)
     # each command that it names works
