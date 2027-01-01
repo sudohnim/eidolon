@@ -199,6 +199,7 @@ The lock is `eidolon-browser` (`eidolon/relay.py`): it stands between an AI clie
 | SEC-15 | later | low | `README.md:58`, `docs/SETUP_CHECKLIST.md` section 6 | After REL-01. The install for other clients names no version, so a new start can take new code. No tag exists | Name the version in each command, such as `@v0.2.0` | A test finds no install command without a version |
 | SEC-16 | later | low | `eidolon/core/repository.py` | After USER-30. Each scan stays for ever, and its file has the full addresses | A new scan deletes the older scans of the same person, but not the two newest | A test makes four scans, and two stay |
 | SEC-17 | later | low | `eidolon/sources/maigret.py` | After USER-27. Maigret checks no certificates (`maigret/checking.py:191`). Somebody in the network can read which username it searches, and can change the answers | Give Maigret only a username that the user gave. Never call its result a proof | A test shows that Maigret gets no guess |
+| SEC-18 | done | low | `eidolon/sources/github.py`, `eidolon/sources/stealer.py` | The log names the GitHub account and the malware that a scan found. The rule is: never log a result | The line of a source in the log only counts | A test compares the log of a scan with the facts of the person |
 
 ## 7. USER - decisions of the user
 

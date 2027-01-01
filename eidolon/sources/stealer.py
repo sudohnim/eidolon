@@ -32,12 +32,7 @@ class StealerLog(BaseModel):
 
 
 class StealerOutput(BaseModel):
-    found: bool = False
-    stealer_count: int = 0
     logs: list[StealerLog] = []
-    malware_families: list[str] = []
-    earliest_compromise: str = ""
-    latest_compromise: str = ""
 
 
 CAVALIER_URL = "https://cavalier.hudsonrock.com/api/json/v2/osint-tools/search-by-"
@@ -49,8 +44,6 @@ class Stealer(Tool[EmailInput | UsernameInput, StealerOutput]):
     vendor = "cavalier.hudsonrock.com"
 
     def to_findings(self, out: StealerOutput) -> list[Finding]:
-        if not out.found:
-            return []
         return [
             InfostealerLog(
                 dedup_key=(
@@ -72,13 +65,7 @@ class Stealer(Tool[EmailInput | UsernameInput, StealerOutput]):
         ]
 
     def run_summary(self, out: StealerOutput) -> str:
-        if not out.found:
-            return "no hits"
-        families = ", ".join(out.malware_families) or "unknown family"
-        return (
-            f"{out.stealer_count} hit(s) - {families} "
-            f"({out.earliest_compromise or '?'} → {out.latest_compromise or '?'})"
-        )
+        return f"{len(out.logs)} computers"
 
     def _run(
         self, inp: EmailInput | UsernameInput, log: structlog.stdlib.BoundLogger
@@ -88,30 +75,13 @@ class Stealer(Tool[EmailInput | UsernameInput, StealerOutput]):
         with client() as http:
             resp = http.get(CAVALIER_URL + kind, params={kind: value})
         resp.raise_for_status()
-        raw_logs = resp.json().get("stealers") or []
-
-        if not raw_logs:
-            log.info("ok", found=False)
-            return StealerOutput()
 
         logs: list[StealerLog] = []
-        families: list[str] = []
-        dates: list[str] = []
-
-        for raw in raw_logs:
-            raw_date = str(raw.get("date_compromised") or "")
-            date_str = raw_date[:10] if raw_date else ""
-            if date_str:
-                dates.append(date_str)
-
+        for raw in resp.json().get("stealers") or []:
             named = raw.get("stealer_family") or ""
             if named.startswith("Generic"):
                 named = ""
-            fam_name = named or _infer_family(raw.get("malware_path") or "")
-            fam_name = fam_name or "Unknown"
-            if fam_name not in families:
-                families.append(fam_name)
-
+            named = named or _infer_family(raw.get("malware_path") or "")
             total_creds = (raw.get("total_user_services") or 0) + (
                 raw.get("total_corporate_services") or 0
             )
@@ -119,23 +89,14 @@ class Stealer(Tool[EmailInput | UsernameInput, StealerOutput]):
                 StealerLog(
                     computer_name=raw.get("computer_name", ""),
                     operating_system=raw.get("operating_system", ""),
-                    date_compromised=date_str,
-                    malware_family=fam_name,
+                    date_compromised=str(raw.get("date_compromised") or "")[:10],
+                    malware_family=named or "Unknown",
                     credential_count=total_creds,
                 )
             )
 
-        dates.sort()
-        output = StealerOutput(
-            found=True,
-            stealer_count=len(logs),
-            logs=logs,
-            malware_families=families,
-            earliest_compromise=dates[0] if dates else "",
-            latest_compromise=dates[-1] if dates else "",
-        )
-        log.info("ok", found=True, hits=len(logs), families=families)
-        return output
+        log.info("ok", hits=len(logs))
+        return StealerOutput(logs=logs)
 
 
 class StealerUsername(Stealer):

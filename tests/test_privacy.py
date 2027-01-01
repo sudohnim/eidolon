@@ -28,6 +28,20 @@ def test_a_failed_request_does_not_show_the_key_or_the_target(real, monkeypatch)
     assert "sekret-key" not in sr.detail and "jane" not in sr.detail
 
 
+def test_the_log_counts_the_results_and_names_none(caplog):
+    caplog.set_level("INFO")
+    who = {"email": "test@example.com", "phone": "+12025550143", "name": "Test User"}
+    state = runner.scan_person(ScanRequest(**who, state="NV"))
+    log = "\n".join(r.getMessage() for r in caplog.records)
+    assert "github: an account, 1 emails in its commits" in log
+    facts = {"username", "email", "name", "phone", "address", "domain", "company_name"}
+    facts |= {"fullname", "location", "computer_name", "malware_family"}
+    found = [f.payload | f.model_dump(mode="json") for f in state.findings]
+    values = {x[fact] for x in found for fact in facts & x.keys() if x[fact]}
+    assert len(values) > 15
+    assert [x for x in values if x in log] == []
+
+
 def test_scrub_removes_a_key_outside_a_url(monkeypatch):
     monkeypatch.setenv("WHOXY_API_KEY", "sekret-key")
     assert config.scrub("bad key sekret-key") == "bad key ***"

@@ -48,7 +48,7 @@ def test_stealer_keeps_a_plus_in_the_address(real, monkeypatch: pytest.MonkeyPat
         "client",
         lambda **_: httpx.Client(transport=httpx.MockTransport(answer)),
     )
-    assert not Stealer().run(EmailInput(email="jane+shop@example.com")).found
+    assert not Stealer().run(EmailInput(email="jane+shop@example.com")).logs
     assert asked == ["jane+shop@example.com"]
 
 
@@ -76,7 +76,7 @@ def test_a_computer_with_the_username_is_not_called_yours(real, monkeypatch):
         lambda **_: httpx.Client(transport=httpx.MockTransport(answer)),
     )
     out = StealerUsername().run(UsernameInput(username="patdoe"))
-    assert out.malware_families == ["Lumma"]
+    assert [log.malware_family for log in out.logs] == ["Lumma"]
     state = ScanState(findings=StealerUsername().to_findings(out))
     assert not state.findings_of(InfostealerLog)
     groups = {g.title: g.items for g in build_report_model(state).known_groups}

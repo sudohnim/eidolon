@@ -1,6 +1,4 @@
 {
-  "found": true,
-  "stealer_count": 2,
   "logs": [
     {
       "computer_name": "DESKTOP-A1B2C3",
@@ -16,11 +14,5 @@
       "malware_family": "Vidar",
       "credential_count": 83
     }
-  ],
-  "malware_families": [
-    "RedLine",
-    "Vidar"
-  ],
-  "earliest_compromise": "2023-08-14",
-  "latest_compromise": "2024-11-02"
+  ]
 }

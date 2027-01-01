@@ -97,7 +97,7 @@ class Github(Tool[GithubInput, GithubOutput]):
     def run_summary(self, out: GithubOutput) -> str:
         if not out.username:
             return "no account"
-        return f"account {out.username}, {len(out.emails)} emails in its commits"
+        return f"an account, {len(out.emails)} emails in its commits"
 
     def _run(self, inp: GithubInput, log: structlog.stdlib.BoundLogger) -> GithubOutput:
         with github_client() as http:
