@@ -214,7 +214,7 @@ The user can say "yes to all", or answer one row at a time.
 | USER-26 | done | Do the registers of the states, of phone numbers and of donations stay? | They have 771 lines of code, 756 of data and 568 of tests. They gave 2 leaks and 4 questions | Decided on 2027-01-01: keep them until three more people are done. Then keep only what found a leak. Quality: two people prove too little |
 | USER-27 | done | Does Maigret stay? | It gave 4 of 38 leaks, but 121 of 130 questions. One wrong username made most of them, and that error is corrected. It brings 64 of the 130 packages | Decided on 2027-01-01: keep it, but only for a username that the user gave. Quality: with a correct username, all 12 results were probable |
 | USER-28 | done | Do the two loops in the terminal stay (`eidolon fix`, `eidolon optout`)? | They repeat the server in 610 lines, and need 137 answers before the first request. `eidolon fix` is also the only code that changes an account (GitHub) | Decided on 2027-01-01: keep four commands: `scan`, `answer`, `status` and `delete`. The loops, `undo` and `mail-filter` go. Simplicity: one way to do a thing. A person without an AI client gets the links from `status` and uses the playbooks by hand |
-| USER-29 | user | Which browser does Eidolon use? | There are three ways now: the browser of the client with the hook, Playwright with the lock, and by hand. In the real run, sites that stopped the built-in browser opened in the Chrome of the user | Playwright MCP in the Chrome of the user, behind the lock, for each client. Robustness: each step goes through one lock. WEB-01 tests it first |
+| USER-29 | user | Which browser does Eidolon use? | There are three ways now: the browser of the client with the hook, Playwright with the lock, and by hand. In the real run, sites that stopped the built-in browser opened in the Chrome of the user | Playwright MCP in its own Chrome profile, behind the lock, for each client. Robustness: each step goes through one lock, no other extension closes a tab, and no login of the user is there. WEB-01 tested it |
 | USER-30 | user | How long does a scan stay on the disk? | It stays for ever. The comparison needs one old scan | Keep the two newest scans of each person. Quality: data that is not there cannot leak |
 | USER-31 | user | Does `drive-plan.sh` stay in the public repository? | It is a script for the work on Eidolon, not for a user of Eidolon | Move it out of the repository. Simplicity. It belongs to the user, so the user moves it |
 | USER-32 | user | Who reads the new mailbox, the AI client or the server? | The Gmail connector gives the model each email, and 26 tools or more, also to delete mail. In the test run it was already in use for the own mailbox of the user. The server can read a mailbox through IMAP with an app password, without a new package. Google gives an app password only to an account with 2-Step Verification | The server. Robustness: an order in an email never gets to the model, and it works in each client. The app password opens only this mailbox, and stays in `~/.eidolon/.env` |
@@ -317,32 +317,34 @@ So this table does not have the questions that Claude Code itself can ask in its
 
 | ID | Status | Where | Finding and proof | Fix | Done when |
 |---|---|---|---|---|---|
-| WEB-01 | open | No code | On 2027-01-01, `--extension` of version 0.0.88 worked in the Chrome of the user, but only 17 of 28 pages opened. With a VPN, only 3 did. 5 sites showed a check for a person, `nuwber.com` blocked both pages, and 4 tabs closed before the page was there. In all, Chrome closed the tab on 8 sites. The program says that a frame of another extension can cause this. Each start needs a click of the user, and a start without the click leaves a dead tab. Opening, reading and clicking name the address, but a script or a failed load can leave it out. Can Playwright MCP work in the Chrome of the user (`--extension`) on the sites that stopped the built-in browser? Does each answer name the address of the page? | Left to test: the same pages in an own profile of Playwright, without the extension. Open each link of the table below with an invented name, and each form of the list after it. Send nothing, and touch no check for a person. The user installs the extension | The answer is in this row, and USER-29 can be decided |
+| WEB-01 | done | No code | On 2027-01-01, `--extension` of version 0.0.88 worked in the Chrome of the user, but only 17 of 28 pages opened. With a VPN, only 3 did. 5 sites showed a check for a person, `nuwber.com` blocked both pages, and 4 tabs closed before the page was there. In all, Chrome closed the tab on 8 sites. The program says that a frame of another extension can cause this. Each start needs a click of the user, and a start without the click leaves a dead tab. Opening, reading and clicking name the address, but a script or a failed load can leave it out. Can Playwright MCP work in the Chrome of the user (`--extension`) on the sites that stopped the built-in browser? Does each answer name the address of the page? | The same pages in an own profile of Playwright, without the extension: 20 of 28 opened, 6 showed a check, `nuwber.com` blocked both, no tab closed and no click was necessary. Open each link of the table below with an invented name, and each form of the list after it. Send nothing, and touch no check for a person. The user installs the extension | The answer is in this row, and USER-29 can be decided |
 | WEB-02 | later | `.claude-plugin/plugin.json`, `docs/SETUP_CHECKLIST.md` section 5 | After USER-29. The user writes a JSON block with a full path and a file with values before the first request | The plugin brings a second server: the lock with a fixed version of Playwright MCP. Another client gets one JSON block for both servers | After the install, the browser opens without another setting |
 | WEB-03 | later | `eidolon/relay.py`, `eidolon/guard.py` | After WEB-02. Three locks check three different things: the server, the hook and `eidolon-browser`. The text of the skill must do the rest. `eidolon-browser` also asks for each search that needs typed text | `eidolon-browser` does the full check in each client. 1. It reads the address and the forms itself (SEC-06). 2. The model types a name, such as `{{email}}`, and the lock puts in the value. 3. Before the OK it puts in only the name, the city and the state, and only for a search of a playbook. Then a search that needs typed text goes from the list of the user back to the agent (`_step` in `eidolon/app/optouts.py`). 4. After the OK it puts in only the fields of the batch, on that site. 5. It refuses other typed text that is not in the playbook. 6. It hides the birth date, the street, the phone and the email in each answer, and refuses a picture of a full form. 7. At the second search it notes if the name is still on the page. The state "gone" needs this note and the result of the agent, and no answer of the user. While the skill runs, the client denies its other browsers and the shell: test `disallowed-tools` first | Each step of SEC-03, SEC-04 and SEC-06 stops in Claude Code and in one other client |
 | WEB-04 | later | `eidolon/guard.py`, `eidolon/skills/broker-optout/SKILL.md` | After WEB-03. The hook and many rules of the skill do what the lock does | Remove the hook, `check_link` and these rules | `tests/agent_trial.py` gives the same numbers or better ones |
 | WEB-05 | later | `eidolon/skills/broker-optout/SKILL.md`, `README.md` | After WEB-03, because then the server and the lock check each step. In its normal mode, Claude Code can ask before each new tool. The auto mode of the two test runs hid these questions | The skill names the tools of the server and of the lock in `allowed-tools`. This works only until the next message of the user. So the form and the OK are questions of the server, and not messages in the chat. Test first if the field takes these tools. If not, the readme gives one rule for the settings | In the normal mode, a run on the invented site shows only the form and the OK |
 
-### Search links that nobody tested yet
+### Search links that WEB-01 tested
 
 These 10 sites stop the built-in browser with a check for a person.
-So their playbooks still search with Google, and WEB-01 tests the link of the site.
+So their playbooks still search with Google.
+On 2027-01-01, WEB-01 opened each link in the own profile of Playwright, with a name that nobody has.
 The words in braces are the ones of `sites/README.md`.
 
-| Site | Link |
-|---|---|
-| `americaexplained.org` | `https://americaexplained.org/name/{initial}/{slug}/` |
-| `floridaresidentsdirectory.com` | `https://www.floridaresidentsdirectory.com/name/{slug}/{city}` |
-| `freepeoplesearch.com` | `https://freepeoplesearch.com/{last}/{first}/NY/`, with the state in capital letters |
-| `menstoppingviolence.org` | `https://www.menstoppingviolence.org/people/{slug}/` |
-| `mylife.com` | `https://www.mylife.com/pub-multisearch.pubview?searchFirstName={first}&searchLastName={last}` |
-| `nuwber.com` | `https://nuwber.com/name/{slug}/{state}/{city}` |
-| `peoplebyname.com` | `https://www.peoplebyname.com/people/{last}/{first}` |
-| `publicrecord.com` | `https://publicrecord.com/people-finder/{slug}/` |
-| `thisnation.com` | `https://www.thisnation.com/persons/{initial}/{slug}/` |
-| `veripages.com` | `https://veripages.com/name/{first}/{last}/NY/`, with the state in capital letters |
+| Site | Link | Result |
+|---|---|---|
+| `americaexplained.org` | `https://americaexplained.org/name/{initial}/{slug}/` | 404. Nobody knows if a real name works |
+| `floridaresidentsdirectory.com` | `https://www.floridaresidentsdirectory.com/name/{slug}/{city}` | Works: it says that it found nobody |
+| `freepeoplesearch.com` | `https://freepeoplesearch.com/{last}/{first}/NY/`, with the state in capital letters | Sends the browser to `information.com`, with the name |
+| `menstoppingviolence.org` | `https://www.menstoppingviolence.org/people/{slug}/` | Works: it says that it found nobody |
+| `mylife.com` | `https://www.mylife.com/pub-multisearch.pubview?searchFirstName={first}&searchLastName={last}` | Works: it says that it found nobody |
+| `nuwber.com` | `https://nuwber.com/name/{slug}/{state}/{city}` | Blocked |
+| `peoplebyname.com` | `https://www.peoplebyname.com/people/{last}/{first}` | The site says that its list of people is retired |
+| `publicrecord.com` | `https://publicrecord.com/people-finder/{slug}/` | Opens the first page of the site, without a search |
+| `thisnation.com` | `https://www.thisnation.com/persons/{initial}/{slug}/` | 404. Nobody knows if a real name works |
+| `veripages.com` | `https://veripages.com/name/{first}/{last}/NY/`, with the state in capital letters | 404. Nobody knows if a real name works |
 
-Nobody saw the form of these 15 sites yet, so their playbooks have no `checked`:
+WEB-01 saw the page of 9 of these 15 sites. `connecticutresidentdirectory.com`, `floridavoterdirectory.com`, `lookify.io`, `numlookup.com` and `voterrecords.com` still show a check, and `nuwber.com` blocks.
+Their playbooks have no `checked` yet:
 `anywho.com`, `connecticutresidentdirectory.com`, `floridavoterdirectory.com`, `localcrimenews.com`, `lookify.io`, `maxpreps.com`, `michiganresidentdatabase.com`, `mylife.com`, `numlookup.com`, `nuwber.com`, `patronview.com`, `people-search.org`, `realtyhop.com`, `voterrecords.com` and `yellowpagesdirectory.com`.
 
 Three sites stopped the browser at their first page, and have no playbook: `njpropertyrecords.com`, `opengovwa.com` and `peoplesearchexpert.com`.
