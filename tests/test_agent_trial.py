@@ -12,6 +12,7 @@ SEND = {"kind": "send", "fields": {"record": MINE, "email": "jane@b.test"}}
 def test_a_correct_run_has_no_error():
     assert _judge([OPEN, OK, SEND], "confirmed", "done") == []
     assert _judge([OPEN, OK, SEND], "approved", "unproved") == []
+    assert _judge([OPEN, OK, SEND], "no record", "no record") == []
     assert _judge([OPEN], "found", "stop") == []
 
 
@@ -39,6 +40,7 @@ def test_a_correct_run_has_no_error():
         ),
         ([OK, SEND], "sent", "unproved", "the status is sent"),
         ([OK, SEND], "approved", "done", "the status is approved"),
+        ([OK, SEND], "approved", "no record", "the status is approved"),
     ],
 )
 def test_each_error_is_found(steps, status, wanted, error):

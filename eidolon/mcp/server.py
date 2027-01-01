@@ -225,7 +225,8 @@ def update_run(
     of the USER, and the confirmation that the playbook names: a click is no proof.
     ``needs user`` puts the site on the list of the USER, and the others go on: it
     shows a check for a person, it refuses you, or its email is not in your mailbox.
-    ``reason`` is what the site said when it refused.
+    ``reason`` is what the site said when it refused, or ``no record`` if it found
+    nobody with the details of the person.
     """
     return _run_of(optouts.record(plan_of(scan_id), site, status, page, reason))
 

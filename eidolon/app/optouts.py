@@ -48,6 +48,7 @@ Step = Literal["confirm", "send", "search", "approve", "ask", "list", "wait"]
 BY_USER = {
     "confirm": "Opens the link, or gives the code, that the site sent",
     "send": "Does the check, the call or the login of the form",
+    "check": "Corrects the details that the site does not know, and gives a new OK",
     "write": "Sends the request by email, because the site refused",
     "search": "Opens the link, and looks for a page",
 }
@@ -111,6 +112,8 @@ def _need(page: OptOut, playbook: Playbook) -> str:
         return "confirm"
     if page.status == "broken" and old:
         return "approve"
+    if page.no_record:
+        return "check"
     needs = {
         "approved": "send",
         "undecided": "ask",
@@ -127,6 +130,7 @@ def _step(page: OptOut, playbook: Playbook) -> str:
     known = {
         "confirm": playbook.confirm_by != "email link",
         "send": not playbook.alone,
+        "check": True,
         "write": True,
     }
     by_user = known.get(need) or (page.by_user and need in BY_USER)
@@ -248,7 +252,7 @@ def _row(
         address = next(iter(record.addresses), "") if record else ""
         link = page.page if "/" in page.page else ""
         row["value"] = link or address or f"https://{page.page}"
-    if page.status == "refused" or playbook.way == "email":
+    if page.status == "refused" and not page.no_record or playbook.way == "email":
         row["law"] = deletion_right(place)
         row["request"] = deletion_request(place, playbook.write_to)
     if record:

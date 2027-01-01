@@ -97,6 +97,11 @@ class OptOut(BaseModel):
     by_user: bool = False
 
     @property
+    def no_record(self) -> bool:
+        """The site knows nobody with the details of the request."""
+        return self.status == "refused" and "no record" in self.reason.lower()
+
+    @property
     def key(self) -> tuple[str, str]:
         return self.site, self.page
 

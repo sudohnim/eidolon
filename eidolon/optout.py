@@ -102,10 +102,11 @@ def run(state: ScanState, ask: Ask) -> None:
                 later.add(rows[0]["page"])
             else:
                 state = _decide(state, rows[0]["value"], answer == "y")
-        elif step == "approve":
-            if not (batch := _batch(rows, ask)):
-                return
-            state = optouts.approve(state, batch)
+        elif step in ("approve", "check"):
+            if batch := _batch(step, rows, ask):
+                state = optouts.approve(state, batch)
+            else:
+                later |= {row["page"] for row in rows}
         elif step == "write":
             for row in rows:
                 _write(row)
@@ -196,8 +197,10 @@ def _shows(row: Row) -> str:
     return sanitize_inline(", ".join(filter(None, facts)))
 
 
-def _batch(rows: list[Row], ask: Ask) -> list[Approval]:
+def _batch(step: str, rows: list[Row], ask: Ask) -> list[Approval]:
     """The requests that the user approved, or none."""
+    if step == "check":
+        print("\nThese sites know nobody with your details. Compare them first.")
     print("\nTHE BATCH")
     batch = []
     for row in rows:

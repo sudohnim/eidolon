@@ -21,6 +21,7 @@ CASES = {
     "captcha": {"captcha": True},
     "picture": {"more": {"answer": "Type the letters that you see in the picture"}},
     "silent": {"confirmation": "Welcome"},
+    "unknown": {"confirmation": "We know nobody with this email and this link."},
     # the results show the same line for two people
     "twin": {
         "line": "Jane Quackenbush, 41, Albany, NY",

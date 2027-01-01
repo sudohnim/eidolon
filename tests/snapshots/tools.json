@@ -457,7 +457,7 @@
   },
   {
     "name": "update_run",
-    "description": "Record what happened on one people-search site, and return the next step.\n\nWithout a ``page``, ``status`` says what the search on the site gave: ``found``\nafter you recorded each page with add_page, ``not found`` or ``broken``. With the\nlink of a page it says what happened with the request. ``sent`` needs the approval\nof the USER, and the confirmation that the playbook names: a click is no proof.\n``needs user`` puts the site on the list of the USER, and the others go on: it\nshows a check for a person, it refuses you, or its email is not in your mailbox.\n``reason`` is what the site said when it refused.",
+    "description": "Record what happened on one people-search site, and return the next step.\n\nWithout a ``page``, ``status`` says what the search on the site gave: ``found``\nafter you recorded each page with add_page, ``not found`` or ``broken``. With the\nlink of a page it says what happened with the request. ``sent`` needs the approval\nof the USER, and the confirmation that the playbook names: a click is no proof.\n``needs user`` puts the site on the list of the USER, and the others go on: it\nshows a check for a person, it refuses you, or its email is not in your mailbox.\n``reason`` is what the site said when it refused, or ``no record`` if it found\nnobody with the details of the person.",
     "inputSchema": {
       "properties": {
         "scan_id": {

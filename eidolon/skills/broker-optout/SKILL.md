@@ -113,6 +113,7 @@ Each site has a `step`, and `user` says what the user does there. The groups com
 
 - `confirm`: the user opens the link, or reads the code, in their email.
 - `send`: open each form of the group in its own tab, and fill it up to its check for a person. Show one list: each tab, and what the user does there. Then look at the tabs in turn. When a check is complete, compare the form with the batch, and send it at once: a check can expire after 2 minutes. If a check comes only after the button, press the button first. If a check expired, ask the user to do it again, and keep the filled form.
+- `check`: the site found no record. Compare the details that it got with what the page `shows`: the spelling of the name, the birth date, the house number and the ZIP code. Ask the user which one is wrong, and call `approve_batch` for the page with their new OK.
 - `write`: the site refused. Show the reason, and the `request` for its privacy address.
 - `search`: give the links. Record each page that the user finds with `add_page`.
 
@@ -150,8 +151,9 @@ Look at the page after the click, and compare it with the `confirmation` of the 
 | An error, or the same form again | Record nothing. Read the error, correct the form, and ask for the OK before you send it again. |
 | Another text, or nothing | Record nothing. Show the page to the user, and ask what it means. |
 | A refusal | Record `refused`, with the text of the site as the `reason` |
+| No record with the details of the person | Record `refused` with the `reason` `no record`, and go on with the next site |
 
-A page that says `submitted` proves only that the request arrived. If the site sends a result by email, read it, as below. If it found no record, tell the user, correct the values with them, and ask for the OK before you send it again.
+A page that says `submitted` proves only that the request arrived. If the site sends a result by email, read it, as below. It can also say that there is no record.
 If the playbook has no `confirmation`, write down what the page shows, and let the user decide.
 Then do what `confirm_by` says, and record `confirmed` after the site shows that the request is complete.
 

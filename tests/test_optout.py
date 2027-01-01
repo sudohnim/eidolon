@@ -421,6 +421,24 @@ def test_a_refusal_keeps_the_reason(scan_id):
     assert (row["step"], row["reason"]) == ("write", "Not in your state")
 
 
+def test_a_site_that_knows_nobody_gets_the_corrected_details(
+    scan_id, monkeypatch, capsys
+):
+    all_searched(scan_id)
+    add(scan_id, NUWBER)
+    remember(scan_id, approved())
+    run = server.update_run(scan_id, "nuwber.com", "refused", NUWBER, "no record")
+    [row] = run["sites"]
+    assert (run["step"], row["step"]) == ("list", "check")
+    assert row["shows"]["name"] == "Jane Quackenbush" and "request" not in row
+    for answers, status in (("n", "refused"), ("yq", "approved")):
+        given = iter(answers)
+        monkeypatch.setattr("builtins.input", lambda _: next(given))
+        fix.main(["optout", scan_id])
+        assert status_of(scan_id) == status
+    assert "know nobody with your details" in capsys.readouterr().out
+
+
 def test_a_page_that_the_user_saw_gone_needs_only_one_more_search(scan_id):
     all_searched(scan_id)
     add(scan_id, NUWBER)
