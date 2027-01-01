@@ -12,7 +12,7 @@ days = 30
 checked = 2027-01-01
 +++
 
-Nobody can look there first, because its search needs an account. Create no account for it.
+Nobody can look there first: on 2027-01-01 it had no search without an account. Create no account for it.
 The site has photos from the yearbooks of schools.
 
 1. Ask the user for the school, the year and the page of the yearbook.

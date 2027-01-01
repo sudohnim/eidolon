@@ -69,6 +69,7 @@ def site_links(state: ScanState) -> dict[str, str]:
         "quoted": quote_plus(exact),
         "city": _slug(city) if code else "",
         "state": code,
+        "state_name": _slug(full),
         "path": "/".join(_slug(x, "+") for x in path if x),
         "split": urlencode({"first": first, "last": last, "citystatezip": place}),
         "near": urlencode({"name": name} | ({"citystatezip": place} if place else {})),
@@ -93,7 +94,7 @@ def site_links(state: ScanState) -> dict[str, str]:
 
 def _link(search: str, parts: dict[str, str]) -> str:
     """Without the place, the link leads to all people with the name."""
-    missing = "|".join(x for x in ("city", "state") if not parts[x])
+    missing = "|".join(x for x in ("city", "state", "state_name") if not parts[x])
     cut = rf"[/_-]?\{{({missing})\}}.*" if missing else "$^"
     return re.sub(cut, "", search).format(**parts)
 

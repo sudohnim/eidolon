@@ -284,11 +284,13 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - FreePeopleSearch: https://www.google.com/search?q=site%3Afreepeoplesearch.com+%22Test+User%22+San+Francisco
 - Information.com: https://information.com/people/test-user/
 - Kids Live Safe: https://www.kidslivesafe.com/
+- Local Crime News: https://www.localcrimenews.com/welcome/searchArrests?firstname=Test&lastname=User&city=
 - Lookups.io: https://lookups.io/name/Test-User/san-francisco-ca
 - Men Stopping Violence: https://www.google.com/search?q=site%3Amenstoppingviolence.org+%22Test+User%22+San+Francisco
 - Mineral Holders: https://www.mineralholders.com/search?owner_name=Test+User&type=basic
 - National Public Data: https://nationalpublicdata.com/people/u/test-user/ca/san-francisco/
 - Notaries California: https://www.notariescalifornia.com/licenses?q=Test+User
+- People-Search.org: https://www.people-search.org/name/test-user/california/san-francisco/
 - PeopleByName: https://www.google.com/search?q=site%3Apeoplebyname.com+%22Test+User%22+San+Francisco
 - PeopleWin: https://peoplewin.com/Test-User/ca/san-francisco
 - PublicDataCheck: https://www.publicdatacheck.com/

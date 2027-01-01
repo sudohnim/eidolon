@@ -172,7 +172,6 @@ If the trial fails two times, Eidolon stays a scanner with a good list of fixes.
 | 9. The letters | SITE-111, SITE-112 | They give data to more companies, so the trial must pass first | A person can turn them on, and `status` shows who got one |
 
 A few rows of section 8 wait for a row of section 9. Do them right after it.
-SITE-110 needs no code, so it can run beside the phases.
 
 ## 6. SEC - security
 
@@ -318,7 +317,7 @@ So this table does not have the questions that Claude Code itself can ask in its
 
 | ID | Status | Where | Finding and proof | Fix | Done when |
 |---|---|---|---|---|---|
-| WEB-01 | open | No code | Two facts have no proof. Can Playwright MCP work in the Chrome of the user (`--extension`) on the sites that stopped the built-in browser? Does each answer name the address of the page? | Open each link of the table below with an invented name. Send nothing, and touch no check for a person. The user installs the extension | The answer is in this row, and USER-29 can be decided |
+| WEB-01 | open | No code | Two facts have no proof. Can Playwright MCP work in the Chrome of the user (`--extension`) on the sites that stopped the built-in browser? Does each answer name the address of the page? | Open each link of the table below with an invented name, and each form of the list after it. Send nothing, and touch no check for a person. The user installs the extension | The answer is in this row, and USER-29 can be decided |
 | WEB-02 | later | `.claude-plugin/plugin.json`, `docs/SETUP_CHECKLIST.md` section 6 | After USER-29. The user writes a JSON block with a full path and a file with values before the first request | The plugin brings a second server: the lock with a fixed version of Playwright MCP. Another client gets one JSON block for both servers | After the install, the browser opens without another setting |
 | WEB-03 | later | `eidolon/relay.py`, `eidolon/guard.py` | After WEB-02. Three locks check three different things: the server, the hook and `eidolon-browser`. The text of the skill must do the rest. `eidolon-browser` also asks for each search that needs typed text | `eidolon-browser` does the full check in each client. 1. It reads the address and the forms itself (SEC-06). 2. The model types a name, such as `{{email}}`, and the lock puts in the value. 3. Before the OK it puts in only the name, the city and the state, and only for a search of a playbook. Then a search that needs typed text goes from the list of the user back to the agent (`_step` in `eidolon/app/optouts.py`). 4. After the OK it puts in only the fields of the batch, on that site. 5. It refuses other typed text that is not in the playbook. 6. It hides the birth date, the street, the phone and the email in each answer, and refuses a picture of a full form. 7. At the second search it notes if the name is still on the page. The state "gone" needs this note and the result of the agent, and no answer of the user. While the skill runs, the client denies its other browsers and the shell: test `disallowed-tools` first | Each step of SEC-03, SEC-04 and SEC-06 stops in Claude Code and in one other client |
 | WEB-04 | later | `eidolon/guard.py`, `eidolon/skills/broker-optout/SKILL.md` | After WEB-03. The hook and many rules of the skill do what the lock does | Remove the hook, `check_link` and these rules | `tests/agent_trial.py` gives the same numbers or better ones |
@@ -342,6 +341,11 @@ The words in braces are the ones of `sites/README.md`.
 | `publicrecord.com` | `https://publicrecord.com/people-finder/{slug}/` |
 | `thisnation.com` | `https://www.thisnation.com/persons/{initial}/{slug}/` |
 | `veripages.com` | `https://veripages.com/name/{first}/{last}/NY/`, with the state in capital letters |
+
+Nobody saw the form of these 15 sites yet, so their playbooks have no `checked`:
+`anywho.com`, `connecticutresidentdirectory.com`, `floridavoterdirectory.com`, `localcrimenews.com`, `lookify.io`, `maxpreps.com`, `michiganresidentdatabase.com`, `mylife.com`, `numlookup.com`, `nuwber.com`, `patronview.com`, `people-search.org`, `realtyhop.com`, `voterrecords.com` and `yellowpagesdirectory.com`.
+
+Three sites stopped the browser at their first page, and have no playbook: `njpropertyrecords.com`, `opengovwa.com` and `peoplesearchexpert.com`.
 
 Three more playbooks keep Google for another reason.
 `findaneighborhood.com` searches only by address, and no site gets the address before the OK.
@@ -372,21 +376,23 @@ Three more playbooks keep Google for another reason.
 
 On 2026-12-31 I compared our sites by domain with two public lists:
 
-- [The directory of Optery](https://github.com/optery/optery-data-brokers-directory) has 639 sites and companies, and Eidolon covers 197 of them.
+- [The directory of Optery](https://github.com/optery/optery-data-brokers-directory) has 639 sites and companies, and Eidolon now covers 250 of them.
 - [The register of California](https://cppa.ca.gov/data_broker_registry/) has 631 data brokers. Each one has its sites, an email address and a privacy link.
 
 | Group | Optery | Eidolon | Missing | Rows |
 |---|---|---|---|---|
-| Sites with a page of a person | 297 | 194 | 103 | SITE-105 to SITE-110 |
-| Companies without such a page | 342 | 3 | 339 | SITE-111, SITE-112 |
+| Sites with a page of a person | 290 | 247 | 43 | SITE-105 to SITE-110, SITE-113, WEB-01 |
+| Companies without such a page | 349 | 3 | 346 | SITE-111, SITE-112 |
 
 More sites add no question: the user still has one form and one OK.
 Each new check for a person and each unclear page goes to the list at the end (UX-19).
-2 of the last 12 new sites showed such a check, so 81 new sites can add about 14.
-In the test runs, one visit gave the agent about 1,300 characters.
-So 81 more searches add about 27,000 tokens to a run.
+A run is a little shorter than before: for a person in New York, the agent has 48 searches, and it had 51.
+22 more sites need typed text, so they are one line of the list at the end until WEB-03.
+The field `states` leaves out the sites of other states: a person in California has 11 more searches.
 
-Optery gave each site its type, so a visit can move a site to the other group.
+4 of the 43 missing sites can still get a playbook: one waits for the user (SITE-113), and three wait for WEB-01.
+The table below says why the others have none.
+The visits also moved 7 sites to the companies.
 The license of the directory does not fit ours (CC BY-NC-SA 4.0).
 Copy no text and no table from it.
 The directory also has 303 sites that need the link of a page from the person.
@@ -399,16 +405,10 @@ Eidolon takes such a link already, and the skill `search-removal` has the steps.
 | SITE-107 | done | The same | 9 sites that show who has a phone number have no playbook | As SITE-106. A search there can need the phone number of the person. Then it waits for the OK (WEB-03) | Each site of the group is in a playbook, or the table says why not |
 | SITE-108 | done | The same, and `site_links` in `eidolon/pipeline/look.py` | 26 sites show public records: voters (5), property (7), licenses and health workers (14). 10 of them have one owner and one structure | As SITE-106, with `steps_of` for the sites with one structure. A new field `states` says which sites have only people of one state, and nobody else looks there | Each site of the group is in a playbook, or the table says why not |
 | SITE-109 | done | The same | 16 other sites have no playbook. Three of them look like companies without a page: `adstradata.com`, `atdata.com` and `thedatatrust.com`. The owner of `dexknows.com` is the one of `yellowpages.com` | As SITE-106 | Each site of the group is in a playbook, or the table says why not |
-| SITE-110 | open | The same | For 13 sites the directory has no opt-out link. Some of them can be only an advertisement for another site | As SITE-106. If a site only leads to another site, write this in the table | Each site of the group is in a playbook, or the table says why not |
-| SITE-111 | later | New file `companies.json` in `eidolon/data/`, new script in `bin/` | After TRY-04. 339 marketing and sales companies show no page of a person, so nobody can search them. The register has 205 of them, and 371 brokers that Optery does not have | A script makes one table from the [public file of the register](https://cppa.ca.gov/data_broker_registry/registry.csv): the name, the domain, the email address and the day. For the other 134 companies, take the address from their own privacy page. No company gets a playbook | Each company of the table has an address and its source |
+| SITE-110 | done | The same | For 13 sites the directory has no opt-out link. Some of them can be only an advertisement for another site | As SITE-106. If a site only leads to another site, write this in the table | Each site of the group is in a playbook, or the table says why not |
+| SITE-111 | later | New file `companies.json` in `eidolon/data/`, new script in `bin/` | After TRY-04. 346 marketing and sales companies show no page of a person, so nobody can search them. The register has 205 of them, and 371 brokers that Optery does not have | A script makes one table from the [public file of the register](https://cppa.ca.gov/data_broker_registry/registry.csv): the name, the domain, the email address and the day. For the other 141 companies, take the address from their own privacy page. No company gets a playbook | Each company of the table has an address and its source |
 | SITE-112 | later | `eidolon/pipeline/leaks/brokers.py:35`, `deletion_request`, and the mailbox of UX-17 | After SITE-111 and UX-17. One letter can go to each company, and its text exists. 286 of the 408 brokers with 10 or more requests in a year did at least 95% of them. But some companies get a name and an email address that they do not have yet | The form has a box for the letters, and it is off. It also covers the sites that nobody can search first, such as `peoplewhiz.com`. If the person turns it on, the OK also shows the letter, the number of companies and the file with their names. The server sends the letters after the requests to the sites. It sends them in groups, because Gmail stops at 500 emails in one day. A letter has only the name, the own email address and the state of the person. In California, DROP reaches the register, so only the other companies get a letter. For another person, a company can ask for a signed paper, so the first version is only for "This is me". `status` says who got a letter and who answered, and never says "gone". [Four states got a privacy law in 2026](https://www.multistate.us/insider/2026/10/28/twenty-four-states-now-have-comprehensive-consumer-privacy-laws): Alabama, Louisiana, Oklahoma and Vermont. Check if they go into `_DELETION_STATES` | With an invented mailbox, each company gets one letter. Nobody gets one while the box is off. No letter has another value |
 | SITE-113 | user | New file in `eidolon/skills/broker-optout/sites/` | `addresssearch.com` has no playbook. The built-in browser opens it only after the user says that they have the right to use it | Say yes or no. After a yes, visit the site without personal data, and write its playbook | The site is in a playbook, or the table says why not |
-
-The sites of each row:
-
-| Group | Row | Sites |
-|---|---|---|
-| No opt-out link in the directory | SITE-110 | `backgroundcheckme.org backgroundchecks.me backgroundchecks.org localcrimenews.com newyorkpublicrecords.org oregonpublicrecords.org people-search.org peoplesearchexpert.com processingbordeaux.org publicrecordscenter.org publicrecordsreviews.com publicsrecords.com top4backgroundchecks.com` |
 
 Sites that get no playbook:
 
@@ -433,6 +433,11 @@ On none of them can a request remove a page of a person.
 | SITE-108 | `njpropertyrecords.com opengovwa.com` | They stop the built-in browser with a check for a person. WEB-01 opens them |
 | SITE-109 | `birdeye.com dexknows.com importkey.com mapquest.com` | They show companies, and no people |
 | SITE-109 | `city-data.com uloop.com` | They show only what a member of the site writes |
+| SITE-110 | `backgroundcheckme.org backgroundchecks.me backgroundchecks.org publicrecordscenter.org top4backgroundchecks.com` | Their search or their links open TruthFinder, PeopleLooker or BeenVerified, which we cover |
+| SITE-110 | `newyorkpublicrecords.org oregonpublicrecords.org` | They are guides |
+| SITE-110 | `processingbordeaux.org` | Its search for a number opens advertisements, and it says that it keeps nothing |
+| SITE-110 | `publicrecordsreviews.com publicsrecords.com` | The first one does not answer, and the second one is now about bets |
+| SITE-110 | `peoplesearchexpert.com` | It stops the built-in browser with a check for a person. WEB-01 opens it |
 
 These sites show no page of a person, so their row is now SITE-111:
 `adstradata.com`, `atdata.com`, `dnb.com`, `heartbeat.ai`, `openpeoplesearch.com`, `propertyreach.com` and `thedatatrust.com`.
