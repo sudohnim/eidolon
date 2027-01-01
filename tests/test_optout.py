@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
-from eidolon import config, fix
+from eidolon import config
 from eidolon.app import optouts, runner
 from eidolon.app.optouts import SiteResult
 from eidolon.core import people, repository
@@ -13,7 +13,6 @@ from eidolon.core.optout import FOLLOWS, SEARCHED, OptOut
 from eidolon.core.pages import SeenPage
 from eidolon.core.playbooks import playbook_of, rank, version
 from eidolon.core.request import ScanRequest
-from eidolon.core.streets import label
 from eidolon.mcp import server
 from eidolon.pipeline.leaks.brokers import deletion_request
 from eidolon.pipeline.look import site_links
@@ -543,9 +542,7 @@ def test_a_refusal_keeps_the_reason(person):
     assert (row["step"], row["reason"]) == ("write", "Not in your state")
 
 
-def test_a_site_that_knows_nobody_gets_the_corrected_details(
-    person, monkeypatch, capsys
-):
+def test_a_site_that_knows_nobody_gets_the_corrected_details(person):
     all_searched(person)
     add(person, NUWBER)
     remember(person, approved())
@@ -553,12 +550,9 @@ def test_a_site_that_knows_nobody_gets_the_corrected_details(
     [row] = run["sites"]
     assert (run["step"], row["step"]) == ("list", "check")
     assert row["shows"]["name"] == "Jane Quackenbush" and "request" not in row
-    for answers, status in (("n", "refused"), ("yq", "approved")):
-        given = iter(answers)
-        monkeypatch.setattr("builtins.input", lambda _: next(given))
-        fix.main(["optout", person])
+    for yes, status in (([], "refused"), ([NUWBER], "approved")):
+        say(person, *yes, no=[x for x in [NUWBER] if x not in yes])
         assert status_of(person) == status
-    assert "found nobody with these details" in capsys.readouterr().out
 
 
 def test_a_page_that_the_user_saw_gone_needs_only_one_more_search(person):
@@ -653,73 +647,6 @@ def test_a_site_is_done_when_a_new_search_shows_no_record(person):
     assert (run["step"], status_of(person, second)) == ("wait", "gone")
 
 
-def test_the_same_loop_works_on_the_command_line(person, monkeypatch, capsys):
-    all_but = [s for s in site_links(repository.load(person)) if s != "nuwber.com"]
-    remember(person, *(OptOut(site=site).to("not found") for site in all_but))
-    opened = []
-    monkeypatch.setattr("webbrowser.open", opened.append)
-    answers = [
-        *("o", "f", "not a link", "", "https://evil.test/1", "", NUWBER, HOME, "y", ""),
-        "y",
-        *("o", "s", "c"),
-    ]
-    given = iter(answers)
-    monkeypatch.setattr("builtins.input", lambda _: next(given))
-    fix.main(["optout", person])
-    out = capsys.readouterr().out
-    assert next(given, None) is None
-    assert "Give the full link" in out and "This is no page of nuwber.com" in out
-    assert "each site can get this" in out and "goes to: nuwber.com" in out
-    assert f"Nuwber  {NUWBER}, Jane Quackenbush, {label(HOME)}" in out
-    assert "Never go around the block." in out
-    assert [x.split("/")[2] for x in opened] == ["www.google.com", "nuwber.com"]
-    assert status_of(person) == "confirmed"
-    assert f"again on {date.today() + timedelta(days=7)}" in out
-
-
-def test_the_user_can_stop_or_leave_a_site_for_later(person, monkeypatch, capsys):
-    all_searched(person)
-    add(person, NUWBER)
-    remember(person, approved())
-    for answers, status in (
-        ("q", "approved"),
-        ("l", "approved"),
-        ("rNot in NY", "refused"),
-    ):
-        given = iter([answers[0], answers[1:]])
-        monkeypatch.setattr("builtins.input", lambda _: next(given))
-        fix.main(["optout", person])
-        assert status_of(person) == status
-    out = capsys.readouterr().out
-    assert "Nuwber refused: Not in NY." in out and "The state has no such law" in out
-
-
-def test_nothing_is_sent_without_the_ok_for_the_batch(person, monkeypatch):
-    all_searched(person)
-    add(person, NUWBER)
-    monkeypatch.setattr("builtins.input", lambda _: "n")
-    fix.main(["optout", person])
-    assert status_of(person) == "found"
-
-
-@pytest.mark.parametrize("answer, status", [("y", "approved"), ("n", None), ("l", "l")])
-def test_the_loop_asks_only_about_the_pages_of_the_sites(
-    person, monkeypatch, capsys, answer, status
-):
-    all_searched(person)
-    add(person, NUWBER, mine=False)
-    given = iter([answer, "q"])
-    monkeypatch.setattr("builtins.input", lambda _: next(given))
-    fix.main(["optout", person])
-    out = capsys.readouterr().out
-    assert "Stack Overflow" not in out
-    if status == "approved":
-        assert status_of(person) == "approved"
-    else:
-        assert "THE BATCH" not in out and next(given) == "q"
-        assert ("for later" in out) == (answer == "l")
-
-
 def test_a_page_without_a_link_can_be_decided():
     person = invented.tell().id
     repository.save(runner.state_of(person))
@@ -748,18 +675,16 @@ def test_the_request_has_only_names_of_fields(place, right):
     assert ("gives them" in text) == bool(right)
 
 
-def test_a_site_without_a_form_gets_an_email(person, monkeypatch, capsys):
+def test_a_site_without_a_form_gets_an_email(person):
     page = "https://www.yellowpages.com/albany-ny/mip/jane-1"
     all_searched(person)
     add(person, page)
     [row] = optouts.to_answer(repository.load(person))
     assert row["needs"] == ["page link", "name"] and row["write_to"] == "dpo@thryv.com"
-    given = iter(["y", "q"])
-    monkeypatch.setattr("builtins.input", lambda _: next(given))
-    fix.main(["optout", person])
-    out = capsys.readouterr().out
-    assert "  | To: dpo@thryv.com" in out and "gives me" not in out
-    assert "  | My page: {page link}" in out
+    [row] = say(person, page)["sites"]
+    assert row["request"].startswith("To: dpo@thryv.com\n")
+    assert "gives me" not in row["request"]
+    assert "My page: {page link}" in row["request"]
 
 
 def test_a_batch_has_the_pages_of_one_person():
@@ -778,49 +703,26 @@ def test_a_batch_has_the_pages_of_one_person():
     assert all(not x.optouts for x in people.everyone() if "mark" in str(x.signs))
 
 
-def test_a_daily_job_says_what_is_left_and_starts_nothing(person, monkeypatch, capsys):
-    monkeypatch.setattr("builtins.input", lambda _: pytest.fail("it asks"))
-    monkeypatch.setattr(runner, "scan_person", lambda *_: pytest.fail("it scans"))
-
-    def due():
-        fix.main(["optout", person, "--due"])
-        return capsys.readouterr().out
+def test_the_status_says_what_is_left(person):
 
     all_searched(person)
     day = date.today() + timedelta(days=120)
     nothing = "No site waits for you.\n\nLeft to do: nothing.\nPages: none.\n"
     sites = len(site_links(repository.load(person)))
-    assert due() == f"{nothing}No page: {sites} sites.\nNext search: {day}.\n"
+    page = f"{nothing}No page: {sites} sites.\nNext search: {day}."
+    assert optouts.status(runner.state_of(person)) == page
     late = OptOut(site="spokeo.com").to("not found")
     remember(person, late.model_copy(update={"check_on": date.today()}))
-    assert "Left to do: 1 search.\n" in due()
+    assert "Left to do: 1 search.\n" in server.status(person)
 
 
-def test_a_page_that_came_back_is_named_with_its_site(person, monkeypatch, capsys):
+def test_a_page_that_came_back_is_named_with_its_site(person):
     all_searched(person)
     add(person, NUWBER)
     old = OptOut(site="nuwber.com", page=NUWBER, status="sent").to("gone")
     early = old.changed_at - timedelta(days=30)
     remember(person, old.model_copy(update={"changed_at": early}))
-    monkeypatch.setattr("builtins.input", lambda _: "q")
-    for option in ([], ["--due"]):
-        fix.main(["optout", person, *option])
-        assert "Came back: Nuwber.\n" in capsys.readouterr().out
-
-
-def test_the_file_with_the_results_has_no_personal_data(person, capsys):
-    all_searched(person)
-    add(person, NUWBER)
-    remember(person, approved().to("refused", reason="Jane, 12 Oak St is not in NY"))
-    fix.main(["optout", person, "--results"])
-    text = capsys.readouterr().out
-    head, *rows = text.splitlines()
-    assert head == "site,state,since,next search,playbook"
-    used = version("nuwber.com")
-    assert f"nuwber.com,refused,{date.today()},,{used}" in rows
-    assert all(x.split(",")[0] in site_links(repository.load(person)) for x in rows)
-    for fact in ("Jane", "Quackenbush", "Oak", "Albany", "NY", "person/1", person):
-        assert fact not in text
+    assert "Came back: Nuwber.\n" in server.status(person)
 
 
 def test_the_whole_loop_needs_no_key(monkeypatch):

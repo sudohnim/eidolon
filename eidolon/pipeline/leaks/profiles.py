@@ -36,13 +36,6 @@ FACETS = {
     "age": "the birth date",
 }
 
-#: page part -> the fields of a GitHub profile
-GITHUB = {
-    "name": ["name"],
-    "place": ["location"],
-    "employer": ["company", "bio"],
-}
-
 _JOINS = "A stranger can join these facts with other pages, and learn more"
 
 
@@ -107,16 +100,13 @@ def accounts(state: ScanState) -> Iterator[Leak]:
             )
         elif facts:
             what = [facet_text(*f) for f in facts.items()]
-            on_github = facts if a.platform == "GitHub" else {}
             inputs: dict[str, str | list[str]] = {
                 "site": a.platform,
                 "page": a.url,
                 "facts": [f"{k}: {v}" for k, v in facts.items()],
             }
-            if fields := [x for k in on_github for x in GITHUB.get(k, [])]:
-                inputs["github"] = fields
             how = ""
-            if on_github and "contact" in facts:
+            if a.platform == "GitHub" and "contact" in facts:
                 inputs["form"] = "https://github.com/settings/emails"
                 how = "Turn on 'Keep my email addresses private'. Old commits keep "
                 how += "the address"

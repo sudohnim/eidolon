@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from eidolon import fix, optout
+from eidolon import fix
 from eidolon.app import optouts
 from eidolon.core import repository
 from eidolon.core.findings import BrokerExposure, BrokerRecord, PersonRecord
@@ -51,9 +51,13 @@ def test_no_report_and_no_tool_shows_a_street(capsys, monkeypatch):
         server.status(result.person),
         server.get_report(result.person),
     ]
-    monkeypatch.setattr("builtins.input", lambda _: "l")
-    fix.main(["fix", "--all"])
-    optout.run(state, lambda question, answers: "l" if "l" in answers else "n")
+    # no leak has an answer, and the last question gets a no
+    said = {"[l]ater": "l", "[n]o": "n"}
+    monkeypatch.setattr(
+        "builtins.input", lambda q: next((said[x] for x in said if x in q), "")
+    )
+    with pytest.raises(SystemExit, match="nothing changed"):
+        fix.main(["answer", result.person])
     fix.main(["report", result.person])
     for text in [*outputs, capsys.readouterr().out]:
         assert not FOUND.findall(text)

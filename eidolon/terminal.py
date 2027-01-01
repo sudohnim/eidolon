@@ -15,7 +15,8 @@ from eidolon.mcp.questions import Question
 def _read(prompt: str) -> str:
     try:
         return input(f"  {prompt}: ").strip()
-    except EOFError:
+    except (EOFError, KeyboardInterrupt):
+        print()
         raise ValueError("there was no answer, so nothing changed") from None
 
 
@@ -28,11 +29,12 @@ def yes(question: str) -> bool:
 
 async def ask(question: Question, *_: object) -> BaseModel:
     """The answer of the user to all fields, after their last yes."""
-    print(f"\n{question.text}")
+    print(f"\n{question.text}\nCtrl-C stops, and then nothing changes.")
     fields = question.form.model_fields
     said = {name: _field(name, field) for name, field in fields.items()}
     print()
-    if not yes("Is this right?"):
+    # who a person is needs no second question
+    if [*said] != ["consent"] and not yes("Is this right?"):
         raise ValueError("you did not say yes, so nothing changed")
     return question.form.model_validate(said)
 

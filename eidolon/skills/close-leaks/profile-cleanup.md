@@ -8,8 +8,6 @@
 4. Make the changes one by one, and get the OK before you save.
 5. Look at the page again without a login. Old posts, pictures and the link field can show the same fact.
 
-If `inputs` has `github`, `eidolon fix` can make this change with the `gh` program of the user, and `eidolon undo` takes it back.
-
 ## Change a username
 
 One username on many sites connects them.

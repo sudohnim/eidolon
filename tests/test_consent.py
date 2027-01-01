@@ -118,6 +118,8 @@ def scan_in_terminal(monkeypatch, *options, answer):
 
     def said(question):
         questions.append(question)
+        if not answer:
+            raise KeyboardInterrupt
         return answer
 
     monkeypatch.setattr("builtins.input", said)
@@ -128,13 +130,13 @@ def scan_in_terminal(monkeypatch, *options, answer):
 
 def test_the_terminal_asks_one_time(monkeypatch, capsys):
     who = ["--email", "test@example.com"]
-    with pytest.raises(SystemExit, match="eidolon does nothing for this person"):
-        scan_in_terminal(monkeypatch, *who, answer="q")
+    with pytest.raises(SystemExit, match="nothing changed"):
+        scan_in_terminal(monkeypatch, *who, answer="")
     assert people.everyone() == []
-    assert scan_in_terminal(monkeypatch, *who, answer="a") == 1
-    assert "Who is test@example.com? Eidolon works only for" in capsys.readouterr().out
+    assert scan_in_terminal(monkeypatch, *who, answer="2") == 1
+    assert "Who is this? Eidolon works only for you" in capsys.readouterr().out
     assert people.named().consent.said == "This person agreed"
-    assert scan_in_terminal(monkeypatch, *who, answer="q") == 0
+    assert scan_in_terminal(monkeypatch, *who, answer="") == 0
 
 
 def test_a_site_gets_the_name_of_the_helper(monkeypatch):

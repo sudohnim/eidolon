@@ -9,7 +9,6 @@ import logging
 from collections.abc import Collection
 from datetime import date
 from typing import cast
-from urllib.parse import urlsplit
 
 from eidolon.core import people, repository
 from eidolon.core.leaks import Leak, Seen, Status, in_order, next_status
@@ -145,7 +144,3 @@ def due(state: ScanState) -> bool:
     """A change is old enough for a scan to prove it."""
     today = date.today().isoformat()
     return any("" < x.check_on <= today for x in state.leaks if x.status == "done")
-
-
-def safe_link(url: str) -> bool:
-    return urlsplit(url).scheme in ("http", "https")

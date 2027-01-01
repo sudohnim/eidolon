@@ -96,20 +96,14 @@ uv run eidolon --name "Your Name" --city Queens --state NY --mine https://github
 # facts tell you apart from people with your name; no source gets them
 uv run eidolon --name "Your Name" --city Queens --state NY --employer "Acme" --school "Queens College" --past-place "Reno, NV" --relative "Ada Name" --middle-name Q --birth-date 1990
 
-uv run eidolon start          # give or correct all details in one form
-uv run eidolon answer         # answer the open questions; --details and --again correct what you said
-uv run eidolon fix            # go through the leaks, one at a time
-uv run eidolon fix --all      # also change the answers that you gave
-uv run eidolon optout         # leave the people-search sites, one step at a time
-uv run eidolon optout --due   # for a daily job: only show what is left, and what waits for you
-uv run eidolon optout --results > ~/Downloads/results.csv   # sites, states and dates, without personal data
-uv run eidolon mail-filter --to optouts@example.com > ~/Downloads/filters.xml   # forward only the mail of the sites
+uv run eidolon answer             # answer the open questions, or give the details of a new person
+uv run eidolon answer --details   # correct the details
+uv run eidolon answer --again     # correct the answers
 uv run eidolon verify         # scan again, and show which leaks are closed
 uv run eidolon verify --due   # for a daily job: scan only when a change is due
 
 # print the report of the last scan
 uv run eidolon report
-uv run eidolon undo           # write the old values of your GitHub profile again
 
 # delete all data of a person; each of these commands takes the name or the id of a person
 uv run eidolon delete "Your Name"
@@ -119,9 +113,6 @@ uv run eidolon delete "Your Name"
 
 The sites buy new data, so a page can come back.
 A search each 4 months is sufficient.
-
-`eidolon optout --due` shows what is left, and what waits for you.
-It asks nothing, starts no scan and sends nothing, so a daily job of your computer can run it as a reminder.
 
 Claude Code can also do the searches without you:
 

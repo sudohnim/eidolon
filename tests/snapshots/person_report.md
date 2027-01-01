@@ -26,7 +26,7 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 ### Pages on People-Search Sites
 
 - Yours?: 1 (Nuwber)
-- For the next step, run: eidolon optout
+- For the open questions, run: eidolon answer
 
 ### Open Leaks, the Easiest Fix First
 

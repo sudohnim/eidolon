@@ -50,7 +50,7 @@ def test_a_scan_writes_no_identifier_to_the_log(log, monkeypatch):
     flags = ["--email", "--phone", "--name", "--username"]
     pairs = [x for pair in zip(flags, given) for x in pair]
     monkeypatch.setattr(sys, "argv", ["eidolon", *pairs, "--state", "CA"])
-    monkeypatch.setattr("builtins.input", lambda _: "m")
+    monkeypatch.setattr("builtins.input", lambda q: "1" if "Number" in q else "y")
     configure_logging()
     cli.main()
     text = log().lower()

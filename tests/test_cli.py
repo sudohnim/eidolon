@@ -6,7 +6,7 @@ import sys
 
 import pytest
 
-from eidolon import commands, fix
+from eidolon import fix
 from eidolon import main as cli
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
@@ -49,20 +49,19 @@ def test_a_scan_ends_with_a_few_lines(monkeypatch, capsys):
     assert "gave no answer, so there can be more leaks.\n" in out
     assert re.search(r"Left to do: \d+ searches\.\n", out)
     # each command that it names works
-    monkeypatch.setattr("builtins.input", lambda _: "q")
     commands = re.findall(r"eidolon (\w+)", out)
-    assert commands == ["fix", "optout", "report"]
+    assert commands == ["answer", "report"]
     for command in commands:
-        fix.main([command])
+        fix.build_parser().parse_args([command])
 
 
 def test_a_scan_that_knows_no_name_has_no_people_search_sites(capsys):
-    commands._print_end(ScanState(person="r1"))
+    fix.print_end(ScanState(person="r1"))
     assert capsys.readouterr().out.splitlines() == [
         "",
         "unknown: 0 open leaks, 0 critical",
         "",
-        "Next: eidolon fix",
+        "For the open questions: eidolon answer",
         "For the report: eidolon report",
     ]
 
@@ -70,7 +69,7 @@ def test_a_scan_that_knows_no_name_has_no_people_search_sites(capsys):
 def test_a_place_without_a_name_gives_no_warning(monkeypatch, capsys):
     argv = ["eidolon", "--email", "test@example.com", "--city", "Reno", "--state", "NV"]
     monkeypatch.setattr("sys.argv", argv)
-    monkeypatch.setattr("builtins.input", lambda _: "m")
+    monkeypatch.setattr("builtins.input", lambda q: "1" if "Number" in q else "y")
     cli.main()
     assert "no effect" not in capsys.readouterr().out
 

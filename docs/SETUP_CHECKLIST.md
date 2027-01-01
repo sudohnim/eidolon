@@ -38,10 +38,10 @@ Give your details one time.
 Each later command uses them, and you can also change them in the file that it names:
 
 ```bash
-uv run eidolon start
+uv run eidolon answer "Your Name, Albany, NY"
 ```
 
-To leave the people-search sites, no scan is necessary: run `eidolon optout`.
+To leave the people-search sites, no scan is necessary: say it to your AI client.
 
 Eidolon works only for you, or for a person who agreed.
 It asks you this one time for each person, and keeps the answer in the folder of the person.
@@ -59,10 +59,10 @@ uv run eidolon --name "Your Name" --state CA
 The scan ends with the three worst leaks.
 `uv run eidolon report` has all of them.
 
-Go through the leaks, one at a time:
+Say which results are yours, and which requests can go out:
 
 ```bash
-uv run eidolon fix
+uv run eidolon answer
 ```
 
 ## 4. MCP server
@@ -149,11 +149,7 @@ Make a second mailbox that gets only the mail of the sites.
 
 1. Make a new Gmail account. Put nothing else in it.
 2. In your main mailbox, open **Settings**, then **Forwarding and POP/IMAP**. Add the new address, and confirm it with the code that Gmail sends there. Do not turn on the forwarding of all mail.
-3. Make the filters, and import them in **Settings**, **Filters and Blocked Addresses**, **Import filters**. They forward only the mail of the sites, and leave each message in your inbox. Do it again when a playbook gets a new sender.
-
-   ```bash
-   uv run eidolon mail-filter --to optouts@example.com > ~/Downloads/filters.xml
-   ```
+3. In **Settings**, **Filters and Blocked Addresses**, make a filter that forwards only the mail of the sites. `mail_from` in each playbook has its sender.
 
 4. Connect only the new account to your AI client. The [guide of Google](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server) has the steps.
 5. Use the address `https://gmailmcp.googleapis.com/mcp/v1self`. It can write a draft, but it cannot send, reply or forward.

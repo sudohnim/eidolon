@@ -8,8 +8,7 @@ from eidolon import config
 
 #: the words that start a command. All other options start a scan
 COMMANDS = {
-    *("start", "fix", "optout", "verify", "report", "delete"),
-    *("undo", "mail-filter", "answer"),
+    *("answer", "verify", "report", "delete"),
 }
 
 

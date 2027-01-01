@@ -287,7 +287,7 @@ def _pages(state: ScanState) -> list[str]:
         f"{word.capitalize()}: {len(sites[word])} ({some(sites[word], 10)})"
         for word in SHOWN
         if word in sites
-    ] + [f"For the next step, run: eidolon optout{hint(state.person)}"]
+    ] + [f"For the open questions, run: eidolon answer{hint(state.person)}"]
 
 
 def _missing_group(state: ScanState) -> list[KnownGroup]:

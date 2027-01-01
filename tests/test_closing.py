@@ -1,8 +1,6 @@
 """The list of leaks, the answers of the user, and the proof of a change."""
 
-import json
 from datetime import date, timedelta
-from types import SimpleNamespace
 
 import pytest
 
@@ -307,114 +305,6 @@ def test_a_change_waits_before_the_check():
     assert due(done(scan(account("GitHub", **NAMED), broker()), days_ago=1))
 
 
-@pytest.fixture
-def github(monkeypatch):
-    """A GitHub account that the program gh reads and changes."""
-    user = {"login": "nightowl", "name": "Jane Doe", "bio": None}
-
-    def gh(command, **_):
-        for field in command[7::2] if "PATCH" in command else []:
-            name, _, value = field.partition("=")
-            user[name] = value
-        out = user["login"] + "\n" if "--jq" in command else json.dumps(user)
-        return SimpleNamespace(returncode=0, stderr="", stdout=out)
-
-    monkeypatch.setattr(fix.subprocess, "run", gh)
-    return user
-
-
-def test_fix_asks_before_each_change(monkeypatch, capsys, github):
-    state = scan(account("GitHub", **NAMED), broker())
-    answers = iter(["a", "y"])
-    monkeypatch.setattr("builtins.input", lambda _: next(answers))
-    repository.save(state)
-    fix.main(["fix"])
-    assert github["name"] == ""
-    saved = runner.plan_of()
-    assert titles(saved, "done") == ["Remove the real name and the place from GitHub"]
-    assert "eidolon verify" in capsys.readouterr().out
-    fix.main(["undo"])
-    assert github["name"] == "Jane Doe"
-    with pytest.raises(SystemExit, match="no change"):
-        fix.main(["undo"])
-
-
-@pytest.mark.parametrize("email, status", [(None, "done"), ("j@b.com", "open")])
-def test_fix_clears_a_plain_profile(monkeypatch, capsys, github, email, status):
-    """A fact that the tool cannot clear keeps the leak open."""
-    page = account(
-        "GitHub", location="Albany, NY", **({"email": email} if email else {})
-    )
-    state = scan(page, username="nightowl")
-    [leak] = [x for x in state.leaks if x.fix.inputs.get("site") == "GitHub"]
-    github["location"] = "Albany, NY"
-    asked = []
-    answers = iter(["a", "q"])
-    monkeypatch.setattr("builtins.input", lambda q: asked.append(q) or next(answers))
-    repository.save(state)
-    fix.main(["fix"])
-    assert github["location"] == ""
-    if email:
-        assert "[a]pply" not in asked[1]
-        assert "Still on the page: the email address. " in capsys.readouterr().out
-    else:
-        state = runner.plan_of()
-    assert {x.id: x.status for x in state.leaks}[leak.id] == status
-
-
-def test_nothing_changes_when_the_old_values_are_not_saved(monkeypatch, github):
-    def full(*_):
-        raise OSError("disk full")
-
-    monkeypatch.setattr(repository, "write", full)
-    assert not fix._github("abcd1234", ["name"]) and github["name"] == "Jane Doe"
-
-
-def test_fix_names_the_command_for_the_pages_of_the_sites(monkeypatch, capsys):
-    target = {"name": "Jane Quackenbush", "state": "NY"}
-    monkeypatch.setattr("builtins.input", lambda _: pytest.fail("it asked"))
-    repository.save(scan(broker("confirmed"), **target))
-    fix.main(["fix"])
-    shown = capsys.readouterr().out
-    assert "PAGES ON PEOPLE-SEARCH SITES: 1 ready\n" in shown
-    assert "'eidolon optout'" in shown
-
-
-def test_fix_asks_which_pages_are_about_the_user(monkeypatch, capsys):
-    pages = [account(x, level="unverified") for x in ("Chess", "Reddit")]
-    state = scan(*pages, username="nightowl")
-    answers = iter(["7", "2", "q"])
-    monkeypatch.setattr("builtins.input", lambda _: next(answers))
-    repository.save(state)
-    fix.main(["fix"])
-    out = capsys.readouterr().out
-    assert "1. https://chess.com/nightowl\n  2. https://reddit.com/nightowl" in out
-    levels = {f.platform: f.confidence for f in runner.plan_of().findings}
-    assert levels == {"Chess": "unverified", "Reddit": "confirmed"}
-
-
-def test_fix_does_not_choose_between_two_people(monkeypatch):
-    for name in ("John Smith", "Mary Jones"):
-        scan_person(ScanRequest(name=name, state="CA"))
-    monkeypatch.setattr("builtins.input", lambda _: pytest.fail("it asked"))
-    with pytest.raises(SystemExit, match="name the person"):
-        fix.main(["fix"])
-
-
-def test_fix_never_changes_the_github_account_of_somebody_else(monkeypatch):
-    state = scan(account("GitHub", **NAMED), broker())
-    asked = []
-
-    class Done:
-        returncode, stderr, stdout = 0, "", "another\n"
-
-    monkeypatch.setattr(fix.subprocess, "run", lambda *_, **__: Done)
-    monkeypatch.setattr("builtins.input", lambda q: asked.append(q) or "q")
-    repository.save(state)
-    fix.main(["fix"])
-    assert "[a]pply" not in asked[0]
-
-
 def test_a_full_scan_writes_the_plan_and_the_next_one_continues_it():
     john = ScanRequest(name="John Smith", state="CA")
     first = scan_person(john)
@@ -502,7 +392,6 @@ def test_the_plan_has_only_what_a_client_needs():
                 "site": "GitHub",
                 "page": "https://github.com/nightowl",
                 "facts": ["name: Jane Quackenbush", "place: Albany, NY"],
-                "github": ["name", "location"],
             },
             "done_by": "the agent, after the OK of the user",
         },
@@ -526,29 +415,6 @@ def test_each_answer_can_change():
     assert runner.plan_of().leaks == []
     decide(mine=[page])
     assert len(runner.plan_of().leaks) == 1
-
-
-def test_the_command_and_the_mcp_tool_show_the_same_leaks(monkeypatch, capsys):
-    save_node(scan(account("GitHub", **NAMED), broker(), account("Chess")))
-    monkeypatch.setattr("builtins.input", lambda _: "l")
-    fix.main(["fix"])
-    out = capsys.readouterr().out
-    leaks, page = runner.state_of().leaks, server.status()
-    assert len(leaks) == 2
-    for leak in leaks:
-        assert f"\n{leak.leak}." in out and leak.fix.title in out
-        assert f"| {leak.leak} | {leak.fix.title} | {leak.id} |" in page
-
-
-def test_fix_can_change_an_answer(monkeypatch):
-    page = account("GitHub", **NAMED)
-    first = save_node(scan(page, username="nightowl"))
-    runner.answer(first, [first.leaks[0].id], "accepted")
-    monkeypatch.setattr("builtins.input", lambda _: pytest.fail("it asked"))
-    fix.main(["fix"])
-    monkeypatch.setattr("builtins.input", lambda _: "r")
-    fix.main(["fix", "--all"])
-    assert runner.plan_of().leaks[0].status == "open"
 
 
 def test_a_result_of_a_removed_source_leaves_the_list():

@@ -23,7 +23,7 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 ### Pages on People-Search Sites
 
 - Yours?: 1 (Nuwber)
-- For the next step, run: eidolon optout
+- For the open questions, run: eidolon answer
 
 ### Open Leaks, the Easiest Fix First
 

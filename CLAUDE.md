@@ -20,13 +20,10 @@ No model, graph or print library. Do not add them back.
 
 ```bash
 uv run eidolon-mcp      # the MCP server
-uv run eidolon start    # one form with all details of a person
 uv run eidolon --email you@example.com
-uv run eidolon fix      # go through the leaks
-uv run eidolon optout   # leave the people-search sites; --due says what is due
+uv run eidolon answer   # the questions of the server: the details, "yours?", the OK and "gone?"
 uv run eidolon verify   # scan again, and close the leaks that are gone
 uv run eidolon report
-uv run eidolon undo     # the old values of the GitHub profile
 uv run eidolon delete --older-than 90
 ```
 
@@ -103,7 +100,6 @@ For a new source: write the fixture `tests/fixtures/<name>_response.json`, the c
 - `person.json`: the answers of the user and the requests.
 - `scan_<time>.json`: all findings and the leaks. Passwords in it are masked.
 - `log.jsonl`: each scan.
-- `github-<login>.json`: the old values of a profile.
 
 `eidolon/report/` makes the Markdown report on request. It names the hosts that got data of the person.
 Next to the folders, `lock.db` lets one program at a time change a person, and `local.key` makes the marks that replace private values.

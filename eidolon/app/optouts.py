@@ -222,15 +222,14 @@ def _in_one_go(pages: list[OptOut], books: dict[str, Playbook]) -> list[OptOut]:
     return pages[: max(1, min([FEW, *(m // MINUTES for m in limits)]))]
 
 
-def _todo(state: ScanState, later: Collection[str]) -> dict[str, list[OptOut]]:
+def _todo(state: ScanState) -> dict[str, list[OptOut]]:
     """step -> its pages and searches, the worst sites first."""
     past, pages = people.load(state.person).optouts, people.requests_of(state)
     every = [*_searches(state, pages, past), *pages]
     books = {p.site: b for p in every if (b := playbook_of(p.site))}
     todo: dict[str, list[OptOut]] = {step: [] for step in STEPS}
     for page in sorted(every, key=lambda x: rank(books[x.site])):
-        if (page.page or page.site) not in later:
-            todo[_step(page, books[page.site])].append(page)
+        todo[_step(page, books[page.site])].append(page)
     return todo
 
 
@@ -241,7 +240,7 @@ def _names(pages: list[OptOut]) -> list[str]:
 
 def status(state: ScanState) -> str:
     """What waits for the user, the shortest time first."""
-    todo = _todo(state, ())
+    todo = _todo(state)
     waits: dict[tuple[str, str, str], list[str]] = {}
     for page in [*todo["approve"], *todo["list"]]:
         if book := playbook_of(page.site):
@@ -258,7 +257,7 @@ def status(state: ScanState) -> str:
 
 def counts(state: ScanState) -> list[str]:
     """How far the run is."""
-    todo, pages = _todo(state, ()), people.requests_of(state)
+    todo, pages = _todo(state), people.requests_of(state)
     words = {"confirm": ("email",), "send": ("form",), "search": ("search", "searches")}
     left = [counted(len(todo[x]), *word) for x, word in words.items() if todo[x]]
     shown = [f"{n} {word}" for word, n in numbers(pages).items()]
@@ -300,10 +299,9 @@ def next_search(state: ScanState) -> str:
     return f"{min(days, default='')}"
 
 
-def next_step(state: ScanState, later: Collection[str] = ()) -> dict[str, Any]:
-    """The step that comes next, its sites, and how much is left. ``later`` has the
-    pages, and the sites to search, that the user does not want to do now."""
-    todo = _todo(state, later)
+def next_step(state: ScanState) -> dict[str, Any]:
+    """The step that comes next, its sites, and how much is left."""
+    todo = _todo(state)
     every = [page for pages in todo.values() for page in pages]
     books = {p.site: b for p in every if (b := playbook_of(p.site))}
     step, leaks = _first(todo, books), to_close(state)
@@ -353,7 +351,7 @@ def _values(
 def to_answer(state: ScanState) -> list[dict[str, Any]]:
     """What is in the one question of the user: the new pages, or if there are none,
     those on their list that only an answer moves on. Then a few undecided leaks."""
-    todo = _todo(state, ())
+    todo = _todo(state)
     rows = _rows(state, todo["approve"] or todo["list"])
     asked = [x for x in rows if x["step"] in (*ASKED, "check")]
     unsure = [x for x in state.leaks if x.status == "undecided" and values_of(x)]
