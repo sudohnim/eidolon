@@ -5,14 +5,11 @@ import pytest
 
 from eidolon.sources.base import collect
 from eidolon.sources.commoncrawl import CommonCrawl, CommonCrawlInput
-from eidolon.sources.courtlistener import CourtListener
 from eidolon.sources.dehashed import Dehashed
-from eidolon.sources.inputs import EmailInput, NameInput
-from eidolon.sources.opencorporates import OpenCorporates
+from eidolon.sources.inputs import EmailInput
 from eidolon.sources.whoxy import Whoxy
 
 EMAIL = EmailInput(email="jane@b.com")
-NAME = NameInput(name="Jane Doe")
 DOMAINS = {"status": 1, "search_result": [{"domain_name": "a.com"}]}
 
 
@@ -21,13 +18,6 @@ DOMAINS = {"status": 1, "search_result": [{"domain_name": "a.com"}]}
     [
         (Dehashed, EMAIL, {"entries": [{"email": "jane@b.com"}], "total": 80}, "79"),
         (Whoxy, EMAIL, {**DOMAINS, "total_results": 700}, "699 more domain records"),
-        (CourtListener, NAME, {"results": [{}], "count": 40}, "39 more court cases"),
-        (
-            OpenCorporates,
-            NAME,
-            {"results": {"officers": [{}], "total_count": 5}},
-            "4 more company roles",
-        ),
     ],
 )
 def test_a_cut_answer_has_a_note(vendor, monkeypatch, tool, inp, answer, note):

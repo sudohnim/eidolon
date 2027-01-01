@@ -53,13 +53,6 @@ Examples:
         help="The ZIP code of the person",
     )
     p.add_argument(
-        "--org",
-        dest="orgs",
-        metavar="COMPANY_OR_WEBSITE",
-        action="append",
-        help="A company to look up too, or a website of the person (repeatable)",
-    )
-    p.add_argument(
         "--mine",
         metavar="LINK_OR_ADDRESS",
         action="append",

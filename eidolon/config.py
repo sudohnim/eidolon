@@ -43,20 +43,10 @@ VARIABLES: dict[str, Variable] = {
         plan="Free key",
         url="https://api.data.gov/signup/",
     ),
-    "OPENCORPORATES_API_KEY": Variable(
-        opens="OpenCorporates (company records)",
-        plan="Free or paid plan",
-        url="https://opencorporates.com/api_access",
-    ),
     "GITHUB_TOKEN": Variable(
         opens="GitHub (5,000 requests in an hour, not 60)",
         plan="Free token without any permission",
         url="https://github.com/settings/personal-access-tokens/new",
-    ),
-    "COURTLISTENER_API_TOKEN": Variable(
-        opens="CourtListener (court records)",
-        plan="Free account",
-        url="https://www.courtlistener.com",
     ),
     "EIDOLON_PROXY": Variable(),
     "EIDOLON_REQUIRE_PROXY": Variable("false"),

@@ -1,15 +1,13 @@
 """Unconfigured tools must report 'skipped', never a false 'found nothing'."""
 
 import httpx
-import pytest
 
 from eidolon import config
 from eidolon.core.state import ScanState
 from eidolon.report import build_report_model, render_markdown
 from eidolon.sources.base import collect
 from eidolon.sources.hibp import Hibp
-from eidolon.sources.inputs import EmailInput, NameInput
-from eidolon.sources.public_records import PublicRecords
+from eidolon.sources.inputs import EmailInput
 from eidolon.sources.whoxy import Whoxy
 from eidolon.sources.xposedornot import XposedOrNot
 
@@ -79,37 +77,6 @@ def test_keyless_source_403_stays_an_error(vendor):
     vendor["reply"] = httpx.Response(403, json={})
     sr = collect(XposedOrNot(), EmailInput(email="a@b.com"))
     assert (sr.status, sr.locked_keys) == ("error", {})
-
-
-@pytest.mark.parametrize(
-    "tool, inp, keys",
-    [
-        (
-            PublicRecords,
-            NameInput(name="Jane Doe"),
-            {"COURTLISTENER_API_TOKEN", "OPENCORPORATES_API_KEY"},
-        ),
-    ],
-)
-def test_composite_without_any_key_is_skipped(vendor, tool, inp, keys):
-    sr = collect(tool(), inp)
-    assert sr.status == "skipped"
-    assert set(sr.locked_keys) == keys
-
-
-def test_composite_with_one_vendor_still_names_the_locked_one(vendor, monkeypatch):
-    monkeypatch.setenv("COURTLISTENER_API_TOKEN", "x")
-    vendor["reply"] = httpx.Response(200, json={"results": []})
-    sr = collect(PublicRecords(), NameInput(name="Jane Doe"))
-    assert (sr.status, sr.locked_keys) == ("ok", {"OPENCORPORATES_API_KEY": "missing"})
-
-
-def test_composite_is_an_error_when_every_vendor_fails(vendor, monkeypatch):
-    monkeypatch.setenv("COURTLISTENER_API_TOKEN", "s3cret")
-    vendor["reply"] = httpx.Response(500, json={})
-    sr = collect(PublicRecords(), NameInput(name="Jane Doe"))
-    assert sr.status == "error"
-    assert "s3cret" not in sr.model_dump_json()
 
 
 def test_report_opens_with_the_skipped_sources(vendor):

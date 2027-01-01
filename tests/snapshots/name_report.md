@@ -32,9 +32,7 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 ### Is This You?
 
 - Stack Overflow shows the real name (Test User) and the place (Reno, NV). It can be about another person: https://stackoverflow.com/users/1/test-user
-- A company register shows the name as legal contact at DOE HOLDINGS LLC. It can be about another person: https://data.ny.gov/resource/n9v6-gdp6.json?dos_id=5839343
-- A company register shows the name as officer, director or promoter at Example Robotics, Inc. It can be about another person: https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001999999
-- 4 public records have the name, but nothing else matches: https://www.fec.gov/data/receipts/individual-contributions/?contributor_name=DOE%2C%20JOHN
+- 2 public records have the name, but nothing else matches: https://www.fec.gov/data/receipts/individual-contributions/?contributor_name=DOE%2C%20JOHN
 
 ---
 
@@ -53,20 +51,11 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 
 - Stack Overflow shows the location "Reno, NV". Matches you: name. Differs: place (Reno, NV). https://stackoverflow.com/users/1/test-user
 
-### Possible Companies and Websites, Not Confirmed
-
-- Acme Technologies Inc: director (US/DE), name match only, https://opencorporates.com/officers/12345
-- DOE HOLDINGS LLC: legal contact (US/NY), name match only in the same area, Flushing, NY (address 991e73), https://data.ny.gov/resource/n9v6-gdp6.json?dos_id=5839343
-- Example Robotics, Inc.: officer, director or promoter (SEC filings 2021-2023), name match only in the same area, New York, NY, https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001999999
-- These can belong to someone else, so the scan did not look them up. To look up a company, scan again with --org "NAME".
-
 ---
 
 ## Who Got Your Data
 
-- Court and company records: hosts not recorded
 - US election donations: api.open.fec.gov
-- US securities filings: efts.sec.gov
 - State and city registers: hosts not recorded
 - Search by real name: hosts not recorded
 - Websites at the name: hosts not recorded

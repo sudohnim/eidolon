@@ -14,8 +14,6 @@ from eidolon.core.findings import (
     BrokerExposure,
     BrokerRecord,
     Confidence,
-    CorporateRecord,
-    CourtRecord,
     Finding,
     PersonRecord,
     Provenance,
@@ -30,12 +28,10 @@ logger = logging.getLogger(__name__)
 
 def decision_value(finding: Finding) -> str:
     """The link or the text that names the result in an answer of the user."""
-    if isinstance(finding, (Account, CourtRecord)):
+    if isinstance(finding, Account):
         return finding.url
     if isinstance(finding, PersonRecord):
         return finding.address or finding.employer
-    if isinstance(finding, CorporateRecord):
-        return finding.url or finding.company_name
     if isinstance(finding, BrokerExposure):
         return f"https://{finding.domain}"
     if finding.kind == "phone_record":

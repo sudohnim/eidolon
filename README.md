@@ -96,9 +96,6 @@ uv run eidolon --name "Your Name" --city Queens --state NY --mine https://github
 # facts tell you apart from people with your name; no source gets them
 uv run eidolon --name "Your Name" --city Queens --state NY --employer "Acme" --school "Queens College" --past-place "Reno, NV" --relative "Ada Name" --middle-name Q --birth-date 1990
 
-# also look up a company that you confirm is yours
-uv run eidolon --name "Your Name" --state NY --org "Your Company LLC"
-
 uv run eidolon start          # give or correct all details in one form
 uv run eidolon fix            # go through the leaks, one at a time
 uv run eidolon fix --all      # also change the answers that you gave

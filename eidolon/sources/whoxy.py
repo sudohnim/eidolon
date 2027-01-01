@@ -6,7 +6,7 @@ and company names not found through breach or social media scanning.
 
 Key signals surfaced:
   - Domains registered to the email (active and expired)
-  - Company names from registrant records - pivot to OpenCorporates
+  - Company names from registrant records
   - Physical addresses from WHOIS registrant data - fills physical data gap
   - Expired domains - risk finding (can be re-registered for phishing/impersonation)
 
@@ -26,7 +26,7 @@ from eidolon import config
 from eidolon.core.findings import Confidence, Finding, Severity
 from eidolon.sources._http import client
 from eidolon.sources.base import SourceLocked, Tool
-from eidolon.sources.inputs import CompanyInput, EmailInput
+from eidolon.sources.inputs import EmailInput
 
 _KEY_ERRORS = ("API Key", "Not Active", "Access Blocked", "Zero Account Balance")
 
@@ -54,7 +54,7 @@ class WhoxyOutput(BaseModel):
 WHOXY_URL = "https://api.whoxy.com/"
 
 
-class Whoxy(Tool[EmailInput | CompanyInput, WhoxyOutput]):
+class Whoxy(Tool[EmailInput, WhoxyOutput]):
     name = "whoxy"
     requires = ["WHOXY_API_KEY"]
     output_schema = WhoxyOutput
@@ -96,9 +96,7 @@ class Whoxy(Tool[EmailInput | CompanyInput, WhoxyOutput]):
             f"{states[False]} expired{unknown}"
         )
 
-    def _run(
-        self, inp: EmailInput | CompanyInput, log: structlog.stdlib.BoundLogger
-    ) -> WhoxyOutput:
+    def _run(self, inp: EmailInput, log: structlog.stdlib.BoundLogger) -> WhoxyOutput:
         params = {
             "key": config.get("WHOXY_API_KEY"),
             "reverse": "whois",

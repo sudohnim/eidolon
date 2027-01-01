@@ -86,8 +86,6 @@ def scan_person(request: ScanRequest) -> ScanState:
 
 
 def _answer(source, inp):
-    if source.name == "public_records":  # its vendors have the files
-        return REAL[Tool, "run"](source, inp)
     return source.output_schema.model_validate(load_fixture(source.name))
 
 

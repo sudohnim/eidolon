@@ -44,20 +44,8 @@
           "isSecret": true
         },
         {
-          "name": "OPENCORPORATES_API_KEY",
-          "description": "OpenCorporates (company records). Free or paid plan: https://opencorporates.com/api_access",
-          "isRequired": false,
-          "isSecret": true
-        },
-        {
           "name": "GITHUB_TOKEN",
           "description": "GitHub (5,000 requests in an hour, not 60). Free token without any permission: https://github.com/settings/personal-access-tokens/new",
-          "isRequired": false,
-          "isSecret": true
-        },
-        {
-          "name": "COURTLISTENER_API_TOKEN",
-          "description": "CourtListener (court records). Free account: https://www.courtlistener.com",
           "isRequired": false,
           "isSecret": true
         }

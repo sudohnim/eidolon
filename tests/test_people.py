@@ -40,14 +40,11 @@ def known():
 
 
 def test_one_identifier_in_common_keeps_what_the_user_said():
-    first = scan(**JANE, mine=[PAGE], orgs=["jane.com"])
+    first = scan(**JANE, mine=[PAGE])
     both = scan(**JANE, email="jane@b.com")
     last = scan(email="Jane@b.com", employers=["Acme"])
     for state in (both, last):
         assert state.mine == [PAGE]
-        assert [c.value for c in state.classifications if c.type == "org"] == [
-            "jane.com"
-        ]
     again = scan(**JANE)
     assert again.known.employers == ["Acme"]
     assert known() == 1

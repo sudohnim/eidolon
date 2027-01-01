@@ -6,8 +6,8 @@ from eidolon.analysis.facts import _addresses
 from eidolon.core.findings import BrokerExposure, BrokerRecord
 from eidolon.core.state import ScanState
 from eidolon.sources.base import collect
+from eidolon.sources.fec import Fec
 from eidolon.sources.inputs import NameInput
-from eidolon.sources.public_records import PublicRecords
 
 JANE = BrokerRecord(name="Jane Q Doe", age="34", addresses=["12 Oak St, Reno, NV"])
 NAMESAKE = BrokerRecord(name="Jane Doe", age="71", addresses=["9 Elm St, Reno, NV"])
@@ -22,5 +22,5 @@ def test_two_namesakes_give_no_address_fact(records, shown):
 
 
 def test_one_word_is_no_full_name():
-    result = collect(PublicRecords(), NameInput(name="Jane", state="NV"))
+    result = collect(Fec(), NameInput(name="Jane", state="NV"))
     assert result.detail == "not checked - it needs a first and a last name"

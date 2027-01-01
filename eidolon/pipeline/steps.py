@@ -12,9 +12,9 @@ from eidolon.pipeline.closing import closing_node
 from eidolon.pipeline.decisions import decision_node, rejected
 from eidolon.pipeline.earlier import carry_node
 from eidolon.pipeline.matching import match_node
-from eidolon.pipeline.orgs import org_node
 from eidolon.pipeline.pictures import picture_node
 from eidolon.pipeline.schedule import scan_node
+from eidolon.sources.registry import still
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +41,11 @@ def monitoring_node(state: ScanState) -> ScanState:
     except Exception as exc:
         logger.warning("monitoring: no earlier scan - %s", type(exc).__name__)
         old = {}
-    prior = [f for f in previous_findings(old) if not rejected(state, f)]
+    prior = [
+        f.model_copy(update={"sources": still(f.sources)})
+        for f in previous_findings(old)
+        if not rejected(state, f) and (still(f.sources) or not f.sources)
+    ]
     finished = {r.name for r in state.results.values()} - state.unfinished()
     diff = apply_temporal(
         prior,
@@ -76,7 +80,6 @@ STEPS: tuple[tuple[str, Step], ...] = (
     ("compare the profile pictures", picture_node),
     ("", page_node),
     ("", judge_node),
-    ("", org_node),
     ("write the summary", analysis_node),
     ("", monitoring_node),
     ("", closing_node),

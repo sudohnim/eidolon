@@ -149,7 +149,6 @@ def test_the_command_to_decide_runs_for_each_target():
         "phone": "+14155550100",
         "name": "Pat O'Doe",
         "username": "patdoe",
-        "org": "example.com",
     }
 
     def groups(kinds):
@@ -170,7 +169,7 @@ def test_the_command_to_decide_runs_for_each_target():
     )
     assert (args.email, args.name) == (targets["email"], targets["name"])
     assert (args.phone, args.username) == (targets["phone"], targets["username"])
-    assert args.orgs == ["example.com"] and args.zip == "89501"
+    assert args.zip == "89501"
     assert (args.mine, args.not_mine) == (["YOURS"], ["NOT_YOURS"])
 
 

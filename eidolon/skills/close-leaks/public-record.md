@@ -17,7 +17,6 @@ These steps say what stays, change what can change, and prevent the next entry.
 - **Address**: a PO box, or a mailbox with a street address, for each new entry. Some offices still ask for the home address.
 - **Danger from a person**: many states have an address confidentiality program for victims of domestic violence, sexual assault or stalking. The list is at https://www.techsafety.org/address-confidentiality-programs. Ask the office of the state for its rules now.
 - **Property**: a trust or a company can own the next home. This needs a lawyer, so say that.
-- **Court**: only the court can seal a case. A search site that copies it has its own leak or its own page in the list.
 - **Domain**: turn on WHOIS privacy at the registrar in `registrar`. Old copies stay for sale.
 - **Old domain**: first remove its email addresses from each account, or register it again.
 - **PGP key**: the old key stays. Make the next one without a name, and send it to keys.openpgp.org.

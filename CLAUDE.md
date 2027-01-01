@@ -45,11 +45,10 @@ Each key is optional.
 3. `picture_node` hashes the profile pictures.
 4. `page_node` adds the pages that the user recorded.
 5. `judge_node` removes what the user rejected, and says how likely each result is about the person.
-6. `org_node` lists the companies and websites of the person, and looks up the companies.
-7. `analysis_node` makes the summary and the known facts.
-8. `monitoring_node` compares with the last scan.
-9. `closing_node` makes the list of leaks.
-10. `save_node` writes the scan and the answers.
+6. `analysis_node` makes the summary and the known facts.
+7. `monitoring_node` compares with the last scan.
+8. `closing_node` makes the list of leaks.
+9. `save_node` writes the scan and the answers.
 
 **Scheduler** (`eidolon/pipeline/schedule.py`): a `SourceSpec` names the sources that it waits for in `after`, and `early_kind` is the input that makes the wait unnecessary.
 Each source has its own time limit (`Tool.timeout_s`), and a source with many vendors keeps each answer that arrives.
@@ -90,7 +89,6 @@ class Hibp(Tool[EmailInput, HibpOutput]):
 - All HTTP goes through `client()` in `eidolon/sources/_http.py`. It adds the proxy and the retries, and records the host.
 - Use `public_only` for an address that comes from a result. It refuses private addresses.
 - Log what you did. Never log the target or a result.
-- Public records have one class for each vendor, and one that joins them (`public_records.py`).
 - No source searches the people-search sites: the user opens them in a browser, and `record` keeps the pages.
 
 Each source must find a leak that a person can close (`tests/test_leaks.py`).
@@ -162,9 +160,8 @@ The hook `.githooks/pre-commit` runs `bin/lint.sh` before each commit. `git conf
 - **Google Custom Search** is closed to new customers. **EasyOptOuts** has no API. **Exodus** shows the same trackers for each user of an app. Do not add them back.
 - **HIBP** answers in PascalCase. Spam lists have only `Name`, so each other field has a default. It takes no phone number.
 - **Whoxy** pages with `search_after`, has one record for each version of a domain, and gives `*****` for hidden details.
-- **CourtListener**: `/api/rest/v4/search/?type=r` searches by name, and its fields are camelCase. `/dockets/` takes only an ID.
-- **OpenCorporates** puts each record in `{"officer": {"company": {}}}`.
 - **Scrapfly** and **Apify** got around the bot protection of people-search sites. Do not add them back.
+- **Company and court sources** find nothing that a person can remove. Do not add them back.
 - **Numverify** gives the carrier of a number, and no leak. Do not add it back.
 - **GHunt** needs a Google login and a patch, and **Blackbird** needs Docker. Do not add them back.
 - **Fake leads**: a phone number such as 234-567-8901 and a private IP address start no follow-up search.

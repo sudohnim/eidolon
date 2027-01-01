@@ -11,7 +11,7 @@ F = TypeVar("F", bound=Finding)
 
 
 class InputClassification(BaseModel):
-    type: Literal["email", "phone", "name", "org", "username"]
+    type: str
     value: str
 
 
@@ -77,18 +77,6 @@ class Selector(BaseModel):
     #: how it was derived
     derivation: str = ""
     confidence: Confidence = Confidence.UNVERIFIED
-
-
-class OrgLead(BaseModel):
-    """A company or website tied to the person, and how the scan found it."""
-
-    kind: Literal["domain", "company"]
-    value: str
-    link: str = ""
-    #: only a strong lead gets a lookup; a weak one can belong to someone else
-    strong: bool = False
-    looked_up: bool = False
-    facts: list[str] = []
 
 
 class ScanDiff(BaseModel):
@@ -178,7 +166,6 @@ class ScanState(BaseModel):
     location_state: str | None = None
     location_zip: str | None = None
     correlation_runs: list[CorrelationRun] = []
-    org_leads: list[OrgLead] = []
     findings: list[FindingUnion] = []
     #: each answer of the user judges these results again
     found: Found | None = None

@@ -84,88 +84,8 @@
     "back": false
   },
   {
-    "id": "92ddc9",
-    "leak": "A company register shows the name as legal contact at DOE HOLDINGS LLC. It can be about another person",
-    "harm": "",
-    "proof": [
-      {
-        "text": "A company register shows the name as legal contact at DOE HOLDINGS LLC",
-        "url": "https://data.ny.gov/resource/n9v6-gdp6.json?dos_id=5839343"
-      }
-    ],
-    "is_it_you": "possible",
-    "status": "undecided",
-    "severity": "info",
-    "fix": {
-      "skill": "confirm-identity",
-      "title": "Say if this is the right person",
-      "how": "",
-      "inputs": {
-        "values": [
-          "https://data.ny.gov/resource/n9v6-gdp6.json?dos_id=5839343"
-        ]
-      },
-      "done_by": "the user",
-      "effort": 1,
-      "days": null
-    },
-    "pages": [
-      "corp:DOE HOLDINGS LLC:5839343"
-    ],
-    "sources": [
-      "public_records"
-    ],
-    "searched": [
-      "test user"
-    ],
-    "done_on": "",
-    "check_on": "",
-    "closed_on": "",
-    "back": false
-  },
-  {
-    "id": "f8765f",
-    "leak": "A company register shows the name as officer, director or promoter at Example Robotics, Inc. It can be about another person",
-    "harm": "",
-    "proof": [
-      {
-        "text": "A company register shows the name as officer, director or promoter at Example Robotics, Inc.",
-        "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001999999"
-      }
-    ],
-    "is_it_you": "possible",
-    "status": "undecided",
-    "severity": "info",
-    "fix": {
-      "skill": "confirm-identity",
-      "title": "Say if this is the right person",
-      "how": "",
-      "inputs": {
-        "values": [
-          "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001999999"
-        ]
-      },
-      "done_by": "the user",
-      "effort": 1,
-      "days": null
-    },
-    "pages": [
-      "corp:example robotics, inc.:0001999999"
-    ],
-    "sources": [
-      "sec"
-    ],
-    "searched": [
-      "test user"
-    ],
-    "done_on": "",
-    "check_on": "",
-    "closed_on": "",
-    "back": false
-  },
-  {
     "id": "9ac750",
-    "leak": "4 public records have the name, but nothing else matches",
+    "leak": "2 public records have the name, but nothing else matches",
     "harm": "",
     "proof": [
       {
@@ -175,14 +95,6 @@
       {
         "text": "New York property tax rolls shows John Doe: 9 Elm St, Buffalo, NY 14201",
         "url": ""
-      },
-      {
-        "text": "A court record shows the case Doe v. Acme Corp",
-        "url": "https://www.courtlistener.com/docket/12345/"
-      },
-      {
-        "text": "A company register shows the name as director at Acme Technologies Inc",
-        "url": "https://opencorporates.com/officers/12345"
       }
     ],
     "is_it_you": "unverified",
@@ -190,13 +102,11 @@
     "severity": "info",
     "fix": {
       "skill": "confirm-identity",
-      "title": "Say which of these are the right person",
+      "title": "Say if this is the right person",
       "how": "",
       "inputs": {
         "values": [
-          "9 Elm St, Buffalo, NY 14201",
-          "https://www.courtlistener.com/docket/12345/",
-          "https://opencorporates.com/officers/12345"
+          "9 Elm St, Buffalo, NY 14201"
         ]
       },
       "done_by": "the user",
@@ -205,13 +115,10 @@
     },
     "pages": [
       "fec:doe, john:9 elm st, buffalo, ny 14201",
-      "register:new york property tax rolls:john doe:9 elm st, buffalo, ny 14201",
-      "court:Doe v. Acme Corp:1:23-cv-00123",
-      "corp:Acme Technologies Inc:C1234567"
+      "register:new york property tax rolls:john doe:9 elm st, buffalo, ny 14201"
     ],
     "sources": [
       "fec",
-      "public_records",
       "state_registers"
     ],
     "searched": [

@@ -104,13 +104,6 @@ def test_nobody_has_to_name_the_only_person():
     assert server.next_step("smith")["person"] == john
 
 
-def test_a_scan_remembers_the_companies():
-    remember(ScanRequest(email="test@example.com"))
-    call("scan", orgs=["jane.com"])
-    assert end_of().status == "done"
-    assert people.named().orgs == ["jane.com"]
-
-
 def test_a_running_scan_tells_its_progress(monkeypatch):
     person = remember(ScanRequest(email="a@b.com")).id
     monkeypatch.setitem(jobs.JOBS, person, jobs.Job("running"))

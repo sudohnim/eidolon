@@ -38,7 +38,3 @@ class NameInput(BaseModel):
         if self.state and not code:
             raise NotSearched(f"it has only records of the USA, not of {self.state}")
         return code
-
-
-class CompanyInput(BaseModel):
-    company: str

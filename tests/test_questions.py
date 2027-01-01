@@ -11,12 +11,14 @@ from mcp.types import ElicitResult
 from eidolon.app import optouts
 from eidolon.app.optouts import SiteResult
 from eidolon.core import people, repository
+from eidolon.core.findings import PersonRecord
 from eidolon.core.leaks import Leak
 from eidolon.core.optout import OptOut
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
 from eidolon.pipeline.look import site_links
+from eidolon.sources.fec import Fec
 from tests.invented import JANE, decide, scan_person, scan_without_leaks, see, tell
 
 NUWBER = "https://nuwber.com/person/1"
@@ -91,8 +93,21 @@ def test_the_yes_of_the_user_lets_the_call_go_on(person):
     assert [x.url for x in people.load(person).pages] == [NUWBER, CLUB]
 
 
-def test_the_question_has_the_leaks_too():
+def test_the_question_has_the_leaks_too(monkeypatch):
     """The pages come first, and a leak alone never starts a question."""
+    places = "3 Ash St, Albany, NY", "5 Fir St, Albany, NY", "7 Yew St, Buffalo, NY"
+    more = [
+        PersonRecord(
+            dedup_key=x,
+            register_name="Voters",
+            person=WHO.name,
+            address=x,
+            confidence="unverified" if "Buffalo" in x else "possible",
+        )
+        for x in places
+    ]
+    found = Fec.to_findings
+    monkeypatch.setattr(Fec, "to_findings", lambda *x: [*found(*x), *more])
     person = tell(JANE, scan_person(WHO).person).id
     unsure = [x for x in repository.load(person).leaks if x.status == "undecided"]
     one, other, *_, many = [optouts.values_of(x) for x in unsure]

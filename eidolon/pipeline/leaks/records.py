@@ -9,8 +9,6 @@ from eidolon.analysis.facts import plain_case
 from eidolon.analysis.sites import register
 from eidolon.core.findings import (
     Confidence,
-    CorporateRecord,
-    CourtRecord,
     Finding,
     PersonRecord,
     Severity,
@@ -22,15 +20,13 @@ from eidolon.pipeline.decisions import decision_value
 from eidolon.pipeline.leaks.common import ask, leak_id, make, page_id, seen, some
 
 #: the owner can change the address or the entry in these registers
-_CAN_CHANGE = {"property": 60, "license": 30, "company": 30}
+_CAN_CHANGE = {"property": 60, "license": 30}
 
 
 def records(state: ScanState) -> Iterator[Leak]:
     """Entries in public registers, one question for each address."""
     records: list[Any] = [
         *state.findings_of(PersonRecord),
-        *state.findings_of(CourtRecord),
-        *state.findings_of(CorporateRecord),
         *state.generic_findings("phone_record"),
     ]
     same: dict[str, list[Any]] = {}
@@ -70,11 +66,6 @@ def _record_text(f: Any) -> str:
     if isinstance(f, PersonRecord):
         shows = plain_case(f.shows) or f.person
         return f"{f.register_name} shows {f.person}: {shows}"
-    if isinstance(f, CourtRecord):
-        return f"A court record shows the case {f.case_name or f.docket_number}"
-    if isinstance(f, CorporateRecord):
-        role = f" as {f.role}" if f.role else ""
-        return f"A company register shows the name{role} at {f.company_name}"
     where = f.payload.get("address")
     return f"{f.payload.get('register_name')} shows the phone number with " + ", ".join(
         filter(None, [f.title, where])
@@ -82,9 +73,8 @@ def _record_text(f: Any) -> str:
 
 
 def _record(f: Any) -> Leak:
-    kinds = {"court_record": "court", "corporate_record": "company"}
     name = getattr(f, "register_name", "") or f.payload.get("register_name", "")
-    about = register(name, kinds.get(f.kind, ""))
+    about = register(name)
     days = _CAN_CHANGE.get(about["kind"])
     return make(
         page_id(f.dedup_key),

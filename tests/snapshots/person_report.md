@@ -56,8 +56,7 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 ### Is This You?
 
 - New York attorneys shows the phone number with Test User, New York, NY (address 60c1cf). It can be about another person
-- A company register shows the name as officer, director or promoter at Example Robotics, Inc. It can be about another person: https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001999999
-- 4 public records have the name, but nothing else matches: https://www.fec.gov/data/receipts/individual-contributions/?contributor_name=DOE%2C%20JOHN
+- 2 public records have the name, but nothing else matches: https://www.fec.gov/data/receipts/individual-contributions/?contributor_name=DOE%2C%20JOHN
 
 ---
 
@@ -124,23 +123,6 @@ Malware on a computer of yours copied the saved passwords. Your data is in 3 kno
 - Stack Overflow shows the location "Reno, NV". Matches you: name. Differs: place (Reno, NV). https://stackoverflow.com/users/1/test-user
 - 3 more sites have an account with this username, such as Instagram, Reddit, Twitter. We saw no details there, so they can belong to anyone. The results file lists them all.
 
-### Website: testuserconsulting.com
-
-- Why it is here: its registration shows the email
-- Its registration shows Test User Consulting LLC, San Francisco, CA (address afc37e)
-
-### Company: Test User Consulting LLC
-
-- Why it is here: the registration of testuserconsulting.com
-- New York register: legal contact, JOHN P. DOE, Flushing, NY
-
-### Possible Companies and Websites, Not Confirmed
-
-- example.com: the email address uses it, maybe an employer
-- Acme Technologies Inc: director (US/DE), name match only, https://opencorporates.com/officers/12345
-- Example Robotics, Inc.: officer, director or promoter (SEC filings 2021-2023), name match only in the same area, New York, NY, https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001999999
-- These can belong to someone else, so the scan did not look them up. To look up a company, scan again with --org "NAME".
-
 ---
 
 ## Your Actual Leaked Data
@@ -193,16 +175,12 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - Email sign-up checks: hosts not recorded
 - Username search (Maigret): hosts not recorded
 - Username in public APIs: hosts not recorded
-- Court and company records: hosts not recorded
 - US election donations: api.open.fec.gov
-- US securities filings: efts.sec.gov
 - State and city registers: hosts not recorded
 - Search by real name: hosts not recorded
 - Websites at the name: hosts not recorded
 - Common Crawl: index.commoncrawl.org
 - Pages that you opened: hosts not recorded
-- New York register: Test User Consulting LLC: data.ny.gov
-- Whoxy: Test User Consulting LLC: api.whoxy.com
 - Each one got only the identifier that it searched for. The hosts of the profile pictures, and the sites that Maigret checks, are not in this list.
 
 ---

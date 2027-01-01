@@ -17,15 +17,6 @@ from pydantic import (
 )
 
 from eidolon.core.details import Details
-from eidolon.core.domains import domain_of
-
-
-def _org(value: str) -> str:
-    v = " ".join(value.split())
-    v = domain_of(v) or re.sub(r"[^\w\s\-'.,&]", "", v).strip()
-    if len(v) < 2:
-        raise ValueError(f"company or website too short: {value!r}")
-    return v
 
 
 def normalize_decision(value: str) -> str:
@@ -53,11 +44,6 @@ class ScanRequest(Details):
     """One person to scan. Give an email, a phone, a name or a username. A name
     alone also needs a city, a state or a zip code."""
 
-    orgs: list[Annotated[str, AfterValidator(_org)]] = Field(
-        default=[],
-        description="Companies and websites that the USER confirmed as the person's "
-        "own. A report names the candidates. Never add one yourself.",
-    )
     mine: list[Decision] = Field(
         default=[],
         description="Profile links, addresses and employers from a report that the "

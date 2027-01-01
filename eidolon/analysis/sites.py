@@ -43,9 +43,6 @@ def _registers() -> dict[str, dict[str, str]]:
     }
 
 
-def register(label: str, kind: str = "") -> dict[str, str]:
-    """Who holds a register, and what stays, can change and prevents a new entry.
-    ``kind`` is for a record that is in no register of the file."""
-    data = load_data("registers.json")
-    assert isinstance(data, dict)
-    return _registers().get(label) or {"kind": kind, **data["kinds"].get(kind, {})}
+def register(label: str) -> dict[str, str]:
+    """Who holds a register, and what stays, can change and prevents a new entry."""
+    return _registers().get(label, {"kind": ""})

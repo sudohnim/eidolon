@@ -27,7 +27,6 @@ From <today + 30> on, a new scan can prove 1 change.
 | A server for PGP keys shows Test User and test.user@example.org next to the email | Make the next PGP key without the name | 72f5c6 |
 | Common Crawl has copies of https://github.com/janedoe and janedoe.com | Stop new copies of these pages | de848a |
 | New York attorneys shows the phone number with Test User, New York, NY (address 60c1cf). It can be about another person | Say if this is the right person | 74a090 |
-| A company register shows the name as officer, director or promoter at Example Robotics, Inc. It can be about another person | Say if this is the right person | f8765f |
 
 | Sites | State | You do | Until |
 |---|---|---|---|

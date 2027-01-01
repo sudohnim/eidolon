@@ -9,8 +9,6 @@ from eidolon.core.findings import (
     Account,
     Breach,
     BrokerExposure,
-    CorporateRecord,
-    CourtRecord,
     Credential,
     Finding,
     FindingAdapter,
@@ -107,8 +105,6 @@ class TestDiscriminatedUnion:
             BrokerExposure(dedup_key="broker:spokeo", broker="Spokeo"),
             Paste(dedup_key="paste:abc123", paste_id="abc123"),
             InfostealerLog(dedup_key="stealer:log1", malware_family="Lumma"),
-            CourtRecord(dedup_key="court:1:23", case_name="Doe v. Roe"),
-            CorporateRecord(dedup_key="corp:acme", company_name="Acme"),
         ]
 
     def test_round_trip_preserves_subtypes(self):
@@ -123,8 +119,6 @@ class TestDiscriminatedUnion:
             "broker_exposure",
             "paste",
             "infostealer_log",
-            "court_record",
-            "corporate_record",
         }
 
     def test_round_trip_preserves_typed_fields(self):

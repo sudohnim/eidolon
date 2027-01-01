@@ -24,8 +24,6 @@ Start with the free ones.
 |---|---|---|
 | [`GITHUB_TOKEN`](https://github.com/settings/personal-access-tokens/new) | Free, and no permission is necessary | 5,000 GitHub requests in an hour, not 60 |
 | [`FEC_API_KEY`](https://api.data.gov/signup/) | Free | US election donations |
-| [`COURTLISTENER_API_TOKEN`](https://www.courtlistener.com) | Free account | Court records |
-| [`OPENCORPORATES_API_KEY`](https://opencorporates.com/api_access) | Free or paid plan | Company records |
 | [`HIBP_API_KEY`](https://haveibeenpwned.com/API/Key) | Paid subscription | Breaches and pastes with your email |
 | [`DEHASHED_API_KEY`](https://dehashed.com) | Paid subscription | Which of your passwords leaked |
 | [`WHOXY_API_KEY`](https://www.whoxy.com) | Paid credits | Domains that your email registered |

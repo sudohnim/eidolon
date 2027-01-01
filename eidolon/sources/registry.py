@@ -1,7 +1,4 @@
-"""The sources that a scan can run.
-
-The company sources are in ``eidolon.pipeline.orgs``.
-"""
+"""The sources that a scan can run."""
 
 from __future__ import annotations
 
@@ -31,8 +28,6 @@ from eidolon.sources.name_search import NameSearch
 from eidolon.sources.paste import Paste
 from eidolon.sources.pgp import Pgp
 from eidolon.sources.phone_registers import PhoneRegisters
-from eidolon.sources.public_records import PublicRecords
-from eidolon.sources.sec import Sec
 from eidolon.sources.state_registers import StateRegisters
 from eidolon.sources.stealer import Stealer, StealerUsername
 from eidolon.sources.username_apis import UsernameApis
@@ -192,9 +187,7 @@ REGISTRY: tuple[SourceSpec, ...] = (
     SourceSpec(EmailApis, "Email sign-up checks", email_input),
     SourceSpec(Maigret, "Username search (Maigret)", username_input),
     SourceSpec(UsernameApis, "Username in public APIs", username_input),
-    SourceSpec(PublicRecords, "Court and company records", name_input, NAMING, "name"),
     SourceSpec(Fec, "US election donations", name_input, NAMING, "name"),
-    SourceSpec(Sec, "US securities filings", name_input, NAMING, "name"),
     SourceSpec(
         StateRegisters,
         "State and city registers",
@@ -210,3 +203,8 @@ REGISTRY: tuple[SourceSpec, ...] = (
 LABELS = {spec.name: spec.label for spec in REGISTRY} | {
     "browser": "Pages that you opened"
 }
+
+
+def still(sources: list[str]) -> list[str]:
+    """The sources of an old result, without those that Eidolon does not have now."""
+    return [x for x in sources if x in LABELS]

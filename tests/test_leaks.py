@@ -8,7 +8,6 @@ from eidolon.app import runner
 from eidolon.core.findings import (
     FINDING_TYPES,
     Account,
-    CorporateRecord,
     Severity,
 )
 from eidolon.core.leaks import Leak, LeakFix, in_order, progress
@@ -146,16 +145,6 @@ def test_a_profile_names_each_way_to_contact_the_person():
         page.payload["profile"] = shown
         [found] = leaks_of(ScanState(findings=[page]))
         assert found.leak == f"Odd shows {says}"
-
-
-def test_a_change_of_a_company_record_names_its_register():
-    for name, title in (("", "the register"), ("Ohio companies", "Ohio companies")):
-        page = CorporateRecord(
-            dedup_key="c", company_name="Q LLC", confidence="confirmed"
-        )
-        page.payload["register_name"] = name
-        [leak] = leaks_of(ScanState(findings=[page]))
-        assert leak.fix.title == f"Change what {title} shows"
 
 
 def test_sites_that_train_ai_give_one_leak_with_their_settings():

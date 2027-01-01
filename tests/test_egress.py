@@ -2,6 +2,7 @@
 
 import re
 import threading
+from contextvars import copy_context
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from eidolon.sources import _http
 from eidolon.sources.base import Tool, collect
 from eidolon.sources.gravatar import Gravatar
 from eidolon.sources.inputs import EmailInput
+from eidolon.utils import daemon_future
 
 SOURCES = sorted(Path(_http.__file__).parent.glob("*.py"))
 
@@ -96,23 +98,18 @@ def test_the_evidence_names_each_host_that_got_a_request(real, monkeypatch):
     class Empty(BaseModel):
         pass
 
-    class Vendor(Tool[Empty, Empty]):
-        name = "vendor"
-        input_schema = output_schema = Empty
+    def get(url):
+        with _http.client() as http:
+            http.get(url)
 
-        def _run(self, inp, log):
-            with _http.client() as http:
-                http.get("https://b.example/?q=secret")
-            return Empty()
-
-    class Both(Vendor):
+    class Both(Tool[Empty, Empty]):
         name = "both"
+        output_schema = Empty
 
         def _run(self, inp, log):
-            with _http.client() as http:
-                http.get("https://a.example/")
-            # a vendor runs in its own thread
-            self._run_vendors([(Vendor(), inp)])
+            get("https://a.example/")
+            in_thread = copy_context().run, get, "https://b.example/?q=secret"
+            daemon_future(*in_thread).result()
             return Empty()
 
     evidence = collect(Both(), Empty()).evidence

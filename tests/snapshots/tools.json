@@ -23,28 +23,13 @@
   },
   {
     "name": "scan",
-    "description": "Search what strangers can find about a person whom ``start`` knows. Call it again\nafter the changes: only a new scan proves which leaks are closed.\n\nReturns at once, so go on with next_step. ``orgs`` has the companies\nand websites of the person, only if the USER said so. Later scans remember them.",
+    "description": "Search what strangers can find about a person whom ``start`` knows. Call it again\nafter the changes: only a new scan proves which leaks are closed.\n\nReturns at once, so go on with next_step.",
     "inputSchema": {
       "properties": {
         "person": {
           "default": "",
           "title": "Person",
           "type": "string"
-        },
-        "orgs": {
-          "anyOf": [
-            {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Orgs"
         }
       },
       "title": "scanArguments",

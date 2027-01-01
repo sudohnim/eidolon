@@ -163,17 +163,14 @@ async def start(person: str = "") -> dict:
 
 
 @mcp.tool(annotations=SCANS)
-async def scan(person: str = "", orgs: list[str] | None = None) -> dict:
+async def scan(person: str = "") -> dict:
     """Search what strangers can find about a person whom ``start`` knows. Call it again
     after the changes: only a new scan proves which leaks are closed.
 
-    Returns at once, so go on with next_step. ``orgs`` has the companies
-    and websites of the person, only if the USER said so. Later scans remember them.
+    Returns at once, so go on with next_step.
     """
     one = people.named(person)
-    request = ScanRequest.model_validate(
-        one.details.model_dump() | {"orgs": orgs or []}
-    )
+    request = ScanRequest.model_validate(one.details.model_dump())
     consent = await _consent(one, "scan")
     with people.edit(one.id) as known:
         known.add(people.Person.of(request, consent))

@@ -9,8 +9,6 @@ import pytest
 from eidolon.sources.registry import REGISTRY
 from tests.invented import FIXTURES, load_fixture
 
-# these ask other sources, which have their own files
-JOINED = {"public_records"}
 TOOLS = [spec.tool() for spec in REGISTRY]
 
 
@@ -18,11 +16,9 @@ def test_each_source_has_an_invented_answer():
     missing = {
         t.name for t in TOOLS if not (FIXTURES / f"{t.name}_response.json").exists()
     }
-    assert missing == JOINED
+    assert not missing
 
 
-@pytest.mark.parametrize(
-    "tool", [t for t in TOOLS if t.name not in JOINED], ids=lambda t: t.name
-)
+@pytest.mark.parametrize("tool", TOOLS, ids=lambda t: t.name)
 def test_the_answer_has_the_fields_of_the_source(tool):
     tool.output_schema.model_validate(load_fixture(tool.name))

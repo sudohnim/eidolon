@@ -299,7 +299,7 @@ def _missing_group(state: ScanState) -> list[KnownGroup]:
         "Add your name and state (--name, --state). Without them, we can miss public "
         "records and people-search sites."
     ] * (
-        not given & {"name", "org"}
+        "name" not in given
     )
     return [KnownGroup(title="Add What Is Missing", items=items)] * bool(items)
 
@@ -456,35 +456,6 @@ def _malware_groups(state: ScanState) -> list[KnownGroup]:
     return [KnownGroup(title="Infected Computers With This Username", items=items)]
 
 
-def _org_groups(state: ScanState) -> list[KnownGroup]:
-    """The companies and websites of the person, then the unconfirmed ones."""
-    groups = [
-        KnownGroup(
-            title=f"{'Website' if x.kind == 'domain' else 'Company'}: {x.value}",
-            items=[f"Why it is here: {x.link}", *x.facts]
-            + (
-                []
-                if x.looked_up or x.kind == "domain"
-                else ["NOT CHECKED, the limit for one scan"]
-            ),
-        )
-        for x in state.org_leads
-        if x.strong
-    ]
-    weak = [x for x in state.org_leads if not x.strong]
-    if weak:
-        items = [f"{x.value}: {x.link}" for x in weak[:MAX_ISSUES]]
-        if len(weak) > MAX_ISSUES:
-            items.append(f"The JSON file lists the other {len(weak) - MAX_ISSUES}.")
-        items.append(
-            "These can belong to someone else, so the scan did not look them up. "
-            'To look up a company, scan again with --org "NAME".'
-        )
-        title = "Possible Companies and Websites, Not Confirmed"
-        groups.append(KnownGroup(title=title, items=items))
-    return groups
-
-
 # ── The model builder ─────────────────────────────────────────────────────────
 
 
@@ -527,8 +498,7 @@ def build_report_model(state: ScanState) -> ReportModel:
         + _record_groups(state)
         + _phone_groups(state)
         + _malware_groups(state)
-        + candidate_groups(state)
-        + _org_groups(state),
+        + candidate_groups(state),
         unanswered=_unanswered(state),
         receivers=_receivers(state),
         closing=_closing_groups(state),

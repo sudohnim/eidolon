@@ -8,7 +8,7 @@ from typing import Any
 from eidolon.core.findings import Confidence
 from eidolon.core.logging import keep_private
 from eidolon.core.people import Person
-from eidolon.core.state import InputClassification, ScanState, Selector
+from eidolon.core.state import ScanState, Selector
 
 logger = logging.getLogger(__name__)
 
@@ -18,10 +18,7 @@ def said(person: Person) -> dict[str, Any]:
     details = person.details
     return {
         **{x: getattr(person, x) for x in ("mine", "not_mine")},
-        "classifications": [
-            *details.identifiers(),
-            *(InputClassification(type="org", value=x) for x in person.orgs),
-        ],
+        "classifications": details.identifiers(),
         "known": details.known,
         "location_city": details.city or None,
         "location_state": details.state or None,
@@ -37,5 +34,5 @@ def intake(person: Person) -> ScanState:
         for c in given["classifications"]
     ]
     logger.info("intake: %d identifiers", len(person.details.identifiers()))
-    keep_private(*(s.value for s in selectors if s.kind != "org"))
+    keep_private(*(s.value for s in selectors))
     return ScanState(**given, person=person.id, selectors=selectors)

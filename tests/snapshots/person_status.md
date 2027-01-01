@@ -27,8 +27,7 @@ Last scan: <today + 0>.
 | Common Crawl has copies of https://github.com/janedoe and janedoe.com | Stop new copies of these pages | de848a |
 | Instagram, Reddit, Spotify and Twitter have an account of this person | Delete the accounts that are not in use | bc62a3 |
 | New York attorneys shows the phone number with Test User, New York, NY (address 60c1cf). It can be about another person | Say if this is the right person | 74a090 |
-| A company register shows the name as officer, director or promoter at Example Robotics, Inc. It can be about another person | Say if this is the right person | f8765f |
-| 4 public records have the name, but nothing else matches | Say which of these are the right person | 9ac750 |
+| 2 public records have the name, but nothing else matches | Say if this is the right person | 9ac750 |
 
 | Sites | State | You do | Until |
 |---|---|---|---|

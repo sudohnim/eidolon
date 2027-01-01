@@ -24,16 +24,6 @@
       "stays": "The permit or the ticket and the address of the building stay public.",
       "change": "Ask the holder to correct an error.",
       "prevent": "On the next form, give a business address as the address of the owner."
-    },
-    "company": {
-      "stays": "The company and the names in its filings stay public.",
-      "change": "File a new address for the company, for example the address of a registered agent.",
-      "prevent": "Use the address of a registered agent for each new company and each new filing."
-    },
-    "court": {
-      "stays": "Court records stay public.",
-      "change": "A court can seal a record or remove private data from it, but only if you ask the court. Ask a lawyer first.",
-      "prevent": ""
     }
   },
   "registers": [

@@ -156,7 +156,7 @@ def test_the_report_names_each_host_that_got_data():
         correlation_runs=[
             CorrelationRun(source="github", source_host="api.github.com"),
             CorrelationRun(source="github", source_host="github.com"),
-            CorrelationRun(source="sec", sent=False),
+            CorrelationRun(source="pgp", sent=False),
         ],
     )
     *rows, note = build_report_model(state).receivers

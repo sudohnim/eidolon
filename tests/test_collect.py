@@ -17,13 +17,11 @@ from eidolon.sources.hibp import Hibp
 from eidolon.sources.holehe import Holehe
 from eidolon.sources.inputs import (
     EmailInput,
-    NameInput,
     UsernameInput,
 )
 from eidolon.sources.maigret import Maigret
 from eidolon.sources.paste import Paste
 from eidolon.sources.pgp import Pgp
-from eidolon.sources.public_records import PublicRecords
 from eidolon.sources.stealer import Stealer
 from eidolon.sources.whoxy import Whoxy
 
@@ -126,12 +124,6 @@ class TestPerSourceMapping:
         self._check_provenance(sr)
         assert len(sr.findings) == 2
         assert all(f.kind == "web_presence" for f in sr.findings)
-
-    def test_public_records(self):
-        sr = collect(PublicRecords(), NameInput(name="John Doe", state="CA"))
-        self._check_provenance(sr)
-        kinds = sorted(f.kind for f in sr.findings)
-        assert kinds == ["corporate_record", "court_record"]
 
     def test_every_source_carries_a_summary(self):
         """The SourceResult envelope carries the source's one-line run account."""
@@ -261,7 +253,6 @@ class TestPipelinePopulation:
             "pgp",
             "holehe",
             "maigret",
-            "public_records",
             "commoncrawl",
         }
         assert expected_sources <= set(state.results.keys())
@@ -281,7 +272,6 @@ class TestPipelinePopulation:
             "pgp",
             "holehe",
             "maigret",
-            "public_records",
             "commoncrawl",
         }
         assert expected_sources <= set(state.results.keys())
@@ -296,8 +286,6 @@ class TestPipelinePopulation:
         assert kinds["credential"] == 4
         assert kinds["account"] == 12  # union across the account sources
         assert kinds["infostealer_log"] == 2
-        assert kinds["court_record"] == 1
-        assert kinds["corporate_record"] == 2
         assert kinds["web_presence"] == 2
         assert kinds["registered_domain"] == 3
         assert kinds["footprint_element"] == 5

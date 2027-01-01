@@ -227,34 +227,6 @@ class InfostealerLog(Finding):
     credential_count: int = 0
 
 
-class CourtRecord(Finding):
-    """A court case naming the target (CourtListener)."""
-
-    kind: Literal["court_record"] = "court_record"
-    case_name: str = ""
-    docket_number: str = ""
-    court: str = ""
-    date_filed: str = ""
-    date_terminated: str = ""
-    nature_of_suit: str = ""
-    url: str = ""
-
-
-class CorporateRecord(Finding):
-    """A corporate record tying the target to a company (OpenCorporates)."""
-
-    kind: Literal["corporate_record"] = "corporate_record"
-    company_name: str = ""
-    company_number: str = ""
-    role: str = ""
-    jurisdiction: str = ""
-    status: str = ""
-    start_date: str = ""
-    end_date: str = ""
-    address: str = ""
-    url: str = ""
-
-
 class PersonRecord(Finding):
     """A public register entry of a person with the target's name."""
 
@@ -285,8 +257,6 @@ FINDING_TYPES: tuple[type[Finding], ...] = (
     BrokerExposure,
     Paste,
     InfostealerLog,
-    CourtRecord,
-    CorporateRecord,
     PersonRecord,
 )
 

@@ -7,14 +7,12 @@ and ``_run()``. ``collect()`` runs it and makes findings.
 from __future__ import annotations
 
 import hashlib
-import re
 import time
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from concurrent.futures import Future, wait
-from contextvars import copy_context
 from datetime import datetime, timezone
-from typing import Any, ClassVar, Generic, TypeVar, cast
+from typing import ClassVar, Generic, TypeVar, cast
 
 import httpx
 import structlog
@@ -25,7 +23,6 @@ from eidolon.core.findings import Finding, Provenance
 from eidolon.core.logging import get_logger
 from eidolon.core.state import SourceResult
 from eidolon.sources._http import contacted, proxy
-from eidolon.utils import daemon_future
 
 TIn = TypeVar("TIn", bound=BaseModel)
 TOut = TypeVar("TOut", bound=BaseModel)
@@ -60,8 +57,6 @@ class Tool(ABC, Generic[TIn, TOut]):
     timeout_s: ClassVar[float] = 120
 
     def __init__(self) -> None:
-        #: keys that locked this run or one of its vendors
-        self.locked_keys: dict[str, str] = {}
         #: why an "ok" run is partial, e.g. "12 sites did not answer"
         self.incomplete = ""
 
@@ -101,36 +96,6 @@ class Tool(ABC, Generic[TIn, TOut]):
     def run(self, inp: TIn) -> TOut:
         log = get_logger(f"eidolon.sources.{self.name}").bind(tool=self.name)
         return self._run(inp, log)
-
-    def _run_vendors(self, calls: "list[tuple[Tool, BaseModel]]") -> list[Any]:
-        """A composite's vendor outputs, None for each vendor that gave nothing.
-        Raises when no vendor ran, so the composite never reads as clean."""
-        futures = [
-            daemon_future(copy_context().run, ask, vendor, inp) for vendor, inp in calls
-        ]
-        self._settle(futures)
-        results = [
-            f.result() if f.done() else _failed(vendor, "no answer in time")
-            for f, (vendor, _) in zip(futures, calls)
-        ]
-        for r in results:
-            self.locked_keys.update(r.locked_keys)
-        failed = [r.detail or r.name for r in results if r.status == "error"]
-        partial = [
-            re.sub("^(INCOMPLETE: |not checked - )", "", r.detail or "")
-            for r in results
-        ]
-        notes = [p for p, r in zip(partial, results) if p and r.status == "ok"]
-        if failed:
-            notes.append(f"failed: {', '.join(failed)}")
-        self.incomplete = "; ".join(notes)
-        if all(r.status == "skipped" for r in results):
-            if self.locked_keys:
-                raise SourceLocked(self.locked_keys)
-            raise NotSearched("; ".join(dict.fromkeys(partial)))
-        if not any(r.status == "ok" for r in results):
-            raise RuntimeError("the sites refused the search")
-        return [r.output for r in results]
 
     def input_value(self, inp: TIn) -> str:
         """What the source searches for: the first field with a value."""
@@ -201,7 +166,6 @@ def ask(tool: Tool[TIn, TOut], inp: TIn) -> SourceResult:
     return SourceResult(
         name=tool.name,
         detail=f"INCOMPLETE: {tool.incomplete}" if tool.incomplete else None,
-        locked_keys=tool.locked_keys,
         output=output,
     )
 

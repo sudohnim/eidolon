@@ -79,8 +79,6 @@ class Person(BaseModel):
     details: Details = Details()
     mine: list[str] = []
     not_mine: list[str] = []
-    #: the companies and websites that the user confirmed
-    orgs: list[str] = []
     #: the list of the newest scan, with the answers of the user
     leaks: SavedLeaks = []
     #: what the user saw in a browser, one entry for each link
@@ -91,7 +89,7 @@ class Person(BaseModel):
     @classmethod
     def of(cls, request: ScanRequest, consent: Consent | None = None) -> Person:
         """What one request says."""
-        said = {"mine", "not_mine", "orgs"}
+        said = {"mine", "not_mine"}
         return cls(
             consent=consent,
             signs=sorted(_signs(request)),
@@ -101,8 +99,7 @@ class Person(BaseModel):
 
     def add(self, newer: Person) -> None:
         """Take over what is newer. The last answer about a page counts."""
-        no = {decision_key(x) for x in newer.not_mine}
-        said = no | {decision_key(x) for x in newer.mine}
+        said = {decision_key(x) for x in (*newer.mine, *newer.not_mine)}
 
         def keep(old: list[str], against: set[str], new: list[str]) -> list[str]:
             left = [x for x in old if decision_key(x) not in against]
@@ -117,7 +114,6 @@ class Person(BaseModel):
         self.signs = keep(self.signs, set(), newer.signs)
         self.mine = keep(self.mine, said, newer.mine)
         self.not_mine = keep(self.not_mine, said, newer.not_mine)
-        self.orgs = keep(self.orgs, no, newer.orgs)
         self.leaks = list({x.id: x for x in (*self.leaks, *newer.leaks)}.values())
         self.pages = list({p.key: p for p in (*self.pages, *newer.pages)}.values())
         self.optouts = list(

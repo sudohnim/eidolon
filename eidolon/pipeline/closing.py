@@ -17,6 +17,7 @@ from eidolon.core.monitoring import not_searched
 from eidolon.core.pages import SOURCE
 from eidolon.core.state import ScanState
 from eidolon.pipeline.leaks import leaks_of
+from eidolon.sources.registry import still
 
 logger = logging.getLogger(__name__)
 
@@ -118,7 +119,11 @@ def close(
     ``skipped`` has the identifiers that this scan did not search, and ``looked``
     the results that the user looked at now."""
     # an older list has the pages that are now only in the list of the requests
-    leaks = [x for x in leaks if x.fix.skill != "broker-optout"]
+    leaks = [
+        x.model_copy(update={"sources": still(x.sources)})
+        for x in leaks
+        if x.fix.skill != "broker-optout" and (still(x.sources) or not x.sources)
+    ]
     merged = _merge(state, leaks_of(state), leaks, scanned, skipped, looked)
     leaks = in_order(merged)
     logger.info("closing: %d leaks", len(leaks))

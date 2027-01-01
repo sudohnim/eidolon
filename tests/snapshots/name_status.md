@@ -6,9 +6,7 @@ Last scan: <today + 0>.
 | --- | --- | --- |
 | US election donations shows DOE, JOHN P: Astoria, NY (address 74b43a) | Prevent the next entry in US election donations | 511c4e |
 | Stack Overflow shows the real name (Test User) and the place (Reno, NV). It can be about another person | Say if this is the right person | 55dc6b |
-| A company register shows the name as legal contact at DOE HOLDINGS LLC. It can be about another person | Say if this is the right person | 92ddc9 |
-| A company register shows the name as officer, director or promoter at Example Robotics, Inc. It can be about another person | Say if this is the right person | f8765f |
-| 4 public records have the name, but nothing else matches | Say which of these are the right person | 9ac750 |
+| 2 public records have the name, but nothing else matches | Say if this is the right person | 9ac750 |
 
 | Sites | State | You do | Until |
 |---|---|---|---|

@@ -52,7 +52,7 @@ def broker(level="probable", name="Jane Quackenbush"):
         domain="spokeo.com",
         opt_out_url="https://www.spokeo.com/optout",
         confidence=level,
-        sources=["broker_scan"],
+        sources=["browser"],
         records=[BrokerRecord(name=name, addresses=[HOME])],
     )
 
@@ -549,3 +549,13 @@ def test_fix_can_change_an_answer(monkeypatch):
     monkeypatch.setattr("builtins.input", lambda _: "r")
     fix.main(["fix", "--all"])
     assert runner.plan_of().leaks[0].status == "open"
+
+
+def test_a_result_of_a_removed_source_leaves_the_list():
+    first = scan(account("GitHub", **NAMED))
+    both, gone = (
+        first.leaks[0].model_copy(update={"id": x, "pages": [x], "sources": sources})
+        for x, sources in (("a", ["maigret", "sec"]), ("b", ["sec"]))
+    )
+    left = close(scan(), [both, gone]).leaks
+    assert [(x.id, x.status) for x in left] == [("a", "closed")]
