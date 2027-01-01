@@ -91,7 +91,7 @@ class Playbook(BaseModel):
     checked: date | Literal[""] = ""
     worked: date | Literal[""] = ""
     references: list[Link] = []
-    #: another site with the same form. Its steps come after the ones of this file
+    #: another site with the same form. ``steps`` has only what is different
     steps_of: Domain | Literal[""] = ""
     steps: Text
 
@@ -166,8 +166,6 @@ def playbooks() -> dict[str, Playbook]:
         if form := playbook.steps_of:
             if form not in files or files[form].steps_of:
                 raise ValueError(f"steps_of of {playbook.site} is wrong: {form}")
-            steps = f"{playbook.steps}\n\n{files[form].steps}"
-            playbook = playbook.model_copy(update={"steps": steps})
         for domain in (playbook.site, *playbook.covers):
             if out.setdefault(domain, playbook) is not playbook:
                 raise ValueError(f"two playbooks have {domain}")
@@ -193,13 +191,19 @@ def playbook_of(host: str) -> Playbook | None:
     return next((p for x in names if (p := playbooks().get(x))), None)
 
 
+def steps_for(playbook: Playbook) -> dict[str, str]:
+    """site -> steps: the ones of this playbook, then those of the form it shares."""
+    form = playbooks().get(playbook.steps_of)
+    return {x.site: x.steps for x in (playbook, form) if x}
+
+
 def text_of(site: str) -> str:
     """The file of the playbook of a site or of its clone, with all its steps."""
     if not (playbook := playbook_of(site)):
         raise ValueError(f"there is no playbook for {site!r}")
     text = (SITES / f"{playbook.site}.md").read_text()
-    form = playbooks().get(playbook.steps_of)
-    return f"{text}\n{form.steps}\n" if form else text
+    shared = [x for s, x in steps_for(playbook).items() if s != playbook.site]
+    return "\n".join([text, *(f"{x}\n" for x in shared)])
 
 
 def version(site: str) -> str:

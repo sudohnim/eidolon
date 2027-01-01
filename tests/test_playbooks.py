@@ -96,10 +96,10 @@ def test_a_site_with_the_form_of_another_site_has_its_steps(sites):
     head = EXAMPLE.partition("\n+++\n")[0].replace("example.com", "other.com")
     other = f'{head}\nsteps_of = "WHO"\n+++\n\nDo the steps of that form.\n'
     site.write_text(other.replace("WHO", "example.com"))
-    steps = playbook_of("other.com").steps
-    assert steps.startswith("Do the steps of that form.")
-    assert steps.endswith(read(EXAMPLE).steps)
-    assert playbooks.text_of("other.com").endswith(f"{steps}\n")
+    own, shared = "Do the steps of that form.", read(EXAMPLE).steps
+    steps = playbooks.steps_for(playbook_of("other.com"))
+    assert steps == {"other.com": own, "example.com": shared}
+    assert playbooks.text_of("other.com").endswith(f"{own}\n\n{shared}\n")
     before = playbooks.version("other.com")
     form.write_text(EXAMPLE.replace("Open the search link", "Open the link"))
     playbooks.playbooks.cache_clear()

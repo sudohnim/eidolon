@@ -8,6 +8,7 @@ from mcp.shared.memory import create_connected_server_and_client_session as conn
 from mcp.types import ElicitResult
 
 from eidolon.app import optouts, runner
+from eidolon.app.optouts import SiteResult
 from eidolon.core import repository, subjects
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest
@@ -48,6 +49,10 @@ def call(name, answer, said=None, **arguments):
 def statuses(scan_id):
     state = repository.load(scan_id)
     return state.mine, [p.status for p in subjects.person_of(state).optouts]
+
+
+def results(status, site="nuwber.com", **more):
+    return {"results": [{"site": site, "status": status, **more}]}
 
 
 ELSEWHERE = {"url": "https://jane.example/me", "gone": True}
@@ -95,9 +100,8 @@ def test_one_question_has_all_pages(scan_id):
     server.update_plan(scan_id, mine=links[:22])
     for link in links[20:22]:
         # a second search asks nothing
-        result, asked = call(
-            "update_run", "", scan_id=scan_id, site=link[8:-4], status="not found"
-        )
+        lost = [{"site": link[8:-4], "status": "not found"}]
+        result, asked = call("record", "", scan_id=scan_id, results=lost)
         assert not result.isError and asked == []
 
     rows = optouts.to_answer(repository.load(scan_id))
@@ -126,10 +130,12 @@ def test_one_question_has_all_pages(scan_id):
 
 def test_an_answer_counts_only_for_its_question(scan_id):
     """An agent changes the page while the user reads the question."""
-    server.update_run(scan_id, "nuwber.com", "not found")
+    server.record(scan_id, [SiteResult(site="nuwber.com", status="not found")])
 
     async def user(context, params):
-        server.update_run(scan_id, "nuwber.com", "found")
+        page = SeenPage(url=NUWBER, name="Jane Quackenbush", addresses=[HOME])
+        again = SiteResult(site="nuwber.com", status="found", pages=[page])
+        server.record(scan_id, [again])
         return ElicitResult(action="accept", content={})
 
     async def run():
@@ -175,9 +181,9 @@ def test_a_call_that_decides_nothing_asks_nothing(scan_id):
     for name, arguments in (
         ("get_plan", {}),
         ("update_plan", {"done": []}),
-        ("update_run", {"site": "spokeo.com", "status": "not found"}),
-        ("update_run", {"site": "nuwber.com", "status": "not found"}),
-        ("update_run", {"site": "nuwber.com", "status": "gone", "page": NUWBER}),
+        ("record", results("not found", site="spokeo.com")),
+        ("record", results("not found")),
+        ("record", results("gone", page=NUWBER)),
         ("add_page", {"page": {"url": NUWBER, "gone": True}}),
         ("add_page", {"page": {"url": NUWBER + "2", "name": "Jane Quackenbush"}}),
     ):
@@ -225,8 +231,8 @@ def test_a_wrong_call_gives_an_error_and_no_question(scan_id):
     [
         *((name, arguments) for name, arguments, _ in CALLS),
         ("update_plan", {"done": ["x"]}),
-        ("update_run", {"site": "nuwber.com", "status": "sent", "page": NUWBER}),
-        ("update_run", {"site": "nuwber.com", "status": "confirmed", "page": NUWBER}),
+        ("record", results("sent", page=NUWBER)),
+        ("record", results("confirmed", page=NUWBER)),
         ("verify_plan", {"authorized_by": "me", "reason": "self"}),
     ],
 )
@@ -244,11 +250,11 @@ def test_a_run_without_the_user_records_what_it_finds(scan_id, monkeypatch):
     monkeypatch.setenv("EIDOLON_UNATTENDED", "true")
     page = {"url": "https://www.spokeo.com/p/1", "name": "Jane Quackenbush"}
     for name, arguments in (
-        ("get_run", {}),
-        ("add_page", {"page": page}),
-        ("update_run", {"site": "spokeo.com", "status": "found"}),
-        ("update_run", {"site": "radaris.com", "status": "not found"}),
+        ("next_step", {}),
+        ("record", results("found", site="spokeo.com", pages=[page])),
+        # a client can send the list as a text
+        ("record", {"results": json.dumps(results("broken")["results"])}),
     ):
         result, _ = call(name, "", scan_id=scan_id, **arguments)
         assert not result.isError, result.content[0].text
-    assert statuses(scan_id)[1] == ["found", "not found"]
+    assert statuses(scan_id)[1] == ["found", "broken"]

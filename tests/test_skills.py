@@ -10,6 +10,7 @@ import pytest
 
 from eidolon.app import optouts
 from eidolon.core.leaks import Skill
+from eidolon.core.optout import Result
 from eidolon.core.playbooks import Playbook, playbooks
 from eidolon.mcp import server
 from eidolon.utils import PACKAGE_DIR, PROJECT_ROOT
@@ -52,7 +53,7 @@ def test_a_skill_is_correct(file):
     }
     for other in re.findall(r"skill `([a-z-]+)`", text):
         assert other in get_args(Skill)
-    records = {"broker-optout": "update_run", "update-playbook": ""}
+    records = {"broker-optout": "record", "update-playbook": ""}
     assert records.get(file.parent.name, "update_plan") in text
     # a weak client can ignore the rest
     first = text.split("\n## ")[1]
@@ -64,9 +65,11 @@ def test_the_skill_of_the_brokers_names_no_site():
     text = (PACKAGE_DIR / "skills/broker-optout/SKILL.md").read_text().lower()
     for domain, playbook in playbooks().items():
         assert domain not in text and playbook.name.lower() not in text
-    # each field that the skill reads is in the format
-    for field in ("human_check", "broken", "checked", "domains", "needs"):
-        assert field in Playbook.model_fields and f"`{field}`" in text
+    # the agent gets each field that the skill reads
+    named = set(re.findall(r"`([a-z_]+)`", text)) - set(get_args(Result))
+    fields = named & set(Playbook.model_fields)
+    assert {"human_check", "domains", "confirmation", "confirm_by"} <= fields
+    assert fields <= {"search", "needs", *optouts.FACTS}
 
 
 def _table(text):

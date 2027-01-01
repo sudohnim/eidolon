@@ -36,7 +36,7 @@ LOOK = (
 )
 REFUSED = (
     "eidolon stopped this step: {}. Do not try it in another way. A site gets data "
-    "only after the OK of the user for the batch: see get_run."
+    "only after the OK of the user for the batch: see next_step."
 )
 UNSEEN = (
     "eidolon could not read the page before this step, so the step did not start. "

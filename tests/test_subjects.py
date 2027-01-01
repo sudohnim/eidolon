@@ -224,7 +224,7 @@ for value in VALUES:
 for number in range(5):
     url = f"https://nuwber.com/person/WHO{number}"
     page = SeenPage(url=url, name="Jane Quackenbush", addresses=["Albany, NY"])
-    runner.add_page(state, page, False)
+    runner.add_pages(state, [page])
 """
     code = code.replace("SCAN", scan_id)
     programs(

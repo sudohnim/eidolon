@@ -38,7 +38,7 @@ Do this until nothing is left, or the user stops:
 
 If a step fails two times, stop this leak. Say what you saw, leave it `open`, and take the next one.
 
-The `pages` on people-search sites are no leaks. They are one job for the skill `broker-optout`: `get_run(scan_id)` gives their batches.
+The `pages` on people-search sites are no leaks. They are one job for the skill `broker-optout`: `next_step(scan_id)` gives them.
 
 ## The end
 

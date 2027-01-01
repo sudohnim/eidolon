@@ -9,7 +9,7 @@ import json
 import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, redirect_stdout
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
@@ -19,17 +19,16 @@ from mcp.types import (
     ElicitationCapability,
     ToolAnnotations,
 )
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from eidolon import config
 from eidolon.app import jobs, optouts
-from eidolon.app.runner import add_page as record_page
-from eidolon.app.runner import answer, decide, plan_of, result_of
+from eidolon.app.runner import add_pages, answer, decide, plan_of, result_of
 from eidolon.core import playbooks, progress, repository, subjects
 from eidolon.core.authorization import Authorization, record_reveal
 from eidolon.core.leaks import Leak, Skill
 from eidolon.core.leaks import progress as leak_progress
-from eidolon.core.optout import Result, numbers
+from eidolon.core.optout import numbers
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest, normalize_decision, problems
 from eidolon.core.state import ScanState
@@ -101,7 +100,8 @@ WORKFLOW = """eidolon finds what strangers see about a person, and helps to remo
    Always show the proof, prepare the change, get the OK of the user,
    do it, then record it with update_plan. The user does each login and CAPTCHA.
 4. verify_plan scans again. Only a new scan closes a leak.
-5. get_run removes the pages on people-search sites, one step at a time.
+5. next_step removes the pages on people-search sites. Do what it gives, and call
+   record with all results: it gives the next step.
 
 Scan only the user, or a person who agreed. """
 #: the longest text of a page in the JSON
@@ -153,7 +153,7 @@ def get_plan(scan_id: str) -> dict:
     type their own street, and update_plan takes it only if it matches. ``check_on`` is
     the first day on which a new scan can prove the change. ``no_way`` has the facts of
     ``hide`` that no page leads to. ``pages`` says how many pages on people-search
-    sites are in each state: get_run gives these pages.
+    sites are in each state: next_step gives these pages.
 
     ``look_at`` has a search link for each site that refuses a program. If you have a
     browser, open them with the USER, and record each page about them with add_page.
@@ -188,14 +188,14 @@ def check_link(site: str, url: str) -> dict:
 
 
 @mcp.tool(annotations=READS)
-def get_run(scan_id: str) -> dict:
-    """The next step of the opt-out loop on the people-search sites: confirm, send,
-    search, approve, and last the ``list`` of what only the USER can do. ``sites`` has
-    a few sites at a time, and ``left`` counts all of them. A run that stopped
-    continues here.
+def next_step(scan_id: str) -> dict:
+    """The next step of the requests to the people-search sites: confirm, send, search,
+    approve, and last the ``list`` of what only the USER can do. ``sites`` has a few
+    sites at a time, ``playbooks`` has their steps, and ``left`` counts all sites. A
+    run that stopped continues here.
 
-    Read the playbook of a site with get_playbook before you use it. ``next_search`` is
-    the day of the next run, when nothing is left.
+    Do the step for all ``sites``, then call record one time: it also gives the next
+    step. ``next_search`` is the day of the next run, when nothing is left.
     """
     return _run_of(plan_of(scan_id))
 
@@ -218,36 +218,46 @@ async def approve(scan_id: str) -> dict:
 
 
 @mcp.tool(annotations=WRITES)
-def update_run(
-    scan_id: str,
-    site: str,
-    status: Result,
-    page: str = "",
-    reason: str = "",
+def record(
+    scan_id: str, results: Annotated[list[optouts.SiteResult], Field(min_length=1)]
 ) -> dict:
-    """Record what happened on one people-search site, and return the next step.
+    """Record what happened on people-search sites, all of a step in one call, and
+    return what ``changed`` and the next step. Record only what you saw.
 
-    Without a ``page``, ``status`` says what the search on the site gave: ``found``
-    after you recorded each page with add_page, ``not found`` or ``broken``. With the
-    link of a page it says what happened with the request. ``sent`` needs the approval
-    of the USER, and the confirmation that the playbook names: a click is no proof.
-    The USER confirms later on, in the question of approve, that a page is ``gone``.
-    ``needs user`` puts the site on the list of the USER, and the others go on: it
-    shows a check for a person, it refuses you, or its email is not in your mailbox.
-    ``reason`` is what the site said when it refused, or ``no record`` if it found
-    nobody with the details of the person.
+    Without a ``page``, a result is about the search on the site: ``found``, ``not
+    found``, or ``broken`` if the site gives an error. With a ``page``, it is about the
+    request for this page: ``sent`` needs the OK of the USER and the ``confirmation``
+    of the playbook, because a click is no proof. ``refused`` needs the ``reason`` of
+    the site, or ``no record`` if it found nobody with the details of the person.
+    ``gone`` is a page that does not open now: the USER confirms it in approve.
+    ``needs user`` puts a search or a request on the list of the USER: the site shows a
+    check for a person, it refuses you, or its email is not in your mailbox.
     """
-    return _run_of(optouts.record(plan_of(scan_id), site, status, page, reason))
+    state = plan_of(scan_id)
+    changed: list[str] = []
+    errors: list[str] = []
+    for one in results:
+        try:
+            state = optouts.record(state, one)
+            changed += optouts.outcome(state, one)
+        except ValueError as exc:
+            errors.append(f"{one.page or one.site}: {exc}")
+    if not changed:
+        raise ValueError("\n".join(errors))
+    return _run_of(state, changed=changed, errors=errors)
 
 
-def _run_of(state: ScanState) -> dict:
-    run = optouts.next_step(state)
+def _run_of(state: ScanState, **more: list[str]) -> dict:
+    run = more | optouts.next_step(state)
     if run["step"] == "approve":
         del run["sites"]  # the question shows them to the user
+    # the text of a playbook is long, and no stranger wrote it
+    texts = {"playbooks": run.pop("playbooks")}
     return {
         "scan_id": state.run_id,
         "note": UNTRUSTED,
         **hider(state)(_compact(run)),
+        **(texts if texts["playbooks"] else {}),
     }
 
 
@@ -292,8 +302,9 @@ def add_page(scan_id: str, page: SeenPage, link_from_user: bool = False) -> dict
     """
     state = plan_of(scan_id)
     if page.gone and page.site:
-        return _plan_of(optouts.record(state, page.site.site, "gone", page.url))
-    return _plan_of(record_page(state, page, link_from_user))
+        gone = optouts.SiteResult(site=page.site.site, status="gone", page=page.url)
+        return _plan_of(optouts.record(state, gone))
+    return _plan_of(add_pages(state, [page], link_from_user))
 
 
 @mcp.tool(annotations=SCANS)

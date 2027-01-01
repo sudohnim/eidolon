@@ -237,7 +237,7 @@
   },
   {
     "name": "get_plan",
-    "description": "The leaks of one person: the critical ones first, then the easiest fix.\n\nEach leak has its proof, its status and one fix. The fix names the skill, its\ninputs and who does it. For an ``undecided`` leak, ask the USER which of the\n``values`` are about them, then call update_plan. No tool shows a street: a value\nsuch as \"Reno, NV (address 3f9c2a)\" names one. If the user cannot tell, they can\ntype their own street, and update_plan takes it only if it matches. ``check_on`` is\nthe first day on which a new scan can prove the change. ``no_way`` has the facts of\n``hide`` that no page leads to. ``pages`` says how many pages on people-search\nsites are in each state: get_run gives these pages.\n\n``look_at`` has a search link for each site that refuses a program. If you have a\nbrowser, open them with the USER, and record each page about them with add_page.",
+    "description": "The leaks of one person: the critical ones first, then the easiest fix.\n\nEach leak has its proof, its status and one fix. The fix names the skill, its\ninputs and who does it. For an ``undecided`` leak, ask the USER which of the\n``values`` are about them, then call update_plan. No tool shows a street: a value\nsuch as \"Reno, NV (address 3f9c2a)\" names one. If the user cannot tell, they can\ntype their own street, and update_plan takes it only if it matches. ``check_on`` is\nthe first day on which a new scan can prove the change. ``no_way`` has the facts of\n``hide`` that no page leads to. ``pages`` says how many pages on people-search\nsites are in each state: next_step gives these pages.\n\n``look_at`` has a search link for each site that refuses a program. If you have a\nbrowser, open them with the USER, and record each page about them with add_page.",
     "inputSchema": {
       "properties": {
         "scan_id": {
@@ -348,8 +348,8 @@
     }
   },
   {
-    "name": "get_run",
-    "description": "The next step of the opt-out loop on the people-search sites: confirm, send,\nsearch, approve, and last the ``list`` of what only the USER can do. ``sites`` has\na few sites at a time, and ``left`` counts all of them. A run that stopped\ncontinues here.\n\nRead the playbook of a site with get_playbook before you use it. ``next_search`` is\nthe day of the next run, when nothing is left.",
+    "name": "next_step",
+    "description": "The next step of the requests to the people-search sites: confirm, send, search,\napprove, and last the ``list`` of what only the USER can do. ``sites`` has a few\nsites at a time, ``playbooks`` has their steps, and ``left`` counts all sites. A\nrun that stopped continues here.\n\nDo the step for all ``sites``, then call record one time: it also gives the next\nstep. ``next_search`` is the day of the next run, when nothing is left.",
     "inputSchema": {
       "properties": {
         "scan_id": {
@@ -360,7 +360,7 @@
       "required": [
         "scan_id"
       ],
-      "title": "get_runArguments",
+      "title": "next_stepArguments",
       "type": "object"
     },
     "annotations": {
@@ -396,49 +396,149 @@
     }
   },
   {
-    "name": "update_run",
-    "description": "Record what happened on one people-search site, and return the next step.\n\nWithout a ``page``, ``status`` says what the search on the site gave: ``found``\nafter you recorded each page with add_page, ``not found`` or ``broken``. With the\nlink of a page it says what happened with the request. ``sent`` needs the approval\nof the USER, and the confirmation that the playbook names: a click is no proof.\nThe USER confirms later on, in the question of approve, that a page is ``gone``.\n``needs user`` puts the site on the list of the USER, and the others go on: it\nshows a check for a person, it refuses you, or its email is not in your mailbox.\n``reason`` is what the site said when it refused, or ``no record`` if it found\nnobody with the details of the person.",
+    "name": "record",
+    "description": "Record what happened on people-search sites, all of a step in one call, and\nreturn what ``changed`` and the next step. Record only what you saw.\n\nWithout a ``page``, a result is about the search on the site: ``found``, ``not\nfound``, or ``broken`` if the site gives an error. With a ``page``, it is about the\nrequest for this page: ``sent`` needs the OK of the USER and the ``confirmation``\nof the playbook, because a click is no proof. ``refused`` needs the ``reason`` of\nthe site, or ``no record`` if it found nobody with the details of the person.\n``gone`` is a page that does not open now: the USER confirms it in approve.\n``needs user`` puts a search or a request on the list of the USER: the site shows a\ncheck for a person, it refuses you, or its email is not in your mailbox.",
     "inputSchema": {
+      "$defs": {
+        "SeenPage": {
+          "description": "What one page shows about one person.",
+          "properties": {
+            "url": {
+              "description": "The link of the page",
+              "maxLength": 500,
+              "title": "Url",
+              "type": "string"
+            },
+            "name": {
+              "default": "",
+              "description": "The name on the page",
+              "maxLength": 100,
+              "title": "Name",
+              "type": "string"
+            },
+            "age": {
+              "default": "",
+              "maxLength": 20,
+              "title": "Age",
+              "type": "string"
+            },
+            "addresses": {
+              "default": [],
+              "description": "The current one first, such as '1 Oak St, Reno, NV 89501'",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 20,
+              "title": "Addresses",
+              "type": "array"
+            },
+            "phones": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 20,
+              "title": "Phones",
+              "type": "array"
+            },
+            "relatives": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 50,
+              "title": "Relatives",
+              "type": "array"
+            },
+            "gone": {
+              "default": false,
+              "description": "The page does not open now, or shows nobody",
+              "title": "Gone",
+              "type": "boolean"
+            },
+            "seen_on": {
+              "format": "date",
+              "title": "Seen On",
+              "type": "string"
+            }
+          },
+          "required": [
+            "url"
+          ],
+          "title": "SeenPage",
+          "type": "object"
+        },
+        "SiteResult": {
+          "description": "What happened on one people-search site.",
+          "properties": {
+            "site": {
+              "description": "Its domain, such as spokeo.com",
+              "title": "Site",
+              "type": "string"
+            },
+            "status": {
+              "enum": [
+                "found",
+                "not found",
+                "sent",
+                "confirmed",
+                "gone",
+                "refused",
+                "broken",
+                "needs user"
+              ],
+              "title": "Status",
+              "type": "string"
+            },
+            "pages": {
+              "default": [],
+              "description": "With 'found': each page of the search that can be about the person, also a page from before",
+              "items": {
+                "$ref": "#/$defs/SeenPage"
+              },
+              "title": "Pages",
+              "type": "array"
+            },
+            "page": {
+              "default": "",
+              "description": "The link of the page, if it is about its request",
+              "title": "Page",
+              "type": "string"
+            },
+            "reason": {
+              "default": "",
+              "description": "What the site said",
+              "title": "Reason",
+              "type": "string"
+            }
+          },
+          "required": [
+            "site",
+            "status"
+          ],
+          "title": "SiteResult",
+          "type": "object"
+        }
+      },
       "properties": {
         "scan_id": {
           "title": "Scan Id",
           "type": "string"
         },
-        "site": {
-          "title": "Site",
-          "type": "string"
-        },
-        "status": {
-          "enum": [
-            "found",
-            "not found",
-            "sent",
-            "confirmed",
-            "gone",
-            "refused",
-            "broken",
-            "needs user"
-          ],
-          "title": "Status",
-          "type": "string"
-        },
-        "page": {
-          "default": "",
-          "title": "Page",
-          "type": "string"
-        },
-        "reason": {
-          "default": "",
-          "title": "Reason",
-          "type": "string"
+        "results": {
+          "items": {
+            "$ref": "#/$defs/SiteResult"
+          },
+          "minItems": 1,
+          "title": "Results",
+          "type": "array"
         }
       },
       "required": [
         "scan_id",
-        "site",
-        "status"
+        "results"
       ],
-      "title": "update_runArguments",
+      "title": "recordArguments",
       "type": "object"
     },
     "annotations": {

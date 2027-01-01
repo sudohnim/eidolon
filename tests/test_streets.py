@@ -45,7 +45,7 @@ def test_no_report_and_no_tool_shows_a_street(capsys, monkeypatch):
     outputs = [
         result.model_dump_json(),
         json.dumps(plan),
-        json.dumps(server.get_run(result.scan_id)),
+        json.dumps(server.next_step(result.scan_id)),
         json.dumps(server.scan_status(result.scan_id)),
         server.get_report(result.scan_id),
         server.get_report(result.scan_id, "json"),

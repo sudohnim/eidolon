@@ -8,6 +8,7 @@ import httpx
 import pytest
 
 from eidolon.app import optouts, runner
+from eidolon.app.optouts import SiteResult
 from eidolon.core import playbooks, repository, subjects
 from eidolon.core.optout import OptOut
 from eidolon.core.pages import SeenPage
@@ -69,23 +70,26 @@ def peek(tmp_path, monkeypatch):
 def test_the_loop_removes_each_record_and_proves_it(site, peek):
     request = ScanRequest(name="Jane Quackenbush", city="Albany", state="NY")
     scan_id = runner.run_scan(request).scan_id
-    run = server.get_run(scan_id)
+    run = server.next_step(scan_id)
     assert (run["step"], run["left"]) == ("search", {"search": 1})
     _, text = site(run["sites"][0]["search"])
     links = [f"https://peek.localhost{x}" for x in re.findall(r'href="([^"]+)', text)]
     assert len(links) == 2
-    for link in links:
-        page = SeenPage(url=link, name="Jane Quackenbush", addresses=["Albany, NY"])
-        server.add_page(scan_id, page)
+
+    def tell(status, **more):
+        result = SiteResult(site="peek.localhost", status=status, **more)
+        return server.record(scan_id, [result])
+
+    shows = {"name": "Jane Quackenbush", "addresses": ["Albany, NY"]}
+    run = tell("found", pages=[SeenPage(url=link, **shows) for link in links])
     server.update_plan(scan_id, mine=links)
-    run = server.update_run(scan_id, "peek.localhost", "found")
     assert run["step"] == "approve"
 
     def say_yes():
         rows = optouts.to_answer(repository.load(scan_id))
         yes = {(x["step"], x["page"]): True for x in rows}
         optouts.answer(repository.load(scan_id), yes)
-        return server.get_run(scan_id)
+        return server.next_step(scan_id)
 
     run = say_yes()
     while run["step"] in ("send", "confirm"):
@@ -94,11 +98,11 @@ def test_the_loop_removes_each_record_and_proves_it(site, peek):
             _, text = site(row["form"], {"record": row["page"], "email": "j@b.test"})
             assert playbooks.playbook_of(row["site"]).confirmation in text
         status = "sent" if run["step"] == "send" else "confirmed"
-        run = server.update_run(scan_id, row["site"], status, row["page"])
+        run = tell(status, page=row["page"])
     assert [x["record"] for x in broker_site.Site.sent] == links
     assert server.get_plan(scan_id)["pages"] == {"sent": len(links)}
     assert "No results" in site("https://peek.localhost/same/search")[1]
-    server.update_run(scan_id, "peek.localhost", "not found")
+    tell("not found")
     assert say_yes()["step"] == "wait"
     assert server.get_plan(scan_id)["pages"] == {"gone": len(links)}
     [person] = subjects.everyone()

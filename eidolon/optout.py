@@ -13,7 +13,7 @@ from eidolon.app import optouts, runner
 from eidolon.core import subjects
 from eidolon.core.optout import Result
 from eidolon.core.pages import SeenPage
-from eidolon.core.playbooks import playbook_of
+from eidolon.core.playbooks import playbook_of, steps_for
 from eidolon.core.state import ScanState
 from eidolon.core.streets import hider
 from eidolon.pipeline.closing import safe_link
@@ -134,7 +134,8 @@ def _site(step: str, row: Row, ask: Ask) -> str:
     print(f"\n{row['name']}  {sanitize_inline(row['link'] or row['site'])}")
     link = row.get("search") or row["form"]
     if step == "send" and (playbook := playbook_of(row["site"])):
-        print("\n".join(f"  {line}" for line in playbook.steps.splitlines()))
+        text = "\n\n".join(steps_for(playbook).values())
+        print("\n".join(f"  {line}" for line in text.splitlines()))
         if playbook.way == "email":
             print("\n" + textwrap.indent(row["request"], "  | ", lambda _: True))
     if step == "confirm":
@@ -155,17 +156,17 @@ def _site(step: str, row: Row, ask: Ask) -> str:
 
 
 def _record(state: ScanState, row: Row, status: Result) -> ScanState:
-    reason = ""
+    said = optouts.SiteResult(site=row["site"], status=status, page=row["page"])
     if status == "found":
-        if not (pages := _pages(state)):
+        if not (pages := _pages(state, row["site"])):
             return state
-        for page, mine in pages:
-            state = runner.add_page(state, page, False)
-            said = [page.url]
-            state = runner.decide(state, said * mine, said * (not mine))
-    elif status == "refused":
-        reason = _read("  What did the site say? ")[:500]
-    state = optouts.record(state, row["site"], status, row["page"], reason)
+        said.pages = [page for page, _ in pages]
+        state = optouts.record(state, said)
+        mine, others = ([p.url for p, yes in pages if yes is x] for x in (True, False))
+        return runner.decide(state, mine, others)
+    if status == "refused":
+        said.reason = _read("  What did the site say? ")[:500]
+    state = optouts.record(state, said)
     if status != "not found":
         return state
     # the user looked at the site, so nobody asks them again
@@ -180,7 +181,7 @@ def _read(question: str) -> str:
         return ""
 
 
-def _pages(state: ScanState) -> list[tuple[SeenPage, bool]]:
+def _pages(state: ScanState, site: str) -> list[tuple[SeenPage, bool]]:
     """The pages that the user found, and if each one is about them."""
     name, out = resolve_name(state) or "", []
     while url := _read("  Link of a page with your name (Enter: no more): "):
@@ -190,8 +191,8 @@ def _pages(state: ScanState) -> list[tuple[SeenPage, bool]]:
         except ValueError:
             print("  Give the full link, with https://")
             continue
-        if not page.site:
-            print("  This site has no playbook.")
+        if not (page.site and page.site.site == site):
+            print(f"  This is no page of {site}.")
             continue
         mine = _read("  Is this page about you? [y]es [n]o: ").lower()
         out.append((page, mine[:1] == "y"))

@@ -57,7 +57,7 @@ def full():
         email="test@example.com", name="John Smith", state="CA", phone="+14155550100"
     )
     page = SeenPage(url="https://nuwber.com/person/1", name="John Smith", age="41")
-    return runner.add_page(runner.scan_person(target), page, False)
+    return runner.add_pages(runner.scan_person(target), [page])
 
 
 def test_each_open_leak_says_what_a_stranger_can_do(full):

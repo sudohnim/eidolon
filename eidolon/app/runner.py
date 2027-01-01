@@ -147,21 +147,24 @@ def plan_of(scan_id: str) -> ScanState:
 
 
 @change
-def add_page(state: ScanState, page: SeenPage, from_user: bool) -> ScanState:
-    """Record what a page showed in the browser. Raises ValueError for a page of an
-    unknown site, unless the user gave the link."""
+def add_pages(
+    state: ScanState, pages: list[SeenPage], from_user: bool = False
+) -> ScanState:
+    """Record what these pages showed in the browser. Raises ValueError for a page of
+    an unknown site, unless the user gave the link."""
     from eidolon.pipeline.steps import judge_again
 
-    if not (page.site or from_user):
-        raise ValueError(
-            "this site is not in the list of people-search sites: ask the user for "
-            "the link of the page"
-        )
-    if not (page.gone or page.name):
-        raise ValueError("give the name that the page shows, or say that it is gone")
+    for page in pages:
+        if not (page.site or from_user):
+            raise ValueError(
+                "this site is not in the list of people-search sites: ask the user "
+                "for the link of the page"
+            )
+        if not (page.gone or page.name):
+            raise ValueError("give the name on the page, or say that it is gone")
     with subjects.edit(state) as subject:
-        subject.add(subjects.Subject(pages=[page]))
-    state, looked = with_pages(state, [page])
+        subject.add(subjects.Subject(pages=pages))
+    state, looked = with_pages(state, pages)
     return replan(judge_again(state), looked)
 
 

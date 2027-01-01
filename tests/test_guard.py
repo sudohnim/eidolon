@@ -251,5 +251,5 @@ def test_the_skill_uses_the_hook_for_each_browser():
         "WebFetch",
     ):
         assert re.fullmatch(matcher, tool), tool
-    assert not re.fullmatch(matcher, "mcp__plugin_eidolon_eidolon__get_run")
+    assert not re.fullmatch(matcher, "mcp__plugin_eidolon_eidolon__next_step")
     assert guard.READ_FORMS in SKILL.read_text()

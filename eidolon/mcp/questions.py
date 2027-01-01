@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field, create_model
 
+from eidolon.app.optouts import SiteResult
 from eidolon.app.runner import plan_of
 from eidolon.core import repository
 from eidolon.core.pages import SeenPage
@@ -20,7 +21,7 @@ from eidolon.report.sanitize import sanitize_inline
 Row = dict[str, Any]
 Hide = Callable[[Any], Any]
 #: the arguments that a client can send as a JSON text
-_NESTED = ("page", "mine", "not_mine")
+_NESTED = ("page", "mine", "not_mine", "results")
 
 
 class Yes(BaseModel):
@@ -37,7 +38,7 @@ class Question(NamedTuple):
 def parsed(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     """The arguments as the tool reads them: the user must see what it does."""
     out = dict(arguments)
-    for key in _NESTED if name in _QUESTIONS else ():
+    for key in _NESTED if name in (*_QUESTIONS, "record") else ():
         if isinstance(value := out.get(key), str) and value[:1] in ("[", "{"):
             out[key] = json.loads(value)
     return out
@@ -64,8 +65,8 @@ def answered(arguments: dict[str, Any], said: BaseModel) -> dict[str, Any]:
 
 #: what a run without the user can call: it searches and prepares
 _SEARCHES = (
-    *("list_scans", "get_plan", "get_steps", "get_run", "get_playbook", "check_link"),
-    *("add_page", "update_run"),
+    *("list_scans", "get_plan", "get_steps", "next_step", "get_playbook"),
+    *("check_link", "add_page", "record"),
 )
 ALONE = (
     "This run is without the user, so it only searches and prepares. Leave this step "
@@ -76,7 +77,8 @@ ALONE = (
 def is_alone(name: str, arguments: dict[str, Any]) -> bool:
     """If a run without the user can do this call."""
     results = ("found", "not found", "gone", "broken", "needs user")
-    searched = arguments.get("status", "found") in results
+    said = [SiteResult.model_validate(x) for x in arguments.get("results", [])]
+    searched = all(x.status in results for x in said)
     return name in _SEARCHES and searched and not question(name, arguments)
 
 
@@ -94,7 +96,7 @@ def unasked(name: str, arguments: dict[str, Any]) -> str:
     command, then = (
         ("fix", "get_plan")
         if name == "update_plan" and not about_pages
-        else ("optout", "get_run")
+        else ("optout", "next_step")
     )
     return (
         f"{error} Ask the user to run `eidolon {command} {scan_id}` in a terminal, and "

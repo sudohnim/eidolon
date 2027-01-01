@@ -100,7 +100,7 @@ class Hibp(Tool[EmailInput, HibpOutput]):
 - Use `public_only` for an address that comes from a result. It refuses private addresses.
 - Log what you did. Never log the target or a result.
 - Public records have one class for each vendor, and one that joins them (`public_records.py`).
-- No source searches the people-search sites: the user opens them in a browser, and `add_page` records the pages.
+- No source searches the people-search sites: the user opens them in a browser, and `record` keeps the pages.
 
 Each source must find a leak that a person can close (`tests/test_leaks.py`).
 For a new source: write the fixture `tests/fixtures/<name>_response.json`, the class, its tests, then its line in the registry.
