@@ -8,7 +8,7 @@ import sys
 from pydantic import ValidationError
 
 from eidolon import fix
-from eidolon.app import batch, optouts, runner
+from eidolon.app import optouts, runner
 from eidolon.core import people
 from eidolon.core.findings import Severity
 from eidolon.core.logging import configure_logging, get_logger
@@ -48,40 +48,6 @@ def _print_end(state: ScanState) -> None:
     print(f"For the report: eidolon report{person}")
 
 
-def _run_batch(args: argparse.Namespace) -> None:
-    """--targets-file path: parse + scan every target concurrently."""
-    try:
-        with open(args.targets_file, "r", encoding="utf-8") as fh:
-            lines = fh.readlines()
-    except OSError as e:
-        sys.exit(f"Error: cannot read the targets file: {e}")
-
-    targets = []
-    for number, line in enumerate(lines, 1):
-        if not (line := line.strip()) or line.startswith("#"):
-            continue
-        try:
-            targets.append(batch.parse_target(line))
-        except ValueError as e:
-            sys.exit(f"Error: line {number} of {args.targets_file}: {e}")
-    if not targets:
-        sys.exit(f"Error: {args.targets_file} has no person.")
-
-    logger.info(
-        "Batch scan: %d targets, max_concurrency=%d", len(targets), args.max_concurrency
-    )
-    try:
-        found = [_known(target) for target in targets]
-        states = batch.run_batch(found, args.max_concurrency)
-    except ValueError as e:
-        sys.exit(f"Error: {e}")
-    for state in states:
-        logger.info("  complete: %d findings", len(state.findings))
-        _print_end(state)
-    if len(states) < len(targets):
-        sys.exit(f"{len(targets) - len(states)} of {len(targets)} scans failed")
-
-
 def _known(request: ScanRequest) -> str:
     """The id of this person. It asks one time who a new person is."""
     return people.remember(request, fix.consent(people.met(request))).id
@@ -89,12 +55,6 @@ def _known(request: ScanRequest) -> str:
 
 def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
     given = {k: v for k, v in vars(args).items() if k in ScanRequest.model_fields}
-    if args.targets_file:
-        if any(given.values()):
-            parser.error("--targets-file cannot be combined with one person")
-        _run_batch(args)
-        return
-
     try:
         request = ScanRequest.model_validate(given)
     except ValidationError as e:

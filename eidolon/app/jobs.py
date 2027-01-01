@@ -27,15 +27,13 @@ _LOCK = threading.Lock()
 _SLOTS = threading.Semaphore(3)
 
 
-def start(people: list[str]) -> None:
-    """Scan these people, each one on a background thread."""
+def start(person: str) -> None:
+    """Scan this person on a background thread."""
     with _LOCK:
-        for person in people:
-            if JOBS.get(person, Job("done")).status in ("waiting", "running"):
-                raise ValueError("a scan of this person is already running")
-        JOBS.update(dict.fromkeys(people, Job("waiting")))
-    for person in people:
-        threading.Thread(target=_scan, args=(person,), daemon=True).start()
+        if JOBS.get(person, Job("done")).status in ("waiting", "running"):
+            raise ValueError("a scan of this person is already running")
+        JOBS[person] = Job("waiting")
+    threading.Thread(target=_scan, args=(person,), daemon=True).start()
 
 
 def _scan(person: str) -> None:

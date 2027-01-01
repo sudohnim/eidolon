@@ -150,7 +150,7 @@ The hook `.githooks/pre-commit` runs `bin/lint.sh` before each commit. `git conf
 | `eidolon/guard.py` | The hook that checks each step of the browser in Claude Code, and the rules of both checks |
 | `eidolon/relay.py` | `eidolon-browser`: the same check for a client without the hook. It also reads the page before each step |
 | `eidolon/core/` | The models and the rules: findings, leaks, scans on disk |
-| `eidolon/app/` | What starts a scan: one person, a batch, a job in the background |
+| `eidolon/app/` | What starts a scan: one person, a job in the background |
 | `eidolon/sources/` | One file for each source |
 | `eidolon/pipeline/` | The steps of a scan |
 | `eidolon/analysis/` | Facts and summary |

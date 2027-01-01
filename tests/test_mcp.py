@@ -32,7 +32,7 @@ def test_a_client_can_see_which_tool_changes_or_sends_something():
     reads = {name for name, hint in hints.items() if hint.readOnlyHint}
     sends = {name for name, hint in hints.items() if hint.openWorldHint}
     assert reads == {"get_steps", "next_step", "status", "check_link", "get_report"}
-    assert sends == {"scan", "scan_batch"}
+    assert sends == {"scan"}
     for name in ("start", "scan", "next_step", "record", "approve", "status"):
         assert f"{name} " in server.mcp.instructions
 
@@ -51,13 +51,6 @@ def test_a_client_without_plugins_gets_the_steps_of_a_leak():
     unsure = next(x for x in leaks if x.status == "undecided")
     with pytest.raises(ToolError, match="call approve"):
         call("get_steps", leak=unsure.id)
-
-
-def known(*targets) -> list[dict]:
-    """The same targets, after the user said who they are."""
-    for target in targets:
-        remember(ScanRequest(**target))
-    return list(targets)
 
 
 def call(tool: str, **args) -> dict:
@@ -114,39 +107,8 @@ def test_nobody_has_to_name_the_only_person():
     assert server.next_step("smith")["person"] == john
 
 
-def test_a_batch_scans_each_person():
-    targets = known({"email": "test@example.com"}, {"phone": "+14155550100"})
-    started = call("scan_batch", targets=[*targets, targets[0]])["scans"]
-    shown = [people.load(x["person"]).label for x in started]
-    assert shown == ["test@example.com", "+14155550100"]
-    for scan in started:
-        assert end_of(scan["person"]).status == "done"
-        assert "\nLast scan: " in f"\n{server.status(scan['person'])}"
-        assert "# Your Privacy Report" in server.get_report(scan["person"])
-
-
-@pytest.mark.parametrize(
-    "target, error",
-    [
-        ({}, "targets.1: give an email, a phone, a name or a username"),
-        ({"email": "nobody"}, "targets.1.email: invalid email address: 'nobody'"),
-        (
-            {"phone": "123"},
-            "targets.1.phone: not a valid phone number: '123'. A number outside the "
-            "USA needs its country code, such as +44",
-        ),
-        ({"mail": "a@b.com"}, "targets.1.mail: Extra inputs are not permitted"),
-    ],
-)
-def test_wrong_input_starts_no_scan(target, error, monkeypatch):
-    monkeypatch.setattr(jobs, "start", lambda *_: pytest.fail("a scan started"))
-    with pytest.raises(ToolError) as caught:
-        call("scan_batch", targets=[*known({"username": "janed"}), target])
-    assert str(caught.value) == error
-
-
 def test_a_scan_takes_only_a_known_start():
-    known({"email": "test@example.com"})
+    remember(ScanRequest(email="test@example.com"))
     with pytest.raises(ToolError, match="the start must be an identifier of the scan"):
         call("scan", start_from=["janed"])
     call("scan", start_from=["Test@example.com"], hide=["address"], orgs=["jane.com"])
@@ -195,8 +157,9 @@ def test_three_scans_run_and_the_others_wait(monkeypatch):
         raise RuntimeError("the end")
 
     monkeypatch.setattr(jobs, "scan_person", scan)
-    targets = known(*({"email": f"{x}@example.com"} for x in "abcd"))
-    started = [x["person"] for x in call("scan_batch", targets=targets)["scans"]]
+    started = [remember(ScanRequest(email=f"{x}@example.com")).id for x in "abcd"]
+    for person in started:
+        call("scan", person=person)
     while len(running) < 3:
         time.sleep(0.01)
     shown = sorted(jobs.JOBS[x].status for x in started)
@@ -334,9 +297,10 @@ def test_one_dead_scan_does_not_hide_the_others(monkeypatch):
         return real(state)
 
     monkeypatch.setattr(steps, "run_steps", run)
-    targets = known({"phone": "+14155550100"}, {"email": "test@example.com"})
-    scans = call("scan_batch", targets=targets)["scans"]
-    phone, email = (x["person"] for x in scans)
+    phone = remember(ScanRequest(phone="+14155550100")).id
+    email = remember(ScanRequest(email="test@example.com")).id
+    for person in (phone, email):
+        call("scan", person=person)
     # the finished scan is readable while the other one still runs
     assert end_of(email).status == "done"
     assert "# Your Privacy Report" in server.get_report(email)

@@ -70,7 +70,6 @@ For the people-search sites, put `eidolon-browser` in front of its browser: see 
 |---|---|
 | `start` | Asks you who the person is, and all details, in one form |
 | `scan` | Scans a person in the background. After the changes, it closes the leaks that are gone |
-| `scan_batch` | Starts a scan of several people |
 | `next_step` | Gives the next step, a few sites at a time, with the steps of each playbook. What only you can do comes last |
 | `record` | Records what happened on the sites and with the leaks, many in one call, and gives the next step |
 | `approve` | Asks you one question for all pages and leaks: which requests can go, which pages are yours, which are gone, and which detail is missing or wrong |

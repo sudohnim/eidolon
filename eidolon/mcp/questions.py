@@ -77,7 +77,7 @@ _NO_FORM = (
 
 def unasked(name: str, arguments: dict[str, Any]) -> str:
     """The error for a client that cannot show the question of a call."""
-    if name in ("start", "scan", "scan_batch"):
+    if name in ("start", "scan"):
         who = shlex.join(["eidolon", "start", *filter(None, [arguments["person"]])])
         return (
             f"{_NO_FORM} Ask the user to run `{who}` in a terminal. Then call "

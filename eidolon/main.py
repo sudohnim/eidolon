@@ -13,16 +13,6 @@ COMMANDS = {
 }
 
 
-def _validate_concurrency(value: str) -> int:
-    try:
-        n = int(value)
-    except ValueError:
-        raise argparse.ArgumentTypeError("--max-concurrency must be an integer")
-    if n < 1:
-        raise argparse.ArgumentTypeError("--max-concurrency must be >= 1")
-    return n
-
-
 # ── CLI ───────────────────────────────────────────────────────────────────────
 
 
@@ -37,14 +27,7 @@ Examples:
   eidolon --name "John Smith" --city "San Francisco" --state CA
   eidolon --name "John Smith" --state CA --username jsmith
   eidolon --name "John Smith" --state CA --mine https://github.com/jsmith
-  eidolon --targets-file targets.txt --max-concurrency 3
   eidolon --name "John Smith" --state CA --username jsmith --from jsmith --hide address
-
-targets.txt has one person on each line. The keys are the names of the flags, and
-a ';' separates them. A key can come two times when its flag is repeatable.
-  email:jane@example.com
-  name:John Smith;state:CA;hide:address;hide:phone
-  phone:+14155550100;name:Jane Doe
 """,
     )
     p.add_argument("--email", metavar="ADDRESS", help="The email address of the person")
@@ -134,18 +117,6 @@ a ';' separates them. A key can come two times when its flag is repeatable.
         action="append",
         help="What the stranger knows: an identifier of this scan. Without it, each "
         "one (repeatable, remembered)",
-    )
-    p.add_argument(
-        "--targets-file",
-        metavar="FILE",
-        help="The path of a file with one person on each line, as below",
-    )
-    p.add_argument(
-        "--max-concurrency",
-        metavar="N",
-        type=_validate_concurrency,
-        default=3,
-        help="Concurrent scans when running --targets-file (default: 3)",
     )
     return p
 

@@ -8,42 +8,9 @@ import pytest
 
 from eidolon import commands, fix
 from eidolon import main as cli
-from eidolon.core import people, repository
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
-from eidolon.report import render
 from tests.invented import remember, scan_person
-
-
-def _fixture(tmp_path):
-    """Build the targets file and the options for commands.run."""
-    out = tmp_path / "reports"
-    targets = tmp_path / "targets.txt"
-    targets.write_text(
-        "# first target - comments and blank lines are skipped\n"
-        "\n"
-        "email:test@example.com\n"
-        "phone:+14155550100\n"
-        "name:John Smith;state:CA\n",
-        encoding="utf-8",
-    )
-    args = cli.build_parser().parse_args(
-        ["--targets-file", str(targets), "--max-concurrency", "2"]
-    )
-    return out, targets, args
-
-
-def test_targets_file_writes_one_scan_per_target(tmp_path, monkeypatch):
-    out, targets, args = _fixture(tmp_path)
-    monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(out))
-    monkeypatch.setattr("builtins.input", lambda _: "m")
-
-    commands.run(args, cli.build_parser())
-
-    everyone = people.everyone()
-    assert len(everyone) == len(list(out.rglob("scan_*.json"))) == 3
-    for person in everyone:
-        assert "# Your Privacy Report" in render(repository.load(person.id))
 
 
 def test_a_command_takes_the_id_or_the_name_of_a_person(capsys):
@@ -98,49 +65,6 @@ def test_a_scan_that_knows_no_name_has_no_people_search_sites(capsys):
         "Next: eidolon fix",
         "For the report: eidolon report",
     ]
-
-
-def test_missing_targets_file_exits_nonzero(tmp_path, monkeypatch, capsys):
-    out, targets, args = _fixture(tmp_path)
-    args.targets_file = str(tmp_path / "nope.txt")
-    with pytest.raises(SystemExit) as exc:
-        commands.run(args, cli.build_parser())
-    assert "cannot read the targets file" in str(exc.value)
-
-
-def test_a_wrong_line_stops_the_batch_before_it_starts(tmp_path, monkeypatch):
-    out, targets, args = _fixture(tmp_path)
-    monkeypatch.setattr(
-        commands.batch, "run_batch", lambda *a: pytest.fail("it started")
-    )
-    targets.write_text("# people\nemail:test@example.com\nmail:a@b.com\n")
-    with pytest.raises(SystemExit, match="line 3 of .*mail: Extra inputs"):
-        commands.run(args, cli.build_parser())
-
-
-def test_targets_file_rejects_single_target_flags(monkeypatch):
-    """--targets-file is mutually exclusive with --email/--phone/--name/..."""
-    import sys
-
-    parser = cli.build_parser()
-    args = parser.parse_args(
-        ["--targets-file", "targets.txt", "--max-concurrency", "2"]
-    )
-    assert args.targets_file == "targets.txt"
-    assert args.max_concurrency == 2
-    # normal flags still parse the single-target path
-    args = parser.parse_args(["--email", "a@b.com"])
-    assert args.email == "a@b.com"
-    assert args.targets_file is None
-    # combining them is a dispatch-time error (the manual guard in main)
-    monkeypatch.setattr(
-        sys,
-        "argv",
-        ["eidolon", "--targets-file", "targets.txt", "--email", "a@b.com"],
-    )
-    with pytest.raises(SystemExit) as exc:
-        cli.main()
-    assert exc.value.code == 2
 
 
 def test_a_place_without_a_name_gives_no_warning(monkeypatch, capsys):

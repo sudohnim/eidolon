@@ -1,6 +1,6 @@
 """Who to scan, and what the user says about them.
 
-The CLI, the MCP server and a batch make a ``ScanRequest``. A wrong value gives
+The CLI and the MCP server make a ``ScanRequest``. A wrong value gives
 an error before the scan starts.
 """
 

@@ -26,7 +26,7 @@ SPOKEO = "https://www.spokeo.com/p/1"
 def started(monkeypatch):
     """The scans that started, and none of them runs."""
     found = []
-    monkeypatch.setattr(jobs, "start", found.extend)
+    monkeypatch.setattr(jobs, "start", found.append)
     return found
 
 
@@ -62,8 +62,6 @@ def old():
 def test_an_agent_cannot_scan_a_new_person_alone(started, answer):
     result, _ = call("scan", answer, person="Bob Roe, NV")
     assert result.isError and "no person yet" in result.content[0].text
-    result, asked = call("scan_batch", answer, targets=[BOB])
-    assert result.isError and len(asked) == bool(answer)
     assert (started, people.everyone()) == ([], [])
 
 
@@ -85,37 +83,25 @@ def test_the_user_says_it_one_time(started, old):
     [field] = form.requestedSchema["properties"].values()
     assert field["enum"] == ["This is me", "This person agreed"]
     assert "default" not in field and form.requestedSchema["required"] == ["consent"]
-    _, asked = call("scan_batch", "accept", said, targets=[BOB])
-    assert len(asked) == 1
-    _, asked = call("scan_batch", "decline", targets=[BOB, JANE.model_dump()])
-    assert asked == [] and len(started) == 4
-    for one in people.everyone():
-        assert one.consent == people.Consent(said=said["consent"], on=date.today())
-
-
-def test_another_email_of_a_known_person_needs_an_answer(started):
-    """An agent cannot hide a stranger behind the name of the user."""
-    known = tell().id
-    target = JANE.model_dump() | {"email": "bob@example.com"}
-    result, [form] = call("scan_batch", "decline", targets=[target])
-    assert result.isError and "bob@example.com" in form.message
-    assert started == [] and people.load(known).details == JANE
+    _, asked = call("scan", "decline")
+    assert asked == [] and started == [old, old]
+    consent = people.Consent(said=said["consent"], on=date.today())
+    assert people.load(old).consent == consent
 
 
 def test_a_client_without_questions_names_the_command(old):
     tell(Details(**BOB))
     for name, arguments, command in (
         ("scan", {"person": old}, f"`eidolon start {old}`"),
-        ("scan_batch", {"targets": [BOB | {"state": "CA"}]}, "start 'Bob Roe, CA'`"),
         ("start", {"person": "Ann Roe, TX"}, "`eidolon start 'Ann Roe, TX'`"),
     ):
         result, _ = call(name, None, **arguments)
         assert command in result.content[0].text
 
 
-def test_an_answer_that_is_not_in_the_list_is_no_consent(started):
-    result, _ = call("scan_batch", "accept", {"consent": "yes"}, targets=[BOB])
-    assert result.isError and people.everyone() == started == []
+def test_an_answer_that_is_not_in_the_list_is_no_consent(started, old):
+    result, _ = call("scan", "accept", {"consent": "yes"})
+    assert result.isError and started == [] and people.load(old).consent is None
 
 
 def test_no_tool_and_no_command_has_the_old_fields(capsys):
@@ -148,13 +134,6 @@ def test_the_terminal_asks_one_time(monkeypatch, capsys):
     assert "Who is test@example.com? Eidolon works only for" in capsys.readouterr().out
     assert people.named().consent.said == "This person agreed"
     assert scan_in_terminal(monkeypatch, *who, answer="q") == 0
-
-
-def test_the_terminal_asks_for_each_person_of_a_file(monkeypatch, tmp_path):
-    (tmp_path / "people.txt").write_text("email:test@example.com\nphone:+14155550100\n")
-    options = ["--targets-file", str(tmp_path / "people.txt")]
-    assert scan_in_terminal(monkeypatch, *options, answer="m") == 2
-    assert [x.consent.said for x in people.everyone()] == ["This is me"] * 2
 
 
 def test_a_site_gets_the_name_of_the_helper(monkeypatch):

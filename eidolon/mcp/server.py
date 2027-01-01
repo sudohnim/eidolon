@@ -184,7 +184,7 @@ async def scan(
     consent = await _consent(one, "scan")
     with people.edit(one.id) as known:
         known.add(people.Person.of(request, consent))
-    jobs.start([one.id])
+    jobs.start(one.id)
     return {"person": one.id, "scan": jobs.JOBS[one.id].status}
 
 
@@ -402,24 +402,6 @@ def _leak(leak: Leak) -> dict:
         },
     )
     return _compact(shown)
-
-
-@mcp.tool(annotations=SCANS)
-async def scan_batch(targets: list[ScanRequest]) -> dict:
-    """Start the scans of many people. Returns at once with their ids. eidolon asks the
-    USER about each new person: is it them, or a person who agreed?
-
-    At most 3 scans run at a time, and the others wait.
-    """
-    found: dict[str, None] = {}
-    for target in targets:
-        known, new = people.met(target), people.Person.of(target)
-        # nobody agreed yet to a search for another email or phone number
-        one = new if {*new.signs} - {*known.signs} else known
-        consent = await _consent(one, "scan_batch")
-        found[people.remember(target, consent).id] = None
-    jobs.start([*found])
-    return {"scans": [{"person": x, "scan": jobs.JOBS[x].status} for x in found]}
 
 
 @mcp.tool(annotations=READS)
