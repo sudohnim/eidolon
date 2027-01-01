@@ -10,6 +10,7 @@ from mcp.types import ElicitResult
 from eidolon.app import runner
 from eidolon.core import people
 from eidolon.core.optout import numbers
+from eidolon.core.playbooks import playbook_of
 from eidolon.mcp import server
 from eidolon.pipeline.look import site_links
 from tests.invented import JANE, tell, typed
@@ -85,7 +86,9 @@ def counted():
 
 def test_twenty_pages_need_few_calls_and_little_text():
     known = tell().id
-    sites = list(site_links(runner.state_of(known)))
+    links = site_links(runner.state_of(known))
+    # a search without the name in its link is on the list of the user
+    sites = [x for x in links if "{" in playbook_of(x).search]
     people.delete(known)
     pages = {
         site: f"https://{site}/jane-quackenbush/albany-ny/1" for site in sites[:20]

@@ -183,6 +183,8 @@ def _step(page: OptOut, playbook: Playbook) -> str:
     known = {
         "confirm": playbook.confirm_by != "email link",
         "send": not playbook.alone,
+        # without a name in the link, the search needs typed text
+        "search": "{" not in playbook.search,
         "check": True,
         "write": True,
     }
@@ -425,8 +427,12 @@ def _doubts(details: Details, pages: list[dict[str, Any]]) -> dict[str, str]:
 
 def _rows(state: ScanState, pages: list[OptOut]) -> list[dict[str, Any]]:
     shown = {decision_key(p.page): record for p, record, _ in seen_pages(state)}
-    links, place = site_links(state), state.location_state or ""
-    helped = bool(people.load(state.person).helper)
+    place, helped = state.location_state or "", bool(people.load(state.person).helper)
+    links = {site: [link] for site, link in site_links(state).items()}
+    for page in people.requests_of(state):
+        # only the page itself proves that it is gone
+        if page.site in links and "://" in page.page and page.status != "gone":
+            links[page.site].append(page.page)
     return [
         _row(p, book, links.get(p.site), shown.get(decision_key(p.page)), place, helped)
         for p in pages
@@ -437,7 +443,7 @@ def _rows(state: ScanState, pages: list[OptOut]) -> list[dict[str, Any]]:
 def _row(
     page: OptOut,
     playbook: Playbook,
-    link: str | None,
+    links: list[str] | None,
     record: BrokerRecord | None,
     place: str,
     helped: bool,
@@ -459,7 +465,7 @@ def _row(
         "correct": look.get(need, []),
     }
     if not page.page:
-        return row | {"search": link}
+        return row | {"search": links}
     if need == "write" or playbook.way == "email":
         row["law"] = deletion_right(place)
         row["request"] = deletion_request(place, playbook.write_to, helped)

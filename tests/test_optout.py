@@ -148,7 +148,7 @@ def sites(run):
 def test_a_run_starts_with_a_few_searches_and_continues_after_them(person):
     first = server.next_step(person)
     assert first["step"] == "search" and len(first["sites"]) == 5
-    assert all(x["search"].startswith("https://") for x in first["sites"])
+    assert all(len(x["search"]) == 1 for x in first["sites"])
     assert server.next_step(person) == first
     remember(person, *(OptOut(site=s).to("not found") for s in sites(first)[:3]))
     second = server.next_step(person)
@@ -218,7 +218,7 @@ def test_a_ready_page_waits_for_nothing_that_the_user_does(person):
     assert (run["step"], run["left"]) == ("list", {"list": len(rest)})
     first = run["sites"][0]
     assert (first["step"], first["reason"]) == ("search", "Blocked")
-    assert first["user"] and first["search"].startswith("https://")
+    assert first["user"] and first["search"][0].startswith("https://")
     # the user can do it later on, and a result ends it
     tell(person, first["site"], "not found")
     assert server.next_step(person)["left"] == {"list": len(rest) - 1}
@@ -240,16 +240,19 @@ def test_a_request_that_needs_the_user_goes_to_their_list(person):
 
 
 def test_one_table_says_what_waits_for_the_user_and_until_when(person):
+    all_searched(person)
+    sites = {*site_links(repository.load(person))}
     assert server.status(person).splitlines() == [
         f"Last scan: {date.today()}.",
         "It found no leak.",
         "",
         "No site waits for you.",
         "",
-        f"Left to do: {len(site_links(repository.load(person)))} searches.",
+        "Left to do: nothing.",
         "Pages: none.",
+        f"No page: {len(sites)} sites.",
+        f"Next search: {date.today() + timedelta(days=120)}.",
     ]
-    all_searched(person, "whitepages.com", "thatsthem.com")
     links = {x: f"https://{x}/p/1" for x in ("spokeo.com", "radaris.com", "unmask.com")}
     for site, link in links.items():
         remember(
@@ -258,6 +261,7 @@ def test_one_table_says_what_waits_for_the_user_and_until_when(person):
         if site != "unmask.com":
             tell(person, site, "needs user", link)
     for site in ("whitepages.com", "thatsthem.com"):
+        remember(person, OptOut(site=site))
         tell(person, site, "needs user", reason="Access denied")
     add(person, NUWBER, mine=False, address="1 Elm St, Troy")
     until = datetime.now() + timedelta(days=3)
@@ -279,7 +283,6 @@ def test_one_table_says_what_waits_for_the_user_and_until_when(person):
         "Left to do: nothing.",
         "Pages: 1 yours?, 2 sent, 1 refused.",
     )
-    sites = {*site_links(repository.load(person))}
     none = len(sites - {"whitepages.com", "thatsthem.com", "nuwber.com", *links})
     assert empty == f"No page: {none} sites."
     assert day == f"Next search: {date.today() + timedelta(days=120)}."
@@ -381,8 +384,20 @@ def test_a_request_gets_a_new_search_after_its_waiting_time(person):
     # nobody looked since the request
     page = page.model_copy(update={"page": NUWBER + "2", "check_on": date.today()})
     remember(person, page)
-    assert sites(server.next_step(person)) == ["nuwber.com"]
-    assert server.next_step(person)["step"] == "search"
+    run = server.next_step(person)
+    assert (run["step"], sites(run)) == ("search", ["nuwber.com"])
+    # a search can leave a page out, so the link of each one proves that it is gone
+    assert run["sites"][0]["search"][1:] == [NUWBER, NUWBER + "2"]
+
+
+def test_a_search_that_needs_typed_text_waits_on_the_list(person):
+    all_searched(person, "spokeo.com", "gladiknow.com")
+    run = server.next_step(person)
+    assert (run["step"], sites(run)) == ("search", ["spokeo.com"])
+    run = tell(person, "spokeo.com", "not found")
+    assert (run["step"], sites(run)) == ("list", ["gladiknow.com"])
+    assert run["sites"][0]["search"] == [playbook_of("gladiknow.com").search]
+    assert tell(person, "gladiknow.com", "not found")["step"] == "wait"
 
 
 def test_a_page_that_comes_back_starts_again(person):

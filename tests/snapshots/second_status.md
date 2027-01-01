@@ -32,7 +32,9 @@ From <today + 30> on, a new scan can prove 1 change.
 | New York attorneys shows the phone number with Test User, New York, NY (address 60c1cf). It can be about another person | Say if this is the right person | 74a090 |
 | A company register shows the name as officer, director or promoter at Example Robotics, Inc. It can be about another person | Say if this is the right person | f8765f |
 
-No site waits for you.
+| Sites | State | You do | Until |
+|---|---|---|---|
+| America Phone Book, Glad I Know, United States Phone Book | to search | Open the search of the site, and look for the person | any time |
 
-Left to do: 54 searches.
+Left to do: 51 searches.
 Pages: none.

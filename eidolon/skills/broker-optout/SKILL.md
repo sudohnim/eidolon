@@ -44,7 +44,7 @@ The steps come in this order, so that a site that needs the user never stops the
 
 1. `confirm`: open the link in the email of the site, as below. Then record `confirmed`.
 2. `send`: do the steps in `playbooks` for each page, without another question. Stop only for a case in the tables below. Then record `sent`.
-3. `search`: open the search link of each site, as below. Then record `found` with the `pages`, or `not found`. Only open and read pages: before the OK, eidolon asks the user about each click and each typed text.
+3. `search`: open the links in `search` of each site, as below. Then record `found` with the `pages`, or `not found`. Only open and read pages: before the OK, eidolon asks the user about each click and each typed text.
 4. `approve`: call `approve()`, and ask nothing in the chat. eidolon shows the user one question: which requests can go, which pages and leaks are about the person, and which pages are gone. Only their answer there counts. If they correct an answer later, call `approve(again=True)`.
 5. `list`: only the user can do these, as below. They can do them later, or never.
 6. `wait`: nothing is left now. Tell the user the day in `next_search`, and call `next_step` again on that day.
@@ -58,7 +58,7 @@ A run on a schedule has no user, and the variable `EIDOLON_UNATTENDED` is on.
 Then the server and the hook refuse each step that sends, decides or confirms.
 
 1. Do only the `search` step, and record what each search gave.
-2. If a site refuses the browser, or its search needs typing, record `needs user` for it.
+2. If a site refuses the browser, record `needs user` for it.
 3. Stop at the first other step. Do not try a refused step in another way.
 4. End with the page of `status()`.
 
@@ -67,7 +67,7 @@ Then the server and the hook refuse each step that sends, decides or confirms.
 Many sites refuse a program, so a person must look.
 Do this part only if you have a browser that the user can see, or give the links to the user.
 
-1. Open the `search` link of each site. If it is a Google search, count only links to the asked site: Google shows other sites when it has no hit, and that proves nothing.
+1. Open each link in `search`: first the search of the site, then the pages of the person that you know. If it is a Google search, count only links to the asked site: Google shows other sites when it has no hit, and that proves nothing.
    Stop at a site that refuses you, and record `needs user` for its search. Never go around a block.
    Change the site after each search. Before you open another page of the same site, wait 10 seconds.
    If a site says "too many requests" or "rate limit", open nothing more on it today. Record `broken` for its search, with the text as the `reason`: `next_step` gives it again tomorrow.
@@ -109,7 +109,7 @@ Each site has a `step`, and `user` says what the user does there. The groups com
 - `add`: the site needs a detail that the user left out, and `correct` names it. If the user wants to give it now, call `approve`.
 - `ask` and `approve`: the user gave no answer, or left the page out. Name these pages with their links. If the user wants to answer now, call `approve`.
 - `write`: the site refused. Show the reason, and the `request` for its privacy address.
-- `search`: give the links, and record what the user finds.
+- `search`: the site refused you, or its search needs typed text. Give the links, and record what the user finds.
 
 `leaks` has the worst leaks of the scan. If the user wants to close one now, call `get_steps(leak)` with its id, and do its steps. For one that is `undecided`, call `approve`.
 

@@ -70,7 +70,7 @@ def test_the_loop_removes_each_record_and_proves_it(site, peek):
     person = invented.tell().id
     run = server.next_step(person)
     assert (run["step"], run["left"]) == ("search", {"search": 1})
-    _, text = site(run["sites"][0]["search"])
+    _, text = site(run["sites"][0]["search"][0])
     links = [f"https://peek.localhost{x}" for x in re.findall(r'href="([^"]+)', text)]
     assert len(links) == 2
 

@@ -13,6 +13,7 @@ Last scan: <today + 0>.
 | Sites | State | You do | Until |
 |---|---|---|---|
 | Nuwber | yours? | Say if this is the right person | any time |
+| America Phone Book, Glad I Know, United States Phone Book | to search | Open the search of the site, and look for the person | any time |
 
-Left to do: 53 searches.
+Left to do: 50 searches.
 Pages: 1 yours?

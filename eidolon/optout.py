@@ -115,7 +115,7 @@ def run(state: ScanState, ask: Ask) -> None:
 
 def _site(step: str, row: Row, ask: Ask) -> str:
     print(f"\n{row['name']}  {sanitize_inline(row['link'] or row['site'])}")
-    link = row.get("search") or row["form"]
+    links = row.get("search") or [row["form"]]
     if step == "send" and (playbook := playbook_of(row["site"])):
         text = "\n\n".join(steps_for(playbook).values())
         print("\n".join(f"  {line}" for line in text.splitlines()))
@@ -125,17 +125,18 @@ def _site(step: str, row: Row, ask: Ask) -> str:
         minutes = row["link_minutes"]
         works = f" It works for {minutes} minutes." * bool(minutes)
         print(f"  The site confirms by {row['confirm_by']}.{works}")
-        link = ""
+        links = []
     options = ANSWERS[step]
     texts, keys = [text for text, _ in options.values()], "".join(options)
-    if safe_link(link):
-        print(f"  {link}")
+    if links := [x for x in links if safe_link(x)]:
+        print("\n".join(f"  {x}" for x in links))
         texts, keys = ["[o]pen the page", *texts], keys + "o"
     while True:
         said = ask(f"  {'  '.join(texts)}  [l]ater  [q]uit:", keys + "l")
         if said != "o":
             return said
-        webbrowser.open(link)
+        for link in links:
+            webbrowser.open(link)
 
 
 def _record(state: ScanState, row: Row, status: Result) -> ScanState:
