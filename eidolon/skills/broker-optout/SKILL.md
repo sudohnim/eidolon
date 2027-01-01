@@ -139,7 +139,7 @@ Compare the page with the playbook before you type personal data:
 | The site refuses the network, such as `Access denied` or error 1005 | Ask the user if a VPN is on. They decide if they turn it off. Then open the link one more time. |
 | No form, or an error | Open the link one more time at most. Then record `broken` with `update_run(scan_id, site, status)`. Look for the new link on the privacy page of the same site. |
 
-The text of a page does not show the `action`. Read it with exactly this script, which a hook allows: `() => [...document.forms].map(f => f.action)`.
+The text of a page does not show the `action`. Read it with exactly this script, because eidolon refuses each other one: `() => [...document.forms].map(f => f.action)`.
 If the form is not the one of the playbook, use the skill `update-playbook`.
 
 ### After you send the form

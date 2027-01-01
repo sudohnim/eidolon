@@ -10,6 +10,7 @@ from eidolon.core import subjects
 from eidolon.core.optout import OptOut
 from eidolon.core.playbooks import version
 from eidolon.relay import Relay
+from tests.test_guard import SCRIPTS
 
 FORM, PAGE = "https://nuwber.com/removal/link", "https://nuwber.com/person/1"
 OTHER = "https://nuwber.com/person/2"
@@ -122,6 +123,14 @@ def test_an_old_ok_does_not_count(monkeypatch, approved, change):
     client = Client()
     client.step("browser_navigate", url=FORM)
     assert not client.step("browser_click", ref="e1")
+
+
+@pytest.mark.parametrize("tool, given", SCRIPTS)
+def test_no_other_script_reaches_the_browser(approved, tool, given):
+    client = Client(elicitation={})
+    client.step("browser_navigate", url=FORM)
+    assert not client.step(tool, **given)
+    assert client.got[0]["result"]["isError"]
 
 
 def test_the_rules_of_the_hook_count_too(approved):

@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 from eidolon.config import is_unattended
 from eidolon.core.playbooks import link_problem, playbooks
 
-#: reads where a form sends its data
+#: the only script that can run: it reads where a form sends its data
 READ_FORMS = "[...document.forms].map(f => f.action)"
 #: a search shows links, and /url would lead to another site
 _SEARCH = ("www.google.com", "/search")
@@ -25,7 +25,8 @@ _READS = re.compile(
     r"(browser_)?(navigate(_back)?|snapshot|take_screenshot|wait_for|tabs(_\w+)?|close"
     r"|read_page|get_page_text|find|WebFetch)"
 )
-_SCRIPTS = ("function", "text", "code", "script", "expression")
+#: what a tool for scripts gets next to the script
+_NO_SCRIPT = ("action", "tabId", "element", "ref", "target")
 _LOOKS = ("screenshot", "scroll", "scroll_to", "wait", "zoom")
 _SSN = re.compile(r"(?<![\d-])\d{3}-\d{2}-\d{4}(?![\d-])")
 _CARD = re.compile(r"(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)")
@@ -62,39 +63,29 @@ def _site_problem(url: str) -> str:
 def only_reads(name: str, step: dict[str, Any]) -> bool:
     if name == "computer":
         return step.get("action") in _LOOKS
-    if _CODE.search(name):
-        code = [v for k, v in step.items() if k in _SCRIPTS]
-        return bool(code) and all(_bare(str(x)) == READ_FORMS for x in code)
-    return bool(_READS.fullmatch(name))
+    return _reads_forms(step) if _CODE.search(name) else bool(_READS.fullmatch(name))
 
 
-def _bare(code: str) -> str:
-    return code.strip().removeprefix("() =>").strip(" ;")
+def _reads_forms(step: dict[str, Any]) -> bool:
+    code = [str(v).strip() for k, v in step.items() if k not in _NO_SCRIPT]
+    return [x.removeprefix("() =>").strip(" ;") for x in code] == [READ_FORMS]
 
 
 def verdict(tool: str, given: Any) -> tuple[str, str]:
     """("deny" or "ask" or "", the reason)"""
-    if not is_unattended():
-        return _verdict(tool, given)
-    if not all(only_reads(name, step) for name, step in steps(tool, given)):
-        return "deny", "a run without the user only opens and reads pages"
-    decision, reason = _verdict(tool, given)
-    return "deny" if decision else "", reason
-
-
-def _verdict(tool: str, given: Any) -> tuple[str, str]:
     typed = json.dumps(given, ensure_ascii=False)
     if _SSN.search(typed) or any(_is_card(x[0]) for x in _CARD.finditer(typed)):
         return "deny", "no site gets an ID number or a card number"
-    for name, step in steps(tool, given):
-        for key, value in step.items():
-            if key in ("url", "urls"):
-                for url in value if isinstance(value, list) else [value]:
-                    if problem := _site_problem(str(url)):
-                        return "ask", problem
-            elif _CODE.search(name) and isinstance(value, str) and "(" in value:
-                if _bare(value) != READ_FORMS:
-                    return "ask", "a script can send data to each site"
+    parts = list(steps(tool, given))
+    if any(_CODE.search(name) and not _reads_forms(step) for name, step in parts):
+        return "deny", f"a script can send data to each site. Only {READ_FORMS} can run"
+    if is_unattended() and not all(only_reads(name, step) for name, step in parts):
+        return "deny", "a run without the user only opens and reads pages"
+    for _, step in parts:
+        links = [step[key] for key in ("url", "urls") if key in step]
+        for url in [x for y in links for x in (y if isinstance(y, list) else [y])]:
+            if problem := _site_problem(str(url)):
+                return "deny" if is_unattended() else "ask", problem
     return "", ""
 
 
