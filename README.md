@@ -170,7 +170,7 @@ Then run `eidolon optout`, or say "continue the opt-outs", and give your answers
 - `output/subjects/` holds what you said about each person: which results are theirs, and which changes are done. A later scan uses it.
 - `output/undo/` holds the old values of a profile before a change.
 - The files in `output/` have the full addresses. No report and no tool shows a street: you see the city, the state and a mark.
-- `output/audit.log.jsonl` records who started each scan, and why.
+- `output/audit.log.jsonl` records each scan: who was scanned, who started it, and why. No command deletes it.
 - The command `delete` deletes one scan, the scans of one person, or all scans of an age.
 
 ## Intended use
@@ -187,10 +187,10 @@ This is what stops a wrong use today:
 | A violent ex-partner who knows a name and a city | Find pages that show a new address | No report and no tool shows a street. They can still open the pages, or read the files on their own computer. |
 | The same person, with your phone or email | Find the accounts and the usernames that you use | Nothing |
 | A thief who has your email address | See your leaked passwords | A paid key of DeHashed. With a key, nothing. |
-| A person who has your computer | Read your scans and your answers | The login and the disk encryption of your computer. `eidolon delete` removes the data. |
+| A person who has your computer | Read your scans and your answers | The login and the disk encryption of your computer. `eidolon delete` removes the scans and your answers, but the audit log still says who was scanned. |
 | An employer or a landlord | Check a person without their consent | The law of some places, such as the FCRA in the US. The tool stops nothing. |
-| The author of a false page or email | Give orders to your AI agent, or send it to a false site | The text of a page is cleaned and is only data. Each playbook names its domains, and `check_link` refuses other ones. The server asks you for each batch. In Claude Code, a hook asks you before the browser opens another site. In other clients, `eidolon-browser` does it, and it stops each form without your OK. |
-| A person who changes a public playbook | Send the data of many people to a stranger | No playbook can ask for an ID, a payment or a password. Two people must review a new domain, link or field. |
+| The author of a false page or email | Give orders to your AI agent, or send it to a false site | Nothing stops the order itself. Eidolon tells the agent that a page is only data, and it limits a wrong step. The server asks you for each batch, and `check_link` refuses a link outside the playbook. In Claude Code, the skill `broker-optout` has a hook. It asks you before another site, and before each click and each typed text until you approve a batch. It refuses each script, except one that only reads the forms. The other skills have no hook. In another client, `eidolon-browser` does the same, if you put it in front of the browser. It also stops a form that sends to another site. |
+| A person who changes a public playbook | Send the data of many people to a stranger | No playbook can ask for an ID, a payment or a password. The check of the project marks a new domain, link or field. GitHub asks for one review, but an administrator of the project can merge without it. |
 | A helper of several people | Mix their data | One file for each person, and one batch for each person |
 
 If a person looks for you and you are not safe, talk to a help line before you change a page: a change can tell them that you know.
