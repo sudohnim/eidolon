@@ -271,6 +271,7 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - California Pharmacists: https://www.californiapharmacists.org/licenses?q=Test+User
 - Contractors California: https://www.contractorscalifornia.org/licenses?q=Test+User
 - Dentists California: https://www.dentistscalifornia.org/licenses?q=Test+User
+- EntityCheck: https://entitycheck.com/
 - Firearms California: https://www.firearmscalifornia.org/licenses?q=Test+User
 - FreePeopleDirectory: https://www.freepeopledirectory.com/name/Test-User/ca/san-francisco
 - FreePeopleSearch: https://www.google.com/search?q=site%3Afreepeoplesearch.com+%22Test+User%22+San+Francisco
@@ -298,9 +299,12 @@ Common Crawl is a free public copy of the web. Many AI companies use it to train
 - uFind.name: https://ufind.name/Test+User
 - VeriPages: https://www.google.com/search?q=site%3Averipages.com+%22Test+User%22+San+Francisco
 - Wyty: https://www.wyty.com/
+- Yellow Pages Directory: https://www.yellowpagesdirectory.com/whitepages/searchpeople.php?fname=Test&lname=User
 - Sync.ME: https://sync.me/
 - CallerSmart: https://www.callersmart.com/
 - IDCrawl: https://www.idcrawl.com/test-user
 - Lookify: https://lookify.io/
 - NumLookup: https://www.numlookup.com/
 - ZLOOKUP: https://www.zlookup.com/
+- MaxPreps: https://www.maxpreps.com/search/?q=Test+User
+- PatronView: https://patronview.com/search?q=Test+User

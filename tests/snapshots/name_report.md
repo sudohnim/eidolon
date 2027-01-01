@@ -129,6 +129,7 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 - NICTUSA: https://nictusa.com/directory/u/test-user/ny/new-york/
 - ThisNation: https://www.google.com/search?q=site%3Athisnation.com+%22Test+User%22+New+York
 - AnyWho: https://www.anywho.com/people/test+user/new+york/new+york
+- EntityCheck: https://entitycheck.com/
 - FreePeopleDirectory: https://www.freepeopledirectory.com/name/Test-User/ny/new-york
 - FreePeopleSearch: https://www.google.com/search?q=site%3Afreepeoplesearch.com+%22Test+User%22+New+York
 - Information.com: https://information.com/people/test-user/
@@ -153,9 +154,12 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 - uFind.name: https://ufind.name/Test+User
 - VeriPages: https://www.google.com/search?q=site%3Averipages.com+%22Test+User%22+New+York
 - Wyty: https://www.wyty.com/
+- Yellow Pages Directory: https://www.yellowpagesdirectory.com/whitepages/searchpeople.php?fname=Test&lname=User
 - Sync.ME: https://sync.me/
 - CallerSmart: https://www.callersmart.com/
 - IDCrawl: https://www.idcrawl.com/test-user
 - Lookify: https://lookify.io/
 - NumLookup: https://www.numlookup.com/
 - ZLOOKUP: https://www.zlookup.com/
+- MaxPreps: https://www.maxpreps.com/search/?q=Test+User
+- PatronView: https://patronview.com/search?q=Test+User

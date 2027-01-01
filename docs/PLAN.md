@@ -172,7 +172,7 @@ If the trial fails two times, Eidolon stays a scanner with a good list of fixes.
 | 9. The letters | SITE-111, SITE-112 | They give data to more companies, so the trial must pass first | A person can turn them on, and `status` shows who got one |
 
 A few rows of section 8 wait for a row of section 9. Do them right after it.
-SITE-109 and SITE-110 need no code, so they can run beside the phases.
+SITE-110 needs no code, so it can run beside the phases.
 
 ## 6. SEC - security
 
@@ -398,7 +398,7 @@ Eidolon takes such a link already, and the skill `search-removal` has the steps.
 | SITE-106 | done | New files in `eidolon/skills/broker-optout/sites/` | 19 people-search sites have no playbook | Visit each site without personal data, as the skill `update-playbook` says, and write its playbook. If it shows no page of a person, move it to SITE-111 | Each site of the group is in a playbook, or the table says why not |
 | SITE-107 | done | The same | 9 sites that show who has a phone number have no playbook | As SITE-106. A search there can need the phone number of the person. Then it waits for the OK (WEB-03) | Each site of the group is in a playbook, or the table says why not |
 | SITE-108 | done | The same, and `site_links` in `eidolon/pipeline/look.py` | 26 sites show public records: voters (5), property (7), licenses and health workers (14). 10 of them have one owner and one structure | As SITE-106, with `steps_of` for the sites with one structure. A new field `states` says which sites have only people of one state, and nobody else looks there | Each site of the group is in a playbook, or the table says why not |
-| SITE-109 | open | The same | 16 other sites have no playbook. Three of them look like companies without a page: `adstradata.com`, `atdata.com` and `thedatatrust.com`. The owner of `dexknows.com` is the one of `yellowpages.com` | As SITE-106 | Each site of the group is in a playbook, or the table says why not |
+| SITE-109 | done | The same | 16 other sites have no playbook. Three of them look like companies without a page: `adstradata.com`, `atdata.com` and `thedatatrust.com`. The owner of `dexknows.com` is the one of `yellowpages.com` | As SITE-106 | Each site of the group is in a playbook, or the table says why not |
 | SITE-110 | open | The same | For 13 sites the directory has no opt-out link. Some of them can be only an advertisement for another site | As SITE-106. If a site only leads to another site, write this in the table | Each site of the group is in a playbook, or the table says why not |
 | SITE-111 | later | New file `companies.json` in `eidolon/data/`, new script in `bin/` | After TRY-04. 339 marketing and sales companies show no page of a person, so nobody can search them. The register has 205 of them, and 371 brokers that Optery does not have | A script makes one table from the [public file of the register](https://cppa.ca.gov/data_broker_registry/registry.csv): the name, the domain, the email address and the day. For the other 134 companies, take the address from their own privacy page. No company gets a playbook | Each company of the table has an address and its source |
 | SITE-112 | later | `eidolon/pipeline/leaks/brokers.py:35`, `deletion_request`, and the mailbox of UX-17 | After SITE-111 and UX-17. One letter can go to each company, and its text exists. 286 of the 408 brokers with 10 or more requests in a year did at least 95% of them. But some companies get a name and an email address that they do not have yet | The form has a box for the letters, and it is off. It also covers the sites that nobody can search first, such as `peoplewhiz.com`. If the person turns it on, the OK also shows the letter, the number of companies and the file with their names. The server sends the letters after the requests to the sites. It sends them in groups, because Gmail stops at 500 emails in one day. A letter has only the name, the own email address and the state of the person. In California, DROP reaches the register, so only the other companies get a letter. For another person, a company can ask for a signed paper, so the first version is only for "This is me". `status` says who got a letter and who answered, and never says "gone". [Four states got a privacy law in 2026](https://www.multistate.us/insider/2026/10/28/twenty-four-states-now-have-comprehensive-consumer-privacy-laws): Alabama, Louisiana, Oklahoma and Vermont. Check if they go into `_DELETION_STATES` | With an invented mailbox, each company gets one letter. Nobody gets one while the box is off. No letter has another value |
@@ -408,7 +408,6 @@ The sites of each row:
 
 | Group | Row | Sites |
 |---|---|---|
-| Companies, schools and others | SITE-109 | `adstradata.com atdata.com birdeye.com city-data.com classmates.com dexknows.com dnb.com entitycheck.com heartbeat.ai importkey.com mapquest.com maxpreps.com patronview.com thedatatrust.com uloop.com yellowpagesdirectory.com` |
 | No opt-out link in the directory | SITE-110 | `backgroundcheckme.org backgroundchecks.me backgroundchecks.org localcrimenews.com newyorkpublicrecords.org oregonpublicrecords.org people-search.org peoplesearchexpert.com processingbordeaux.org publicrecordscenter.org publicrecordsreviews.com publicsrecords.com top4backgroundchecks.com` |
 
 Sites that get no playbook:
@@ -432,8 +431,11 @@ On none of them can a request remove a page of a person.
 | SITE-107 | `revealphoneowner.com` | It does not answer |
 | SITE-108 | `healthgrades.com` | It shows only doctors, and it names no way to remove a page |
 | SITE-108 | `njpropertyrecords.com opengovwa.com` | They stop the built-in browser with a check for a person. WEB-01 opens them |
+| SITE-109 | `birdeye.com dexknows.com importkey.com mapquest.com` | They show companies, and no people |
+| SITE-109 | `city-data.com uloop.com` | They show only what a member of the site writes |
 
-These sites show no page of a person, so their row is now SITE-111: `openpeoplesearch.com` and `propertyreach.com`.
+These sites show no page of a person, so their row is now SITE-111:
+`adstradata.com`, `atdata.com`, `dnb.com`, `heartbeat.ai`, `openpeoplesearch.com`, `propertyreach.com` and `thedatatrust.com`.
 
 ### Open rows of the old plan
 
