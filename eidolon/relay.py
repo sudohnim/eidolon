@@ -16,35 +16,18 @@ from typing import IO, Any
 from urllib.parse import urlsplit
 
 from eidolon import guard
-from eidolon.core import subjects
 from eidolon.core.logging import configure_logging
-from eidolon.core.optout import OptOut
-from eidolon.core.playbooks import playbook_of, version
-from eidolon.core.request import decision_key
+from eidolon.core.playbooks import playbook_of
 from eidolon.report.sanitize import sanitize_inline
 
 Message = dict[str, Any]
 Send = Callable[[Message], None]
-_LINK = re.compile(r"(?:https?://)?(?:[\w-]+\.)+[a-z]{2,}(?::\d+)?/[^\s\"'<>]+", re.I)
 #: after one of these the open page is not known
 _MOVES = re.compile(r"(browser_)?(navigate_back|tabs(_\w+)?)")
 REFUSED = (
     "eidolon stopped this step: {}. Do not try it in another way. A site gets data "
     "only after the OK of the user for the batch: see get_run."
 )
-
-
-def _approved() -> list[OptOut]:
-    """The pages with an OK of the user for the playbook of today."""
-    return [
-        p
-        for person in subjects.everyone()
-        for p in person.optouts
-        if p.page
-        and p.status in ("approved", "sent")
-        and playbook_of(p.site)
-        and p.playbook == version(p.site)
-    ]
 
 
 def _site_after(site: str, tool: str, step: Message, is_call: bool) -> str:
@@ -111,16 +94,9 @@ class Relay:
             tab = _tab(step)
             site = _site_after(sites.get(tab, ""), name, step, step is given)
             sites[tab] = site
-            if guard.only_reads(name, step):
-                continue
-            pages = {decision_key(p.page) for p in _approved() if p.site == site}
-            if not pages:
-                return f"the user approved no request to {site or 'this page'}"
-            # the url of the call is the form, and each other link is data
-            typed = [str(v) for k, v in step.items() if k != "url" or step is not given]
-            for link in _LINK.findall(" ".join(typed)):
-                if decision_key(link) not in pages:
-                    return f"the user did not approve {link}"
+            if not guard.only_reads(name, step):
+                if reason := guard.without_ok(step, step is given, site):
+                    return reason
         return ""
 
     def _go(self, message: Message) -> None:

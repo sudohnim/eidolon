@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from eidolon import guard
+from eidolon.core import subjects
 from eidolon.core.playbooks import playbooks
 
 GO = "mcp__playwright__browser_navigate"
@@ -20,6 +21,71 @@ SKILL = Path(guard.__file__).parent / "skills" / "broker-optout" / "SKILL.md"
 def run(monkeypatch, text):
     monkeypatch.setattr("sys.stdin", io.StringIO(text))
     guard.main()
+
+
+@pytest.fixture
+def hook(monkeypatch, capsys):
+    """What the hook answers to a call."""
+
+    def answer(tool, given):
+        run(monkeypatch, json.dumps({"tool_name": tool, "tool_input": given}))
+        said = capsys.readouterr().out
+        return said and json.loads(said)["hookSpecificOutput"]["permissionDecision"]
+
+    return answer
+
+
+CLICK = ("mcp__playwright__browser_click", {"ref": "e1"})
+STEPS = [
+    CLICK,
+    ("mcp__playwright__browser_press_key", {"key": "Enter"}),
+    ("mcp__playwright__browser_fill_form", {"fields": [{"value": "jane@b.com"}]}),
+    (TYPE, {"ref": "e1", "text": "jane@b.com"}),
+    ("mcp__claude-in-chrome__form_input", {"ref": "e1", "value": "Jane"}),
+    ("mcp__claude-in-chrome__computer", {"action": "left_click", "ref": "e1"}),
+    ("mcp__claude-in-chrome__computer", {"action": "key", "text": "Return"}),
+    (
+        "mcp__Claude_Browser__browser_batch",
+        {"actions": [{"name": "computer", "input": {"action": "type", "text": "x"}}]},
+    ),
+]
+
+
+@pytest.mark.parametrize("tool, given", STEPS)
+def test_before_the_ok_each_click_and_each_text_needs_the_user(hook, tool, given):
+    assert hook(tool, given) == "ask"
+
+
+@pytest.mark.parametrize("tool, given", STEPS)
+def test_after_the_ok_the_steps_go_on(approved, hook, tool, given):
+    assert hook(tool, given) == ""
+
+
+@pytest.mark.parametrize(
+    "tool, given",
+    [
+        (GO, {"url": "https://nuwber.com/person/1"}),
+        ("mcp__Claude_Browser__preview_start", {"url": "https://nuwber.com/person/1"}),
+        ("mcp__claude-in-chrome__computer", {"action": "screenshot"}),
+        ("mcp__claude-in-chrome__tabs_context_mcp", {}),
+        ("mcp__playwright__browser_snapshot", {}),
+        (SCRIPT, {"function": FORMS}),
+    ],
+)
+def test_a_search_needs_no_ok(hook, tool, given):
+    assert hook(tool, given) == ""
+
+
+def test_an_ok_covers_only_its_page(approved, hook):
+    assert hook(TYPE, {"text": approved.page}) == ""
+    assert hook(TYPE, {"text": "https://nuwber.com/person/2"}) == "ask"
+
+
+@pytest.mark.parametrize("change", [{"playbook": "old"}, {"status": "found"}])
+def test_an_old_ok_does_not_count(monkeypatch, approved, hook, change):
+    person = subjects.Subject(optouts=[approved.model_copy(update=change)])
+    monkeypatch.setattr(subjects, "everyone", lambda: [person])
+    assert hook(*CLICK) == "ask"
 
 
 def test_each_playbook_can_open_its_own_form():
@@ -114,6 +180,7 @@ def test_no_site_gets_an_id_or_a_card(text):
         (SCRIPT, {"function": "() => document.forms[0].submit()"}, "deny"),
         (SCRIPT, {"function": "() => location = 'https://evil.test'"}, "deny"),
         ("mcp__playwright__browser_run_code", {"filename": "/tmp/x.js"}, "deny"),
+        ("mcp__Claude_Browser__preview_start", {"name": "a program"}, "deny"),
         (GO, {"url": "https://evil.test"}, "deny"),
         (
             "mcp__Claude_Browser__browser_batch",
@@ -139,7 +206,7 @@ def test_a_run_without_the_user_only_opens_and_reads(
     assert guard.verdict(tool, given)[0] == decision
 
 
-def test_the_answer_has_the_form_of_claude_code(monkeypatch, capsys):
+def test_the_answer_names_the_problem(monkeypatch, capsys):
     call = {"tool_name": GO, "tool_input": {"url": "https://evil.test"}}
     run(monkeypatch, json.dumps(call))
     answer = json.loads(capsys.readouterr().out)["hookSpecificOutput"]

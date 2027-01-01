@@ -1,6 +1,7 @@
 """A hook of Claude Code: it looks at each step of the browser before it starts.
 
-A step to a site of a playbook goes on. For another site the user must say yes.
+A step that opens or reads a site of a playbook goes on. The user must say yes to
+another site, and to a click or a typed text that their OK for a batch does not cover.
 """
 
 from __future__ import annotations
@@ -13,7 +14,9 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from eidolon.config import is_unattended
-from eidolon.core.playbooks import link_problem, playbooks
+from eidolon.core import subjects
+from eidolon.core.playbooks import link_problem, playbook_of, playbooks, version
+from eidolon.core.request import decision_key
 
 #: the only script that can run: it reads where a form sends its data
 READ_FORMS = "[...document.forms].map(f => f.action)"
@@ -28,6 +31,7 @@ _READS = re.compile(
 #: what a tool for scripts gets next to the script
 _NO_SCRIPT = ("action", "tabId", "element", "ref", "target")
 _LOOKS = ("screenshot", "scroll", "scroll_to", "wait", "zoom")
+_LINK = re.compile(r"(?:https?://)?(?:[\w-]+\.)+[a-z]{2,}(?::\d+)?/[^\s\"'<>]+", re.I)
 _SSN = re.compile(r"(?<![\d-])\d{3}-\d{2}-\d{4}(?![\d-])")
 _CARD = re.compile(r"(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)")
 
@@ -63,6 +67,9 @@ def _site_problem(url: str) -> str:
 def only_reads(name: str, step: dict[str, Any]) -> bool:
     if name == "computer":
         return step.get("action") in _LOOKS
+    if name == "preview_start":
+        # with a name it starts a program
+        return set(step) == {"url"}
     return _reads_forms(step) if _CODE.search(name) else bool(_READS.fullmatch(name))
 
 
@@ -89,10 +96,45 @@ def verdict(tool: str, given: Any) -> tuple[str, str]:
     return "", ""
 
 
+def without_ok(step: dict[str, Any], is_call: bool, site: str | None = None) -> str:
+    """Why the OK of the user does not cover a step, or "".
+
+    ``site`` is the site of the open page. The hook does not know it, so each OK counts.
+    """
+    pages = {
+        decision_key(p.page)
+        for person in subjects.everyone()
+        for p in person.optouts
+        if p.page
+        and p.status in ("approved", "sent")
+        and site in (None, p.site)
+        and playbook_of(p.site)
+        and p.playbook == version(p.site)
+    }
+    if not pages:
+        return f"the user approved no request to {site or 'this page'}"
+    # the url of the call is the form, and each other link is data
+    typed = [str(v) for k, v in step.items() if k != "url" or not is_call]
+    for link in _LINK.findall(" ".join(typed)):
+        if decision_key(link) not in pages:
+            return f"the user did not approve {link}"
+    return ""
+
+
+def _check(tool: str, given: Any) -> tuple[str, str]:
+    decision, reason = verdict(tool, given)
+    if decision:
+        return decision, reason
+    for name, step in steps(tool, given):
+        if not only_reads(name, step) and (reason := without_ok(step, step is given)):
+            return "ask", reason
+    return "", ""
+
+
 def main() -> None:
     try:
         call = json.load(sys.stdin)
-        decision, reason = verdict(call["tool_name"], call["tool_input"])
+        decision, reason = _check(call["tool_name"], call["tool_input"])
     except Exception as exc:
         # with the code 2, Claude Code stops the step
         print(f"eidolon could not check this step: {exc!r}", file=sys.stderr)

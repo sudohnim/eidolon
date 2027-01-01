@@ -13,6 +13,9 @@ os.environ["TEST_MODE"] = "true"
 os.environ["RESULTS_OUTPUT_PATH"] = tempfile.mkdtemp(prefix="eidolon-tests-")
 
 from eidolon import config  # noqa: E402
+from eidolon.core import subjects  # noqa: E402
+from eidolon.core.optout import OptOut  # noqa: E402
+from eidolon.core.playbooks import version  # noqa: E402
 
 os.environ |= dict.fromkeys(config.SOURCE_KEYS, "test")
 
@@ -23,6 +26,20 @@ def output_folder(tmp_path_factory, monkeypatch):
     folder = tmp_path_factory.mktemp("output")
     monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(folder))
     return folder
+
+
+@pytest.fixture
+def approved(monkeypatch):
+    """The user said yes to one request, to nuwber.com."""
+    page = OptOut(
+        site="nuwber.com",
+        page="https://nuwber.com/person/1",
+        status="approved",
+        playbook=version("nuwber.com"),
+    )
+    person = subjects.Subject(optouts=[page])
+    monkeypatch.setattr(subjects, "everyone", lambda: [person])
+    return page
 
 
 @pytest.fixture

@@ -163,8 +163,8 @@ The hook `.githooks/pre-commit` runs the same checks on the staged files. `bin/s
 | `eidolon/main.py`, `eidolon/commands.py`, `eidolon/fix.py` | The options, a scan, and the commands after a scan |
 | `eidolon/mcp/server.py` | The tools of the MCP server |
 | `eidolon/mcp/questions.py` | What the server asks the user itself, before a tool runs |
-| `eidolon/guard.py` | The hook that checks each step of the browser in Claude Code |
-| `eidolon/relay.py` | `eidolon-browser`: the same check, and the OK of the user, for a client without the hook |
+| `eidolon/guard.py` | The hook that checks each step of the browser in Claude Code, and the rules of both checks |
+| `eidolon/relay.py` | `eidolon-browser`: the same check for a client without the hook. It also knows the open site |
 | `eidolon/core/` | The models and the rules: findings, leaks, scans on disk |
 | `eidolon/app/` | What starts a scan: one person, a batch, a job in the background |
 | `eidolon/sources/` | One file for each source |

@@ -7,23 +7,11 @@ import sys
 import pytest
 
 from eidolon.core import subjects
-from eidolon.core.optout import OptOut
-from eidolon.core.playbooks import version
 from eidolon.relay import Relay
 from tests.test_guard import SCRIPTS
 
 FORM, PAGE = "https://nuwber.com/removal/link", "https://nuwber.com/person/1"
 OTHER = "https://nuwber.com/person/2"
-
-
-@pytest.fixture
-def approved(monkeypatch):
-    page = OptOut(
-        site="nuwber.com", page=PAGE, status="approved", playbook=version("nuwber.com")
-    )
-    person = subjects.Subject(optouts=[page])
-    monkeypatch.setattr(subjects, "everyone", lambda: [person])
-    return page
 
 
 @pytest.fixture
@@ -114,15 +102,6 @@ def test_each_tab_has_its_own_site(approved):
     batch = [{"name": "computer", "input": {**click, "tabId": n}} for n in (1, 2)]
     assert client.step("browser_batch", actions=batch[:1])
     assert not client.step("browser_batch", actions=batch)
-
-
-@pytest.mark.parametrize("change", [{"playbook": "old"}, {"status": "found"}])
-def test_an_old_ok_does_not_count(monkeypatch, approved, change):
-    person = subjects.Subject(optouts=[approved.model_copy(update=change)])
-    monkeypatch.setattr(subjects, "everyone", lambda: [person])
-    client = Client()
-    client.step("browser_navigate", url=FORM)
-    assert not client.step("browser_click", ref="e1")
 
 
 @pytest.mark.parametrize("tool, given", SCRIPTS)

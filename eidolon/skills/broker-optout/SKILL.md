@@ -44,7 +44,7 @@ If the user gives no email address, search all sites, and prepare only the reque
 
 Call `get_run(scan_id)`, do its `step`, record the result, and take the next step that the tool returns.
 
-1. `search`: open the search link of each site. Record each page with `add_page`, then `found` or `not found` with `update_run`.
+1. `search`: open the search link of each site. Record each page with `add_page`, then `found` or `not found` with `update_run`. Only open and read pages: before the OK, eidolon asks the user about each click and each typed text.
 2. `ask`: use the skill `confirm-identity` for these pages.
 3. `approve`: read the playbook of each site, and show one batch: each site, each page, the names of the fields, and who gets them. Say which steps nobody can take back. Ask one time, and call `approve_batch(scan_id, batch)` with only what the user saw. If the user takes out a site, leave it out. The server can ask the user again: only their answer there counts.
 4. `send`: do the steps of each playbook, without another question. First do all sites that need nobody. Then do the sites that need the user, in groups, as below. Stop only for a case in the tables below.

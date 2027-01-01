@@ -351,7 +351,8 @@ def _run(case, plugin, folder, model, client):
                 stdin=subprocess.DEVNULL,
                 stdout=out,
                 stderr=subprocess.STDOUT,
-                env=os.environ | alone | more,
+                # the hook reads the OK of the user from the same folder
+                env=os.environ | env | more,
                 timeout=600,
             )
         except subprocess.TimeoutExpired:
