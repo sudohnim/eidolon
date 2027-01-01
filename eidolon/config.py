@@ -13,24 +13,6 @@ from eidolon import __version__
 HOME = Path.home() / ".eidolon"
 
 
-def load_env_files() -> None:
-    """Read ``.env`` from the working folder, the clone and the home folder.
-
-    The first value of a variable wins. A relative output folder is relative to
-    the ``.env`` that names it.
-    """
-    for folder in (Path.cwd(), Path(__file__).parents[1], HOME):
-        for key, value in dotenv_values(folder / ".env").items():
-            if not value:
-                continue
-            if key == "RESULTS_OUTPUT_PATH" and not value.startswith("#"):
-                value = str(folder / Path(value).expanduser())
-            os.environ.setdefault(key, value)
-
-
-load_env_files()
-
-
 @dataclass(frozen=True)
 class Variable:
     """One variable of ``.env``. A key also says which source it opens."""
@@ -94,6 +76,25 @@ VARIABLES: dict[str, Variable] = {
 }
 
 SOURCE_KEYS = {name: v for name, v in VARIABLES.items() if v.opens}
+
+
+def load_env_files() -> None:
+    """Read our variables from the ``.env`` of the clone and of the home folder.
+
+    The working folder can be from a stranger, so nobody reads its ``.env``.
+    The first value of a variable wins. A relative output folder is relative to
+    the ``.env`` that names it.
+    """
+    for folder in (Path(__file__).parents[1], HOME):
+        for key, value in dotenv_values(folder / ".env").items():
+            if not value or not key.startswith(tuple(VARIABLES)):
+                continue
+            if key == "RESULTS_OUTPUT_PATH" and not value.startswith("#"):
+                value = str(folder / Path(value).expanduser())
+            os.environ.setdefault(key, value)
+
+
+load_env_files()
 
 
 def validate():

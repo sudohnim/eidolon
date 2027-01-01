@@ -13,6 +13,7 @@ from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
+from mcp.server.fastmcp.server import Settings
 from mcp.types import (
     ClientCapabilities,
     ElicitationCapability,
@@ -127,6 +128,8 @@ Scan only the user, or a person who agreed. """
 #: the longest text of a page in the JSON
 MAX_TEXT = 500
 
+# the library reads the .env of the working folder, and a stranger can write it
+Settings.model_config["env_file"] = None
 mcp = _Server(
     "eidolon", instructions=WORKFLOW + UNTRUSTED, lifespan=_protocol_only_stdout
 )

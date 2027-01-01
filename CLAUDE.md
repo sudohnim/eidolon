@@ -40,7 +40,7 @@ Each scan needs `--authorized-by` and `--reason`. Both go to `audit.log.jsonl`.
 `uv run eidolon --help` lists all options.
 
 `eidolon/config.py` has each variable, its default and the source that it opens.
-`.env` is read from the working folder, the clone and `~/.eidolon`, in this order.
+`.env` is read from the clone and `~/.eidolon`, in this order, and never from the working folder.
 Each key is optional.
 
 ---
