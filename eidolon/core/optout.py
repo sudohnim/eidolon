@@ -85,6 +85,8 @@ class OptOut(BaseModel):
     by_user: bool = False
     #: since when a search does not show it, until the user says that it is gone
     missing: datetime | None = None
+    #: the needs of the form that the user did not say
+    lacks: list[str] = Field(default=[], exclude=True)
 
     @property
     def shown(self) -> str:
@@ -132,7 +134,8 @@ def seen_pages(state: ScanState) -> list[tuple[OptOut, BrokerRecord, bool]]:
     looked at it in a browser."""
     out = []
     for f in state.findings_of(BrokerExposure):
-        if not (playbook := playbook_of(f.domain)):
+        playbook = playbook_of(f.domain)
+        if not playbook or f.payload.get("other_person"):
             continue
         # the user said so, or the name, the age and the city agree
         sure = f.confidence == Confidence.CONFIRMED or f.payload.get("clear")

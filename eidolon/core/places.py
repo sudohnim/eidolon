@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from bisect import bisect
 from difflib import get_close_matches
 from typing import Iterable
 
@@ -98,6 +99,24 @@ def state_code(state: str) -> str:
     words = words.removesuffix(" state")
     code = words.replace(" ", "")
     return STATES.get(words) or (code if code in STATES.values() else "")
+
+
+#: the first three digits of a ZIP code, and the state from there on
+_ZIPS = re.findall(
+    r"(\d{3})([a-z]*)",
+    "000 005ny 006pr 008 009pr 010ma 028ri 030nh 039me 050vt 055ma 056vt 060ct 070nj "
+    "090 100ny 150pa 197de 200dc 201va 202dc 206md 220va 247wv 270nc 290sc 300ga 320fl "
+    "340 341fl 350al 370tn 386ms 398ga 400ky 430oh 460in 480mi 500ia 530wi 550mn 569 "
+    "570sd 580nd 590mt 600il 630mo 660ks 680ne 700la 716ar 730ok 733tx 734ok 750tx "
+    "800co 820wy 832id 840ut 850az 870nm 885tx 889nv 900ca 962 967hi 969 970or 980wa "
+    "995ak",
+)
+
+
+def zip_state(zip_code: str) -> str:
+    """The code of the state of a ZIP code. A few ZIP codes cross a border."""
+    at = bisect(_ZIPS, (zip_code[:3], "zz")) - 1
+    return _ZIPS[at][1] if zip_code else ""
 
 
 def similar_states(text: str) -> list[str]:

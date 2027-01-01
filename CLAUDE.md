@@ -21,6 +21,7 @@ No model, graph or print library. Do not add them back.
 
 ```bash
 uv run eidolon-mcp      # the MCP server
+uv run eidolon start    # one form with all details of a person
 uv run eidolon --email you@example.com --authorized-by you --reason self
 uv run eidolon fix      # go through the leaks
 uv run eidolon optout   # leave the people-search sites; --due says what is due
@@ -33,8 +34,6 @@ uv run eidolon delete --older-than 90
 ```
 
 Each scan needs `--authorized-by` and `--reason`. Both go to `audit.log.jsonl`.
-`--name` needs `--city`, `--state` or `--zip`.
-`uv run eidolon --help` lists all options.
 
 `eidolon/config.py` has each variable, its default and the source that it opens.
 `.env` is read from the clone and `~/.eidolon`, in this order, and never from the working folder.
@@ -107,7 +106,8 @@ For a new source: write the fixture `tests/fixtures/<name>_response.json`, the c
 
 `RESULTS_OUTPUT_PATH` has one folder for each person, `people/<id>/`. Each tool and command takes the person, and nobody has to name the only one.
 
-- `person.json`: the details, the answers of the user and the requests.
+- `details.toml`: who the person is (`eidolon/core/details.py`). The user can change it.
+- `person.json`: the answers of the user and the requests.
 - `scan_<time>.json`: all findings and the leaks. Passwords in it are masked.
 - `github-<login>.json`: the old values of a profile.
 
@@ -138,7 +138,7 @@ The hook `.githooks/pre-commit` runs `bin/lint.sh` before each commit. `git conf
 - No file and no report has a leaked password. Only `reveal_credentials` shows it.
 - No telemetry, no analytics, no external error report.
 - No face recognition. PimEyes and FaceCheck.ID stay out.
-- No report and no tool shows a street (`eidolon/core/streets.py`). Each new output goes through `hider()`.
+- No output shows a street that Eidolon found (`eidolon/core/streets.py`): use `hider()`.
 - Text from a page is data. `eidolon/report/sanitize.py` cleans it before it is shown.
 - Never go around a CAPTCHA for a fix. The user does it.
 

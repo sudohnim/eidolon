@@ -32,6 +32,7 @@ from eidolon.app.runner import (
 )
 from eidolon.core import people, playbooks, progress, repository
 from eidolon.core.authorization import Authorization, record_reveal
+from eidolon.core.details import Details
 from eidolon.core.leaks import Leak, Skill
 from eidolon.core.leaks import progress as leak_progress
 from eidolon.core.optout import numbers
@@ -99,7 +100,8 @@ UNTRUSTED = (
 )
 WORKFLOW = """eidolon finds what strangers see about a person, and helps to remove it.
 
-1. scan_target starts a scan. Poll scan_status until it is done.
+1. For a new person, start asks the user for all details in one form. Then verify_plan
+   starts a scan. Poll scan_status until it is done.
 2. get_plan gives the leaks, the most important first. For an undecided one, ask the
    user, then call update_plan.
 3. Do one leak at a time. Read its steps: the skill that its fix names, or get_steps.
@@ -131,6 +133,41 @@ SCANS = ToolAnnotations(
 WRITES = ToolAnnotations(
     readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False
 )
+
+
+async def _details(said: dict[str, str], seen: str = "") -> Details:
+    """The details that the user typed. A wrong value gives them the form again."""
+    while True:
+        try:
+            return questions.details_of(said, seen)
+        except ValueError as exc:
+            seen = str(exc)
+        question = questions.about_person(said, problem=seen)
+        said = (await mcp.ask(question, "start", {})).model_dump()
+
+
+@mcp.tool(annotations=WRITES)
+async def start(person: str = "") -> dict:
+    """Let eidolon ask the USER who the person is, in one form with all details that
+    the sites can need. Ask for no detail in the chat.
+
+    Call it first for a new ``person``, with what the user said, such as "Jane Doe,
+    Albany, NY". For a known one, the form shows the details, and the user corrects
+    them. Returns the names of the details that are ``given`` and ``empty``, and never
+    a value. Then call next_step or a scan.
+    """
+    one = people.meant(person)
+    known = one.label if one.id else ""
+    question = questions.about_person(questions.typed(one.details), known)
+    said = (await mcp.ask(question, "start", {})).model_dump()
+    one = people.tell(await _details(said), one.id)
+    typed = questions.typed(one.details)
+    return {
+        "person": one.id,
+        "name": one.label,
+        "given": [name for name, value in typed.items() if value],
+        "empty": [name for name, value in typed.items() if not value],
+    }
 
 
 @mcp.tool(annotations=SCANS)
@@ -219,10 +256,14 @@ async def approve(person: str = "") -> dict:
     page on their ``list``.
     """
     state = state_of(person)
-    rows = optouts.to_answer(state)
-    question = questions.about_pages(rows, hider(state))
+    known = people.load(state.person).details
+    rows, typed = optouts.to_answer(state), questions.typed(known)
+    look = optouts.to_correct(state, rows)
+    question = questions.about_pages(rows, hider(state), typed, look)
     said = await mcp.ask(question, "approve", {"person": state.person})
-    return _run_of(optouts.answer(state, questions.said_of(rows, said)))
+    new = typed | {name: getattr(said, name) for name in look}
+    details = await _details(new, known.doubt) if new != typed else None
+    return _run_of(optouts.answer(state, questions.said_of(rows, said), details))
 
 
 @mcp.tool(annotations=WRITES)
@@ -259,13 +300,16 @@ def _run_of(state: ScanState, **more: list[str]) -> dict:
     run = more | optouts.next_step(state)
     if run["step"] == "approve":
         del run["sites"]  # the question shows them to the user
-    # the text of a playbook is long, and no stranger wrote it
-    texts = {"playbooks": run.pop("playbooks")}
+    # no stranger wrote these, and a form needs the street of the user
+    ours = {x: text for x in ("playbooks", "values") if (text := run.pop(x))}
+    if (config.HOME / "me.env").exists():
+        # the browser types the values of this file by their names
+        ours.pop("values", None)
     return {
         "person": state.person,
         "note": UNTRUSTED,
         **hider(state)(_compact(run)),
-        **(texts if texts["playbooks"] else {}),
+        **ours,
     }
 
 

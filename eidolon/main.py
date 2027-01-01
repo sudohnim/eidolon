@@ -6,7 +6,11 @@ import sys
 
 from eidolon import config
 
-AFTER_A_SCAN = {"fix", "optout", "mail-filter", "undo", "verify", "report", "delete"}
+#: the words that start a command. All other options start a scan
+COMMANDS = {
+    *("start", "fix", "optout", "verify", "report", "delete"),
+    *("undo", "mail-filter"),
+}
 
 
 def _validate_concurrency(value: str) -> int:
@@ -63,7 +67,6 @@ a ';' separates them. A key can come two times when its flag is repeatable.
     )
     p.add_argument(
         "--zip",
-        dest="zip_code",
         metavar="ZIP",
         help="Target zip code",
     )
@@ -108,9 +111,9 @@ a ';' separates them. A key can come two times when its flag is repeatable.
         help="The middle name of the target, or its first letter",
     )
     facts.add_argument(
-        "--birth-year",
-        metavar="YEAR",
-        help="The birth year of the target",
+        "--birth-date",
+        metavar="DATE",
+        help="The birth date of the target, such as 1980-02-28, or only the year",
     )
     closing = p.add_argument_group(
         "close the leaks",
@@ -161,7 +164,7 @@ a ';' separates them. A key can come two times when its flag is repeatable.
 
 def main():
     os.umask(0o077)  # reports hold personal data
-    if set(sys.argv[1:2]) & AFTER_A_SCAN:
+    if set(sys.argv[1:2]) & COMMANDS:
         from eidolon import fix
 
         return fix.main(sys.argv[1:])

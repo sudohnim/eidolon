@@ -43,7 +43,9 @@ def test_the_old_files_of_a_person_go_into_one_folder(output_folder):
     assert (person.id, person.label) == ("abcd1234", "Test User, San Francisco, CA")
     assert (person.not_mine, person.optouts) == (["1 Oak St"], [PAGE])
     left = [x for x in output_folder.rglob("*") if x.is_file()]
+    assert person.details.email == "testuser@example.com"
     assert sorted(x.name for x in left if x.name != "lock.db") == [
+        "details.toml",
         "person.json",
         "scan_2026-12-24T100000_000000.json",
         "scan_2026-12-24T100000_000000.pdf",

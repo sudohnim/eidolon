@@ -1,5 +1,27 @@
 [
   {
+    "name": "start",
+    "description": "Let eidolon ask the USER who the person is, in one form with all details that\nthe sites can need. Ask for no detail in the chat.\n\nCall it first for a new ``person``, with what the user said, such as \"Jane Doe,\nAlbany, NY\". For a known one, the form shows the details, and the user corrects\nthem. Returns the names of the details that are ``given`` and ``empty``, and never\na value. Then call next_step or a scan.",
+    "inputSchema": {
+      "properties": {
+        "person": {
+          "default": "",
+          "title": "Person",
+          "type": "string"
+        }
+      },
+      "title": "startArguments",
+      "type": "object"
+    },
+    "annotations": {
+      "title": null,
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "scan_target",
     "description": "Start a scan of one person. Returns immediately with the id of the ``person``.\n\n``authorized_by`` (the operator) and ``reason`` (why this person is scanned)\nare REQUIRED: a scan is about a real person, so each one is in the audit log.\n\nThe scan runs in the background and usually takes less than a minute. Poll\nscan_status until it reports \"done\", then call get_plan. At most 3 scans run at a\ntime. Leaked credentials are never in the result: use reveal_credentials for\nthose.",
     "inputSchema": {
@@ -8,92 +30,110 @@
           "additionalProperties": false,
           "description": "One person to scan. Give an email, a phone, a name or a username. A name\nalone also needs a city, a state or a zip code.",
           "properties": {
+            "name": {
+              "default": "",
+              "description": "Without the middle name.",
+              "title": "First and last name",
+              "type": "string"
+            },
+            "middle_name": {
+              "default": "",
+              "description": "Or its first letter. It tells this person from others with the same name.",
+              "title": "Middle name",
+              "type": "string"
+            },
+            "other_names": {
+              "default": [],
+              "description": "For example an earlier last name.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Other names",
+              "type": "array"
+            },
+            "birth_date": {
+              "default": "",
+              "description": "For example 1980-02-28. The year alone helps to find the pages, but the forms need the full date.",
+              "title": "Birth date",
+              "type": "string"
+            },
             "email": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": null,
-              "title": "Email"
+              "default": "",
+              "description": "The sites send their answers to it, so the person must be able to open this mailbox.",
+              "title": "Email address",
+              "type": "string"
             },
             "phone": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": null,
-              "title": "Phone"
+              "default": "",
+              "description": "For example (518) 555-0123.",
+              "title": "Phone number",
+              "type": "string"
             },
-            "name": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": null,
-              "description": "The full name",
-              "title": "Name"
-            },
-            "username": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": null,
-              "description": "A username that the person uses, without the @",
-              "title": "Username"
+            "address": {
+              "default": "",
+              "description": "For example 12 Oak St. One wrong digit, and a site finds nobody.",
+              "title": "House number and street",
+              "type": "string"
             },
             "city": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": null,
-              "title": "City"
+              "default": "",
+              "description": "Where the person lives now.",
+              "title": "City",
+              "type": "string"
             },
             "state": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": null,
-              "description": "A state, such as CA or California",
-              "title": "State"
+              "default": "",
+              "description": "For example NY or New York.",
+              "title": "State",
+              "type": "string"
             },
-            "zip_code": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": null,
-              "title": "Zip Code"
+            "zip": {
+              "default": "",
+              "description": "For example 12207.",
+              "title": "ZIP code",
+              "type": "string"
+            },
+            "past_places": {
+              "default": [],
+              "description": "For example Reno, NV; Troy, NY. Many pages show an old city. No site gets them.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Earlier cities",
+              "type": "array"
+            },
+            "relatives": {
+              "default": [],
+              "description": "Their full names. The pages show them too. No site gets them.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Two relatives",
+              "type": "array"
+            },
+            "username": {
+              "default": "",
+              "description": "Only a scan for leaks needs it, without the @.",
+              "title": "Username",
+              "type": "string"
+            },
+            "employers": {
+              "default": [],
+              "description": "Only a scan for leaks compares them. No site gets them.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Employers",
+              "type": "array"
+            },
+            "schools": {
+              "default": [],
+              "description": "Only a scan for leaks compares them. No site gets them.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Schools",
+              "type": "array"
             },
             "orgs": {
               "default": [],
@@ -121,59 +161,6 @@
               },
               "title": "Not Mine",
               "type": "array"
-            },
-            "employers": {
-              "default": [],
-              "description": "Facts that the USER gave, such as this one, tell people with one name apart. No source gets them, and later scans remember them.",
-              "items": {
-                "type": "string"
-              },
-              "title": "Employers",
-              "type": "array"
-            },
-            "schools": {
-              "default": [],
-              "items": {
-                "type": "string"
-              },
-              "title": "Schools",
-              "type": "array"
-            },
-            "past_places": {
-              "default": [],
-              "description": "Earlier cities, states or countries",
-              "items": {
-                "type": "string"
-              },
-              "title": "Past Places",
-              "type": "array"
-            },
-            "relatives": {
-              "default": [],
-              "description": "The full names of relatives",
-              "items": {
-                "type": "string"
-              },
-              "title": "Relatives",
-              "type": "array"
-            },
-            "middle_name": {
-              "default": "",
-              "description": "The middle name, or its first letter",
-              "title": "Middle Name",
-              "type": "string"
-            },
-            "birth_year": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": null,
-              "title": "Birth Year"
             },
             "hide": {
               "default": [],
@@ -410,7 +397,8 @@
             },
             "age": {
               "default": "",
-              "maxLength": 20,
+              "description": "With the month of birth if the page shows it, such as '41, born in March 1985'",
+              "maxLength": 40,
               "title": "Age",
               "type": "string"
             },
@@ -661,7 +649,8 @@
             },
             "age": {
               "default": "",
-              "maxLength": 20,
+              "description": "With the month of birth if the page shows it, such as '41, born in March 1985'",
+              "maxLength": 40,
               "title": "Age",
               "type": "string"
             },
@@ -784,92 +773,110 @@
           "additionalProperties": false,
           "description": "One person to scan. Give an email, a phone, a name or a username. A name\nalone also needs a city, a state or a zip code.",
           "properties": {
+            "name": {
+              "default": "",
+              "description": "Without the middle name.",
+              "title": "First and last name",
+              "type": "string"
+            },
+            "middle_name": {
+              "default": "",
+              "description": "Or its first letter. It tells this person from others with the same name.",
+              "title": "Middle name",
+              "type": "string"
+            },
+            "other_names": {
+              "default": [],
+              "description": "For example an earlier last name.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Other names",
+              "type": "array"
+            },
+            "birth_date": {
+              "default": "",
+              "description": "For example 1980-02-28. The year alone helps to find the pages, but the forms need the full date.",
+              "title": "Birth date",
+              "type": "string"
+            },
             "email": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": null,
-              "title": "Email"
+              "default": "",
+              "description": "The sites send their answers to it, so the person must be able to open this mailbox.",
+              "title": "Email address",
+              "type": "string"
             },
             "phone": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": null,
-              "title": "Phone"
+              "default": "",
+              "description": "For example (518) 555-0123.",
+              "title": "Phone number",
+              "type": "string"
             },
-            "name": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": null,
-              "description": "The full name",
-              "title": "Name"
-            },
-            "username": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": null,
-              "description": "A username that the person uses, without the @",
-              "title": "Username"
+            "address": {
+              "default": "",
+              "description": "For example 12 Oak St. One wrong digit, and a site finds nobody.",
+              "title": "House number and street",
+              "type": "string"
             },
             "city": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": null,
-              "title": "City"
+              "default": "",
+              "description": "Where the person lives now.",
+              "title": "City",
+              "type": "string"
             },
             "state": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": null,
-              "description": "A state, such as CA or California",
-              "title": "State"
+              "default": "",
+              "description": "For example NY or New York.",
+              "title": "State",
+              "type": "string"
             },
-            "zip_code": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": null,
-              "title": "Zip Code"
+            "zip": {
+              "default": "",
+              "description": "For example 12207.",
+              "title": "ZIP code",
+              "type": "string"
+            },
+            "past_places": {
+              "default": [],
+              "description": "For example Reno, NV; Troy, NY. Many pages show an old city. No site gets them.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Earlier cities",
+              "type": "array"
+            },
+            "relatives": {
+              "default": [],
+              "description": "Their full names. The pages show them too. No site gets them.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Two relatives",
+              "type": "array"
+            },
+            "username": {
+              "default": "",
+              "description": "Only a scan for leaks needs it, without the @.",
+              "title": "Username",
+              "type": "string"
+            },
+            "employers": {
+              "default": [],
+              "description": "Only a scan for leaks compares them. No site gets them.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Employers",
+              "type": "array"
+            },
+            "schools": {
+              "default": [],
+              "description": "Only a scan for leaks compares them. No site gets them.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Schools",
+              "type": "array"
             },
             "orgs": {
               "default": [],
@@ -897,59 +904,6 @@
               },
               "title": "Not Mine",
               "type": "array"
-            },
-            "employers": {
-              "default": [],
-              "description": "Facts that the USER gave, such as this one, tell people with one name apart. No source gets them, and later scans remember them.",
-              "items": {
-                "type": "string"
-              },
-              "title": "Employers",
-              "type": "array"
-            },
-            "schools": {
-              "default": [],
-              "items": {
-                "type": "string"
-              },
-              "title": "Schools",
-              "type": "array"
-            },
-            "past_places": {
-              "default": [],
-              "description": "Earlier cities, states or countries",
-              "items": {
-                "type": "string"
-              },
-              "title": "Past Places",
-              "type": "array"
-            },
-            "relatives": {
-              "default": [],
-              "description": "The full names of relatives",
-              "items": {
-                "type": "string"
-              },
-              "title": "Relatives",
-              "type": "array"
-            },
-            "middle_name": {
-              "default": "",
-              "description": "The middle name, or its first letter",
-              "title": "Middle Name",
-              "type": "string"
-            },
-            "birth_year": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "default": null,
-              "title": "Birth Year"
             },
             "hide": {
               "default": [],

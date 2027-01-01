@@ -7,86 +7,25 @@ an error before the scan starts.
 from __future__ import annotations
 
 import re
-from datetime import date
-from typing import Annotated, Any
+from typing import Annotated
 
 from pydantic import (
     AfterValidator,
-    BaseModel,
     BeforeValidator,
-    ConfigDict,
     Field,
     ValidationError,
     model_validator,
 )
 
+from eidolon.core.details import (
+    Details,
+    clean_email,
+    clean_name,
+    clean_phone,
+    clean_username,
+)
 from eidolon.core.domains import domain_of
-from eidolon.core.phones import e164
-from eidolon.core.places import similar_states, state_code
-from eidolon.core.state import HideKind, InputClassification, KnownFacts
-
-_EMAIL_RE = re.compile(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}")
-
-
-def is_email(value: str) -> bool:
-    return bool(_EMAIL_RE.fullmatch(value))
-
-
-def _words(value: str) -> str:
-    """One space between words, and no signs that a name does not have."""
-    return re.sub(r"[^\w\s\-']", "", " ".join(value.split()))
-
-
-def _email(value: str) -> str:
-    v = value.strip().lower()
-    if not is_email(v):
-        raise ValueError(f"invalid email address: {value!r}")
-    return v
-
-
-def _phone(value: str) -> str:
-    if not (number := e164(value)):
-        raise ValueError(
-            f"not a valid phone number: {value!r}. A number outside the USA needs "
-            "its country code, such as +44"
-        )
-    return number
-
-
-def _name(value: str) -> str:
-    if len(v := _words(value)) < 2:
-        raise ValueError(f"name too short: {value!r}")
-    return v
-
-
-def _username(value: str) -> str:
-    v = value.strip().lstrip("@")
-    if not re.fullmatch(r"[\w.\-]{2,64}", v):
-        raise ValueError(f"invalid username: {value!r}")
-    return v
-
-
-def _word(value: str) -> str:
-    if not (v := _words(value)):
-        raise ValueError(f"not a name: {value!r}")
-    return v
-
-
-def _state(value: str) -> str:
-    """The code of a US state, or the name of another region."""
-    if code := state_code(value):
-        return code.upper()
-    if names := similar_states(value):
-        meant = " or ".join(names)
-        raise ValueError(f"unknown state: {value!r}. Do you mean {meant}?")
-    return _word(value)
-
-
-def _zip(value: str) -> str:
-    v = re.sub(r"\D", "", value)
-    if len(v) not in (5, 9):
-        raise ValueError(f"zip code must be 5 or 9 digits: {value!r}")
-    return v[:5]
+from eidolon.core.state import HideKind
 
 
 def _org(value: str) -> str:
@@ -115,57 +54,13 @@ def decision_key(text: str) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", text))
 
 
-def normalize_fact(value: str) -> str:
-    """An employer, a school, a place or a company."""
-    v = " ".join(value.split())
-    if not 2 <= len(v) <= 100:
-        raise ValueError(f"not a valid name: {value!r}")
-    return v
-
-
-def _birth_year(value: int) -> int:
-    if not 1900 <= value <= date.today().year:
-        raise ValueError(f"birth year must have 4 digits: {value}")
-    return value
-
-
-Text = Annotated[str, AfterValidator(normalize_fact)]
 Decision = Annotated[str, AfterValidator(normalize_decision)]
 Hide = Annotated[HideKind, BeforeValidator(lambda v: str(v).strip().lower())]
-
-
-class Details(BaseModel):
-    """Who a person is."""
-
-    email: Annotated[str, AfterValidator(_email)] | None = None
-    phone: Annotated[str, AfterValidator(_phone)] | None = None
-    name: Annotated[str, AfterValidator(_name)] | None = Field(
-        default=None, description="The full name"
-    )
-    username: Annotated[str, AfterValidator(_username)] | None = Field(
-        default=None, description="A username that the person uses, without the @"
-    )
-    city: Annotated[str, AfterValidator(_word)] | None = None
-    state: Annotated[str, AfterValidator(_state)] | None = Field(
-        default=None, description="A state, such as CA or California"
-    )
-    zip_code: Annotated[str, AfterValidator(_zip)] | None = None
-
-    def identifiers(self) -> list[InputClassification]:
-        """The values that a scan searches, the most exact one first."""
-        given = [(k, getattr(self, k)) for k in ("email", "phone", "name", "username")]
-        return [
-            InputClassification.model_validate({"type": kind, "value": value})
-            for kind, value in given
-            if value
-        ]
 
 
 class ScanRequest(Details):
     """One person to scan. Give an email, a phone, a name or a username. A name
     alone also needs a city, a state or a zip code."""
-
-    model_config = ConfigDict(extra="forbid")
 
     orgs: list[Annotated[str, AfterValidator(_org)]] = Field(
         default=[],
@@ -182,20 +77,6 @@ class ScanRequest(Details):
         description="Profile links, addresses and employers from a report that the "
         "USER said are another person's. Later scans remember them.",
     )
-    employers: list[Text] = Field(
-        default=[],
-        description="Facts that the USER gave, such as this one, tell people with "
-        "one name apart. No source gets them, and later scans remember them.",
-    )
-    schools: list[Text] = []
-    past_places: list[Text] = Field(
-        default=[], description="Earlier cities, states or countries"
-    )
-    relatives: list[Text] = Field(default=[], description="The full names of relatives")
-    middle_name: Annotated[str, AfterValidator(_word)] = Field(
-        default="", description="The middle name, or its first letter"
-    )
-    birth_year: Annotated[int, AfterValidator(_birth_year)] | None = None
     hide: list[Hide] = Field(
         default=[],
         description="What the USER wants to keep private. The scan then finds the "
@@ -207,30 +88,19 @@ class ScanRequest(Details):
         "Default: each one.",
     )
 
-    @model_validator(mode="before")
-    @classmethod
-    def _drop_empty(cls, data: Any) -> Any:
-        if not isinstance(data, dict):
-            return data
-        return {k: v for k, v in data.items() if v or k not in cls.model_fields}
-
     @model_validator(mode="after")
     def _check(self) -> ScanRequest:
-        exact = self.email or self.phone or self.username
-        if not exact and not self.name:
-            raise ValueError("give an email, a phone, a name or a username")
-        if not exact and not (self.city or self.state or self.zip_code):
-            raise ValueError("a name alone also needs a city, a state or a zip code")
+        self.check()
         self.start_from = [self._start(x) for x in self.start_from]
         return self
 
     def _start(self, fact: str) -> str:
         """The identifier of this request that the user means."""
         for clean, value in (
-            (_email, self.email),
-            (_phone, self.phone),
-            (_name, self.name),
-            (_username, self.username),
+            (clean_email, self.email),
+            (clean_phone, self.phone),
+            (clean_name, self.name),
+            (clean_username, self.username),
         ):
             try:
                 if value and clean(fact).lower() == value.lower():
@@ -238,10 +108,6 @@ class ScanRequest(Details):
             except ValueError:
                 continue
         raise ValueError(f"the start must be an identifier of the scan: {fact!r}")
-
-    @property
-    def known(self) -> KnownFacts:
-        return KnownFacts(**self.model_dump(include=set(KnownFacts.model_fields)))
 
 
 def problems(error: ValidationError) -> str:

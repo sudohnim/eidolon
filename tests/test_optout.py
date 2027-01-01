@@ -18,6 +18,7 @@ from eidolon.mcp import server
 from eidolon.pipeline.leaks.brokers import deletion_request
 from eidolon.pipeline.look import site_links
 from eidolon.sources.base import SourceLocked, Tool
+from tests import invented
 
 JANE = {"name": "Jane Quackenbush", "city": "Albany", "state": "NY"}
 HOME = "12 Oak St, Albany"
@@ -90,7 +91,8 @@ def test_the_status_stays_after_a_restart_and_goes_with_the_person():
 @pytest.fixture
 def person():
     """A scan in which no source found a people-search site."""
-    return runner.run_scan(ScanRequest(**JANE)).person
+    person = runner.run_scan(ScanRequest(**JANE)).person
+    return people.tell(invented.JANE, person).id
 
 
 def remember(person, *pages):
@@ -700,7 +702,8 @@ def test_the_loop_asks_only_about_the_pages_of_the_sites(
 
 
 def test_a_page_without_a_link_can_be_decided():
-    person = runner.run_scan(ScanRequest(**JANE)).person
+    person = people.tell(invented.JANE).id
+    repository.save(runner.state_of(person))
     all_searched(person)
     # a scan before 2026-12-28 can have a result with only the domain of a site
     for site in ("nuwber.com", "spokeo.com"):

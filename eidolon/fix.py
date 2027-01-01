@@ -1,4 +1,4 @@
-"""The commands for a person: fix, optout, undo, verify, report and delete.
+"""The commands for a person: start, fix, optout, undo, verify, report and delete.
 
 No change happens without the answer "a" or "o" of the user to that change.
 """
@@ -12,15 +12,20 @@ import sys
 import webbrowser
 from datetime import datetime, timedelta, timezone
 
+from pydantic import ValidationError
+
 from eidolon import optout
 from eidolon.app import optouts, runner
 from eidolon.core import people, repository
 from eidolon.core.authorization import Authorization
+from eidolon.core.details import Details
 from eidolon.core.leaks import Leak, LeakFix, progress
 from eidolon.core.optout import numbers
 from eidolon.core.playbooks import mail_filters
+from eidolon.core.request import problems
 from eidolon.core.state import ScanState
 from eidolon.core.streets import hider
+from eidolon.mcp import questions
 from eidolon.pipeline.closing import due, safe_link
 from eidolon.pipeline.leaks.common import listed
 from eidolon.pipeline.leaks.profiles import GITHUB, facet_text
@@ -36,6 +41,35 @@ def _ask(question: str, answers: str) -> str:
             return "q"
         if answer and answer in answers + "q":
             return answer
+
+
+def _start(one: people.Person) -> people.Person:
+    """Ask for the details of a person, one line for each."""
+    said, problem = questions.typed(one.details), ""
+    while True:
+        form = questions.about_person(said, one.label if one.id else "", problem)
+        print(f"\n{form.text}\nPress Enter to keep a value, or - to remove it.")
+        for name, field in form.form.model_fields.items():
+            print(f"\n{field.title}. {field.description}")
+            said[name] = _value(name, said[name])
+        try:
+            return people.tell(questions.details_of(said, problem), one.id)
+        except ValueError as e:
+            problem = f"{e}"
+
+
+def _value(name: str, old: str) -> str:
+    """The value that the user types, or the old one. A wrong value comes again."""
+    while True:
+        try:
+            value = input(f"  [{old}]: ").strip() or old
+            value = "" if value == "-" else value
+            Details.model_validate({name: value})
+            return value
+        except EOFError:
+            raise ValueError("the form has no answer") from None
+        except ValidationError as e:
+            print(f"  {problems(e)}")
 
 
 def _gh(*args: str) -> subprocess.CompletedProcess[str]:
@@ -269,6 +303,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="eidolon")
     commands = parser.add_subparsers(dest="command", required=True)
     for name, text in (
+        ("start", "Give or correct the details of a person"),
         ("fix", "Go through the leaks of a person, one at a time"),
         ("optout", "Leave the people-search sites, one step at a time"),
         ("verify", "Scan again, and show which leaks are closed"),
@@ -279,6 +314,8 @@ def build_parser() -> argparse.ArgumentParser:
         command = commands.add_parser(name, help=text, description=text)
         if name != "undo":
             text = "The id or a part of the name. Default: the only person"
+            if name == "start":
+                text = 'The id, or a name such as "Jane Doe, Albany, NY"'
             command.add_argument("person", nargs="?", default="", help=text)
     commands.choices["fix"].add_argument(
         "--all", action="store_true", help="Also change the answers that you gave"
@@ -330,8 +367,14 @@ def _run(args: argparse.Namespace) -> None:
         return print(mail_filters(args.to), end="")
     if args.command == "undo":
         return _undo()
+    if args.command == "start":
+        one = _start(people.meant(args.person))
+        file = repository.folder(one.id) / "details.toml"
+        print(f"\nSaved: {sanitize_inline(one.label)}. You can also change {file}")
+        return print(f"Next: eidolon optout{people.hint(one.id)}")
     if args.command == "optout":
-        state = runner.state_of(args.person)
+        ask = not (people.everyone() or args.due or args.results)
+        state = runner.state_of(_start(people.meant("")).id if ask else args.person)
         if args.results:
             return print(optout.results(state), end="")
         if args.due:

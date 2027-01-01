@@ -17,19 +17,21 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
-from eidolon.core import repository
+from eidolon.core import details, repository
+from eidolon.core.details import Details
 from eidolon.core.leaks import Leak
 from eidolon.core.names import given_names, name_words
 from eidolon.core.optout import OptOut, pages_of
 from eidolon.core.pages import SeenPage
 from eidolon.core.places import WHOLE_CITY, state_code
-from eidolon.core.request import Details, ScanRequest, decision_key
-from eidolon.core.state import HideKind, KnownFacts, ScanState
+from eidolon.core.playbooks import playbook_of
+from eidolon.core.request import ScanRequest, decision_key
+from eidolon.core.state import HideKind, ScanState
 
 logger = logging.getLogger(__name__)
 
-#: the file in the folder of a person, next to the scans
-_FILE = "person.json"
+#: the files in the folder of a person, next to the scans
+_FILE, _DETAILS = "person.json", "details.toml"
 _THREADS = threading.RLock()
 _held = False
 
@@ -60,13 +62,12 @@ class Person(BaseModel):
     changed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     #: "email:jane@b.com": a request with the same sign is about the same person
     signs: list[str] = []
-    #: who it is, as in the last request
+    #: who it is, in the file that the user can change
     details: Details = Details()
     mine: list[str] = []
     not_mine: list[str] = []
     #: the companies and websites that the user confirmed
     orgs: list[str] = []
-    known: KnownFacts = KnownFacts()
     hide: list[HideKind] = []
     start_from: list[str] = []
     #: the list of the newest scan, with the answers of the user
@@ -83,7 +84,6 @@ class Person(BaseModel):
         return cls(
             signs=sorted(_signs(request)),
             details=Details(**request.model_dump(include=set(Details.model_fields))),
-            known=request.known,
             **request.model_dump(include=said),
         )
 
@@ -96,14 +96,15 @@ class Person(BaseModel):
             left = [x for x in old if decision_key(x) not in against]
             return list(dict.fromkeys([*left, *new]))
 
-        if newer.signs:
-            self.details = newer.details
+        facts = newer.details.model_dump(exclude_defaults=True)
+        for name, value in facts.items():
+            if isinstance(value, list):
+                facts[name] = keep(getattr(self.details, name), set(), value)
+        self.details = self.details.model_copy(update=facts)
         self.signs = keep(self.signs, set(), newer.signs)
         self.mine = keep(self.mine, said, newer.mine)
         self.not_mine = keep(self.not_mine, said, newer.not_mine)
         self.orgs = keep(self.orgs, no, newer.orgs)
-        facts = {k: v for k, v in newer.known.model_dump().items() if v}
-        self.known = self.known.model_copy(update=facts)
         self.hide = newer.hide or self.hide
         self.start_from = newer.start_from or self.start_from
         self.leaks = list({x.id: x for x in (*self.leaks, *newer.leaks)}.values())
@@ -116,28 +117,28 @@ class Person(BaseModel):
     def label(self) -> str:
         """What the user sees: "Jane Doe, Albany, NY"."""
         given = self.details
-        place = filter(None, (given.city, given.state or given.zip_code))
+        place = filter(None, (given.city, given.state or given.zip))
         named = ", ".join([given.name, *place]) if given.name else ""
         return named or given.email or given.phone or given.username or self.id
 
 
 def _signs(given: Details) -> set[str]:
     """What tells this person from another one."""
-    city = (given.city or "").strip().lower()
+    city = given.city.lower()
     city = "new york" if city in WHOLE_CITY else city
-    region = (given.state or "").strip().lower()
+    region = given.state.lower()
     region = state_code(region) or region
-    places = [given.zip_code, f"{city}, {region}" if city else ""]
+    places = [given.zip, f"{city}, {region}" if city else ""]
     places = [p for p in places if p] or [region] * bool(region)
     exact = {k: getattr(given, k) for k in ("email", "phone", "username")}
     out = {f"{kind}:{value.lower()}" for kind, value in exact.items() if value}
-    name = " ".join(name_words(given.name or ""))
+    name = " ".join(name_words(given.name))
     return out | {f"home:{name}, {place}" for place in places if name}
 
 
-def _apart(a: KnownFacts, b: KnownFacts) -> bool:
+def _apart(a: Details, b: Details) -> bool:
     """Whether two people with one name and one place are not the same."""
-    years = {x.birth_year for x in (a, b)} - {None}
+    years = {x.known.birth_year for x in (a, b)} - {None}
     short, long = sorted((x.middle_name.lower() for x in (a, b)), key=len)
     return len(years) > 1 or not long.startswith(short)
 
@@ -170,7 +171,7 @@ def _same(one: Person, every: list[Person]) -> list[Person]:
         elif shared:
             near.append(person)
     for person in near:
-        if not any(_apart(person.known, p.known) for p in (one, *exact)):
+        if not any(_apart(person.details, p.details) for p in (one, *exact)):
             exact.append(person)
     return sorted(exact, key=lambda p: p.changed_at)
 
@@ -184,14 +185,19 @@ def everyone() -> list[Person]:
 
 def load(person: str) -> Person:
     """What is known about a person. A change to it is not saved."""
-    path = repository.folder(person) / _FILE
+    folder = repository.folder(person)
+    path = folder / _FILE
     data = json.loads(path.read_text()) if path.exists() else {}
-    return Person.model_validate(data | {"id": person})
+    said = {"id": person, "details": details.read(folder / _DETAILS)}
+    return Person.model_validate(data | said)
 
 
 def _write(person: Person) -> None:
-    text = person.model_dump_json(indent=2, exclude={"id"})
-    repository.write(repository.folder(person.id) / _FILE, text)
+    folder = repository.folder(person.id)
+    text = person.model_dump_json(indent=2, exclude={"id", "details"})
+    repository.write(folder / _FILE, text)
+    if details.read(folder / _DETAILS) != person.details:
+        details.write(folder / _DETAILS, person.details)
 
 
 def named(person: str = "") -> Person:
@@ -202,11 +208,23 @@ def named(person: str = "") -> Person:
     if len(found) == 1:
         return found[0]
     if not every:
-        raise ValueError("there is no person yet: start with a scan")
+        raise ValueError("there is no person yet: start asks who it is")
     problem = "name the person" if found else f"there is no person {person!r}"
     known = sorted(found or every, key=lambda p: p.label)
     rows = [f"  {p.id}  {p.label}" for p in known]
     raise ValueError("\n".join([f"{problem}. Eidolon knows:", *rows]))
+
+
+def meant(text: str) -> Person:
+    """For the form: a known person, or a new one, such as "Jane Doe, Albany, NY"."""
+    every, key = everyone(), text.strip().lower()
+    names = [(p.id, p.label.lower(), p.details.name.lower()) for p in every]
+    if any(key in x for x in names) or (every and not key):
+        return named(text)
+    name, *place = map(str.strip, text.split(","))
+    state = place.pop() if place and state_code(place[-1]) else ""
+    new = {"name": name, "city": "".join(place[:1]), "state": state}
+    return Person(details=details.valid(new))
 
 
 def hint(person: str) -> str:
@@ -242,6 +260,16 @@ def remember(request: ScanRequest) -> Person:
         return person
 
 
+def tell(said: Details, person: str = "") -> Person:
+    """Keep the details of the form, for a known person or for a new one."""
+    if not person:
+        return remember(ScanRequest(**said.model_dump()))
+    with edit(person) as one:
+        one.signs = sorted({*one.signs} - _signs(one.details) | _signs(said))
+        one.details = said
+    return one
+
+
 def _join(person: str, other: str) -> None:
     """Move the files of a person who has two folders."""
     for path in sorted(repository.folder(other).iterdir()):
@@ -259,7 +287,12 @@ def delete(person: str) -> None:
 
 def requests_of(state: ScanState) -> list[OptOut]:
     """The state of each page of the person on a people-search site."""
-    return pages_of(state, load(state.person).optouts)
+    one = load(state.person)
+    pages = pages_of(state, one.optouts)
+    for page in pages:
+        if playbook := playbook_of(page.site):
+            page.lacks = one.details.lacks(playbook.needs)
+    return pages
 
 
 def _move_old_files() -> None:
@@ -284,9 +317,10 @@ def _move(path: Path) -> None:
                 newest = json.loads(file.read_text()) | {"scanned_at": time}
                 repository.write(file, json.dumps(newest, indent=2))
     given = {x["type"]: x["value"] for x in newest.get("classifications", [])}
-    place = {"city": "city", "state": "state", "zip_code": "zip"}
-    given |= {field: newest.get(f"location_{x}") for field, x in place.items()}
-    person = Person.model_validate(old | {"details": given})
+    given |= {x: newest.get(f"location_{x}") for x in ("city", "state", "zip")}
+    given |= old.get("known", {})
+    given["birth_date"] = given.pop("birth_year", None)
+    person = Person.model_validate(old | {"details": details.valid(given)})
     folder = repository.folder(person.id)
     # the last start can end in the middle of this
     if not (folder / _FILE).exists():

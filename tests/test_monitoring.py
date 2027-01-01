@@ -4,6 +4,8 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from eidolon.core import people
+from eidolon.core.details import Details
 from eidolon.core.findings import Breach, Confidence, Finding, Severity
 from eidolon.core.monitoring import apply_temporal, not_searched, previous_findings
 from eidolon.core.request import ScanRequest
@@ -119,22 +121,20 @@ def test_a_namesake_in_another_state_is_not_compared(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "request_, gone",
+    "change, gone",
     [
-        ({"email": "a@b.com", "username": "janed"}, ["A", "B", "C"]),
-        ({"email": "a@b.com"}, ["A"]),
-        ({"username": "janed", "email": "a@b.com", "state": "NY"}, ["A", "B"]),
+        ({}, ["A", "B", "C"]),
+        ({"username": ""}, ["A", "C"]),
+        ({"username": "", "name": ""}, ["A"]),
+        ({"state": "NY"}, ["A", "B"]),
     ],
 )
-def test_an_identifier_that_is_not_searched_resolves_nothing(
-    tmp_path, monkeypatch, request_, gone
-):
-    monkeypatch.setenv("RESULTS_OUTPUT_PATH", str(tmp_path))
-    name = {"name": "Jane Doe"}
+def test_an_identifier_that_is_not_searched_resolves_nothing(change, gone):
+    who = {"email": "a@b.com", "username": "janed", "name": "Jane Doe"}
     found = [("A", "a@b.com"), ("B", "janed"), ("C", "Jane Doe")]
-    scan(*found, email="a@b.com", username="janed", **name)
-    named = name if len(request_) > 1 else {}
-    assert scan(**request_, **named).diff.resolved_findings == gone
+    person = scan(*found, **who).person
+    people.tell(Details(**who | change), person)
+    assert scan(email="a@b.com").diff.resolved_findings == gone
 
 
 def test_a_lead_of_the_last_scan_that_is_not_searched_now_resolves_nothing():

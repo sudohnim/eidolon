@@ -5,6 +5,8 @@ The AI client, or the user, moves the browser. This module remembers and checks.
 
 from __future__ import annotations
 
+import re
+from collections import Counter
 from collections.abc import Collection, Mapping
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Literal
@@ -14,6 +16,7 @@ from pydantic import BaseModel, Field
 from eidolon import config
 from eidolon.app.runner import add_pages, change, decide
 from eidolon.core import people
+from eidolon.core.details import Details, field_of
 from eidolon.core.findings import BrokerRecord
 from eidolon.core.optout import OptOut, Result, numbers, pages_of, seen_pages
 from eidolon.core.pages import SeenPage
@@ -28,7 +31,7 @@ from eidolon.core.playbooks import (
 )
 from eidolon.core.request import decision_key
 from eidolon.core.state import ScanState
-from eidolon.core.streets import hider
+from eidolon.core.streets import hider, home
 from eidolon.pipeline.leaks.brokers import DROP, deletion_request, deletion_right
 from eidolon.pipeline.look import site_links
 from eidolon.utils import counted
@@ -41,8 +44,9 @@ MINUTES = 3
 STEPS = {
     "confirm": "Open the link in the email of each site, then record 'confirmed'. If "
     "you cannot read the mailbox, record 'needs user'",
-    "send": "Do the steps in playbooks for each page, then record 'sent'. If the form "
-    "shows a check for a person, record 'needs user'",
+    "send": "Do the steps in playbooks for each page, with only the values that it "
+    "needs, then record 'sent'. If the form shows a check for a person, record "
+    "'needs user'",
     "search": "Open each link, then record 'found' with each page that can be about "
     "the person, or 'not found'. If the site refuses you, or shows a check for a "
     "person, record 'needs user'",
@@ -56,13 +60,14 @@ Step = Literal["confirm", "send", "search", "approve", "list", "wait"]
 #: how long the user has for a page, if no time is known
 SOON, ANY_TIME = "soon: nobody knows the limit", "any time"
 #: what the user says about a page in the one question of the step approve
-ASKED = ("ask", "gone", "approve")
+ASKED = ("ask", "gone", "approve", "add")
 #: what the user does for a page, the shortest time first
 BY_USER = {
     "confirm": "Open the link, or give the code, that the site sent",
     "send": "Do the check, the call or the login of the form",
     "ask": "Say if the page is yours",
     "check": "Correct the details that the site does not know",
+    "add": "Give the details that the site needs",
     "write": "Send the request by email, because the site refused",
     "search": "Open the search of the site, and look for your page",
     "approve": "Give the OK for the request",
@@ -151,7 +156,7 @@ def _need(page: OptOut, playbook: Playbook) -> str:
     if page.status == "sent" and playbook.confirm_by not in ("", "page") and works:
         return "confirm"
     if page.status == "broken" and old:
-        return "approve"
+        return "add" if page.lacks else "approve"
     if page.no_record:
         return "check"
     needs = {
@@ -161,7 +166,8 @@ def _need(page: OptOut, playbook: Playbook) -> str:
         "back": "approve",
         "refused": "write",
     }
-    return needs.get(page.status, "wait")
+    need = needs.get(page.status, "wait")
+    return "add" if page.lacks and need in ("approve", "send") else need
 
 
 def _step(page: OptOut, playbook: Playbook) -> str:
@@ -205,8 +211,7 @@ def _in_one_go(pages: list[OptOut], books: dict[str, Playbook]) -> list[OptOut]:
 
 def _todo(state: ScanState, later: Collection[str]) -> dict[str, list[OptOut]]:
     """step -> its pages and searches, the worst sites first."""
-    past = people.load(state.person).optouts
-    pages = pages_of(state, past)
+    past, pages = people.load(state.person).optouts, people.requests_of(state)
     every = [*_searches(state, pages, past), *pages]
     books = {p.site: b for p in every if (b := playbook_of(p.site))}
     todo: dict[str, list[OptOut]] = {step: [] for step in STEPS}
@@ -294,10 +299,23 @@ def next_step(state: ScanState, later: Collection[str] = ()) -> dict[str, Any]:
         "do": STEPS[step],
         "sites": _rows(state, group),
         "playbooks": {site: text for x in texts for site, text in x.items()},
+        "values": _values(state, group, books),
         "left": {s: len(todo[s]) for s in STEPS if s != "wait" and todo[s]},
         "drop": DROP * (state_code(state.location_state or "") == "ca"),
         "next_search": next_search(state),
     }
+
+
+def _values(
+    state: ScanState, pages: list[OptOut], books: dict[str, Playbook]
+) -> dict[str, str]:
+    """What the forms and the letters of these pages get, after the OK of the user."""
+    details = people.load(state.person).details
+    needs: list[str] = []
+    for page in pages:
+        need, playbook = _need(page, books[page.site]), books[page.site]
+        needs += playbook.needs if need == "send" else ["name"] * (need == "write")
+    return {x: value for x in needs if (value := details.value(x))}
 
 
 def to_answer(state: ScanState) -> list[dict[str, Any]]:
@@ -308,6 +326,43 @@ def to_answer(state: ScanState) -> list[dict[str, Any]]:
     if asked := [x for x in rows if x["step"] in (*ASKED, "check")]:
         return asked
     raise ValueError("no page waits for an answer of the user")
+
+
+def to_correct(state: ScanState, rows: list[dict[str, Any]]) -> dict[str, str]:
+    """The details that the user has to look at before they answer, and the reason."""
+    yours = [
+        x["shows"] for x in rows if x["step"] in ("approve", "add") and "shows" in x
+    ]
+    out = _doubts(people.load(state.person).details, yours)
+    for step, text in {"add": "Needed by", "check": "Nobody found with it by"}.items():
+        sites: dict[str, dict[str, None]] = {}
+        for row in rows:
+            for need in row["correct"] if row["step"] == step else []:
+                sites.setdefault(field_of(need), {})[row["name"]] = None
+        for field, names in sites.items():
+            said = f"{text} {', '.join(names)}."
+            out[field] = f"{out[field]} {said}" if field in out else said
+    return out
+
+
+def _doubts(details: Details, pages: list[dict[str, Any]]) -> dict[str, str]:
+    """Where a detail does not agree with the pages of the person. It shows no street,
+    and no number of it."""
+    out = {}
+    ages = Counter(a[0] for x in pages if (a := re.match(r"\d+", x["age"])))
+    for age, count in ages.most_common(1):
+        if details.age and count > ages[details.age]:
+            shows = counted(count, "page shows", "pages show")
+            out["birth_date"] = f"{shows} the age {age}, and this gives {details.age}."
+    here = home(f"{details.address}, {details.zip or details.city}")
+    homes = [x for page in pages for a in page["addresses"] if (x := home(a))]
+    street = [x for x in homes if here and x[1] == here[1]]
+    same = [zip_code for number, _, zip_code in street if here and number == here[0]]
+    if street and not same:
+        out["address"] = "The pages show another house number for this street."
+    if same and details.zip and not {details.zip, details.city.lower()} & {*same}:
+        out["zip"] = "The pages show another ZIP code for this address."
+    return out
 
 
 def _rows(state: ScanState, pages: list[OptOut]) -> list[dict[str, Any]]:
@@ -331,6 +386,8 @@ def _row(
     user = BY_USER[need] if _step(page, playbook) == "list" else ""
     if need == "send" and not playbook.checked:
         user = "Do each step together with the agent: nobody tried them yet"
+    # without a detail, all that a site asks for is missing
+    look = {"add": page.lacks, "check": Details().lacks(playbook.needs)}
     row: dict[str, Any] = {
         "site": page.site,
         "name": playbook.name,
@@ -339,6 +396,7 @@ def _row(
         "page": page.page,
         "since": f"{page.day}",
         "reason": page.reason,
+        "correct": look.get(need, []),
     }
     if not page.page:
         return row | {"search": link}
@@ -428,19 +486,26 @@ def outcome(state: ScanState, said: SiteResult) -> list[str]:
 
 
 @change
-def answer(state: ScanState, said: Mapping[tuple[str, str], bool | None]) -> ScanState:
+def answer(
+    state: ScanState,
+    said: Mapping[tuple[str, str], bool | None],
+    details: Details | None = None,
+) -> ScanState:
     """Keep what the user said: (the step of a page, the page) -> yes, no or nothing.
-    A yes to "is this yours?" is also the OK for its request."""
+    A yes to "is this yours?" is also the OK for its request. ``details`` has the
+    values that the user corrected in the same answer."""
     shown = {p.page: record for p, record, _ in seen_pages(state)}
     steps = {page: step for step, page in said}
     books = {p.page: b for p in _asked(state, steps) if (b := playbook_of(p.site))}
     if steps != {p.page: _need(p, books[p.page]) for p in _asked(state, steps)}:
         raise ValueError("the pages changed during the question, so ask the user again")
+    if details:
+        people.tell(details, state.person)
     mine: dict[bool | None, list[str]] = {True: [], False: [], None: []}
     for (step, page), yes in said.items():
         if step == "ask":
             mine[yes].append(_value(page, shown.get(page)))
-    if mine[True] or mine[False]:
+    if details or mine[True] or mine[False]:
         state = decide(state, mine[True], mine[False])
     new = [
         _answered(p, books[p.page], steps[p.page], said[steps[p.page], p.page])
@@ -468,7 +533,7 @@ def _answered(page: OptOut, playbook: Playbook, need: str, yes: bool | None) -> 
         return page.model_copy(
             update={"missing": None, "check_on": page.check_on and later}
         )
-    if not yes:
+    if not yes or page.lacks:
         return page.model_copy(update={"by_user": True})
     return page.to(
         "approved",

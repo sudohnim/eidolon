@@ -45,6 +45,15 @@ It needs one login, in Docker:
 
 ## 4. Scan
 
+Give your details one time.
+Each later command uses them, and you can also change them in the file that it names:
+
+```bash
+uv run eidolon start
+```
+
+To leave the people-search sites, no scan is necessary: run `eidolon optout`.
+
 Each scan needs `--authorized-by` and `--reason`.
 Both go to the audit log on your computer.
 
@@ -78,7 +87,7 @@ uv run eidolon-mcp
 ## 6. A browser for the opt-outs (optional)
 
 The skill `broker-optout` fills forms with a browser that your AI client can move.
-The browser of the client works, but the model then sees each value that it types.
+The browser of the client works. After your OK, eidolon then gives the model the values that each form needs.
 [Playwright MCP](https://github.com/microsoft/playwright-mcp) can take the values from a file on your computer.
 The model types them by their names.
 

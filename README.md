@@ -29,7 +29,7 @@ More about the scan:
 ## What leaves your computer
 
 - A source gets only the identifier that it searches for, such as the email or the name. The report lists the hosts of each source, but not the hosts of the profile pictures and not the sites that Maigret and Blackbird check.
-- **In an MCP client, the model of the client reads what the tools return.** With Claude, the leaks and the reports go to Anthropic. Leaked passwords do not: only `reveal_credentials` returns them, and only after your yes.
+- **In an MCP client, the model of the client reads what the tools return.** With Claude, the leaks and the reports go to Anthropic. Your details go there only after your OK for a request, and only those that its form needs. Leaked passwords do not: only `reveal_credentials` returns them, and only after your yes.
 - The command line sends nothing to a model.
 - Eidolon has no telemetry.
 
@@ -68,6 +68,7 @@ For the opt-outs, put `eidolon-browser` in front of its browser: see [the checkl
 
 | Tool | What it does |
 |---|---|
+| `start` | Asks you for all details in one form |
 | `scan_target` | Starts a scan of one person |
 | `scan_batch` | Starts a scan of several people |
 | `scan_status` | Shows if a scan is done |
@@ -76,7 +77,7 @@ For the opt-outs, put `eidolon-browser` in front of its browser: see [the checkl
 | `check_link` | Says if a link in an email leads to the site |
 | `next_step` | Gives the next step of the requests, a few sites at a time, with the steps of each playbook |
 | `status` | Shows what waits for you, and until when |
-| `approve` | Asks you one question for all pages: which requests can go, which pages are yours, and which are gone |
+| `approve` | Asks you one question for all pages: which requests can go, which pages are yours, which are gone, and which detail is missing or wrong |
 | `record` | Records what happened on the sites, many in one call, and gives the next step |
 | `update_plan` | Records your answers and the changes that you made |
 | `add_page` | Records a page that you found in a browser |
@@ -101,13 +102,14 @@ uv run eidolon --name "Your Name" --city Queens --state NY --username yourhandle
 uv run eidolon --name "Your Name" --city Queens --state NY --mine https://github.com/yourhandle --not-mine "1 Oak St, Queens, NY" --authorized-by "you" --reason "self"
 
 # facts tell you apart from people with your name; no source gets them
-uv run eidolon --name "Your Name" --city Queens --state NY --employer "Acme" --school "Queens College" --past-place "Reno, NV" --relative "Ada Name" --middle-name Q --birth-year 1990 --authorized-by "you" --reason "self"
+uv run eidolon --name "Your Name" --city Queens --state NY --employer "Acme" --school "Queens College" --past-place "Reno, NV" --relative "Ada Name" --middle-name Q --birth-date 1990 --authorized-by "you" --reason "self"
 
 # also look up a company that you confirm is yours
 uv run eidolon --name "Your Name" --state NY --org "Your Company LLC" --authorized-by "you" --reason "self"
 
 # how does a stranger get from your username to your address?
 uv run eidolon --name "Your Name" --state NY --username yourhandle --from yourhandle --hide address --authorized-by "you" --reason "self"
+uv run eidolon start          # give or correct all details in one form
 uv run eidolon fix            # go through the leaks, one at a time
 uv run eidolon fix --all      # also change the answers that you gave
 uv run eidolon optout         # leave the people-search sites, one step at a time
@@ -166,6 +168,7 @@ Then run `eidolon optout`, or say "continue the opt-outs", and give your answers
 ## Your data
 
 - Each person has one folder: `output/people/<id>/`. It has one JSON file for each scan, and what you said: which results are theirs, which changes are done, and each request to a site. A later scan uses it.
+- The details of the person are in `details.toml` there. You can change this file.
 - The folder also has the old values of a GitHub profile before a change.
 - `output/` is in a clone with a `.env` file, and in `~/.eidolon/` in all other cases. `RESULTS_OUTPUT_PATH` changes it.
 - No name of a file or a folder shows the person. Passwords in the files are masked.

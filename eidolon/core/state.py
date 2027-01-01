@@ -117,7 +117,12 @@ class KnownFacts(BaseModel):
     past_places: list[str] = []
     relatives: list[str] = []
     middle_name: str = ""
-    birth_year: int | None = None
+    #: 1985-02-28, or only the year
+    birth_date: str = ""
+
+    @property
+    def birth_year(self) -> int | None:
+        return int(self.birth_date[:4]) if self.birth_date else None
 
 
 HideKind = Literal["address", "phone", "email", "name", "employer", "relatives"]

@@ -11,6 +11,7 @@ from eidolon.core.findings import (
     BrokerRecord,
     PersonRecord,
 )
+from eidolon.core.optout import seen_pages
 from eidolon.core.pages import SeenPage
 from eidolon.core.places import places_in
 from eidolon.core.request import ScanRequest
@@ -144,7 +145,7 @@ def record(job="", person="DOE, JANE", address="1 Oak St, Astoria, NY", **fields
         (account(school="Elm College"), {"schools": ["Elm College"]}, 1),
         (account(location="Reno, NV"), {"past_places": ["Reno, NV"]}, 1),
         (account(country="Vietnam"), {"past_places": ["Hanoi, Vietnam"]}, 0),
-        (account(birthday="1990-02-01"), {"birth_year": "1990"}, 1),
+        (account(birthday="1990-02-01"), {"birth_date": "1990"}, 1),
         (account(fullname="Jane Q. Doe"), {"middle_name": "Quinn"}, 1),
         # one difference does not remove a match, two do
         (record("Nurse at Fir Hospital"), {"employers": ["Acme Rockets"]}, 1),
@@ -174,10 +175,10 @@ def test_a_person_of_another_age_leaves_the_broker_page():
     young, old = (BrokerRecord(name="Jane Doe", age=a) for a in ("20", "71"))
     born = str(date.today().year - 71)
     page = BrokerExposure(dedup_key="b", broker="Broker", records=[young, old])
-    (kept,) = match(page, birth_year=born).findings
-    assert kept.records == [old] and broker_pages(match(page, birth_year=born))
+    (kept,) = match(page, birth_date=born).findings
+    assert kept.records == [old] and broker_pages(match(page, birth_date=born))
     other = page.model_copy(update={"records": [young]})
-    assert broker_pages(match(other, birth_year=born)) == []
+    assert broker_pages(match(other, birth_date=born)) == []
 
 
 OAK, ELM = "12 Oak St, Albany, NY 12207", "1 Elm St, Reno, NV 89501"
@@ -198,6 +199,11 @@ def page(link="https://nuwber.com/person/1", **shows):
         ({"age": ""}, {}, False),
         ({"age": "born in 1985"}, {}, True),
         ({"age": "20"}, {}, False),
+        ({"age": "born in March 1985"}, {"birth_date": "1985-03-09"}, True),
+        ({"age": "born in October 1985"}, {"birth_date": "1985-03-09"}, False),
+        ({"age": "born in October 1985"}, {"birth_date": "1985"}, True),
+        # a site writes January if it knows only the year
+        ({"age": "born in January 1985"}, {"birth_date": "1985-03-09"}, True),
         ({"addresses": []}, {}, False),
         # only the first address is the one of today
         ({"addresses": [ELM, OAK]}, {}, False),
@@ -226,8 +232,27 @@ def page(link="https://nuwber.com/person/1", **shows):
     ],
 )
 def test_a_page_is_clear_when_nobody_else_fits(shows, knows, clear):
-    state = match(page(**shows), **{**JANE, "birth_year": 1985, **knows})
+    state = match(page(**shows), **{**JANE, "birth_date": 1985, **knows})
     assert bool(state.findings[0].payload.get("clear")) == bool(clear)
+
+
+@pytest.mark.parametrize(
+    "shows, other",
+    [
+        ({}, False),
+        ({"age": ""}, False),
+        ({"age": "20"}, True),
+        ({"age": "born in October 1985"}, True),
+        ({"name": "Jane K Lindqvist"}, True),
+        # the site has a wrong age, and the phone number of the user
+        ({"age": "20", "phones": ["(518) 555-0142"]}, False),
+    ],
+)
+def test_a_page_that_differs_is_about_another_person(shows, other):
+    knows = {"birth_date": "1985-03-09", "middle_name": "Q", "phone": "5185550142"}
+    state = match(page(**shows), **JANE, **knows)
+    assert bool(state.findings[0].payload.get("other_person")) == other
+    assert len(seen_pages(state)) == (not other)
 
 
 @pytest.mark.parametrize(
@@ -247,14 +272,14 @@ def test_a_page_of_the_user_makes_the_next_one_clear(shows, clear):
 
 
 def test_the_answer_of_the_user_wins_over_an_age_that_differs():
-    state = match(page(), **JANE, birth_year=1950)
+    state = match(page(), **JANE, birth_date=1950)
     assert level(state) == "unverified"
     mine = state.model_copy(update={"mine": [state.findings[0].records[0].url]})
     assert level(match_node(decision_node(mine))) == "confirmed"
 
 
 def test_the_facts_are_remembered_and_go_to_no_source():
-    first = match(employers=["Acme Rockets"], birth_year="1990")
+    first = match(employers=["Acme Rockets"], birth_date="1990")
     again = match(middle_name="Ann").known
     assert (again.employers, again.birth_year) == (["Acme Rockets"], 1990)
     assert [c.type for c in first.classifications] == ["name"]
@@ -264,7 +289,7 @@ def test_the_facts_are_remembered_and_go_to_no_source():
 
 
 @pytest.mark.parametrize(
-    "bad", [{"birth_year": "90"}, {"employers": ["x\n" * 60]}, {"middle_name": "!"}]
+    "bad", [{"birth_date": "90"}, {"employers": ["x\n" * 60]}, {"middle_name": "!"}]
 )
 def test_a_bad_fact_is_refused(bad):
     with pytest.raises(ValueError):

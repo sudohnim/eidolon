@@ -14,6 +14,7 @@ from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
 from eidolon.pipeline.look import site_links
+from tests.invented import JANE
 
 NUWBER = "https://nuwber.com/person/1"
 HOME = "12 Oak St, Albany, NY 12207"
@@ -22,7 +23,7 @@ HOME = "12 Oak St, Albany, NY 12207"
 @pytest.fixture
 def person():
     who = ScanRequest(name="Jane Quackenbush", city="Albany", state="NY")
-    person = runner.run_scan(who).person
+    person = people.tell(JANE, runner.run_scan(who).person).id
     page = SeenPage(url=NUWBER, name="Jane Quackenbush", addresses=[HOME])
     server.add_page(page, person=person)
     return person
@@ -203,6 +204,11 @@ def test_a_client_without_questions_cannot_answer_for_the_user(
     assert not call("get_plan", None, person=person)[0].isError
 
 
+def test_the_form_has_its_own_command():
+    result, _ = call("start", None)
+    assert "`eidolon start`" in result.content[0].text and people.everyone() == []
+
+
 def test_an_answer_about_another_page_has_its_own_command(person):
     said = ["https://github.com/jane"]
     result, _ = call("update_plan", None, person=person, mine=said)
@@ -232,6 +238,7 @@ def test_a_wrong_call_gives_an_error_and_no_question(person):
         ("record", results("sent", page=NUWBER)),
         ("record", results("confirmed", page=NUWBER)),
         ("verify_plan", {"authorized_by": "me", "reason": "self"}),
+        ("start", {}),
     ],
 )
 def test_a_run_without_the_user_can_only_search(person, monkeypatch, name, arguments):

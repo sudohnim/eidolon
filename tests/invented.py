@@ -2,11 +2,13 @@
 
 import json
 import os
+from datetime import date
 from pathlib import Path
 
 from eidolon import config
 from eidolon.app import runner
 from eidolon.core import people
+from eidolon.core.details import Details
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.pipeline import intake as first
@@ -16,6 +18,18 @@ from eidolon.sources.blackbird import Blackbird
 from eidolon.sources.ghunt import Ghunt
 
 FIXTURES = Path(__file__).parent / "fixtures"
+#: a person who gave each value that a form can ask for
+JANE = Details(
+    name="Jane Quackenbush",
+    middle_name="R",
+    birth_date=f"{date.today().year - 41}-01-01",
+    email="jane@example.com",
+    phone="+15185550123",
+    address="12 Oak St",
+    city="Albany",
+    state="NY",
+    zip="12207",
+)
 
 
 def load_fixture(name):

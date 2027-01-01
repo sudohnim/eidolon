@@ -81,15 +81,12 @@ def change[**P](
 @change
 def decide(state: ScanState, mine: list[str], not_mine: list[str]) -> ScanState:
     """Apply the decisions of the user to the last scan, with no new search."""
-    from eidolon.pipeline.steps import judge_again
-
     if ids := {x.id for x in state.leaks} & {*mine, *not_mine}:
         raise ValueError(f"{ids.pop()} is a leak: give its values, not its id")
     mine, not_mine = _meant(state, mine), _meant(state, not_mine)
     with people.edit(state.person) as person:
         person.add(people.Person(mine=mine, not_mine=not_mine))
-    said = {"mine": person.mine, "not_mine": person.not_mine}
-    return replan(judge_again(state.model_copy(update=said)))
+    return _as_said(state, person)
 
 
 def _meant(state: ScanState, said: list[str]) -> list[str]:
@@ -124,12 +121,23 @@ def answer(state: ScanState, leak_ids: list[str], status: str) -> ScanState:
     return replan(state.model_copy(update={"leaks": leaks}))
 
 
+def _as_said(state: ScanState, person: people.Person) -> ScanState:
+    """The state with the details and the answers that are in the folder now."""
+    from eidolon.pipeline.intake import said
+    from eidolon.pipeline.steps import judge_again
+
+    now = said(person)
+    # a scan of an older version has no list of leaks
+    if state.leaks and all(getattr(state, x) == value for x, value in now.items()):
+        return state
+    return replan(judge_again(state.model_copy(update=now)))
+
+
 def plan_of(person: str = "") -> ScanState:
     """The last scan of a person, with its list of leaks."""
     with people.alone():
-        state = repository.load(people.named(person).id)
-        # a scan of an older version has no list
-        return state if state.leaks else replan(state)
+        one = people.named(person)
+        return _as_said(repository.load(one.id), one)
 
 
 def state_of(person: str = "") -> ScanState:
@@ -140,7 +148,7 @@ def state_of(person: str = "") -> ScanState:
     with people.alone():
         one = people.named(person)
         if repository.scans(one.id):
-            return plan_of(one.id)
+            return _as_said(repository.load(one.id), one)
         start = intake(one).model_copy(update={"leaks": one.leaks})
         return replan(judge_again(page_node(start)))
 

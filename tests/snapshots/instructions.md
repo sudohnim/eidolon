@@ -1,6 +1,7 @@
 eidolon finds what strangers see about a person, and helps to remove it.
 
-1. scan_target starts a scan. Poll scan_status until it is done.
+1. For a new person, start asks the user for all details in one form. Then verify_plan
+   starts a scan. Poll scan_status until it is done.
 2. get_plan gives the leaks, the most important first. For an undecided one, ask the
    user, then call update_plan.
 3. Do one leak at a time. Read its steps: the skill that its fix names, or get_steps.

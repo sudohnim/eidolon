@@ -8,22 +8,15 @@ from mcp.shared.memory import create_connected_server_and_client_session as conn
 from mcp.types import ElicitResult
 
 from eidolon.app import runner
-from eidolon.core import people, repository
-from eidolon.core.request import ScanRequest
-from eidolon.mcp import server
+from eidolon.core import people
+from eidolon.core.optout import numbers
+from eidolon.mcp import questions, server
 from eidolon.pipeline.look import site_links
+from tests.invented import JANE
 
-AGE = 41
-WHO = ScanRequest(
-    name="Jane Quackenbush",
-    city="Albany",
-    state="NY",
-    birth_year=date.today().year - AGE,
-    middle_name="R",
-)
 SHOWN = {
     "name": "Jane R Quackenbush",
-    "age": f"{AGE}",
+    "age": JANE.age,
     "addresses": ["12 Oak St, Albany, NY 12207", "9 Elm St, Troy, NY 12180"],
     "phones": ["(518) 555-0142"],
     "relatives": ["Ann Quackenbush", "Mark Quackenbush"],
@@ -32,28 +25,31 @@ SHOWN = {
 
 
 class Agent:
-    """A program that does each step at once, and a user who says yes."""
+    """A program that does each step at once, and a user who gives their details one
+    time and says yes."""
 
-    def __init__(self, person):
-        self.person = person
+    def __init__(self):
         self.calls: list[str] = []
         self.questions: list[str] = []
         self.size = 0
 
     async def _user(self, context, params):
         self.questions.append(params.message)
-        return ElicitResult(action="accept", content={})
+        fields = params.requestedSchema["properties"]
+        typed = questions.typed(JANE).items()
+        return ElicitResult(
+            action="accept", content={k: v for k, v in typed if k in fields}
+        )
 
-    def run(self, pages):
+    def run(self, pages, **start):
         """Do the loop until nothing is left. ``pages`` has what the searches show."""
-        return asyncio.run(self._run(pages))
+        return asyncio.run(self._run(pages, **start))
 
-    async def _run(self, pages):
+    async def _run(self, pages, **start):
         client = connect(server.mcp._mcp_server, elicitation_callback=self._user)
         async with client as session:
 
             async def call(name, **given):
-                given["person"] = self.person
                 answer = await session.call_tool(name, given)
                 text = answer.content[0].text
                 assert not answer.isError, text
@@ -61,6 +57,9 @@ class Agent:
                 self.size += len(json.dumps(given)) + len(text)
                 return json.loads(text)
 
+            if start:
+                said = await call("start", **start)
+                assert {"email", "address"} < {*said["given"]}
             run = await call("next_step")
             while run["step"] != "wait":
                 if run["step"] == "approve":
@@ -82,20 +81,26 @@ class Agent:
         return said | {"status": status, "page": row["page"]}
 
 
+def counted():
+    return numbers(people.requests_of(runner.state_of()))
+
+
 def test_twenty_pages_need_few_calls_and_little_text():
-    person = runner.run_scan(WHO).person
-    sites = list(site_links(repository.load(person)))
+    known = people.tell(JANE).id
+    sites = list(site_links(runner.state_of(known)))
+    people.delete(known)
     pages = {
         site: f"https://{site}/jane-quackenbush/albany-ny/1" for site in sites[:20]
     }
-    agent = Agent(person)
-    agent.run(pages)
-    assert server.get_plan(person)["pages"] == {"sent": 20}
+    agent = Agent()
+    agent.run(pages, person="Jane Quackenbush, Albany, NY")
+    assert counted() == {"sent": 20}
     # the waiting time of each site is over, and no page is there
-    with people.edit(person) as one:
+    with people.edit(people.named().id) as one:
         for page in one.optouts:
             page.check_on = date.today() if page.page else page.check_on
     last = agent.run({})
-    assert server.get_plan(person)["pages"] == {"gone": 20}
-    assert last["next_search"] and len(agent.questions) == 2
+    assert counted() == {"gone": 20}
+    # the details, the OK, and the pages that are gone
+    assert last["next_search"] and len(agent.questions) == 3
     assert len(agent.calls) < 30 and agent.size < 100_000

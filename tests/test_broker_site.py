@@ -9,12 +9,11 @@ import pytest
 
 from eidolon.app import optouts, runner
 from eidolon.app.optouts import SiteResult
-from eidolon.core import people, playbooks, repository
+from eidolon.core import people, playbooks
 from eidolon.core.optout import OptOut
 from eidolon.core.pages import SeenPage
-from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
-from tests import broker_site
+from tests import broker_site, invented
 
 PEEK = f"""+++
 site = "peek.localhost"
@@ -68,8 +67,7 @@ def peek(tmp_path, monkeypatch):
 
 
 def test_the_loop_removes_each_record_and_proves_it(site, peek):
-    request = ScanRequest(name="Jane Quackenbush", city="Albany", state="NY")
-    person = runner.run_scan(request).person
+    person = people.tell(invented.JANE).id
     run = server.next_step(person)
     assert (run["step"], run["left"]) == ("search", {"search": 1})
     _, text = site(run["sites"][0]["search"])
@@ -86,25 +84,27 @@ def test_the_loop_removes_each_record_and_proves_it(site, peek):
     assert run["step"] == "approve"
 
     def say_yes():
-        rows = optouts.to_answer(repository.load(person))
+        rows = optouts.to_answer(runner.state_of(person))
         yes = {(x["step"], x["page"]): True for x in rows}
-        optouts.answer(repository.load(person), yes)
+        optouts.answer(runner.state_of(person), yes)
         return server.next_step(person)
 
+    assert "values" not in run
     run = say_yes()
     while run["step"] in ("send", "confirm"):
         row = run["sites"][0]
         if run["step"] == "send":
-            _, text = site(row["form"], {"record": row["page"], "email": "j@b.test"})
+            assert run["values"] == {"email": invented.JANE.email}
+            _, text = site(row["form"], {"record": row["page"], **run["values"]})
             assert playbooks.playbook_of(row["site"]).confirmation in text
         status = "sent" if run["step"] == "send" else "confirmed"
         run = tell(status, page=row["page"])
     assert [x["record"] for x in broker_site.Site.sent] == links
-    assert server.get_plan(person)["pages"] == {"sent": len(links)}
+    assert f"{len(links)} sent." in server.status(person)
     assert "No results" in site("https://peek.localhost/same/search")[1]
     tell("not found")
     assert say_yes()["step"] == "wait"
-    assert server.get_plan(person)["pages"] == {"gone": len(links)}
+    assert f"{len(links)} gone." in server.status(person)
     [person] = people.everyone()
     assert all(isinstance(x, OptOut) for x in person.optouts)
     assert {x.status for x in person.optouts} == {"gone", "not found"}

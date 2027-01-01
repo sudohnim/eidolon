@@ -8,13 +8,15 @@ from collections.abc import Callable
 from typing import Any, NamedTuple, get_args
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field, create_model
+from pydantic import BaseModel, Field, ValidationError, create_model
 
 from eidolon.app.optouts import SiteResult
 from eidolon.app.runner import state_of
 from eidolon.core import people, repository
+from eidolon.core.details import Details, field_of
 from eidolon.core.pages import SeenPage
-from eidolon.core.playbooks import Need, playbook_of
+from eidolon.core.playbooks import Need, playbook_of, playbooks
+from eidolon.core.request import problems
 from eidolon.core.streets import hider, town
 from eidolon.report.sanitize import sanitize_inline
 
@@ -81,25 +83,32 @@ def is_alone(name: str, arguments: dict[str, Any]) -> bool:
     return name in _SEARCHES and searched and not question(name, arguments)
 
 
+_NO_FORM = (
+    "This client cannot show the question of eidolon to the user, so eidolon "
+    "stopped this call."
+)
+
+
 def unasked(name: str, arguments: dict[str, Any]) -> str:
     """The error for a client that cannot show the question of a call."""
+    if name == "start":
+        return (
+            f"{_NO_FORM} Ask the user to run `eidolon start` in a terminal. Then call "
+            "next_step. Never run it yourself."
+        )
     person = people.hint(people.named(str(arguments.get("person") or "")).id)
     said = [*(arguments.get("mine") or []), *(arguments.get("not_mine") or [])]
     about_pages = any(playbook_of(urlsplit(x).hostname or "") for x in said)
-    error = (
-        "This client cannot show the question of eidolon to the user, so eidolon "
-        "stopped this call."
-    )
     if name == "reveal_credentials":
-        return error
+        return _NO_FORM
     command, then = (
         ("fix", "get_plan")
         if name == "update_plan" and not about_pages
         else ("optout", "next_step")
     )
     return (
-        f"{error} Ask the user to run `eidolon {command}{person}` in a terminal, and "
-        f"to answer there. Then call {then}. Never run it yourself."
+        f"{_NO_FORM} Ask the user to run `eidolon {command}{person}` in a terminal, "
+        f"and to answer there. Then call {then}. Never run it yourself."
     )
 
 
@@ -122,6 +131,53 @@ def _box(title: str, about: str) -> Any:
     return bool | None, Field(default=None, title=title, description=about, **more)
 
 
+def typed(details: Details) -> dict[str, str]:
+    """The details as the texts of a form."""
+    values = {name: getattr(details, name) for name in Details.model_fields}
+    return {k: "; ".join(v) if isinstance(v, list) else v for k, v in values.items()}
+
+
+def details_of(said: dict[str, str], seen: str = "") -> Details:
+    """The details that the user typed, or an error for the user. ``seen`` is a doubt
+    that they saw, so a second time it is their answer."""
+    try:
+        details = Details.model_validate(said)
+    except ValidationError as exc:
+        raise ValueError(problems(exc)) from None
+    details.check()
+    if details.doubt not in ("", seen):
+        raise ValueError(details.doubt)
+    return details
+
+
+#: Claude Code shows three lines of it
+_PERSON = (
+    "{} Give all that you know: no later step asks for it.\n"
+    "Before your OK, a site gets only the name, the city and the state.\n"
+    "Never write a password, an ID number or a card here."
+)
+
+
+def about_person(said: dict[str, str], known: str = "", problem: str = "") -> Question:
+    """The form with all details that a playbook can need, and why it needs them.
+    ``known`` is the label of a person who has a folder."""
+    books = {x.site: x for x in playbooks().values()}.values()
+    asks = Counter(x for b in books for x in {field_of(n) for n in b.needs})
+    fields = {}
+    for name in Details.model_fields:
+        why = f"{asks[name]} of {len(books)} sites ask for it." if asks[name] else ""
+        fields[name] = _line_of(name, said[name], why)
+    text = _PERSON.format(f"Is this right for {known}?" if known else "Who is it?")
+    return Question(f"{problem}." if problem else text, create_model("Who", **fields))
+
+
+def _line_of(name: str, value: str, why: str) -> Any:
+    """One line of a form for a detail."""
+    field = Details.model_fields[name]
+    about = " ".join(filter(None, [why, field.description]))
+    return str, Field(default=value, title=field.title, description=about)
+
+
 #: what the user says about a page -> the line of the question
 _PAGES = {
     "approve": "Ask these sites to remove your pages ({})? Nobody can take it back.",
@@ -131,19 +187,22 @@ _PAGES = {
 }
 
 
-def about_pages(rows: list[Row], hide: Hide) -> Question:
+def about_pages(
+    rows: list[Row], hide: Hide, said: dict[str, str], look: dict[str, str]
+) -> Question:
     """One question for all pages: which requests go out, which pages are theirs, and
-    which pages are gone. ``said_of`` reads the answer."""
-    count = Counter(row["step"] for row in rows)
+    which pages are gone. ``look`` has the details that the user corrects first, and
+    the reason. ``said_of`` reads the answer."""
+    count = Counter("approve" if x["step"] == "add" else x["step"] for x in rows)
     text = "\n".join(x.format(count[step]) for step, x in _PAGES.items() if count[step])
     asked = {f"{n}": row for n, row in enumerate(rows)}
-    send = {n: x for n, x in asked.items() if x["step"] in ("approve", "check")}
+    send = {n: x for n, x in asked.items() if x["step"] in ("approve", "add", "check")}
     gone = {n: x for n, x in asked.items() if x["step"] == "gone"}
-    fields = {}
+    fields = {x: _line_of(x, said[x], look[x]) for x in said if x in look}
     if send:
         about = f"What each site gets:\n{_gets(list(send.values()))}"
         # what the user left out before stays out until they tick it
-        ticked = [n for n, x in send.items() if not x["user"]]
+        ticked = [n for n, x in send.items() if x["correct"] or not x["user"]]
         lines = {n: hide(_line(x)) for n, x in send.items()}
         fields["send"] = _boxes("Send", about, lines, ticked)
     if gone:

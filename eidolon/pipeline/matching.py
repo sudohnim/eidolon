@@ -50,6 +50,7 @@ from eidolon.sources.registry import resolve_name
 #: the parts of a profile that can hold a place, the clearest first
 _PLACE_FIELDS = ("location", "city", "bio", "description", "tagline", "page")
 
+_MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
 _SCHOOL = re.compile(
     r"(?:[A-Z][\w&'-]+ ){1,4}(?:University|College)\b|"
     r"\bUniversity of [A-Z][\w-]+(?: [A-Z][\w-]+)?"
@@ -232,6 +233,15 @@ def _account(state: ScanState, a: Account, name: str) -> tuple[Account, list[Pro
     return a.model_copy(update={"confidence": level, "payload": payload}), proof
 
 
+def _other_month(state: ScanState, age: str) -> bool:
+    """Whether "born in March 1985" has another month than the user."""
+    shown, known = re.search(rf"\b({'|'.join(_MONTHS)})", age.lower()), state.known
+    if not shown or len(known.birth_date) < 10:
+        return False
+    # a site writes January if it knows only the year
+    return shown[1] not in ("jan", _MONTHS[int(known.birth_date[5:7]) - 1])
+
+
 def _is_state(place: str) -> bool:
     return place.lower() in STATES and place.lower() != "new york"
 
@@ -329,16 +339,21 @@ def _broker(
     """Keep the people on the site who can be the target."""
     if b.confidence == Confidence.CONFIRMED:
         return b, []
-    fits, signs = [], []
+    fits, signs, near = [], [], False
     for person in b.records:
         other = _birth(state, born_from_age(person.age))[1]
+        if _other_month(state, person.age):
+            other.append(f"birth month ({person.age})")
         if other_middle(_full_name(state, name), person.name):
             other.append(f"middle name ({person.name})")
         signs += other
         if not other:
             fits.append(person)
+        # a site can have a wrong age, and then the rest of the page agrees
+        agrees = strength(name, _on_page(state, name, person))
+        near = near or agrees - 3 * len(other) >= SURE
     if signs and not fits:
-        payload = {**b.payload, "conflicts": signs}
+        payload = {**b.payload, "conflicts": signs, "other_person": not near}
         update = {"confidence": Confidence.UNVERIFIED, "payload": payload}
         return b.model_copy(update=update), []
     if len(fits) != 1:

@@ -100,7 +100,7 @@ def scans(*facts: str) -> Iterator[tuple[str, ScanState]]:
             findings += results(rng, invent(rng, name, home), f"s{n}", near)
         rng.shuffle(findings)
         city, state = target["city"].split(", ")
-        target["birth_year"] = date.today().year - target["age"]
+        target["birth_date"] = date.today().year - target["age"]
         target["relatives"] = target["relatives"][:2]
         request = ScanRequest(
             name=name,
@@ -149,8 +149,8 @@ def clear(*facts: str) -> tuple[set[str], set[str], int]:
 
 
 def test_no_page_of_a_stranger_is_clear():
-    yes, no, strangers = clear("birth_year")
+    yes, no, strangers = clear("birth_date")
     assert yes == {*RAREST} and {*COMMON.split()} <= no and strangers == 0
     # two relatives are enough for each name
-    yes, no, strangers = clear("birth_year", "relatives")
+    yes, no, strangers = clear("birth_date", "relatives")
     assert yes == {*COMMON.split(), *RARE.split()} and not no and strangers == 0

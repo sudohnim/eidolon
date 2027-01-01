@@ -60,21 +60,21 @@ def test_one_identifier_in_common_keeps_what_the_user_said():
     [
         {**JANE, "city": "Reno", "state": "NV"},
         {"name": "Jane Doe", "email": "jane@b.com"},
-        {**JANE, "birth_year": 1950},
+        {**JANE, "birth_date": 1950},
         {**JANE, "middle_name": "Zoe"},
     ],
 )
 def test_a_namesake_has_another_folder(other):
-    scan(**JANE, mine=[PAGE], birth_year=1990, middle_name="Ann")
+    scan(**JANE, mine=[PAGE], birth_date=1990, middle_name="Ann")
     state = scan(**other)
     assert (state.mine, repository.last_scan(state), known()) == ([], {}, 2)
 
 
 @pytest.mark.parametrize(
-    "place", [{"state": "New York", "city": "queens "}, {"zip_code": "11102"}]
+    "place", [{"state": "New York", "city": "queens "}, {"zip": "11102"}]
 )
 def test_one_place_has_more_than_one_form(place):
-    scan(**JANE, zip_code="11102-1234", mine=[PAGE])
+    scan(**JANE, zip="11102-1234", mine=[PAGE])
     assert scan(name="jane doe", **place).mine == [PAGE]
 
 

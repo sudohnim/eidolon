@@ -82,7 +82,7 @@ def _run_batch(args: argparse.Namespace) -> None:
 
 
 def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
-    given = {k: getattr(args, k) for k in ScanRequest.model_fields}
+    given = {k: v for k, v in vars(args).items() if k in ScanRequest.model_fields}
     if args.targets_file:
         if any(given.values()):
             parser.error("--targets-file cannot be combined with one target")

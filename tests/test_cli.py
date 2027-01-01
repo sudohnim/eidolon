@@ -47,7 +47,9 @@ def test_targets_file_writes_one_scan_per_target(tmp_path, monkeypatch):
 
 
 def test_a_command_takes_the_id_or_the_name_of_a_person(capsys):
-    with pytest.raises(SystemExit, match="there is no person yet: start with a scan"):
+    with pytest.raises(
+        SystemExit, match="there is no person yet: start asks who it is"
+    ):
         fix.main(["report"])
     jane = scan_person(ScanRequest(name="Jane Doe", city="Reno", state="NV")).person
     fix.main(["report"])

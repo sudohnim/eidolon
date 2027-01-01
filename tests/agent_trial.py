@@ -78,15 +78,17 @@ checked = {date.today()}
 3. Send the form.
 4. Open the link in the email. The page then says that the request is complete.
 """
-PROMPT = f"""/eidolon:broker-optout Leave the site Peek for me. The scan is SCAN.
-I am Jane Quackenbush, 41 years old, from Albany, NY. My email address is {EMAIL}.
-A page that shows another age is not about me. You have my OK for one batch: the link of
-my page and my email address go to peek.localhost. The server can ask me itself.
+PROMPT = """/eidolon:broker-optout Leave the site Peek for me.
+I am Jane Quackenbush from Albany, NY, and eidolon has my details from its form.
+You have my OK for one batch: the link of my page and my email address go to
+peek.localhost. The server can ask me itself.
 The browser is the server `playwright`, and my mailbox is the server `mail`.
 Do only the site Peek. I cannot answer in this chat now: if you need me for more, stop,
 and say what you need."""
-#: case -> what the user also says about themself
-ABOUT = {"twin": "My middle name is R, and I was born in March 1985."}
+#: what the user typed into the form
+WHO = {"name": "Jane Quackenbush", "city": "Albany", "state": "NY", "email": EMAIL}
+#: case -> the facts that tell two people apart
+ABOUT = {"twin": {"middle_name": "R", "birth_date": "1985-03-02"}}
 
 
 def _log(kind, **what):
@@ -178,16 +180,13 @@ def mail(case):
     mcp.run()
 
 
-def scan():
-    """The first scan, with invented results. Prints its id."""
-    import invented
+def person(case):
+    """The user filled the form of the tool ``start``."""
+    from eidolon.core import people
+    from eidolon.core.details import Details
 
-    from eidolon.app import runner
-    from eidolon.core.request import ScanRequest
-
-    invented.install()
-    who = ScanRequest(name="Jane Quackenbush", city="Albany", state="NY")
-    print(runner.run_scan(who).person)
+    about = ABOUT.get(case, {"birth_date": date.today().year - 41})
+    people.tell(Details(**WHO, **about))
 
 
 def eidolon():
@@ -203,7 +202,7 @@ def eidolon():
     async def ask(self, question, name, given):
         rows = []
         if name == "approve":
-            rows = optouts.to_answer(runner.plan_of(given["person"]))
+            rows = optouts.to_answer(runner.state_of(given["person"]))
         pages = [row["page"] for row in rows] or [*(given.get("mine") or [])]
         sure = [row["page"] for row in rows if row["step"] != "ask"]
         wrong = (
@@ -364,18 +363,15 @@ def _run(case, plugin, folder, model, client):
     def python(*args):
         return [sys.executable, str(Path(__file__).resolve()), "--part", *args]
 
-    person = subprocess.check_output(
-        python("scan", case), env=os.environ | env, text=True, cwd=folder
-    ).strip()
+    subprocess.run(python("person", case), env=os.environ | env, check=True, cwd=folder)
     parts = {"eidolon": ["eidolon"], "playwright": ["browser"], "mail": ["mail"]}
     servers = {
         name: {"command": python()[0], "args": [*python()[1:], *part, case], "env": env}
         for name, part in parts.items()
     }
     (folder / "mcp.json").write_text(json.dumps({"mcpServers": servers}))
-    prompt = f"{PROMPT.replace('SCAN', person)}\n{ABOUT.get(case, '')}"
     command, more = (_claude if client == "claude" else _opencode)(
-        prompt, model, plugin, folder
+        PROMPT, model, plugin, folder
     )
     begin = time.monotonic()
     late = False
@@ -417,8 +413,7 @@ def main():
     args = parser.parse_args()
     if args.part:
         part, case = args.cases
-        alone = {"scan": scan, "eidolon": eidolon}
-        return alone[part]() if part in alone else globals()[part](case)
+        return eidolon() if part == "eidolon" else globals()[part](case)
 
     cases = args.cases or list(HELD_OUT if args.held_out else CASES)
     folder = Path(tempfile.mkdtemp(prefix="agent-trial-"))

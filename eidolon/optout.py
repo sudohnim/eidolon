@@ -88,8 +88,8 @@ def run(state: ScanState, ask: Ask) -> None:
                 later.add(rows[0]["page"])
             else:
                 state = optouts.answer(state, {(step, rows[0]["page"]): answer == "y"})
-        elif step in ("approve", "check"):
-            if _batch(step, rows, ask):
+        elif step in ("approve", "add", "check"):
+            if _batch(state.person, step, rows, ask):
                 yes = {(step, row["page"]): True for row in rows}
                 state = optouts.answer(state, yes)
             else:
@@ -190,10 +190,16 @@ def _show(row: Row) -> None:
     print(f"    goes to: {', '.join(row['domains'])}")
 
 
-def _batch(step: str, rows: list[Row], ask: Ask) -> bool:
+def _batch(person: str, step: str, rows: list[Row], ask: Ask) -> bool:
     """If the user gives the OK for these requests."""
+    if step == "add":
+        names = ", ".join(dict.fromkeys(x for row in rows for x in row["correct"]))
+        print(f"\nSome sites need more details: {names}.")
+        print(f"  To give them, run 'eidolon start {person}'.")
+        return False
     if step == "check":
-        print("\nThese sites know nobody with your details. Compare them first.")
+        print("\nThese sites know nobody with your details.")
+        print(f"  To correct them first, run 'eidolon start {person}'.")
     print("\nTHE BATCH")
     for row in rows:
         _show(row)

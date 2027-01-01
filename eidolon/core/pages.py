@@ -34,7 +34,12 @@ class SeenPage(BaseModel):
 
     url: str = Field(max_length=500, description="The link of the page")
     name: str = Field(default="", max_length=100, description="The name on the page")
-    age: str = Field(default="", max_length=20)
+    age: str = Field(
+        default="",
+        max_length=40,
+        description="With the month of birth if the page shows it, such as '41, born "
+        "in March 1985'",
+    )
     addresses: list[str] = Field(
         default=[],
         max_length=20,

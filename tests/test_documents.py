@@ -34,9 +34,7 @@ def test_the_printed_commands_work():
         words = shlex.split(command.strip().rstrip("):`"))
         if "--help" in words:
             continue
-        parser = (
-            fix.build_parser() if words[0] in cli.AFTER_A_SCAN else cli.build_parser()
-        )
+        parser = fix.build_parser() if words[0] in cli.COMMANDS else cli.build_parser()
         parser.parse_args(words)
 
 

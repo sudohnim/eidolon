@@ -17,7 +17,7 @@ from eidolon.core.state import ScanState
 
 logger = logging.getLogger(__name__)
 
-_SHORT = {"zip": "zip_code", "from": "start_from"}
+_SHORT = {"from": "start_from"}
 
 
 def parse_target(line: str) -> ScanRequest:

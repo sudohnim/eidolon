@@ -11,17 +11,17 @@ def test_a_line_can_have_each_field_of_a_scan():
     line = (
         "name:John Smith; state:CA; zip:94110; org:a.com; org:b.com; "
         "not-mine:https://x.com/js; employer:Acme: Inc; past-place:Reno; "
-        "birth-year:1990; username:jsmith; hide:address; from:jsmith"
+        "birth-date:1990; username:jsmith; hide:address; from:jsmith"
     )
     assert batch.parse_target(line) == ScanRequest(
         name="John Smith",
         state="CA",
-        zip_code="94110",
+        zip="94110",
         orgs=["a.com", "b.com"],
         not_mine=["https://x.com/js"],
         employers=["Acme: Inc"],
         past_places=["Reno"],
-        birth_year=1990,
+        birth_date="1990",
         username="jsmith",
         hide=["address"],
         start_from=["jsmith"],

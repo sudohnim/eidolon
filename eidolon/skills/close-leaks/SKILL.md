@@ -20,7 +20,7 @@ The user can stop at any time, and the next start continues there.
 ## Start
 
 1. Call `get_plan()`. If eidolon knows more than one person, its error names them: ask which one, and give this `person` to each tool. Never continue with the plan of another person.
-2. If there is no scan, ask for the identifiers, the operator and the reason. Then call `scan_target(authorized_by, reason, target)`, and `scan_status()` until it is done.
+2. If there is no scan, call `start`: eidolon asks the user for their details. Ask for the operator and the reason. Then call `verify_plan(authorized_by, reason, person)`, and `scan_status()` until it is done.
 3. Say in three lines: the `progress`, the number of `pages` on people-search sites, and the most important leak. Then say which sources did not run.
 
 ## The loop
