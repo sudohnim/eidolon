@@ -131,6 +131,7 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 - FreePeopleSearch: https://www.google.com/search?q=site%3Afreepeoplesearch.com+%22Test+User%22+New+York
 - Information.com: https://information.com/people/test-user/
 - Kids Live Safe: https://www.kidslivesafe.com/
+- Lookups.io: https://lookups.io/name/Test-User/new-york-ny
 - Men Stopping Violence: https://www.google.com/search?q=site%3Amenstoppingviolence.org+%22Test+User%22+New+York
 - National Public Data: https://nationalpublicdata.com/people/u/test-user/ny/new-york/
 - North Carolina Resident Database: https://www.northcarolinaresidentdatabase.com/name/test-user/new-york
@@ -142,7 +143,11 @@ We found nothing that is certainly about you. Accounts on Stack Overflow may be 
 - PublicRecordReports: https://www.publicrecordreports.com/
 - Radaris: https://radaris.com/p/Test/User/
 - SearchPublicRecords: https://www.searchpublicrecords.com/
+- Social Catfish: https://socialcatfish.com/people-search/
 - SpyFly: https://www.spyfly.com/
 - ThatsThem: https://thatsthem.com/name/Test-User/new-york-ny
 - TruePeopleSearch: https://www.truepeoplesearch.com/results?name=Test+User&citystatezip=New+York%2C+NY
+- uFind.name: https://ufind.name/Test+User
 - VeriPages: https://www.google.com/search?q=site%3Averipages.com+%22Test+User%22+New+York
+- Wyty: https://www.wyty.com/
+- IDCrawl: https://www.idcrawl.com/test-user
