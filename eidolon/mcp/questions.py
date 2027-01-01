@@ -51,7 +51,8 @@ ALONE = (
 
 def is_alone(name: str, arguments: dict[str, Any]) -> bool:
     """If a run without the user can do this call."""
-    searched = arguments.get("status", "found") in ("found", "not found", "broken")
+    results = ("found", "not found", "broken", "needs user")
+    searched = arguments.get("status", "found") in results
     return name in _SEARCHES and searched and not question(name, arguments)
 
 

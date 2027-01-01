@@ -44,14 +44,17 @@ If the user gives no email address, search all sites, and prepare only the reque
 
 Call `get_run(scan_id)`, do its `step`, record the result, and take the next step that the tool returns.
 
-1. `search`: open the search link of each site. Record each page with `add_page`, then `found` or `not found` with `update_run`. Only open and read pages: before the OK, eidolon asks the user about each click and each typed text.
-2. `ask`: use the skill `confirm-identity` for these pages.
-3. `approve`: read the playbook of each site, and show one batch: each site, each page, the names of the fields, and who gets them. Say which steps nobody can take back. Ask one time, and call `approve_batch(scan_id, batch)` with only what the user saw. If the user takes out a site, leave it out. The server can ask the user again: only their answer there counts.
-4. `send`: do the steps of each playbook, without another question. First do all sites that need nobody. Then do the sites that need the user, in groups, as below. Stop only for a case in the tables below.
-5. `confirm`: do what `confirm_by` says.
-6. `write`: the site refused. Show the reason, and the `request` for its privacy address.
+The steps come in this order, so that a site that needs the user never stops the others:
+
+1. `confirm`: open the link in the email of the site, as below.
+2. `send`: do the steps of each playbook, without another question. Stop only for a case in the tables below.
+3. `search`: open the search link of each site. Record each page with `add_page`, then `found` or `not found` with `update_run`. Only open and read pages: before the OK, eidolon asks the user about each click and each typed text.
+4. `approve`: read the playbook of each site, and show one batch: each site, each page, the names of the fields, and who gets them. Say which steps nobody can take back. Ask one time, and call `approve_batch(scan_id, batch)` with only what the user saw. If the user takes out a site, leave it out. The server can ask the user again: only their answer there counts.
+5. `ask`: use the skill `confirm-identity` for these pages.
+6. `list`: only the user can do these, as below. They can do them later, or never.
 7. `wait`: nothing is left now. Tell the user the day in `next_search`, and call `get_run` again on that day.
 
+If a site shows a check for a person, refuses you, or sends an email that you cannot read, record `needs user` with `update_run`, and go on with the next site. Never ask the user in the middle of these steps.
 Send nothing outside the batch. A new page, field or receiver needs a new OK.
 
 ### A run without the user
@@ -60,7 +63,7 @@ A run on a schedule has no user, and the variable `EIDOLON_UNATTENDED` is on.
 Then the server and the hook refuse each step that sends, decides or confirms.
 
 1. Do only the `search` step. Record each page with `add_page`, and what the search gave with `update_run`.
-2. If a site refuses the browser, or its search needs typing, leave it for the user. Record nothing for it.
+2. If a site refuses the browser, or its search needs typing, record `needs user` for it.
 3. Stop at the first other step. Do not try a refused step in another way.
 4. End with a short list: the pages that wait for "Is this you?", the requests that wait for an OK, the sites in `came_back`, and the sites that you left.
 
@@ -70,7 +73,7 @@ Many sites refuse a program, so a person must look.
 Do this part only if you have a browser that the user can see, or give the links to the user.
 
 1. Open each link in `look_at`. If it is a Google search, count only results of the asked site: Google shows other sites when it has no hit, and that proves nothing.
-   Stop at a site that refuses you, and give its link to the user. Never go around a block.
+   Stop at a site that refuses you, and record `needs user` for its search. Never go around a block.
    Change the site after each search. Before you open another page of the same site, wait 10 seconds.
    If a site says "too many requests" or "rate limit", open nothing more on it today. Record `broken` for its search, with the text as the `reason`: `get_run` gives it again tomorrow.
 2. Open the full page of each person who can be the user. A list of results is not enough: it leaves out the facts that show another person.
@@ -84,11 +87,7 @@ Each site has a playbook with its form, its steps and its goal.
 Read only the playbook of the site that is next: `sites/<site>.md`, or `get_playbook(site)`.
 
 1. If `get_run` gives a `drop`, start there: one request goes to each data broker in the register of California. It does not cover every people-search site, so continue with the form.
-2. Look at the facts of the playbook:
-   - `human_check` is `never`, `sometimes` or not there: do the steps alone after the OK for the batch. If a check appears, the user does it.
-   - `human_check` is `always`, or `confirm_by` is `phone call`: the user must be there.
-   - `broken` has a reason: no request works on this site now. Say it, and go to the next site.
-   - `checked` is not there: nobody tried the steps yet. Do each step together with the user.
+2. Look at the facts of the playbook. With `human_check` = `sometimes`, or without this field, try the steps alone. If `broken` has a reason, no request works on this site now: say it. If `checked` is not there, nobody tried the steps yet: do each step together with the user.
 3. Open only `https` links to the `domains` of the playbook. Stop at another domain. Never change a link to `http`, also not when the site gives an error: it shows the name of the user to others.
 4. Fill the form. Give only the fields in `needs`, with the values that the user approved. Never give an ID number, or a picture of an ID with its number visible.
 5. Compare the finished form with the batch. If the page, the fields and the receiver are the same, send it. If not, stop and ask.
@@ -106,20 +105,19 @@ A site can have several records of one person, such as one for each old address.
 4. Search again after each one: a site can show only one record at a time, or show another one after a removal.
 5. Record `not found` for the site only when a new search shows no record that the user marked. The site is done only then.
 
-### The sites that need the user
+### The list of the user
 
-`get_run(scan_id)` gives a few sites at a time, and the sites that need the user come last.
+`get_run(scan_id)` gives the step `list` last. Say what is done, and how many sites are on the list. Ask one time if the user wants to do them now: the run is complete without them.
 
-1. Open each form of the group in its own tab, and keep the tabs open. Fill each form up to its check for a person, and send nothing.
-2. Show one list: each tab, and what the user does there. Say how many groups are left. Ask the user to do the checks in this order.
-3. Look at the tabs in turn. When the check of a tab is complete, compare its form with the batch and send it at once: a check can expire after 2 minutes. If you cannot see it, ask the user to say when each check is done.
-4. If a check comes only after the button, press the button, and add the check to the list.
-5. If a check expired, ask the user to do it again. Do not fill the form again if its fields are still there.
-6. Record each site. Go on with the next group when the user is there. They can stop after each one, and `get_run` continues there.
+Each site has a `step`, and `user` says what the user does there. The groups come with the shortest time first:
 
-`get_run` gives the sites with `can_wait` first: the user can open their links later, so send all of them and do not wait for an email.
-The other sites have a link that stops soon or at an unknown time, a code or a call. Before you send such a group, propose it to the user: name the sites, the shortest `link_minutes`, and that they need their mailbox and their phone now. If they have no time, stop there and say how to continue.
-Then do `confirm` for that group at once. Show all links and codes as one list, the shortest time first.
+- `confirm`: the user opens the link, or reads the code, in their email.
+- `send`: open each form of the group in its own tab, and fill it up to its check for a person. Show one list: each tab, and what the user does there. Then look at the tabs in turn. When a check is complete, compare the form with the batch, and send it at once: a check can expire after 2 minutes. If a check comes only after the button, press the button first. If a check expired, ask the user to do it again, and keep the filled form.
+- `write`: the site refused. Show the reason, and the `request` for its privacy address.
+- `search`: give the links. Record each page that the user finds with `add_page`.
+
+Sites without `can_wait` have a link that stops soon or at an unknown time, a code or a call. Before you send such a group, name the sites and the shortest `link_minutes`, and say that the user needs their mailbox and their phone now. Then do `confirm` for that group at once.
+Record each site. The user can stop after each group, and `get_run` continues there.
 
 Without tabs, do the sites of the group one at a time.
 
@@ -132,7 +130,7 @@ Compare the page with the playbook before you type personal data:
 | Same fields, new layout | Continue, and tell the user about the new layout |
 | A new harmless field, such as a state | Stop, and show it to the user before the approval |
 | A new sensitive field, such as an ID, a birth date or a payment | Stop. Never fill it without an answer of the user. |
-| A check for a person, such as a CAPTCHA, a picture or a box "I am not a robot" | Fill the form, but do not send it, also when the check looks optional. Leave it in its tab, and go on with the next site. The user does the check, and then you send. If they are not there, send nothing. |
+| A check for a person, such as a CAPTCHA, a picture or a box "I am not a robot" | Do not touch it, and do not send the form, also when the check looks optional. Record `needs user` for the page, and go on with the next site. |
 | Another domain, also in the `action` of the form | Stop. It can be a new owner or a false site. |
 | The site refuses the network, such as `Access denied` or error 1005 | Ask the user if a VPN is on. They decide if they turn it off. Then open the link one more time. |
 | No form, or an error | Open the link one more time at most. Then record `broken` with `update_run(scan_id, site, status)`. Look for the new link on the privacy page of the same site. |

@@ -28,6 +28,17 @@ SiteStatus = Literal[
     "refused",
     "broken",
 ]
+#: what an agent can record. ``needs user`` is no status: the page keeps its own
+Result = Literal[
+    "found",
+    "not found",
+    "sent",
+    "confirmed",
+    "gone",
+    "refused",
+    "broken",
+    "needs user",
+]
 #: what can follow each status of a page
 FOLLOWS: dict[SiteStatus, tuple[SiteStatus, ...]] = {
     "undecided": ("undecided", "found", "gone"),
@@ -82,6 +93,8 @@ class OptOut(BaseModel):
     receivers: list[str] = []
     #: what the site said when it refused
     reason: str = ""
+    #: the site showed a check for a person, or it refused the agent
+    by_user: bool = False
 
     @property
     def key(self) -> tuple[str, str]:
@@ -103,6 +116,7 @@ class OptOut(BaseModel):
             "changed_at": datetime.now(timezone.utc),
             "check_on": look if status in waits else None,
             "reason": "",
+            "by_user": False,
         }
         return self.model_copy(update=update | more)
 

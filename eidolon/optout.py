@@ -10,7 +10,7 @@ from collections.abc import Callable
 from typing import Any
 
 from eidolon.app import optouts, runner
-from eidolon.core.optout import Approval, SiteStatus
+from eidolon.core.optout import Approval, Result
 from eidolon.core.pages import SeenPage
 from eidolon.core.playbooks import playbook_of
 from eidolon.core.state import ScanState
@@ -23,7 +23,7 @@ Row = dict[str, Any]
 #: asks a question, and gives one of the keys or q
 Ask = Callable[[str, str], str]
 #: the answers of each step: the key, the text and the status
-ANSWERS: dict[str, dict[str, tuple[str, SiteStatus]]] = {
+ANSWERS: dict[str, dict[str, tuple[str, Result]]] = {
     "search": {
         "f": ("[f]ound", "found"),
         "n": ("[n]ot found", "not found"),
@@ -87,6 +87,8 @@ def run(state: ScanState, ask: Ask) -> None:
         ]
         if step == "wait":
             break
+        if step == "list":
+            step = rows[0]["step"]
         left = ", ".join(f"{name}: {count}" for name, count in now["left"].items())
         print(f"\nLEFT  {left}")
         if step == "ask":
@@ -145,7 +147,7 @@ def _site(step: str, row: Row, ask: Ask) -> str:
         webbrowser.open(link)
 
 
-def _record(state: ScanState, row: Row, status: SiteStatus) -> ScanState:
+def _record(state: ScanState, row: Row, status: Result) -> ScanState:
     reason = ""
     if status == "found":
         if not (pages := _pages(state)):

@@ -29,7 +29,7 @@ from eidolon.core import playbooks, progress, repository, subjects
 from eidolon.core.authorization import Authorization, record_reveal
 from eidolon.core.leaks import Leak, Skill
 from eidolon.core.leaks import progress as leak_progress
-from eidolon.core.optout import Approval, numbers
+from eidolon.core.optout import Approval, Result, numbers
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest, normalize_decision, problems
 from eidolon.core.state import ScanState
@@ -187,9 +187,10 @@ def check_link(site: str, url: str) -> dict:
 
 @mcp.tool(annotations=READS)
 def get_run(scan_id: str) -> dict:
-    """The next step of the opt-out loop on the people-search sites: search, ask,
-    approve, send or confirm. ``sites`` has only a few sites at a time, those that need
-    the USER last, and ``left`` counts the rest. A run that stopped continues here.
+    """The next step of the opt-out loop on the people-search sites: confirm, send,
+    search, approve, ask, and last the ``list`` of what only the USER can do. ``sites``
+    has a few sites at a time, and ``left`` counts all of them. A run that stopped
+    continues here.
 
     Read the playbook of a site with get_playbook before you use it. ``next_search`` is
     the day of the next run, when nothing is left.
@@ -212,9 +213,7 @@ def approve_batch(scan_id: str, batch: list[Approval]) -> dict:
 def update_run(
     scan_id: str,
     site: str,
-    status: Literal[
-        "found", "not found", "sent", "confirmed", "gone", "refused", "broken"
-    ],
+    status: Result,
     page: str = "",
     reason: str = "",
 ) -> dict:
@@ -224,6 +223,8 @@ def update_run(
     after you recorded each page with add_page, ``not found`` or ``broken``. With the
     link of a page it says what happened with the request. ``sent`` needs the approval
     of the USER, and the confirmation that the playbook names: a click is no proof.
+    ``needs user`` puts the site on the list of the USER, and the others go on: it
+    shows a check for a person, it refuses you, or its email is not in your mailbox.
     ``reason`` is what the site said when it refused.
     """
     return _run_of(optouts.record(plan_of(scan_id), site, status, page, reason))

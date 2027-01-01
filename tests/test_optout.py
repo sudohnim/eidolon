@@ -154,15 +154,71 @@ def test_each_page_gets_the_step_of_its_status(scan_id):
     page = OptOut(site="nuwber.com", page=NUWBER, status="found")
     run = server.get_run(scan_id)
     assert run["step"] == "approve" and run["sites"][0]["form"].endswith("/link")
-    for status, step in (
-        ("approved", "send"),
-        ("sent", "confirm"),
-        ("confirmed", "wait"),
-        ("refused", "write"),
+    # nobody visited this site yet, so the user must be there for its form
+    for status, step, need in (
+        ("approved", "list", "send"),
+        ("sent", "confirm", None),
+        ("confirmed", "wait", None),
+        ("refused", "list", "write"),
     ):
         page = page.to(status, days=7)
         remember(scan_id, page)
-        assert server.get_run(scan_id)["step"] == step
+        run = server.get_run(scan_id)
+        assert run["step"] == step
+        assert [x.get("step") for x in run.get("sites", [{}])] == [need]
+
+
+def test_a_ready_page_waits_for_nothing_that_the_user_does(scan_id):
+    """The first run with a real person: 20 ready pages, and 38 sites refused."""
+    pages = [f"https://www.spokeo.com/p/{n}" for n in range(20)]
+    for page in pages:
+        add(scan_id, page)
+    add(scan_id, NUWBER, mine=False, address="1 Elm St, Troy")
+    server.update_run(scan_id, "nuwber.com", "found")
+    rest = set(site_links(repository.load(scan_id))) - {"spokeo.com", "nuwber.com"}
+    for site in rest:
+        run = server.update_run(scan_id, site, "needs user", reason="Blocked")
+    assert (run["step"], len(run["sites"])) == ("approve", 20)
+    assert run["left"] == {"approve": 20, "ask": 1, "list": len(rest)}
+    fields = {"fields": ["page link", "email"], "receivers": ["spokeo.com"]}
+    run = server.approve_batch(scan_id, [Approval(page=p, **fields) for p in pages])
+    assert (run["step"], len(run["sites"])) == ("send", 5)
+    remember(scan_id, *(approved(p, "spokeo.com").to("sent") for p in pages))
+    assert server.get_run(scan_id)["step"] == "confirm"
+    done = OptOut(site="spokeo.com", status="sent").model_copy
+    remember(scan_id, *(done(update={"page": p}).to("confirmed") for p in pages))
+    assert server.get_run(scan_id)["step"] == "ask"
+    server.update_plan(scan_id, not_mine=[NUWBER])
+    run = server.get_run(scan_id)
+    assert (run["step"], run["left"]) == ("list", {"list": len(rest)})
+    first = run["sites"][0]
+    assert (first["step"], first["reason"]) == ("search", "Blocked")
+    assert first["user"] and first["search"].startswith("https://")
+    # the user can do it later on, and a result ends it
+    server.update_run(scan_id, first["site"], "not found")
+    assert server.get_run(scan_id)["left"] == {"list": len(rest) - 1}
+
+
+def test_a_request_that_needs_the_user_goes_to_their_list(scan_id):
+    all_searched(scan_id)
+    add(scan_id, SPOKEO)
+    with pytest.raises(ValueError, match="is 'found', so it has no step"):
+        server.update_run(scan_id, "spokeo.com", "needs user", SPOKEO)
+    remember(scan_id, approved(SPOKEO, "spokeo.com"))
+    assert server.get_run(scan_id)["step"] == "send"
+    for need, after in (("send", "sent"), ("confirm", "confirmed")):
+        run = server.update_run(scan_id, "spokeo.com", "needs user", SPOKEO)
+        assert (run["step"], run["sites"][0]["step"]) == ("list", need)
+        assert server.get_plan(scan_id)["pages"] in ({"ready": 1}, {"sent": 1})
+        run = server.update_run(scan_id, "spokeo.com", after, SPOKEO)
+        assert run["step"] == {"sent": "confirm", "confirmed": "wait"}[after]
+
+
+def test_a_run_without_the_user_gets_the_searches_first(scan_id, monkeypatch):
+    remember(scan_id, approved(SPOKEO, "spokeo.com").to("sent"))
+    assert server.get_run(scan_id)["step"] == "confirm"
+    monkeypatch.setenv("EIDOLON_UNATTENDED", "true")
+    assert server.get_run(scan_id)["step"] == "search"
 
 
 def test_a_page_of_another_person_leaves_the_run(scan_id):
@@ -191,21 +247,25 @@ def test_the_sites_that_need_the_user_come_last_and_in_small_groups(
     monkeypatch.setattr(
         optouts, "playbook_of", lambda x: changed.get(x) or playbook_of(x)
     )
-    assert sites(server.get_run(scan_id)) == ["nuwber.com"]
-    remember(scan_id, OptOut(site="nuwber.com", page=links[-1], status="refused"))
-    assert sites(server.get_run(scan_id)) == ["spokeo.com"] * 3
+    run = server.get_run(scan_id)
+    assert (run["step"], sites(run)) == ("send", ["nuwber.com"])
+    remember(scan_id, OptOut(site="nuwber.com", page=links[-1], status="sent"))
+    run = server.get_run(scan_id)
+    assert (run["step"], sites(run)) == ("list", ["spokeo.com"] * 3)
 
 
 def test_a_link_that_works_long_waits_until_all_requests_are_sent(scan_id):
     all_searched(scan_id)
     long, short = SPOKEO, "https://radaris.com/~Jane-Doe/1"
+    other = OptOut(site="unmask.com", page="https://unmask.com/1", status="approved")
     remember(
         scan_id,
+        other,
         OptOut(site="radaris.com", page=short, status="approved"),
         OptOut(site="spokeo.com", page=long, status="approved"),
     )
     run = server.get_run(scan_id)
-    assert (run["step"], sites(run)) == ("send", ["spokeo.com"])
+    assert (run["step"], sites(run)) == ("send", ["spokeo.com", "unmask.com"])
     assert run["sites"][0]["can_wait"]
 
     def sent(site, page, hours):
@@ -214,13 +274,15 @@ def test_a_link_that_works_long_waits_until_all_requests_are_sent(scan_id):
         run = server.get_run(scan_id)
         return run["step"], sites(run)
 
-    assert sent("spokeo.com", long, 0) == ("send", ["radaris.com"])
+    assert sent("spokeo.com", long, 0) == ("send", ["unmask.com"])
+    remember(scan_id, other.to("refused"))
+    assert server.get_run(scan_id)["step"] == "confirm"
     # nobody knows how long this link works, so it comes first
     assert sent("radaris.com", short, 0) == ("confirm", ["radaris.com", "spokeo.com"])
     # after two days this link works for one more day, and the other one is old
     assert sent("radaris.com", short, 50) == ("confirm", ["spokeo.com"])
     assert sent("spokeo.com", long, 50) == ("confirm", ["spokeo.com"])
-    assert sent("spokeo.com", long, 80)[0] == "wait"
+    assert sent("spokeo.com", long, 80) == ("list", ["unmask.com"])
 
 
 def test_a_link_that_stops_soon_comes_before_the_next_request(scan_id):
@@ -355,7 +417,8 @@ def test_a_refusal_keeps_the_reason(scan_id):
     run = server.update_run(
         scan_id, "nuwber.com", "refused", NUWBER, "Not in your state"
     )
-    assert (run["step"], run["sites"][0]["reason"]) == ("write", "Not in your state")
+    [row] = run["sites"]
+    assert (row["step"], row["reason"]) == ("write", "Not in your state")
 
 
 def test_a_page_that_the_user_saw_gone_needs_only_one_more_search(scan_id):
@@ -379,7 +442,7 @@ def test_only_what_the_user_approved_can_be_sent(scan_id):
     add(scan_id, NUWBER)
     add(scan_id, second)
     run = server.approve_batch(scan_id, [said()])
-    assert run["step"] == "send" and run["left"] == {"send": 1, "approve": 1}
+    assert run["step"] == "approve" and run["left"] == {"list": 1, "approve": 1}
     server.update_run(scan_id, "nuwber.com", "sent", NUWBER)
     with pytest.raises(ValueError, match="cannot become 'sent'"):
         server.update_run(scan_id, "nuwber.com", "sent", second)
@@ -424,7 +487,7 @@ def test_a_site_is_done_when_a_new_search_shows_no_record(scan_id):
     run = server.update_run(scan_id, "nuwber.com", "gone", NUWBER)
     # each record has its own state, and the next one continues
     assert (status_of(scan_id), status_of(scan_id, second)) == ("gone", "approved")
-    assert run["left"] == {"send": 1, "search": 1}
+    assert run["left"] == {"list": 1, "search": 1}
     server.update_run(scan_id, "nuwber.com", "found")
     server.update_run(scan_id, "nuwber.com", "sent", second)
     run = server.update_run(scan_id, "nuwber.com", "not found")

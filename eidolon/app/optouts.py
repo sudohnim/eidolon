@@ -7,12 +7,13 @@ from __future__ import annotations
 
 from collections.abc import Collection
 from datetime import date, datetime, timezone
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
+from eidolon import config
 from eidolon.app.runner import add_page, change
 from eidolon.core import subjects
 from eidolon.core.findings import BrokerRecord
-from eidolon.core.optout import Approval, OptOut, SiteStatus, pages_of, seen_pages
+from eidolon.core.optout import Approval, OptOut, Result, pages_of, seen_pages
 from eidolon.core.pages import SeenPage
 from eidolon.core.places import state_code
 from eidolon.core.playbooks import LONG, Playbook, playbook_of, rank, version
@@ -26,19 +27,30 @@ from eidolon.pipeline.look import site_links
 FEW = 5
 #: the time of the user for one site, to do a check and to open a link
 MINUTES = 3
-#: the steps in their order, and what to do for each site
+#: the steps in their order: what needs the user never stops the rest
 STEPS = {
-    "confirm": "Open the link in the email of the site, then record 'confirmed'",
-    "send": "Do the steps of the playbook, then record 'sent'",
+    "confirm": "Open the link in the email of the site, then record 'confirmed'. If "
+    "you cannot read the mailbox, record 'needs user'",
+    "send": "Do the steps of the playbook, then record 'sent'. If the form shows a "
+    "check for a person, record 'needs user'",
     "search": "Open the link. Record each page about the person with add_page, and "
-    "then what the search gave: 'found' or 'not found'",
-    "ask": "Ask the user which pages are theirs, then call update_plan with each value",
+    "then what the search gave: 'found' or 'not found'. If the site refuses you, or "
+    "shows a check for a person, record 'needs user'",
     "approve": "Show all sites, pages, fields and receivers as one batch, and ask for "
     "the OK of the user",
-    "write": "The site refused. Show the reason, and offer a request by email",
+    "ask": "Ask the user which pages are theirs, then call update_plan with each value",
+    "list": "Only the user can do these, now or later. Show what each one needs, do "
+    "the step of each site together, and record the result",
     "wait": "Nothing is left to do now",
 }
-Step = Literal["confirm", "send", "search", "ask", "approve", "write", "wait"]
+Step = Literal["confirm", "send", "search", "approve", "ask", "list", "wait"]
+#: what the user does for a page on their list, the shortest time first
+BY_USER = {
+    "confirm": "Opens the link, or gives the code, that the site sent",
+    "send": "Does the check, the call or the login of the form",
+    "write": "Sends the request by email, because the site refused",
+    "search": "Opens the link, and looks for a page",
+}
 
 
 def _searches(
@@ -76,6 +88,8 @@ def _minutes_left(page: OptOut, playbook: Playbook) -> float:
 
 def _first(todo: dict[str, list[OptOut]], books: dict[str, Playbook]) -> str:
     """The step that comes now. A link that works long does not stop the requests."""
+    if config.is_unattended() and todo["search"]:
+        return "search"
     step = next((s for s in STEPS if todo[s]), "wait")
     calm = all(
         b.can_wait and _minutes_left(p, b) > LONG / 2
@@ -85,36 +99,59 @@ def _first(todo: dict[str, list[OptOut]], books: dict[str, Playbook]) -> str:
     return "send" if step == "confirm" and calm and todo["send"] else step
 
 
-def _step(page: OptOut, playbook: Playbook) -> Step:
-    """What a page needs now."""
+def _need(page: OptOut, playbook: Playbook) -> str:
+    """What a page, or the search on a site, needs now."""
+    if not page.page:
+        return "search"
     if playbook.broken:
         return "wait"
     old = page.day < date.today()
     works = not old or _minutes_left(page, playbook) > 0
-    if page.status == "sent" and playbook.confirm_by and works:
+    if page.status == "sent" and playbook.confirm_by not in ("", "page") and works:
         return "confirm"
     if page.status == "broken" and old:
         return "approve"
-    steps: dict[str, Step] = {
+    needs = {
         "approved": "send",
         "undecided": "ask",
         "found": "approve",
         "back": "approve",
         "refused": "write",
     }
-    return steps.get(page.status, "wait")
+    return needs.get(page.status, "wait")
+
+
+def _step(page: OptOut, playbook: Playbook) -> str:
+    """The step that does it. What only the user can do is on their list."""
+    need = _need(page, playbook)
+    known = {
+        "confirm": playbook.confirm_by != "email link",
+        "send": not playbook.alone,
+        "write": True,
+    }
+    by_user = known.get(need) or (page.by_user and need in BY_USER)
+    return "list" if by_user else need
 
 
 def _group(step: str, pages: list[OptOut], books: dict[str, Playbook]) -> list[OptOut]:
-    """The pages of one step. The sites that need the user come last: first those that
-    the user can confirm later, then only as many as the user can do in one go."""
+    """The pages that one step gives: for the user one type of work, and only as much
+    as they can do in one go."""
     if step == "approve":
         return pages
+    if step == "list":
+        needs = {p.key: _need(p, books[p.site]) for p in pages}
+        step = next(x for x in BY_USER if x in needs.values())
+        pages = [p for p in pages if needs[p.key] == step]
+        if step == "send":
+            return _in_one_go(pages, books)
     if step == "confirm":
-        return sorted(pages, key=lambda p: _minutes_left(p, books[p.site]))[:FEW]
-    alone = [p for p in pages if books[p.site].alone]
-    if step != "send" or alone:
-        return (alone or pages)[:FEW]
+        pages = sorted(pages, key=lambda p: _minutes_left(p, books[p.site]))
+    return pages[:FEW]
+
+
+def _in_one_go(pages: list[OptOut], books: dict[str, Playbook]) -> list[OptOut]:
+    """First the forms that the user can confirm later. Of the others, only as many as
+    the user can confirm in time."""
     if later := [p for p in pages if books[p.site].can_wait]:
         return later[:FEW]
     limits = [m for p in pages[:FEW] if (m := books[p.site].link_minutes)]
@@ -129,9 +166,8 @@ def _todo(state: ScanState, later: Collection[str]) -> dict[str, list[OptOut]]:
     books = {p.site: b for p in every if (b := playbook_of(p.site))}
     todo: dict[str, list[OptOut]] = {step: [] for step in STEPS}
     for page in sorted(every, key=lambda x: rank(books[x.site])):
-        what = _step(page, books[page.site]) if page.page else "search"
         if (page.page or page.site) not in later:
-            todo[what].append(page)
+            todo[_step(page, books[page.site])].append(page)
     return todo
 
 
@@ -180,7 +216,9 @@ def next_step(state: ScanState, later: Collection[str] = ()) -> dict[str, Any]:
                 shown.get(decision_key(p.page)),
                 place,
             )
+            | ({"step": need, "user": BY_USER[need]} if step == "list" else {})
             for p in _group(step, todo[step], books)
+            for need in [_need(p, books[p.site])]
         ],
         "left": {s: len(todo[s]) for s in STEPS if s != "wait" and todo[s]},
         "drop": DROP * (state_code(place) == "ca"),
@@ -199,7 +237,6 @@ def _row(
     row: dict[str, Any] = {
         "site": page.site,
         "name": playbook.name,
-        "human_check": playbook.human_check,
         "status": page.status,
         "page": page.page,
         "check_on": f"{page.check_on or ''}",
@@ -228,17 +265,23 @@ def _row(
 
 @change
 def record(
-    state: ScanState, site: str, status: SiteStatus, page: str = "", reason: str = ""
+    state: ScanState, site: str, status: Result, page: str = "", reason: str = ""
 ) -> ScanState:
     """Keep what happened on a site. Without a ``page`` it is about the search."""
     if not (playbook := playbook_of(site)):
         raise ValueError(f"there is no playbook for {site!r}")
-    if status in ("undecided", "approved", "back", "not searched"):
+    if status not in get_args(Result):
         raise ValueError(f"{status!r} comes from the user or from a search")
     past = subjects.person_of(state).optouts
     here = [p for p in pages_of(state, past) if p.site == playbook.site]
+    search = next((x for x in past if x.key == (playbook.site, "")), None)
+    was = _page(state, here, page) if page else search or OptOut(site=playbook.site)
+    if status == "needs user":
+        if page and was.status not in ("approved", "sent"):
+            raise ValueError(f"{page} is {was.status!r}, so it has no step to do")
+        by_user = was.model_copy(update={"by_user": True, "reason": reason})
+        return _save(state, [by_user], [])
     if page:
-        was = _page(state, here, page)
         new = was.to(status, playbook.days, reason=reason)
         if status == "sent" and was.playbook != version(playbook.site):
             raise ValueError(
@@ -250,8 +293,7 @@ def record(
     # the search is the proof for each page of this site
     gone = [p.to("gone") for p in here if p.status != "gone"]
     before = [p for p in here if p.status == "gone"]
-    search = next((x for x in past if x.key == (playbook.site, "")), None)
-    new = (search or OptOut(site=playbook.site)).to(status, reason=reason)
+    new = was.to(status, reason=reason)
     if status != "not found":
         return _save(state, [new], [])
     return _save(state, [*before, *gone, new], gone)

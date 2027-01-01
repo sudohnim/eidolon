@@ -67,7 +67,7 @@ goal = "The page of the person is gone, and a new search does not find it"
 confirmation = "Check your email"
 confirm_by = "email link"
 mail_from = ["peek.localhost"]
-link_minutes = 15
+link_minutes = 1440
 days = 7
 checked = {date.today()}
 +++
