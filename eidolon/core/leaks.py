@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from datetime import date, timedelta
-from typing import Annotated, Any, Literal
+from typing import Literal
 
-from pydantic import BaseModel, BeforeValidator
+from pydantic import BaseModel
 
 from eidolon.core.findings import Confidence, Severity
 from eidolon.utils import counted
@@ -117,15 +117,6 @@ class Leak(BaseModel):
                 "closed_on": "",
             }
         )
-
-
-def _without_paths(rows: list[Any]) -> list[Any]:
-    """A leak of an older version can be a path between pages. The next scan finds
-    its page again."""
-    return [x for x in rows if not (isinstance(x, dict) and x.get("paths"))]
-
-
-SavedLeaks = Annotated[list[Leak], BeforeValidator(_without_paths)]
 
 
 def progress(leaks: Iterable[Leak]) -> str:

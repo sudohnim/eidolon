@@ -1,6 +1,5 @@
 """One folder for each person: it keeps what the user said over all scans."""
 
-import json
 import subprocess
 import sys
 from datetime import datetime, timedelta
@@ -56,19 +55,6 @@ def test_one_identifier_in_common_keeps_what_the_user_said():
     assert again.known.employers == ["Acme"]
     assert known() == 1
     assert before(again) == last.scanned_at
-
-
-def test_a_leak_of_a_path_leaves_the_list():
-    """An older version wrote it. The next scan finds its page again."""
-    person = scan(**JANE).person
-    path = repository.folder(person) / "person.json"
-    page = {**MARK, "id": "b", "fix": {"skill": "profile-cleanup", "title": "B"}}
-    old = {
-        "hide": ["address"],
-        "leaks": [page | {"paths": ["p"]}, page | {"paths": []}],
-    }
-    path.write_text(json.dumps(json.loads(path.read_text()) | old))
-    assert [x.status for x in people.load(person).leaks] == ["done"]
 
 
 @pytest.mark.parametrize(

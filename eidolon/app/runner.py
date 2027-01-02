@@ -98,13 +98,6 @@ def _as_said(state: ScanState, person: people.Person) -> ScanState:
     return replan(judge_again(state.model_copy(update=now)))
 
 
-def plan_of(person: str = "") -> ScanState:
-    """The last scan of a person, with its list of leaks."""
-    with people.alone():
-        one = people.named(person)
-        return _as_said(repository.load(one.id), one)
-
-
 def state_of(person: str = "") -> ScanState:
     """The last scan of a person. Without a scan, what the user said and recorded."""
     from eidolon.pipeline.intake import intake

@@ -117,11 +117,10 @@ def close(
     """Make the list again, and compare it with the ``leaks`` of the last one.
     ``skipped`` has the identifiers that this scan did not search, and ``looked``
     the results that the user looked at now."""
-    # an older list has the pages that are now only in the list of the requests
     leaks = [
         x.model_copy(update={"sources": still(x.sources)})
         for x in leaks
-        if x.fix.skill != "broker-optout" and (still(x.sources) or not x.sources)
+        if still(x.sources) or not x.sources
     ]
     merged = _merge(state, leaks_of(state), leaks, scanned, skipped, looked)
     leaks = in_order(merged)

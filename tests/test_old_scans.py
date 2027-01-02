@@ -32,6 +32,11 @@ def _old_files(folder, *days):
         "signs": ["email:testuser@example.com"],
         "not_mine": ["1 Oak St"],
         "optouts": [PAGE.model_dump(mode="json")],
+        "leaks": [
+            {"id": "a", "leak": "A", "fix": {"skill": "profile-cleanup", "title": "A"}},
+            {"id": "b", "leak": "B", "fix": {"skill": "broker-optout", "title": "B"}},
+            {"id": "c", "leak": "C", "paths": ["p"]},
+        ],
         "scans": scans,
     }
     (folder / "subjects").mkdir()
@@ -46,6 +51,7 @@ def test_the_old_files_of_a_person_go_into_one_folder(output_folder):
     [person] = people.everyone()
     assert (person.id, person.label) == ("abcd1234", "Test User, San Francisco, CA")
     assert (person.not_mine, person.optouts) == (["1 Oak St"], [PAGE])
+    assert [x.id for x in person.leaks] == ["a"]
     left = [x for x in output_folder.rglob("*") if x.is_file()]
     assert person.details.email == "testuser@example.com"
     assert sorted(x.name for x in left if x.parent != output_folder) == [

@@ -313,7 +313,7 @@ def test_verify_scans_again_and_asks_nothing(monkeypatch):
     first = scan_person(ScanRequest(name="John Smith", state="CA"))
     monkeypatch.setattr("builtins.input", lambda _: pytest.fail("it asked"))
     cli.main(["scan"])
-    last = runner.plan_of()
+    last = runner.state_of()
     assert last.diff.compared and len(repository.scans(first.person)) == 2
 
 
@@ -331,7 +331,7 @@ def test_the_mcp_tools_show_and_change_the_plan():
     with pytest.raises(ValueError, match="give sites, leaks or both"):
         server.record()
     decide(not_mine=["https://github.com/nightowl"])
-    assert runner.plan_of().leaks == []
+    assert runner.state_of().leaks == []
     with pytest.raises(ValueError, match="no person 'missing'"):
         server.next_step("missing")
 
@@ -357,7 +357,7 @@ def test_a_leak_that_takes_no_answer_gives_an_error(status):
     [leak] = state.leaks
     with pytest.raises(ValueError, match=f"{leak.id} is {status}"):
         server.record(leaks={leak.id: "not wanted"})
-    assert runner.plan_of().leaks[0].status == status
+    assert runner.state_of().leaks[0].status == status
 
 
 def test_the_plan_has_only_what_a_client_needs():
@@ -406,9 +406,9 @@ def test_each_answer_can_change():
         assert {x.id: x.status for x in runner.state_of().leaks}[first] == status
     page = "https://github.com/nightowl"
     decide(not_mine=[page])
-    assert runner.plan_of().leaks == []
+    assert runner.state_of().leaks == []
     decide(mine=[page])
-    assert len(runner.plan_of().leaks) == 1
+    assert len(runner.state_of().leaks) == 1
 
 
 def test_a_result_of_a_removed_source_leaves_the_list():

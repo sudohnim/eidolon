@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 
 from eidolon.config import SOURCE_KEYS
 from eidolon.core.findings import Confidence, Finding, FindingUnion, Provenance
-from eidolon.core.leaks import SavedLeaks
+from eidolon.core.leaks import Leak
 
 F = TypeVar("F", bound=Finding)
 
@@ -161,7 +161,7 @@ class ScanState(BaseModel):
     known: KnownFacts = KnownFacts()
     #: the results that the user rejected: they describe another person
     rejected: list[FindingUnion] = []
-    leaks: SavedLeaks = []
+    leaks: list[Leak] = []
     location_city: str | None = None
     location_state: str | None = None
     location_zip: str | None = None

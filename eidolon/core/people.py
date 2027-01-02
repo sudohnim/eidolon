@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 
 from eidolon.core import details, repository
 from eidolon.core.details import Details
-from eidolon.core.leaks import SavedLeaks
+from eidolon.core.leaks import Leak
 from eidolon.core.names import given_names, name_words
 from eidolon.core.optout import OptOut, pages_of
 from eidolon.core.pages import SeenPage
@@ -80,7 +80,7 @@ class Person(BaseModel):
     mine: list[str] = []
     not_mine: list[str] = []
     #: the list of the newest scan, with the answers of the user
-    leaks: SavedLeaks = []
+    leaks: list[Leak] = []
     #: what the user saw in a browser, one entry for each link
     pages: list[SeenPage] = []
     #: one entry for each page on a people-search site, and one for each search
@@ -348,12 +348,14 @@ def _move(path: Path) -> None:
             moves[file] = name.replace(".json", file.name.partition(scan)[2])
             if file.suffix == ".json":
                 newest = json.loads(file.read_text()) | {"scanned_at": time}
+                newest["leaks"] = _still_leaks(newest)
                 repository.write(file, json.dumps(newest, indent=2))
     given = {x["type"]: x["value"] for x in newest.get("classifications", [])}
     given |= {x: newest.get(f"location_{x}") for x in ("city", "state", "zip")}
     given |= old.get("known", {})
     given["birth_date"] = given.pop("birth_year", None)
-    person = Person.model_validate(old | {"details": details.valid(given)})
+    now = {"details": details.valid(given), "leaks": _still_leaks(old)}
+    person = Person.model_validate(old | now)
     folder = repository.folder(person.id)
     # the last start can end in the middle of this
     if not (folder / _FILE).exists():
@@ -362,6 +364,15 @@ def _move(path: Path) -> None:
         file.rename(folder / name)
     _move_log(path.parent.parent / "audit.log.jsonl", folder, [*old["scans"]])
     path.unlink()
+
+
+def _still_leaks(old: dict) -> list[dict]:
+    """Without the pages and the paths, which are no leaks now."""
+    return [
+        x
+        for x in old.get("leaks") or []
+        if not x.get("paths") and x["fix"]["skill"] != "broker-optout"
+    ]
 
 
 def _move_log(path: Path, folder: Path, scans: list[str]) -> None:
