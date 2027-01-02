@@ -53,14 +53,20 @@ To scan for leaks, say "What can strangers find about me?".
 ### Your mailbox (optional)
 
 Many sites confirm a request with a link or a code in an email.
-Your AI client can open it, and then you do not have to.
+Some sites take a request only by email.
+Your AI client can open the links and send these emails, and then you do not have to.
 
 1. Connect your mailbox in the settings of your AI client. In Claude, this is the connector Gmail.
-2. In the form of Eidolon, give the address of this mailbox, and answer "Yes" to "Can your AI app read this mailbox?".
+2. In the form of Eidolon, give the address of this mailbox, and answer "Yes" to "Can your AI app use this mailbox?".
+3. If you want, answer "Yes" to "Write to companies that sell data too?".
+   One email with your name and state then goes to each of more than 500 companies of the public register of California (`eidolon/data/companies.json`), at most 100 in one day.
+   Some of them do not know you yet. The answers come to your mailbox.
+4. Allow the tool that sends emails in the settings of the connector. If not, your AI client can ask you for each email.
 
 The skill searches only for emails from the sites that got a request, from the day of the request on.
-But the connector itself can read all your emails, and nothing in Eidolon can stop that.
-In the settings of the connector, you can forbid the tools that send, delete or change.
+Eidolon shows you each receiver, or the number of companies, before the first email.
+But the connector itself can read all your emails and send others, and nothing in Eidolon can stop that.
+In the settings of the connector, you can forbid the tools that delete or change.
 
 ### The browser
 

@@ -191,7 +191,9 @@ _PAGES = {
     "gone": "A new search does not show {}.",
     "check": "The sites of {} found nobody. Correct a value first.",
     "leak": "{} can be about another person.",
+    "letters": "{} can go to companies that sell data.",
 }
+_WORDS = {"leak": "leak", "letters": "email"}
 
 
 def about_pages(
@@ -201,8 +203,9 @@ def about_pages(
     which pages are gone. ``look`` has the details that the user corrects first, and
     the reason. ``said_of`` reads the answer."""
     count = Counter("approve" if x["step"] == "add" else x["step"] for x in rows)
+    count |= Counter({x["step"]: x["count"] for x in rows if x["step"] == "letters"})
     text = "\n".join(
-        x.format(counted(count[step], "leak" if step == "leak" else "page"))
+        x.format(counted(count[step], _WORDS.get(step, "page")))
         for step, x in _PAGES.items()
         if count[step]
     )
@@ -211,7 +214,7 @@ def about_pages(
     gone = {n: x for n, x in asked.items() if x["step"] == "gone"}
     said, facts = typed(one), {n: hide(_facts(x)) for n, x in asked.items()}
     fields = {x: _line_of(x, said[x], look[x]) for x in said if x in look}
-    sites = [x for x in rows if x["step"] not in ("gone", "leak")]
+    sites = [x for x in rows if x["step"] not in ("gone", *_WORDS)]
     gets = [what_sites_get(one, sites, look)]
     if send:
         # most pages show the same, so the question says it one time
@@ -236,6 +239,9 @@ def about_pages(
             about = "\n".join([f"{x['name']}: {facts[n]}", link, *gets])
             gets = []
             fields[f"page_{n}"] = _box(f"Is this {you(one)}?", about)
+        if x["step"] == "letters":
+            about = f"{x['letter']}\nThe companies are in {x['file']}"
+            fields[f"page_{n}"] = _box(f"Send this to {x['count']} companies?", about)
         if x["step"] == "leak":
             fields[f"page_{n}"] = _about_leak(you(one), hide(x))
     label = sanitize_inline(one.label)

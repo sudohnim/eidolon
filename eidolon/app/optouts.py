@@ -14,6 +14,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from eidolon import config
+from eidolon.app import letters
 from eidolon.app.runner import add_pages, change, decide
 from eidolon.core import fields, people
 from eidolon.core.details import Details, field_of
@@ -57,12 +58,16 @@ STEPS = {
     "person, record 'needs user'",
     "approve": "Call approve. eidolon itself asks the user, one time for all pages: "
     "which requests it can send, which pages are theirs, and which are gone",
+    "letters": "Send one email to the write_to of each site, with the tool of the "
+    "user for their mailbox: the letter, and nothing else. Then record 'sent', or "
+    "'refused' if the address does not work. Without such a tool, record 'needs user' "
+    "for one site",
     "list": "Only the user can do these, now or later. Show what each one needs, do "
     "the step of each site together, then call record. For a leak, get_steps has the "
     "proof and the steps. For an undecided one, call approve",
     "wait": "Nothing is left to do now",
 }
-Step = Literal["confirm", "send", "search", "approve", "list", "wait"]
+Step = Literal["confirm", "send", "search", "approve", "letters", "list", "wait"]
 #: how long the user has for a page, if no time is known
 SOON, ANY_TIME = "soon: nobody knows the limit", "any time"
 #: what the user says about a page in the one question of the step approve
@@ -277,6 +282,7 @@ def counts(state: ScanState) -> list[str]:
         "Pages": ", ".join(shown) or "none",
         "No page": counted(len(empty), "site") * bool(empty),
         "Came back": ", ".join(_names([p for p in pages if p.status == "back"])),
+        "Emails to companies": letters.progress(people.load(state.person)),
         "Next search": next_search(state),
     }
     # a state can end with a "?"
@@ -316,6 +322,11 @@ def next_step(state: ScanState) -> dict[str, Any]:
     step, leaks = _first(todo, books), to_close(state)
     if step == "wait" and leaks:
         step = "list"
+    one = people.load(state.person)
+    mail = [] if config.is_unattended() else letters.due(one)
+    if step in ("list", "wait"):
+        step = "approve" if letters.question(one) else "letters" if mail else step
+    mail = mail if step == "letters" else []
     group = _group(step, todo[step], books) if step != "wait" and todo[step] else []
     texts = [
         steps_for(books[p.site])
@@ -325,7 +336,9 @@ def next_step(state: ScanState) -> dict[str, Any]:
     return {
         "step": step,
         "do": STEPS[step],
-        "sites": _rows(state, group),
+        "sites": _rows(state, group)
+        or [{"site": x["domain"], "write_to": x["email"]} for x in mail],
+        "letter": letters.letter(one) if mail else "",
         "leaks": [
             {"id": x.id, "leak": x.leak, "status": x.status, "fix": x.fix.title}
             for x in leaks[: FEW * (step == "list")]
@@ -377,6 +390,7 @@ def to_answer(state: ScanState) -> list[dict[str, Any]]:
         }
         for x in unsure[:FEW]
     ]
+    asked += letters.question(people.load(state.person))
     if not asked:
         raise NothingWaits("nothing waits for an answer of the user")
     return asked
@@ -483,9 +497,10 @@ def _row(
         return row | {"search": links}
     if need == "write" or playbook.way == "email":
         row["law"] = deletion_right(place)
-        text = deletion_request(place, playbook.write_to, bool(person.helper))
-        letter = {"name": person.details.name, "page link": page.page}
-        letter["helper name"] = person.details.helper_name
+        needs, said = ["page link", "name", *playbook.needs], person.details
+        text = deletion_request(place, playbook.write_to, bool(person.helper), needs)
+        letter = {"name": said.name, "city": said.city, "state": said.state}
+        letter |= {"page link": page.page, "helper name": said.helper_name}
         for word, value in letter.items():
             text = text.replace(f"{{{word}}}", value)
         row["request"] = text
@@ -507,6 +522,9 @@ def record(state: ScanState, said: SiteResult) -> ScanState:
     """
     said = SiteResult(**fields.fill(people.load(state.person), said.model_dump()))
     if not (playbook := playbook_of(said.site)):
+        with people.edit(state.person) as one:
+            if letters.record(one, said.site, said.status):
+                return state
         if pages := of_user(said):
             return add_pages(state, pages)
         raise ValueError(
@@ -600,7 +618,7 @@ def answer(
     the step is ``leak`` and the page one of its values. ``typed`` has the details
     that the user corrected in the same answer."""
     shown = {p.page: record for p, record, _ in seen_pages(state)}
-    steps = {page: step for step, page in said if step != "leak"}
+    steps = {page: step for step, page in said if step not in ("leak", "letters")}
     books = {p.page: b for p in _asked(state, steps) if (b := playbook_of(p.site))}
     values = {page for step, page in said if step == "leak"}
     unsure = {v for x in to_close(state) for v in values_of(x)}
@@ -621,6 +639,9 @@ def answer(
         _answered(p, books[p.page], steps[p.page], said[steps[p.page], p.page])
         for p in _asked(state, steps)
     ]
+    if ("letters", "letters") in said:
+        with people.edit(state.person) as one:
+            letters.decide(one, said["letters", "letters"])
     return _save(state, new)
 
 

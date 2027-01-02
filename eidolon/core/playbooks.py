@@ -42,6 +42,8 @@ Need = Literal[
     "age",
     "account",
 ]
+#: what a request by email can have
+IN_LETTER: tuple[Need, ...] = ("page link", "name", "city", "state")
 #: what no text of a playbook can ask for
 _FORBIDDEN = re.compile(
     r"\b(IDs?|passports?|licen[cs]es?|social[- ]security|SSN|tax|bank\w*|IBAN|"
@@ -131,11 +133,14 @@ class Playbook(BaseModel):
         return self.can_send()
 
     def can_send(self, reads_mail: bool = False) -> bool:
-        """The same for an agent that can also read the emails of the site."""
+        """The same for an agent that can also use the mailbox of the person."""
         known = self.checked and not self.broken and "account" not in self.needs
         form = self.way == "form" and self.person_check != "always"
         by_mail = reads_mail and self.confirm_by in ("email link", "email code")
-        return bool(known and form and (self.can_wait or by_mail))
+        letter = self.way == "email" and not {*self.needs} - {*IN_LETTER}
+        return bool(
+            known and (form and (self.can_wait or by_mail) or reads_mail and letter)
+        )
 
     def owns(self, url: str) -> bool:
         """If a page or a form is on the site, with https."""

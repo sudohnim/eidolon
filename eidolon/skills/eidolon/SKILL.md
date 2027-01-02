@@ -44,8 +44,9 @@ The steps come in this order, so that a site that needs the user never stops the
 2. `send`: do the steps in `playbooks` for each page, without another question. The tables below have the cases that do not go on. Then record `sent`.
 3. `search`: open the links in `search` of each site, as below. Then record `found` with the `pages`, or `not found`. If a link has no name in it, type the `values` into the search of the site.
 4. `approve`: call `approve()`, and ask nothing in the chat. eidolon shows the user one question: which requests can go, which pages and leaks are about the person, and which pages are gone. Only their answer there counts. If they correct an answer later, call `approve(again=True)`.
-5. `list`: only the user can do these, as below. They can do them later, or never.
-6. `wait`: nothing is left now. Tell the user the day in `next_search`, and call `next_step` again on that day.
+5. `letters`: send the `letter` to the `write_to` of each site, as below. Then record `sent` for all of them in one call.
+6. `list`: only the user can do these, as below. They can do them later, or never.
+7. `wait`: nothing is left now. Tell the user the day in `next_search`, and call `next_step` again on that day.
 
 Ask the user nothing in the middle of these steps. Record `needs user` with the `reason` for a site that you cannot finish alone, and go on with the next one: it shows a check for a person, refuses you, sends an email that you cannot read, or shows something that the playbook does not have. It goes to the list.
 Send nothing outside the batch. A new page, field or receiver needs a new OK.
@@ -76,7 +77,7 @@ Each site has a playbook. `sites` has its facts, and `playbooks` has its steps. 
 3. Fill the form. Give only the fields in `needs`, with the names in `values`.
 4. Compare the finished form with the batch. If the page, the fields and the receiver are the same, send it. If not, record `needs user`.
 5. Do the check after the form, below. If `confirm_by` is an email, do the steps for the email, below. Without the confirmation, most sites do nothing.
-6. If the site has a `request`, it has no form: write the request, as below. The user sends it.
+6. If the site has a `request`, it has no form: send the request by email, as below.
 
 ### More than one page
 
@@ -154,7 +155,9 @@ Never delete, move, forward or answer an email.
 To ask by email, use the `request` of the site. Add nothing to it.
 If its receiver is in braces, take the address from the privacy page of the same site, and show it to the user first.
 The request names a law only for a state that has one. A user in the EU, the EEA or the UK can name the GDPR.
-If you can write a draft, write it. Show it before the user sends it.
+With the OK of the batch, send it from the mailbox of the person, one email for each `request` or company, and only to its receiver. Never put two receivers in one email.
+Record `sent` only after the tool says that the email went out. If you have no tool that sends, record `needs user`.
+An answer of a company stays for the user: say at the end that answers can arrive.
 
 To find a confirmation:
 

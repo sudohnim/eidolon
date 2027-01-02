@@ -67,6 +67,13 @@ class Consent(BaseModel):
     on: date = Field(default_factory=date.today)
 
 
+class Letter(BaseModel):
+    """One email to a company that sells data."""
+
+    status: Literal["sent", "refused"]
+    on: date = Field(default_factory=date.today)
+
+
 class Person(BaseModel):
     #: the name of the folder
     id: str = ""
@@ -85,6 +92,10 @@ class Person(BaseModel):
     pages: list[SeenPage] = []
     #: one entry for each page on a people-search site, and one for each search
     optouts: list[OptOut] = []
+    #: the address of a company -> its email
+    letters: dict[str, Letter] = {}
+    #: the day of the table of companies that the user approved
+    letters_ok: str = ""
 
     @classmethod
     def of(cls, request: ScanRequest, consent: Consent | None = None) -> Person:
@@ -115,6 +126,8 @@ class Person(BaseModel):
         self.mine = keep(self.mine, said, newer.mine)
         self.not_mine = keep(self.not_mine, said, newer.not_mine)
         self.leaks = list({x.id: x for x in (*self.leaks, *newer.leaks)}.values())
+        self.letters = self.letters | newer.letters
+        self.letters_ok = newer.letters_ok or self.letters_ok
         self.pages = list({p.key: p for p in (*self.pages, *newer.pages)}.values())
         self.optouts = list(
             {x.key: x for x in (*self.optouts, *newer.optouts)}.values()

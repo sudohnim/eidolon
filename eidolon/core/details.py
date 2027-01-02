@@ -168,9 +168,17 @@ class Details(BaseModel):
     )
     reads_mail: Literal["No", "Yes"] = Field(
         default="No",
-        title="Can your AI app read this mailbox?",
+        title="Can your AI app use this mailbox?",
         description="Yes, if you connected it, for example Gmail. Then the app opens "
-        "the links that the sites send. It searches only for emails of these sites.",
+        "the links that the sites send, and sends the requests by email. It searches "
+        "only for emails of these sites.",
+    )
+    letters: Literal["No", "Yes"] = Field(
+        default="No",
+        title="Write to companies that sell data too?",
+        description="Yes sends one email from your mailbox to each of more than 500 "
+        "companies, with your name and state. Some do not know you yet. Only for "
+        "yourself. Eidolon asks again before the first one.",
     )
     phone: Annotated[str, AfterValidator(clean_phone)] = Field(
         default="",
