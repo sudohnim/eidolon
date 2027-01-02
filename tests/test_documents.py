@@ -11,7 +11,7 @@ from eidolon import main as cli
 from eidolon.mcp import server
 
 ROOT = Path(__file__).resolve().parents[1]
-GUIDES = [ROOT / "README.md", ROOT / "docs/SETUP_CHECKLIST.md", ROOT / "CLAUDE.md"]
+GUIDES = [ROOT / "README.md", ROOT / "CLAUDE.md"]
 #: the words that went: a person, a page, a request, an OK and a leak have one name
 OLD_WORDS = re.compile(
     r"\b(?:targets?|subjects?|opt[- ]outs?|removals?|submissions?|approvals?|assist|"
@@ -36,8 +36,8 @@ def test_the_printed_commands_work():
 
 
 def test_the_guides_agree_with_the_code():
-    readme, setup, agents = (path.read_text() for path in GUIDES)
-    for text in (readme, setup, agents):
+    readme, agents = (path.read_text() for path in GUIDES)
+    for text in (readme, agents):
         assert not re.search(
             "ollama|langgraph|pdf|spiderfoot|dehashed_email", text, re.I
         )
@@ -46,14 +46,14 @@ def test_the_guides_agree_with_the_code():
     for skill in (ROOT / "eidolon/skills").glob("*/SKILL.md"):
         assert f"`{skill.parent.name}`" in readme
     for key in config.SOURCE_KEYS:
-        assert f"`{key}`" in setup or key in setup
+        assert f"\n{key}=" in (ROOT / ".env.example").read_text()
 
 
 def test_one_thing_has_one_name():
     skills = (ROOT / "eidolon/skills").rglob("*.md")
     texts = [x for x in skills if x.parent.name != "sites" or x.stem == "README"]
     pages = (ROOT / "tests/snapshots").glob("*_status.md")
-    for path in [*GUIDES[:2], *texts, *pages, ROOT / "tests/snapshots/instructions.md"]:
+    for path in [GUIDES[0], *texts, *pages, ROOT / "tests/snapshots/instructions.md"]:
         assert OLD_WORDS.findall(path.read_text()) == [], path
 
 

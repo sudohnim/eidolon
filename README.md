@@ -33,21 +33,49 @@ More about the scan:
 - The command line sends nothing to a model.
 - Eidolon has no telemetry.
 
-## Install
+## Start
 
-Python 3.12 or later and [uv](https://docs.astral.sh/uv/) are necessary.
-No API key is necessary. The [setup guide](docs/SETUP_CHECKLIST.md) lists the keys, their price and what each one adds.
+1. Install [uv](https://docs.astral.sh/uv/), [Chrome](https://www.google.com/chrome/) and [Node.js](https://nodejs.org).
+2. Install the plugin in Claude Code:
 
-### Claude Code: the plugin
+   ```
+   /plugin install eidolon --marketplace sudohnim/eidolon
+   ```
 
-```
-/plugin install eidolon --marketplace sudohnim/eidolon
-```
+3. Say "Remove me from the people-search sites".
 
-The plugin has the MCP server, the browser for the people-search sites, and the skills.
-The browser needs Chrome and [Node.js](https://nodejs.org).
-Then say "scan my email" or "what can strangers find about me?".
-To add keys, write them in `~/.eidolon/.env`.
+Eidolon then shows you one form for your details, and searches the sites.
+After the search, it asks one time which pages are yours and which requests it can send.
+Last, it shows a list of what only you can do, such as a check for a person. You can do it later, or never.
+
+To scan for leaks, say "What can strangers find about me?".
+
+### Your mailbox (optional)
+
+Many sites confirm a request with a link or a code in an email.
+Your AI client can open it, and then you do not have to.
+
+1. Connect your mailbox in the settings of your AI client. In Claude, this is the connector Gmail.
+2. In the form of Eidolon, give the address of this mailbox, and answer "Yes" to "Can your AI app read this mailbox?".
+
+The skill searches only for emails from the sites that got a request, from the day of the request on.
+But the connector itself can read all your emails, and nothing in Eidolon can stop that.
+In the settings of the connector, you can forbid the tools that send, delete or change.
+
+### The browser
+
+Eidolon opens a Chrome window of its own. Keep it visible, because some sites refuse a browser without a window.
+It has no logins and no extensions of yours, and only one client at a time can use it.
+The first start downloads [Playwright MCP](https://github.com/microsoft/playwright-mcp), always in the same version.
+
+`eidolon-browser` reads the page before each step that types or clicks, and stops the step if the page or its form belongs to another site.
+Before your OK, a site gets only the name, the city and the state, for a search.
+The model types only the names of your details, such as `{{1a2b3c4d.email}}`, and the browser puts in the values.
+
+### Keys (optional)
+
+No key is necessary. A source without its key is skipped, and Eidolon says so.
+[`.env.example`](.env.example) has each key, what it adds, and where to get it. Write yours in `~/.eidolon/.env`.
 
 ### Claude Desktop and other MCP clients
 
@@ -56,8 +84,7 @@ To add keys, write them in `~/.eidolon/.env`.
   "mcpServers": {
     "eidolon": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/sudohnim/eidolon", "eidolon-mcp"],
-      "env": { "HIBP_API_KEY": "..." }
+      "args": ["--from", "git+https://github.com/sudohnim/eidolon", "eidolon-mcp"]
     },
     "browser": {
       "command": "uvx",
@@ -67,9 +94,10 @@ To add keys, write them in `~/.eidolon/.env`.
 }
 ```
 
-For a local clone, use `"command": "uv"` and `"args": ["run", "--directory", "/absolute/path/to/eidolon", "eidolon-mcp"]`.
 A client without the skills gets the same steps from the tool `get_steps`.
-The server `browser` is for the people-search sites. It needs Chrome and Node.js: see [the checklist](docs/SETUP_CHECKLIST.md).
+Turn off the other browsers of this client, because Eidolon checks only its own.
+If you set `RESULTS_OUTPUT_PATH`, give it to both servers.
+If the client cannot show a question of Eidolon, run `eidolon answer` in a terminal, and answer there.
 
 | Tool | What it does |
 |---|---|
@@ -87,7 +115,7 @@ The server `browser` is for the people-search sites. It needs Chrome and Node.js
 ```bash
 git clone https://github.com/sudohnim/eidolon && cd eidolon
 uv sync
-install -m 600 .env.example .env    # your keys: each one is optional
+install -m 600 .env.example .env    # only you can read your keys
 
 # scan yourself; the first time, eidolon asks who the person is
 uv run eidolon scan --email you@example.com
@@ -127,11 +155,17 @@ EIDOLON_UNATTENDED=true claude -p "/eidolon:broker-optout Do the searches that a
 
 - `EIDOLON_UNATTENDED` is the lock: the server and the browser refuse each step that sends, decides or confirms, also if a page asks for it.
 - `--max-turns` is the limit: the run ends there, and the next one continues.
-- `mcp__playwright` is your browser server. Write the name of yours.
 
 These must be on at that time: the computer, not asleep, the browser with a visible window, and the login of Claude Code.
 Many sites refuse a program, and the run leaves those for you.
 Then run `eidolon answer`, or say "continue with the people-search sites", and give your answers.
+
+## Change the code
+
+```bash
+git config core.hooksPath .githooks    # the checks before each commit
+uv run pytest -q                       # the tests use fixtures, and send nothing
+```
 
 ## The skills
 
