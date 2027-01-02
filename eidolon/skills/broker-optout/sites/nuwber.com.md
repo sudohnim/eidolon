@@ -12,7 +12,7 @@ days = 7
 references = ["https://github.com/leakydata/broker-remove"]
 +++
 
-On 2026-12-28 the site refused two browsers with "you have been blocked". Never go around the block.
+On 2027-01-01 the site refused the browser of Eidolon and two others with "you have been blocked". Never go around the block.
 
 1. The user tries the form with another browser, and pastes the link of the page.
 2. Open the link in the email.

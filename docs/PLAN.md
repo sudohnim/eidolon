@@ -451,7 +451,7 @@ These sites show no page of a person, so their row is now SITE-111:
 |---|---|---|---|
 | SITE-05 | user | `whitepages.com`: the steps after the first one need the link of a real page | With TRY-01 |
 | SITE-12 | user | `mylife.com`: the new form sends to `mylife.jotform.com`. The user decides if this domain goes into the playbook | Now |
-| SITE-15 | user | `nuwber.com`: the site stops both browsers | With WEB-01 |
+| SITE-15 | done | `nuwber.com`: on 2027-01-01 the site also refused the browser of Eidolon, with a full block and no check for a person. The user tries their own browser, or writes the email | - |
 | SITE-83 | user | `anywho.com`, `freepeopledirectory.com`, `peoplewin.com` and `thatsthem.com`: the register says that Spokeo owns all four. It is not known if one request to `spokeo.com` removes their pages | With TRY-02 |
 | OPEN-01 | user | Move the playbooks to a public repository of their own | The format is stable now. A new public repository needs the OK of the user |
 | OPEN-02 | later | Make a small website from the playbooks, without tracking, for people without an AI client | After OPEN-01 |
