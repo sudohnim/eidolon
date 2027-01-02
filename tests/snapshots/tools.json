@@ -71,35 +71,6 @@
     }
   },
   {
-    "name": "check_link",
-    "description": "Say if a link in an email of a people-search site leads only to the ``domains``\nof its playbook. Call it before you open such a link, and never open one that is\nnot ``allowed``: anyone can write an email. Opens nothing.",
-    "inputSchema": {
-      "properties": {
-        "site": {
-          "title": "Site",
-          "type": "string"
-        },
-        "url": {
-          "title": "Url",
-          "type": "string"
-        }
-      },
-      "required": [
-        "site",
-        "url"
-      ],
-      "title": "check_linkArguments",
-      "type": "object"
-    },
-    "annotations": {
-      "title": null,
-      "readOnlyHint": true,
-      "destructiveHint": null,
-      "idempotentHint": null,
-      "openWorldHint": false
-    }
-  },
-  {
     "name": "next_step",
     "description": "The next step: confirm, send, search, approve, and last the ``list`` of what only\nthe USER can do, with the worst ``leaks``. ``sites`` has a few people-search sites\nat a time, ``playbooks`` has their steps, and ``left`` counts all. A run that\nstopped continues here.\n\nDo the step for all ``sites``, then call record one time: it also gives the next\nstep. ``next_search`` is the day of the next run, when nothing is left. ``scan``\nsays what a scan does now.",
     "inputSchema": {

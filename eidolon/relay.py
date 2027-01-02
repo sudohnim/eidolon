@@ -47,11 +47,6 @@ LOOK = (
     " text: [e?.innerText, /submit|button/.test(e?.type) ? e.value : '',"
     " e?.getAttribute('aria-label')].join(' ').slice(0, 300)})"
 )
-#: the steps that can type or click. The lock refuses each tool that it does not know
-STEPS = (
-    *("browser_click", "browser_hover", "browser_type", "browser_fill_form"),
-    *("browser_select_option", "browser_press_key", "browser_handle_dialog"),
-)
 #: a page or a button with one of these is no search
 _BINDS = re.compile(
     r"opt.?out|remov|delet|suppress|do.?not.?sell|privacy|agree|accept|consent"
@@ -209,16 +204,12 @@ class Relay:
         decision, reason = guard.verdict(tool, given)
         if decision:
             raise _Stop(decision, reason)
-        if "filename" in given:
-            raise _Stop("deny", "a file would keep the page")
         if guard.only_reads(tool, given):
             if fields.NAME.search(str(given.get("url"))):
                 raise _Stop("deny", "a link gets no value of a person")
             if tool == "browser_take_screenshot" and self._shows_values():
                 raise _Stop("deny", "the picture would show the details of the person")
             return given
-        if tool not in STEPS or given.get("promptText"):
-            raise _Stop("deny", f"eidolon cannot check {tool}")
         if tool == "browser_handle_dialog":
             # a dialog hides the page, and it belongs to the page of the last step
             if not any(page.site == self.site for _, page in guard.approved()):

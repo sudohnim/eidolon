@@ -8,7 +8,7 @@ from typing import get_args
 
 import pytest
 
-from eidolon import relay
+from eidolon import guard
 from eidolon.app import optouts
 from eidolon.core.leaks import Leak, LeakFix, Skill
 from eidolon.core.optout import Result
@@ -48,8 +48,6 @@ def test_each_type_of_fix_has_its_steps_and_the_rules_are_in_one_place(monkeypat
 @pytest.mark.parametrize("file", FILES, ids=lambda f: f.parent.name)
 def test_a_skill_is_correct(file):
     _, header, text = file.read_text().split("---\n", 2)
-    # a hook comes after the two texts, and tests/test_guard.py reads it
-    header = header.partition("hooks:\n")[0]
     fields = dict(line.split(": ", 1) for line in header.splitlines())
     assert set(fields) - {"disallowed-tools"} == {"name", "description"}
     assert fields["name"] == file.parent.name
@@ -76,7 +74,7 @@ def _names_only_real_tools(text):
     names = set(re.findall(r"`([a-z]+_[a-z_]+)`", text))
     assert names <= {
         *TOOLS,
-        *relay.STEPS,
+        *guard.STEPS,
         "helper_name",
         "check_on",
         "since",

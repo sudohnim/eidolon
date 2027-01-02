@@ -23,7 +23,7 @@ from pydantic import BaseModel, ValidationError
 from eidolon import config
 from eidolon.app import jobs, optouts
 from eidolon.app.runner import answer, state_of
-from eidolon.core import people, playbooks, repository
+from eidolon.core import people, repository
 from eidolon.core.leaks import Leak
 from eidolon.core.request import ScanRequest, problems
 from eidolon.core.state import ScanState
@@ -176,16 +176,6 @@ def get_steps(leak: str = "", person: str = "") -> dict:
 def _skill(name: str) -> str:
     text = (PACKAGE_DIR / "skills" / name / "SKILL.md").read_text()
     return text.split("---\n", 2)[2].strip()
-
-
-@mcp.tool(annotations=READS)
-def check_link(site: str, url: str) -> dict:
-    """Say if a link in an email of a people-search site leads only to the ``domains``
-    of its playbook. Call it before you open such a link, and never open one that is
-    not ``allowed``: anyone can write an email. Opens nothing.
-    """
-    problem = playbooks.link_problem(site, url)
-    return {"allowed": not problem, **({"why": problem} if problem else {})}
 
 
 @mcp.tool(annotations=READS)

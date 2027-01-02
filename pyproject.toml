@@ -33,7 +33,6 @@ dev = [
 [project.scripts]
 eidolon = "eidolon.main:main"
 eidolon-mcp = "eidolon.mcp.__main__:main"
-eidolon-guard = "eidolon.guard:main"
 eidolon-browser = "eidolon.relay:main"
 # the MCP registry starts the program with the name of the package
 eidolon-osint = "eidolon.mcp.__main__:main"

@@ -80,7 +80,6 @@ The server `browser` is for the people-search sites. It needs Chrome and Node.js
 | `approve` | Asks you one question for all pages and leaks: which requests can go, which pages are yours, which are gone, and which detail is missing or wrong |
 | `status` | Shows your leaks, what the scan did not search, and what waits for you, and until when |
 | `get_steps` | Gives a leak with its proof and the steps that close it |
-| `check_link` | Says if a link in an email leads to the site |
 | `get_report` | Gives the full report |
 
 ### Command line
@@ -126,7 +125,7 @@ Claude Code can also do the searches without you:
 EIDOLON_UNATTENDED=true claude -p "/eidolon:broker-optout Do the searches that are due" --max-turns 100 --allowedTools "Skill,mcp__plugin_eidolon_eidolon,mcp__plugin_eidolon_browser"
 ```
 
-- `EIDOLON_UNATTENDED` is the lock: the server and the hook refuse each step that sends, decides or confirms, also if a page asks for it.
+- `EIDOLON_UNATTENDED` is the lock: the server and the browser refuse each step that sends, decides or confirms, also if a page asks for it.
 - `--max-turns` is the limit: the run ends there, and the next one continues.
 - `mcp__playwright` is your browser server. Write the name of yours.
 
@@ -174,7 +173,7 @@ This is what stops a wrong use today:
 | A thief who has your email address | See your leaked passwords | Eidolon shows only the length and the first character. |
 | A person who has your computer | Read your scans and your answers | The login and the disk encryption of your computer. `eidolon delete` removes all data of a person. |
 | An employer or a landlord | Check a person without their consent | The law of some places, such as the FCRA in the US. Eidolon asks for the consent, but it cannot check the answer. |
-| The author of a false page or email | Give orders to your AI agent, or send it to a false site | Nothing stops the order itself. Eidolon tells the agent that a page is only data, and it limits a wrong step. The server asks you before it scans a new person, and for each batch, and `check_link` refuses a link outside the playbook. In Claude Code, the skill `broker-optout` has a hook. It asks you before another site, and before each click and each typed text until you give the OK for a batch. It refuses each script, except one that only reads the forms. The other skills have no hook. The browser of eidolon does the same in each client, and it also stops a form that sends to another site. |
+| The author of a false page or email | Give orders to your AI agent, or send it to a false site | Nothing stops the order itself. Eidolon tells the agent that a page is only data, and it limits a wrong step. The server asks you before it scans a new person, and for each batch. The browser of eidolon asks you before another site, and refuses each script. Before your OK for a batch it sends only a search, and it stops a form that sends to another site. |
 | A person who changes a public playbook | Send the data of many people to a stranger | No playbook can ask for an ID, a payment or a password. The check of the project marks a new domain, link or field. GitHub asks for one review, but an administrator of the project can merge without it. |
 | A helper of several people | Mix their data | One folder for each person, and one batch for each person |
 

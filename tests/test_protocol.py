@@ -13,7 +13,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from mcp.types import ElicitResult
 
-from eidolon.utils import PACKAGE_DIR, PROJECT_ROOT
+from eidolon.utils import PROJECT_ROOT
 
 VERSIONS = (
     "import importlib.metadata as m, json;"
@@ -22,24 +22,20 @@ VERSIONS = (
 
 
 def _commands():
-    """How Claude Code starts the server of the plugin, and the hook of the skill."""
-    plugin = (PROJECT_ROOT / ".claude-plugin/plugin.json").read_text()
-    server = json.loads(plugin)["mcpServers"]["eidolon"]
-    skill = (PACKAGE_DIR / "skills/broker-optout/SKILL.md").read_text()
-    hook = re.search(r"command: (\S+)\n +args: (\[.+\])\n", skill)
-    for command in (
-        [server["command"], *server["args"]],
-        [hook[1], *json.loads(hook[2])],
-    ):
+    """How Claude Code starts the two servers of the plugin."""
+    plugin = json.loads((PROJECT_ROOT / ".claude-plugin/plugin.json").read_text())
+    for name in ("eidolon", "browser"):
+        server = plugin["mcpServers"][name]
+        command = [server["command"], *server["args"]]
         yield [x.replace("${CLAUDE_PLUGIN_ROOT}", str(PROJECT_ROOT)) for x in command]
 
 
-SERVER, HOOK = _commands()
+SERVER, LOCK = _commands()
 #: the same program and packages, but each source gives an invented result
 INVENTED = [*SERVER[:-1], "python", str(PROJECT_ROOT / "tests/invented.py")]
 
 
-@pytest.mark.parametrize("command", [SERVER, HOOK], ids=["server", "hook"])
+@pytest.mark.parametrize("command", [SERVER, LOCK], ids=["server", "browser"])
 def test_the_plugin_starts_with_the_packages_of_the_lock_file(command, tmp_path):
     locked = tomllib.loads((PROJECT_ROOT / "uv.lock").read_text())["package"]
     versions = {(p["name"], p["version"]) for p in locked}

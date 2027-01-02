@@ -54,7 +54,7 @@ def question(name: str, arguments: dict[str, Any]) -> Question | None:
 
 
 #: what a run without the user can call: it searches and prepares
-_SEARCHES = ("get_steps", "next_step", "check_link", "record", "status")
+_SEARCHES = ("get_steps", "next_step", "record", "status")
 ALONE = (
     "This run is without the user, so it only searches and prepares. Leave this step "
     "for the user, and go on with the next search."

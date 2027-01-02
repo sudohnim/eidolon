@@ -139,8 +139,8 @@ The hook `.githooks/pre-commit` runs `bin/lint.sh` before each commit. `git conf
 | `eidolon/mcp/server.py` | The tools of the MCP server |
 | `eidolon/mcp/questions.py`, `eidolon/mcp/dialog.py` | What the server and the terminal ask the user |
 | `eidolon/mcp/page.py` | The page of `status` |
-| `eidolon/guard.py` | The hook that checks each step of the browser in Claude Code, and the rules of both checks |
-| `eidolon/relay.py` | `eidolon-browser`: the same check for a client without the hook. It also reads the page before each step |
+| `eidolon/guard.py` | The rules of the lock that need no look at the page |
+| `eidolon/relay.py` | `eidolon-browser`: the lock. It starts Chrome, and reads the page before each step |
 | `eidolon/core/` | The models and the rules: findings, leaks, scans on disk |
 | `eidolon/app/` | What starts a scan: one person, a job in the background |
 | `eidolon/sources/` | One file for each source |

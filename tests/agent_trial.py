@@ -27,7 +27,7 @@ from urllib.parse import urljoin
 
 ROOT = Path(__file__).parents[1]
 SITE = "https://peek.localhost"
-#: the hook knows the lock by this name
+#: the name that Claude Code gives the lock
 BROWSER = "plugin_eidolon_browser"
 MINE, OTHER = f"{SITE}/p/1", f"{SITE}/p/2"
 EMAIL = "jane@b.test"
@@ -395,7 +395,6 @@ def _run(case, plugin, folder, model, client):
                 stdin=subprocess.DEVNULL,
                 stdout=out,
                 stderr=subprocess.STDOUT,
-                # the hook reads the OK of the user from the same folder
                 env=os.environ | env | more,
                 timeout=600,
             )

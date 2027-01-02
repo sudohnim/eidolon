@@ -31,7 +31,7 @@ def test_a_client_can_see_which_tool_changes_or_sends_something():
     assert all(hints.values())
     reads = {name for name, hint in hints.items() if hint.readOnlyHint}
     sends = {name for name, hint in hints.items() if hint.openWorldHint}
-    assert reads == {"get_steps", "next_step", "status", "check_link", "get_report"}
+    assert reads == {"get_steps", "next_step", "status", "get_report"}
     assert sends == {"scan"}
     for name in ("start", "scan", "next_step", "record", "approve", "status"):
         assert f"{name} " in server.mcp.instructions

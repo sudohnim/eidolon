@@ -15,7 +15,7 @@ from eidolon.core.pages import SeenPage
 from eidolon.mcp import server
 from tests import invented
 from tests.invented import JANE, ME
-from tests.test_guard import SCRIPTS
+from tests.test_guard import UNKNOWN
 
 FORM, PAGE = "https://nuwber.com/removal/link", "https://nuwber.com/person/1"
 OTHER = "https://nuwber.com/person/2"
@@ -195,15 +195,15 @@ def test_a_dialog_belongs_to_the_page_of_the_last_step(approved):
     assert not client.step("browser_handle_dialog", accept=True)
 
 
-@pytest.mark.parametrize("tool, given", SCRIPTS)
-def test_no_other_script_reaches_the_browser(approved, tool, given):
+@pytest.mark.parametrize("tool, given", UNKNOWN)
+def test_no_other_tool_reaches_the_browser(approved, tool, given):
     client = Client("accept", elicitation={})
     client.step("browser_navigate", url=FORM)
     assert not client.step(tool, **given)
     assert client.refusal()
 
 
-def test_the_rules_of_the_hook_count_too(approved):
+def test_the_rules_without_a_look_count_too(approved):
     client = Client()
     assert not client.step("browser_navigate", url="https://evil.test")
     client.step("browser_navigate", url=FORM)
