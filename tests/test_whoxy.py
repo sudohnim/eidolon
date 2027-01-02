@@ -2,8 +2,6 @@
 
 import httpx
 
-from eidolon.analysis.summary import analyze
-from eidolon.core.state import ScanState
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import EmailInput
 from eidolon.sources.whoxy import Whoxy, WhoxyDomain, WhoxyOutput
@@ -18,8 +16,6 @@ def test_a_domain_without_an_end_date_is_not_expired():
     )
     found = Whoxy().to_findings(out)
     assert [f.payload["active"] for f in found] == [True, False, None]
-    [risk] = analyze(ScanState(findings=found)).top_risks
-    assert "b.com" in risk and "c.de" not in risk
 
 
 def record(name, seen, ends, **contact):

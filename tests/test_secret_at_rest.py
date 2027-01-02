@@ -10,7 +10,7 @@ import pytest
 
 from eidolon.core import repository
 from eidolon.core.request import ScanRequest
-from eidolon.report import render
+from eidolon.mcp import server
 from tests.invented import scan_person
 
 SECRET = "hunter2"  # the plaintext password in tests/fixtures/dehashed_response.json
@@ -26,6 +26,6 @@ def scanned(tmp_path, monkeypatch):
 def test_no_plaintext_secret_in_json_or_md(scanned, capsys):
     res, out = scanned
     assert SECRET not in capsys.readouterr().out
-    report = render(repository.load(res.person))
-    assert SECRET not in repository.path_of(res).read_text() + report
-    assert "(7 characters, the first is h)" in report
+    page = server.status(res.person)
+    assert SECRET not in repository.path_of(res).read_text() + page
+    assert "(7 characters, the first is h)" in page

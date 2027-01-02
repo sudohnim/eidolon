@@ -4,7 +4,6 @@ from datetime import date
 
 import pytest
 
-from eidolon.analysis.facts import broker_pages
 from eidolon.core.findings import (
     Account,
     BrokerExposure,
@@ -19,7 +18,6 @@ from eidolon.core.state import ScanState
 from eidolon.pipeline.collect import apply_selector_confidence
 from eidolon.pipeline.decisions import decision_node
 from eidolon.pipeline.matching import match_node
-from eidolon.report.builders import build_report_model
 from eidolon.sources.registry import REGISTRY
 from tests.invented import intake
 
@@ -51,15 +49,9 @@ def level(state: ScanState) -> str:
     return state.findings[0].confidence.value
 
 
-def groups(state: ScanState) -> dict[str, list[str]]:
-    return {g.title: g.items for g in build_report_model(state).known_groups}
-
-
 def test_the_same_name_alone_proves_nothing():
     state = match(account("Telegram"))
     assert level(state) == "unverified"
-    _, line = groups(state)["Same Name, but Nothing Else Matches"]
-    assert line == "Telegram: https://telegram.com/janedoe"
 
 
 @pytest.mark.parametrize(
@@ -92,7 +84,6 @@ def test_the_name_and_the_place_together_count(profile, expected):
 def test_the_first_place_on_a_page_decides(text, other):
     state = match(account("Website", page=text))
     assert state.findings[0].payload.get("other_person", "") == other
-    assert ("Probably Other People" in groups(state)) == bool(other)
 
 
 def test_a_city_or_a_country_alone_counts_in_a_location_field_only():
@@ -130,10 +121,9 @@ def test_maigret_alone_is_no_proof(source, own, other):
     assert [x.confidence for x in after] == [own, other]
 
 
-def test_the_report_says_what_matches():
-    state = match(account(location="Queens, NY"))
-    (item,) = groups(state)["Accounts That May Be Yours"]
-    assert "Matches you: name, same area (Queens)." in item
+def test_a_result_says_what_matches():
+    (found,) = match(account(location="Queens, NY")).findings
+    assert found.payload["matches"] == ["name", "same area (Queens)"]
 
 
 def test_a_second_run_changes_nothing():
@@ -185,8 +175,8 @@ def test_a_fact_from_the_user_counts(found, facts, expected):
 def test_a_different_school_is_shown_but_is_not_proof():
     found = account(location="Queens", bio="Fir University, class of 2020")
     state = match(found, schools=["Elm College"])
-    (item,) = groups(state)["Accounts That May Be Yours"]
-    assert "Differs: school (Fir University)." in item
+    assert level(state) == "possible"
+    assert state.findings[0].payload["conflicts"] == ["school (Fir University)"]
 
 
 def test_a_person_of_another_age_leaves_the_broker_page():
@@ -194,9 +184,10 @@ def test_a_person_of_another_age_leaves_the_broker_page():
     born = str(date.today().year - 71)
     page = BrokerExposure(dedup_key="b", broker="Broker", records=[young, old])
     (kept,) = match(page, birth_date=born).findings
-    assert kept.records == [old] and broker_pages(match(page, birth_date=born))
+    assert kept.records == [old]
     other = page.model_copy(update={"records": [young]})
-    assert broker_pages(match(other, birth_date=born)) == []
+    (kept,) = match(other, birth_date=born).findings
+    assert kept.payload["other_person"]
 
 
 OAK, ELM = "12 Oak St, Albany, NY 12207", "1 Elm St, Reno, NV 89501"
@@ -316,7 +307,7 @@ def test_a_bad_fact_is_refused(bad):
 
 def test_a_username_alone_is_not_a_name_match():
     state = match(account(fullname=""), account("B", fullname="JaneDoe"))
-    assert list(groups(state)) == ["Accounts With This Username"]
+    assert {f.confidence.value for f in state.findings} == {"unverified"}
     near = match(account(fullname="", location="Queens"))
     assert level(near) == "possible"
 
@@ -338,7 +329,6 @@ def test_a_rejected_result_marks_the_same_person(found, other):
     state = match_node(decision_node(state))
     (account_,) = state.findings
     assert bool(account_.payload.get("other_person")) == other
-    assert ("Probably Other People" in groups(state)) == other
 
 
 @pytest.mark.parametrize(

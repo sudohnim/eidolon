@@ -8,7 +8,6 @@ from pydantic import ValidationError
 from eidolon.core import people, repository
 from eidolon.core.request import ScanRequest, problems
 from eidolon.pipeline.intake import intake
-from eidolon.report import render
 from tests.invented import remember, scan_person
 
 
@@ -62,7 +61,6 @@ def test_the_same_scan_again_has_the_same_request(tmp_path, monkeypatch):
 def test_a_scan_writes_one_file():
     state = scan_person(ScanRequest(email="test@example.com"))
     assert repository.scans(state.person) == [repository.path_of(state)]
-    assert "# Your Privacy Report" in render(repository.load(state.person))
 
 
 def test_repository_missing_scan_raises():

@@ -2,8 +2,6 @@
 
 from eidolon.core.findings import Account, Provenance
 from eidolon.core.merge import merge_findings
-from eidolon.core.state import InputClassification, ScanState
-from eidolon.report.builders import build_report_model
 
 
 def _profile(site: str, name: str = "", source: str = "maigret") -> Account:
@@ -19,35 +17,7 @@ def _profile(site: str, name: str = "", source: str = "maigret") -> Account:
     )
 
 
-def _items(*accounts: Account, given: bool = False) -> list[str]:
-    typed = [InputClassification(type="username", value="octocat")] if given else []
-    state = ScanState(classifications=typed, findings=list(accounts))
-    groups = build_report_model(state).known_groups
-    return [i for g in groups if g.title.startswith("Accounts") for i in g.items]
-
-
 def test_two_sources_that_see_one_username_prove_no_owner():
     pair = [_profile("Keybase"), _profile("Keybase", source="username_apis")]
     (merged,) = merge_findings(pair[:1], pair[1:])
     assert merged.confidence == "possible" and len(merged.sources) == 2
-
-
-def test_the_report_counts_the_different_names():
-    same = [_profile("A", "Jane Doe"), _profile("B", "Doe Jane"), _profile("C", "Jane")]
-    assert "different names" not in str(_items(*same))
-    items = _items(*same, _profile("D", "Konrad G"), _profile("E", "Vance"), given=True)
-    assert items[-1].startswith("These accounts show 3 different names")
-
-
-def test_a_search_by_name_says_nothing_about_a_username():
-    found = [
-        _profile(site, f"Jane {site} Doe").model_copy(update={"selector": "Jane Doe"})
-        for site in "ABC"
-    ]
-    items = _items(*found)
-    assert len(items) == 3 and "username" not in str(items)
-
-
-def test_the_known_sites_come_first():
-    sites = [*"ABCDEF", "Reddit"]
-    assert "such as Reddit, A, B, C, D, E." in _items(*map(_profile, sites))[0]

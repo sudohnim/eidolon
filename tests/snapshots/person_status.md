@@ -1,5 +1,7 @@
 Last scan: <today + 0>.
 
+## Leaks
+
 0 of 22 leaks closed.
 
 | Leak | You do | Id |
@@ -29,6 +31,8 @@ Last scan: <today + 0>.
 | New York attorneys shows the phone number with Test User, New York, NY (address 60c1cf). It can be about another person | Say if this is the right person | 74a090 |
 | 2 public records have the name, but nothing else matches | Say if this is the right person | 9ac750 |
 
+## People-Search Sites
+
 | Sites | State | You do | Until |
 |---|---|---|---|
 | Nuwber | yours? | Say if this is the right person | any time |
@@ -36,3 +40,27 @@ Last scan: <today + 0>.
 
 Left to do: 72 searches.
 Pages: 1 yours?
+
+## Who Got the Data
+
+- HIBP: haveibeenpwned.com
+- XposedOrNot: api.xposedornot.com
+- DeHashed: api.dehashed.com
+- Whoxy: api.whoxy.com
+- Paste sites: haveibeenpwned.com
+- Infostealer logs: cavalier.hudsonrock.com
+- Infostealer logs by username: cavalier.hudsonrock.com
+- Registers with phone numbers: hosts not recorded
+- Gravatar: gravatar.com
+- GitHub commits: api.github.com
+- PGP keys: keyserver.ubuntu.com
+- Holehe: hosts not recorded
+- Email sign-up checks: hosts not recorded
+- Username search (Maigret): hosts not recorded
+- Username in public APIs: hosts not recorded
+- US election donations: api.open.fec.gov
+- State and city registers: hosts not recorded
+- Search by real name: hosts not recorded
+- Websites at the name: hosts not recorded
+- Common Crawl: index.commoncrawl.org
+- Each one got only the identifier that it searched for. The hosts of the profile pictures, and the sites that Maigret checks, are not in this list.

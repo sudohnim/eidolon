@@ -6,9 +6,7 @@ import pytest
 from eidolon.core.names import other_middle
 from eidolon.core.places import in_area
 from eidolon.core.request import ScanRequest
-from eidolon.core.state import ScanState
 from eidolon.pipeline.decisions import key_of
-from eidolon.report.builders import _record_groups
 from eidolon.sources import state_registers as sr
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import NameInput
@@ -87,9 +85,6 @@ def test_a_payroll_entry_shows_the_job_and_the_employer(scan, monkeypatch):
     assert [f.shows for f in paid] == ["Nurse at Parks", "Nurse at Children's Svcs"]
     assert {f.confidence.value for f in paid} == {"possible"}
     assert key_of(paid[0]) == "parks"
-    state = ScanState(findings=paid)
-    (group,) = _record_groups(state)
-    assert group.items[0] == "Nurse at Parks (New York City payroll, 2024)"
 
     # this many employers are many people with one name
     monkeypatch.setitem(ROWS, "k397-673e", rows("ABCDEF"))

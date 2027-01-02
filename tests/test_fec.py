@@ -3,10 +3,7 @@
 import httpx
 import pytest
 
-from eidolon.analysis.summary import analyze
 from eidolon.core.places import in_area
-from eidolon.core.state import ScanState
-from eidolon.report.builders import build_report_model
 from eidolon.sources import fec
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import NameInput
@@ -63,17 +60,6 @@ def test_donations_group_by_address_and_namesakes_stay_unverified(scan):
 
 def test_a_cut_list_is_incomplete(scan):
     assert scan(count=250).detail == "INCOMPLETE: read the newest 100 of 250 donations"
-
-
-def test_the_report_leads_with_the_address(scan):
-    state = ScanState(findings=scan().findings)
-    analysis = analyze(state)
-    assert "12-34 99th St 7" in analysis.top_risks[0]
-    model = build_report_model(state.model_copy(update={"analysis_result": analysis}))
-    group = model.known_groups[0]
-    assert "Engineer at Acme" in group.items[0] and "BUFFALO" not in str(
-        model.known_groups
-    )
 
 
 @pytest.mark.parametrize(

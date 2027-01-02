@@ -5,7 +5,7 @@ from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState, SourceResult
 from eidolon.pipeline import schedule
 from eidolon.pipeline.correlate import new_pivots, pivot_selector
-from eidolon.report import build_report_model, render_markdown
+from eidolon.report.sources import unsearched
 from tests.invented import intake
 
 
@@ -86,5 +86,5 @@ def test_a_follow_up_search_that_fails_is_a_failed_source(monkeypatch):
         "Reason: username_apis raised: RuntimeError"
     ]
     assert out.unfinished() == {"username_apis"}
-    report = render_markdown(build_report_model(out))
+    report = str(unsearched(out))
     assert "no answer for janed92 (username_apis raised: RuntimeError)" in report

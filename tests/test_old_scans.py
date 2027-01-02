@@ -12,7 +12,6 @@ from eidolon.app import runner
 from eidolon.core import people, repository
 from eidolon.core.optout import OptOut
 from eidolon.mcp import server
-from eidolon.report import render
 from tests.invented import ME
 
 FOLDER = Path(__file__).parent / "fixtures/scans"
@@ -91,12 +90,11 @@ def test_a_move_that_stopped_in_the_middle_continues(output_folder, monkeypatch)
 
 
 @pytest.mark.parametrize("day", ["2026-12-24", "2026-12-25", "2026-12-26"])
-def test_an_old_scan_has_a_report_and_a_plan(output_folder, day):
+def test_an_old_scan_has_a_page(output_folder, day):
     _old_files(output_folder, day)
-    report = render(repository.load(people.named().id))
-    assert "testuser@example.com" in report and "EatStreet" in report
-    assert "hunter2" not in report
-    assert server.status().count("\n| ") > 5
+    page = server.status()
+    assert "EatStreet" in page and "hunter2" not in page
+    assert page.count("\n| ") > 5
     # a new scan compares itself with it
     people.allow("abcd1234", ME)
     assert runner.scan_person("abcd1234").diff.compared
@@ -104,8 +102,7 @@ def test_an_old_scan_has_a_report_and_a_plan(output_folder, day):
 
 def test_a_scan_of_the_first_format_asks_for_a_new_scan(output_folder):
     _old_files(output_folder, "2026-06-24")
-    for read in (server.status, server.get_report):
-        with pytest.raises(ValueError, match="old version of eidolon: scan again"):
-            read()
+    with pytest.raises(ValueError, match="old version of eidolon: scan again"):
+        server.status()
     cli.main(["delete", "test user", "--yes"])
     assert people.everyone() == []

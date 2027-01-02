@@ -36,7 +36,7 @@ def state_with(*addresses, links=()):
     return ScanState(findings=[*findings, page])
 
 
-def test_no_report_and_no_tool_shows_a_street(capsys, monkeypatch):
+def test_no_page_and_no_tool_shows_a_street(capsys, monkeypatch):
     result = scan_person(PERSON)
     state = repository.load(result.person)
     assert len(streets(state)) > 3
@@ -49,7 +49,6 @@ def test_no_report_and_no_tool_shows_a_street(capsys, monkeypatch):
         json.dumps(steps),
         json.dumps(server.next_step(result.person)),
         server.status(result.person),
-        server.get_report(result.person),
     ]
     # no leak has an answer, and the last question gets a no
     said = {"[l]ater": "l", "[n]o": "n"}
@@ -58,7 +57,7 @@ def test_no_report_and_no_tool_shows_a_street(capsys, monkeypatch):
     )
     with pytest.raises(SystemExit, match="nothing changed"):
         cli.main(["answer", result.person])
-    cli.main(["status", "--full", result.person])
+    cli.main(["status", result.person])
     for text in [*outputs, capsys.readouterr().out]:
         assert not FOUND.findall(text)
     # the results on the disk keep it, so that later scans can compare

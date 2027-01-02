@@ -17,7 +17,6 @@ from eidolon.pipeline import pictures
 from eidolon.pipeline.collect import apply_selector_confidence
 from eidolon.pipeline.matching import match_node
 from eidolon.pipeline.steps import judge_node
-from eidolon.report.accounts import clues
 from tests.invented import intake
 
 
@@ -80,7 +79,7 @@ def test_a_copy_of_a_proven_picture_makes_a_profile_probable(link):
         "unverified",
         "unverified",
     ]
-    assert "same picture as GitHub" in clues(b)
+    assert b.payload["same_as"]["picture"] == ["GitHub"]
 
 
 def test_a_shared_picture_alone_proves_no_identity(link):

@@ -319,27 +319,5 @@
       "idempotentHint": true,
       "openWorldHint": false
     }
-  },
-  {
-    "name": "get_report",
-    "description": "Return the report of the last scan. A street shows as its city, its state and a\nmark. The leaked passwords are not in it.",
-    "inputSchema": {
-      "properties": {
-        "person": {
-          "default": "",
-          "title": "Person",
-          "type": "string"
-        }
-      },
-      "title": "get_reportArguments",
-      "type": "object"
-    },
-    "annotations": {
-      "title": null,
-      "readOnlyHint": true,
-      "destructiveHint": null,
-      "idempotentHint": null,
-      "openWorldHint": false
-    }
   }
 ]

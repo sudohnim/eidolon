@@ -44,7 +44,7 @@ def test_scrub_removes_a_key_outside_a_url(monkeypatch):
 
 def test_the_file_and_the_report_have_no_leaked_value():
     res = scan_person(ScanRequest(email="test@example.com"))
-    text = server.get_report(res.person)
+    text = server.status(res.person)
     hashes = [e["hashed_password"] for e in load_fixture("dehashed")["entries"]]
     assert any(hashes)
     saved = repository.scans(res.person)[-1].read_text()

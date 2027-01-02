@@ -112,29 +112,6 @@ class KnownFacts(BaseModel):
         return int(self.birth_date[:4]) if self.birth_date else None
 
 
-class WhatIsKnown(BaseModel):
-    """The facts about the target, one group of the report for each field."""
-
-    handles_and_usernames: list[str] = Field(default=[], title="Your Usernames")
-    platforms_with_accounts: list[str] = Field(default=[], title="Accounts Found")
-    recovery_hints: list[str] = Field(
-        default=[], title="What a Site Shows Before the Login"
-    )
-    physical_data: list[str] = Field(default=[], title="Addresses and Phone Numbers")
-    credentials_exposed: list[str] = Field(
-        default=[], title="Passwords That Have Leaked"
-    )
-    breach_history: list[str] = Field(default=[], title="Data Breaches")
-
-
-class AnalysisResult(BaseModel):
-    """What the findings mean."""
-
-    identity_summary: str = ""
-    what_is_known: WhatIsKnown = WhatIsKnown()
-    top_risks: list[str] = []
-
-
 class Found(BaseModel):
     """What the sources gave. No answer of the user changes it."""
 
@@ -174,7 +151,6 @@ class ScanState(BaseModel):
     results: dict[str, SourceResult] = {}
     #: failed source -> date of the earlier results that this scan uses
     carried: dict[str, str] = {}
-    analysis_result: AnalysisResult = AnalysisResult()
 
     # ── Finding-domain read API ──────────────────────────────────────────────
     def findings_of(self, cls: type[F]) -> list[F]:
@@ -217,7 +193,7 @@ class ScanState(BaseModel):
         """What the failure of a source means, and why it failed."""
         meaning = "The result is unknown."
         if date := self.carried.get(name):
-            meaning = f"This report uses its results from {date}."
+            meaning = f"This scan uses its results from {date}."
         reason = self._reason(name, self.results[name].detail)
         return f"FAILED. {meaning}" + (f" Reason: {reason}" if reason else "")
 

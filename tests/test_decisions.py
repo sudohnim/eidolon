@@ -2,7 +2,6 @@
 
 import pytest
 
-from eidolon.analysis.summary import analyze
 from eidolon.app.runner import decide
 from eidolon.core import repository
 from eidolon.core.findings import (
@@ -16,7 +15,6 @@ from eidolon.core.request import ScanRequest, decision_key
 from eidolon.pipeline.correlate import new_pivots
 from eidolon.pipeline.decisions import decision_node
 from eidolon.pipeline.steps import judge_node, save_node
-from eidolon.report.builders import build_report_model
 from tests.invented import intake
 
 PROFILE = "https://www.github.com/jane.doe"
@@ -53,12 +51,6 @@ def test_a_result_that_is_the_targets_is_confirmed_and_searched():
         "possible",
         "confirmed",
     ]
-    [group] = [
-        g for g in build_report_model(state).known_groups if "Records" in g.title
-    ]
-    assert group.items[0].endswith("Confirmed by you.") and len(group.items) == 1
-    [risk] = analyze(state).top_risks
-    assert "if this record is yours" not in risk
 
 
 def test_a_profile_that_the_scan_did_not_find_is_added():

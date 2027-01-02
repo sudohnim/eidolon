@@ -40,9 +40,6 @@ def build_parser() -> argparse.ArgumentParser:
     which.add_argument(
         "--again", action="store_true", help="Correct the answers that you gave"
     )
-    commands.choices["status"].add_argument(
-        "--full", action="store_true", help="Print the full report of the last scan"
-    )
     delete = commands.choices["delete"]
     delete.add_argument(
         "--older-than",

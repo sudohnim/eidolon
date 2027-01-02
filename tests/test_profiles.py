@@ -7,7 +7,6 @@ import pytest
 
 from eidolon.core.request import ScanRequest
 from eidolon.pipeline.collect import apply_selector_confidence
-from eidolon.report.builders import build_report_model
 from eidolon.sources import maigret
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import UsernameInput
@@ -98,18 +97,6 @@ def test_the_strength_of_a_profile_match(target, shown, confidence):
     profile = {"fullname": shown} if shown else {}
     [account] = found(profile, **target).findings
     assert account.confidence.value == confidence
-
-
-def test_the_report_shows_the_clues_of_each_profile():
-    target = {"name": "Jane Doe", "phone": "+12125550100"}
-    state = found({"fullname": "Jane D", "country": "Peru"}, **target)
-    model = build_report_model(state)
-    (group,), searches = model.known_groups, model.next_scan[-1]
-    assert (
-        group.items[0]
-        == 'Site shows the name "Jane D" and the country "Peru". https://site.com/x'
-    )
-    assert "%22Jane+Doe%22" in searches.items[1]
 
 
 def test_a_bad_username_is_refused():

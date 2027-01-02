@@ -3,8 +3,6 @@
 import httpx
 import pytest
 
-from eidolon.core.state import ScanState
-from eidolon.report import build_report_model
 from eidolon.sources import websites
 from eidolon.sources._http import client
 from eidolon.sources.inputs import NameInput
@@ -80,16 +78,6 @@ def test_a_proxy_gets_no_local_address(monkeypatch):
             with pytest.raises(httpx.ConnectError):
                 http.get(local)
     assert asked == ["janedoe.com"]
-
-
-def test_the_report_shows_the_website_to_check(web):
-    tool = Websites()
-    findings = tool.to_findings(tool.run(NameInput(name="Jane Doe")))
-    state = ScanState(findings=findings)
-    groups = {g.title: g.items for g in build_report_model(state).known_groups}
-    first = groups["Accounts With This Username"][0]
-    assert first.startswith('Website shows the name "Jane Doe\'s page"')
-    assert 'the email "jane@work.example"' in first
 
 
 def test_one_word_is_not_a_full_name(web):

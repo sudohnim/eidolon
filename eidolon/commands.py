@@ -16,7 +16,6 @@ from eidolon.core.state import ScanState
 from eidolon.core.streets import hider
 from eidolon.mcp import dialog, page
 from eidolon.pipeline.look import site_links
-from eidolon.report import render
 from eidolon.report.sanitize import sanitize_inline
 from eidolon.utils import counted
 
@@ -86,8 +85,6 @@ def status(args: argparse.Namespace) -> None:
     if not people.everyone():
         return print("Eidolon knows nobody yet. To start: eidolon scan")
     one = people.named(args.person)
-    if args.full:
-        return print(render(repository.load(one.id)))
     print(page.status(runner.state_of(one.id)))
 
 

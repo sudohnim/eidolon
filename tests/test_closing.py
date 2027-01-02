@@ -20,8 +20,6 @@ from eidolon.mcp import server
 from eidolon.pipeline.closing import close
 from eidolon.pipeline.decisions import decision_node
 from eidolon.pipeline.steps import save_node
-from eidolon.report.builders import build_report_model
-from eidolon.report.markdown import render_markdown
 from tests.invented import decide, intake, scan_person, shown
 
 HOME = "12 Oak St, Albany, NY 12207"
@@ -304,8 +302,7 @@ def test_a_full_scan_writes_the_plan_and_the_next_one_continues_it():
     first = scan_person(john)
     state = runner.scan_person(first.person)
     assert len(repository.scans(first.person)) == 2
-    text = render_markdown(build_report_model(state))
-    assert "## How to Close the Leaks" in text
+    assert state.leaks
     assert scan_person(john).person == first.person
 
 

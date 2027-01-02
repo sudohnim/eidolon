@@ -23,7 +23,7 @@ from pydantic import BaseModel, ValidationError
 from eidolon import config
 from eidolon.app import jobs, optouts
 from eidolon.app.runner import answer, state_of
-from eidolon.core import people, repository
+from eidolon.core import people
 from eidolon.core.leaks import Leak
 from eidolon.core.request import ScanRequest, problems
 from eidolon.core.state import ScanState
@@ -288,17 +288,6 @@ def _leak(leak: Leak) -> dict:
         },
     )
     return _compact(shown)
-
-
-@mcp.tool(annotations=READS)
-def get_report(person: str = "") -> str:
-    """Return the report of the last scan. A street shows as its city, its state and a
-    mark. The leaked passwords are not in it.
-    """
-    from eidolon.report import render
-
-    report = render(repository.load(people.named(person).id), credentials=False)
-    return f"{report}\n\n_{UNTRUSTED}_\n"
 
 
 def _compact(node: Any) -> Any:

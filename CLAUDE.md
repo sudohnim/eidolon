@@ -22,7 +22,7 @@ No model, graph or print library. Do not add them back.
 uv run eidolon-mcp      # the MCP server
 uv run eidolon scan     # a known person, a new one with a form, or --email and other options
 uv run eidolon answer   # the questions of the server: the details, "yours?", the OK and "gone?"
-uv run eidolon status   # the page of the server; --full prints the report
+uv run eidolon status   # the page of the server
 uv run eidolon delete --older-than 90
 ```
 
@@ -41,10 +41,9 @@ Each key is optional.
 3. `picture_node` hashes the profile pictures.
 4. `page_node` adds the pages that the user recorded.
 5. `judge_node` removes what the user rejected, and says how likely each result is about the person.
-6. `analysis_node` makes the summary and the known facts.
-7. `monitoring_node` compares with the last scan.
-8. `closing_node` makes the list of leaks.
-9. `save_node` writes the scan and the answers, and deletes all but the two newest scans.
+6. `monitoring_node` compares with the last scan.
+7. `closing_node` makes the list of leaks.
+8. `save_node` writes the scan and the answers, and deletes all but the two newest scans.
 
 **Scheduler** (`eidolon/pipeline/schedule.py`): a `SourceSpec` names the sources that it waits for in `after`, and `early_kind` is the input that makes the wait unnecessary.
 Each source has its own time limit (`Tool.timeout_s`), and a source with many vendors keeps each answer that arrives.
@@ -100,7 +99,7 @@ For a new source: write the fixture `tests/fixtures/<name>_response.json`, the c
 - `scan_<time>.json`: all findings and the leaks. Passwords in it are masked.
 - `log.jsonl`: each scan.
 
-`eidolon/report/` makes the Markdown report on request. It names the hosts that got data of the person.
+`status` is the one page for the user (`eidolon/mcp/page.py`). It names the hosts that got data of the person.
 Next to the folders, `lock.db` lets one program at a time change a person, and `local.key` makes the marks that replace private values.
 
 `output/` can hold scans of other people. Do not open them.
@@ -138,15 +137,15 @@ The hook `.githooks/pre-commit` runs `bin/lint.sh` before each commit. `git conf
 | `eidolon/main.py`, `eidolon/commands.py`, `eidolon/terminal.py` | The options, the four commands, and the questions in a terminal |
 | `eidolon/mcp/server.py` | The tools of the MCP server |
 | `eidolon/mcp/questions.py`, `eidolon/mcp/dialog.py` | What the server and the terminal ask the user |
-| `eidolon/mcp/page.py` | The page of `status` |
+| `eidolon/mcp/page.py` | The one page for the user, `status` |
 | `eidolon/guard.py` | The rules of the lock that need no look at the page |
 | `eidolon/relay.py` | `eidolon-browser`: the lock. It starts Chrome, and reads the page before each step |
 | `eidolon/core/` | The models and the rules: findings, leaks, scans on disk |
 | `eidolon/app/` | What starts a scan: one person, a job in the background |
 | `eidolon/sources/` | One file for each source |
 | `eidolon/pipeline/` | The steps of a scan |
-| `eidolon/analysis/` | Facts and summary |
-| `eidolon/report/` | The reports |
+| `eidolon/analysis/` | What the findings say about the person |
+| `eidolon/report/` | What the sources did, and how a text is cleaned |
 | `eidolon/skills/` | The steps of each fix |
 | `eidolon/data/` | Brokers, removal links, registers, surnames |
 | `.claude-plugin/` | The Claude plugin |

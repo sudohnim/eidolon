@@ -1,4 +1,4 @@
-"""No report and no tool shows a street: only the city, the state and a mark.
+"""No page and no tool shows a street: only the city, the state and a mark.
 
 The person who asks can have the email of one person and the name of another. The mark
 names an address in an answer. Who types a street learns only if it matches.

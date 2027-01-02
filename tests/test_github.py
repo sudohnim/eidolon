@@ -7,7 +7,6 @@ from eidolon.core.request import ScanRequest
 from eidolon.pipeline.collect import apply_selector_confidence
 from eidolon.pipeline.correlate import new_pivots
 from eidolon.pipeline.leaks import leaks_of
-from eidolon.report.builders import build_report_model
 from eidolon.sources import github
 from eidolon.sources.base import collect
 from eidolon.sources.registry import github_input
@@ -68,11 +67,6 @@ def test_an_email_gives_the_account_the_name_and_a_new_email(scan):
     assert {f.confidence.value for f in state.findings} == {"confirmed"}
     pivots = [(p.type, p.value) for p in new_pivots(state, set())]
     assert pivots == [("email", "jane@work.com"), ("username", "janecodes")]
-    group = build_report_model(state).known_groups[0]
-    assert group.items == [
-        "jane@work.com (GitHub commits, confirmed)",
-        "Jane Doe (GitHub commits, confirmed)",
-    ]
     assert any("jane@work.com" in x.leak for x in leaks_of(state))
 
 

@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import re
 
-from eidolon.core.streets import is_street
-
 _HANDLE_NOISE = {
     "me",
     "user",
@@ -75,12 +73,3 @@ def clean_handles(handles: list) -> list[str]:
                 seen.add(u)
                 out.append(part.strip())
     return out
-
-
-def clean_addresses(addresses: list) -> list[str]:
-    """The street addresses, each one time."""
-    found: dict[str, str] = {}
-    for address in addresses:
-        if isinstance(address, str) and is_street(address):
-            found.setdefault(address.lower().strip(), address.strip())
-    return list(found.values())

@@ -1,19 +1,8 @@
 """A text from a source cannot change the structure of a report."""
 
-import pytest
-
-from eidolon.report.markdown import render_markdown
 from eidolon.report.sanitize import (
     sanitize_inline,
     sanitize_text,
-    sanitize_url,
-)
-from eidolon.report.sections import (
-    KnownGroup,
-    ReportHeader,
-    ReportModel,
-    TrainingPile,
-    WebProperty,
 )
 
 HOSTILE_ITEM = "normal text\n## FAKE SECTION\nlong content"
@@ -54,78 +43,3 @@ class TestSanitizeCore:
     def test_inline_strips_leading_marker(self):
         assert sanitize_inline("## Head") == "Head"
         assert sanitize_inline("- [ ] todo") == "[ ] todo"
-
-
-class TestSanitizeUrl:
-    def test_http_kept(self):
-        assert sanitize_url("https://example.com/x") == "https://example.com/x"
-
-    def test_bad_scheme_dropped(self):
-        assert sanitize_url("ftp://example.com/x") == ""
-        assert sanitize_url("javascript:alert(1)") == ""
-        assert sanitize_url("file:///etc/passwd") == ""
-
-    def test_whitespace_and_junk_dropped(self):
-        assert sanitize_url("https://example.com/a b") == ""
-        assert sanitize_url("https://example.com/x ) ]\x00") == ""
-
-    def test_empty_dropped(self):
-        assert sanitize_url("") == ""
-        assert sanitize_url(None) == ""
-
-
-class TestHostileMarkdownRender:
-    def _model(self) -> ReportModel:
-        return ReportModel(
-            header=ReportHeader(
-                generated="2026-01-01",
-                person="RUNID",
-                target="victim@example.com\x00\x1brun",
-                progress="1 of 2\n## INJECT",
-            ),
-            summary=HOSTILE_ITEM + "\n" + HOSTILE_INDENT,
-            known_groups=[
-                KnownGroup(
-                    title="### pre-headed group",
-                    items=[HOSTILE_ITEM, HOSTILE_CONTROL, HOSTILE_INDENT],
-                )
-            ],
-            top_risks=[HOSTILE_ITEM],
-            receivers=[HOSTILE_ITEM],
-        )
-
-    def test_no_fake_heading_forged(self):
-        md = render_markdown(self._model())
-        lines = md.splitlines()
-        # forged-section strings must never appear as heading lines
-        assert "## FAKE SECTION" not in lines
-        assert "## INJECT" not in lines
-        # hostile content survives as content, not as a marker
-        assert "**Progress:** 1 of 2 INJECT" in lines
-        assert not [x for x in lines if x.startswith("## #")], "forged nested marker"
-        # structure survived to legit headings only
-        assert "## Top Risks" in lines
-
-    def test_no_raw_control_bytes(self):
-        md = render_markdown(self._model())
-        assert "\x00" not in md
-        assert "\x1b" not in md
-
-    def test_no_four_space_code_fence(self):
-        md = render_markdown(self._model())
-        for i, ln in enumerate(md.splitlines()):
-            assert not ln.startswith("    "), (i, repr(ln))
-
-    @pytest.mark.parametrize(
-        "url, shown",
-        [("https://a.test/x", True), ("https://a.test/x ) y", False)]
-        + [("ftp://a.test/x", False), ("javascript:alert(1)", False)],
-    )
-    def test_only_clean_urls_are_shown(self, url, shown):
-        pile = TrainingPile(properties=[WebProperty(target="t", sample_url=url)])
-        md = render_markdown(ReportModel(training_pile=pile))
-        assert ("e.g." in md) == shown == (url in md)
-
-    def test_hostile_content_still_renders_as_bullets(self):
-        md = render_markdown(self._model())
-        assert "FAKE SECTION" in md  # content preserved, just defused

@@ -27,8 +27,8 @@ More about the scan:
 
 ## What leaves your computer
 
-- A source gets only the identifier that it searches for, such as the email or the name. The report lists the hosts of each source, but not the hosts of the profile pictures and not the sites that Maigret checks.
-- **In an MCP client, the model of the client reads what the tools return.** With Claude, the leaks and the reports go to Anthropic. It gets the name, the city and the state. The browser of eidolon types your birth date, street, phone and email, and hides them in what the model reads. A part of them, such as the day of birth in a list, can show. Leaked passwords do not: a tool gives only the length and the first character.
+- A source gets only the identifier that it searches for, such as the email or the name. `status` lists the hosts of each source, but not the hosts of the profile pictures and not the sites that Maigret checks.
+- **In an MCP client, the model of the client reads what the tools return.** With Claude, the leaks go to Anthropic. It gets the name, the city and the state. The browser of eidolon types your birth date, street, phone and email, and hides them in what the model reads. A part of them, such as the day of birth in a list, can show. Leaked passwords do not: a tool gives only the length and the first character.
 - If you connect your mailbox to the AI client, its model reads the emails of the sites that got a request.
 - The command line sends nothing to a model.
 - Eidolon has no telemetry.
@@ -106,9 +106,8 @@ If the client cannot show a question of Eidolon, run `eidolon answer` in a termi
 | `next_step` | Gives the next step, a few sites at a time, with the steps of each playbook. What only you can do comes last |
 | `record` | Records what happened on the sites and with the leaks, many in one call, and gives the next step |
 | `approve` | Asks you one question for all pages and leaks: which requests can go, which pages are yours, which are gone, and which detail is missing or wrong |
-| `status` | Shows your leaks, what the scan did not search, and what waits for you, and until when |
+| `status` | Shows the one page: your leaks, the sites and what waits for you, what the scan did not search, and who got data |
 | `get_steps` | Gives a leak with its proof and the steps that close it |
-| `get_report` | Gives the full report |
 
 ### Command line
 
@@ -133,7 +132,6 @@ uv run eidolon answer             # answer the open questions, or give the detai
 uv run eidolon answer --details   # correct the details
 uv run eidolon answer --again     # correct the answers
 uv run eidolon status             # the leaks, the requests, and what waits for you
-uv run eidolon status --full      # the report of the last scan
 uv run eidolon scan               # scan again: only this proves which leaks are closed
 
 # delete all data of a person; each of these commands takes the name or the id of a person
@@ -183,7 +181,7 @@ In a clone of this repository, the skill `update-playbook` also corrects the ste
 - The folder also has a log of the scans.
 - `output/` is in a clone with a `.env` file, and in `~/.eidolon/` in all other cases. `RESULTS_OUTPUT_PATH` changes it.
 - No name of a file or a folder shows the person. Passwords in the files are masked.
-- The files in `output/` have the full addresses. No report and no tool shows a street: you see the city, the state and a mark.
+- The files in `output/` have the full addresses. No page and no tool shows a street: you see the city, the state and a mark.
 - The browser of eidolon has its own profile in `~/.eidolon/browser`, with the history of the sites. To remove it, close the window and delete the folder.
 - The command `delete` deletes all data of a person, or with `--older-than` only the old scans. Each new scan deletes all but the two newest scans of its person.
 
@@ -202,7 +200,7 @@ This is what stops a wrong use today:
 
 | Who | What they can do | What stops them |
 |---|---|---|
-| A violent ex-partner who knows a name and a city | Find pages that show a new address | No report and no tool shows a street. They can still open the pages, or read the files on their own computer. |
+| A violent ex-partner who knows a name and a city | Find pages that show a new address | No page and no tool shows a street. They can still open the pages, or read the files on their own computer. |
 | The same person, with your phone or email | Find the accounts and the usernames that you use | Nothing |
 | A thief who has your email address | See your leaked passwords | Eidolon shows only the length and the first character. |
 | A person who has your computer | Read your scans and your answers | The login and the disk encryption of your computer. `eidolon delete` removes all data of a person. |

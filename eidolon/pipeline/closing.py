@@ -134,6 +134,6 @@ def closing_node(state: ScanState) -> ScanState:
         before = people.load(state.person).leaks
         return close(state, before, skipped=not_searched(last, state))
     except Exception as exc:
-        # the report must still come out
+        # the scan must still end
         logger.error("closing: no list - %s", type(exc).__name__)
         return state

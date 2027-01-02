@@ -187,43 +187,32 @@ def test_a_profile_that_shows_the_target_beats_the_username_cap(profile, expecte
 class TestOtherPerson:
     """A username also finds the profiles of other people."""
 
-    def _groups(self, target=None, **profile):
+    def _sign(self, target=None, **profile):
         from eidolon.pipeline.collect import apply_selector_confidence
-        from eidolon.report.accounts import candidate_groups
 
         target = target or {"city": "Queens", "state": "NY"}
         state = intake(ScanRequest(name="Jane Doe", **target))
         account = _account("site", Confidence.UNVERIFIED, "maigret")
         account.selector, account.payload = "janedoe", {"profile": profile}
         found, _ = apply_selector_confidence(state, [account])
-        groups = candidate_groups(state.model_copy(update={"findings": found}))
-        return [g.title for g in groups], found[0].confidence.value
+        return bool(found[0].payload.get("other_person")), found[0].confidence.value
 
     def test_another_country_or_last_name_is_a_sign(self):
-        other = (["Probably Other People"], "unverified")
-        assert self._groups(fullname="Jane Doe", country="Peru") == other
-        assert self._groups(fullname="JaneDoe Smith") == other
+        other = (True, "unverified")
+        assert self._sign(fullname="Jane Doe", country="Peru") == other
+        assert self._sign(fullname="JaneDoe Smith") == other
 
     def test_a_name_or_place_that_can_be_the_target_is_not_a_sign(self):
-        check = ["Accounts With This Username"]
         for name in ("Janie Doe", "Doe Jane", "Jane D", "Cool Gamer"):
-            assert self._groups(fullname=name, country="United States")[0] == check
+            assert not self._sign(fullname=name, country="United States")[0]
         no_place = {"phone": "+12125550100"}
-        found = self._groups(no_place, fullname="Jane Doe", country="Peru")
-        assert found[0] == check
+        found = self._sign(no_place, fullname="Jane Doe", country="Peru")
+        assert not found[0]
 
     def test_a_proven_profile_stays_with_the_target(self):
         target = {"email": "jane@example.com", "state": "NY"}
         profile = {"country": "Peru", "email": "jane@example.com"}
-        assert self._groups(target, **profile) == ([], "confirmed")
-
-    def test_a_name_that_repeats_the_username_is_no_clue(self):
-        from eidolon.report.accounts import clues
-
-        account = _account("site", Confidence.UNVERIFIED, "maigret")
-        account.selector = "janedoe"
-        account.payload = {"profile": {"fullname": "JaneDoe"}}
-        assert clues(account) == ""
+        assert self._sign(target, **profile) == (False, "confirmed")
 
 
 def test_a_better_result_without_a_link_takes_the_link_of_the_other():

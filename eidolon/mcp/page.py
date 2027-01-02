@@ -7,19 +7,29 @@ from eidolon.core import progress, repository
 from eidolon.core.leaks import progress as leak_progress
 from eidolon.core.state import ScanState
 from eidolon.core.streets import hider
-from eidolon.report.builders import unsearched
 from eidolon.report.sanitize import sanitize_inline
+from eidolon.report.sources import receivers, unsearched
 from eidolon.utils import counted
 
 
 def status(state: ScanState) -> str:
-    """The scan and what it could not search, the leaks, and the sites."""
-    parts = (_scan_of(state), _leaks_of(state), optouts.status(state))
-    return "\n\n".join(filter(None, parts))
+    """The leaks, the sites, what the scan did not search, and who got data."""
+    parts = {
+        "Leaks": _leaks_of(state),
+        "People-Search Sites": optouts.status(state),
+        "Not Searched": _listed(unsearched(state)),
+        "Who Got the Data": _listed(receivers(state)),
+    }
+    titled = [f"## {title}\n\n{text}" for title, text in parts.items() if text]
+    return "\n\n".join([_scan_of(state), *titled])
+
+
+def _listed(rows: list[str]) -> str:
+    return "\n".join(f"- {sanitize_inline(x)}" for x in rows)
 
 
 def _scan_of(state: ScanState) -> str:
-    """What the scan does now. After it, which sources gave no answer."""
+    """What the scan does now, or when it was."""
     job = jobs.JOBS.get(state.person, jobs.Job("done"))
     if job.status == "running":
         now = progress.get(state.person)
@@ -34,9 +44,9 @@ def _scan_of(state: ScanState) -> str:
     lines = [f"Last scan: {state.scanned_at.astimezone():%Y-%m-%d}."]
     if not state.leaks:
         lines.append("It found no leak.")
-    if missed := unsearched(state):
-        lines.append("There can be more leaks, because these gave no answer:")
-    return "\n".join([*lines, *(f"- {sanitize_inline(x)}" for x in missed)])
+    if unsearched(state):
+        lines.append("There can be more leaks, because it did not search all sources.")
+    return " ".join(lines)
 
 
 def _leaks_of(state: ScanState) -> str:

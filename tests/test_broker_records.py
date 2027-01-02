@@ -1,24 +1,8 @@
-"""The page of a broker keeps the person's details, and namesakes stay apart."""
+"""A search by name needs a full name."""
 
-import pytest
-
-from eidolon.analysis.facts import _addresses
-from eidolon.core.findings import BrokerExposure, BrokerRecord
-from eidolon.core.state import ScanState
 from eidolon.sources.base import collect
 from eidolon.sources.fec import Fec
 from eidolon.sources.inputs import NameInput
-
-JANE = BrokerRecord(name="Jane Q Doe", age="34", addresses=["12 Oak St, Reno, NV"])
-NAMESAKE = BrokerRecord(name="Jane Doe", age="71", addresses=["9 Elm St, Reno, NV"])
-
-
-@pytest.mark.parametrize(
-    "records, shown", [([JANE], JANE.addresses), ([JANE, NAMESAKE], [])]
-)
-def test_two_namesakes_give_no_address_fact(records, shown):
-    broker = BrokerExposure(dedup_key="broker:a.test", title="A", records=records)
-    assert _addresses(ScanState(findings=[broker])) == shown
 
 
 def test_one_word_is_no_full_name():

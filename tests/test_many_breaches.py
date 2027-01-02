@@ -3,12 +3,10 @@
 import httpx
 import pytest
 
-from eidolon.analysis.summary import analyze
 from eidolon.core.findings import Breach
 from eidolon.core.state import ScanState
-from eidolon.report.text import first
 from eidolon.sources import stealer
-from eidolon.sources.inputs import EmailInput, UsernameInput
+from eidolon.sources.inputs import EmailInput
 from eidolon.sources.stealer import Stealer
 
 
@@ -26,16 +24,6 @@ def _state(count: int) -> ScanState:
     return state
 
 
-def test_the_newest_breaches_come_first():
-    known = analyze(_state(3)).what_is_known
-    assert known.breach_history[0] == "Site2 (2002): passwords"
-
-
-def test_first_never_hides_a_single_item():
-    assert first("abc", 2, "{} more") == ["a", "b", "c"]
-    assert first("abcd", 2, "{} more") == ["a", "b", "2 more"]
-
-
 def test_stealer_keeps_a_plus_in_the_address(real, monkeypatch: pytest.MonkeyPatch):
     asked = []
 
@@ -50,36 +38,3 @@ def test_stealer_keeps_a_plus_in_the_address(real, monkeypatch: pytest.MonkeyPat
     )
     assert not Stealer().run(EmailInput(email="jane+shop@example.com")).logs
     assert asked == ["jane+shop@example.com"]
-
-
-def test_a_computer_with_the_username_is_not_called_yours(real, monkeypatch):
-    from eidolon.core.findings import InfostealerLog
-    from eidolon.core.state import ScanState
-    from eidolon.report import build_report_model
-    from eidolon.sources.stealer import StealerUsername
-
-    log = {
-        "stealer_family": "Lumma",
-        "date_compromised": "2025-03-01T00:00:00.000Z",
-        "operating_system": "Windows 11",
-        "total_user_services": 12,
-    }
-
-    def answer(request: httpx.Request) -> httpx.Response:
-        assert request.url.path.endswith("/search-by-username")
-        assert dict(request.url.params) == {"username": "patdoe"}
-        return httpx.Response(200, json={"stealers": [log]})
-
-    monkeypatch.setattr(
-        stealer,
-        "client",
-        lambda **_: httpx.Client(transport=httpx.MockTransport(answer)),
-    )
-    out = StealerUsername().run(UsernameInput(username="patdoe"))
-    assert [log.malware_family for log in out.logs] == ["Lumma"]
-    state = ScanState(findings=StealerUsername().to_findings(out))
-    assert not state.findings_of(InfostealerLog)
-    groups = {g.title: g.items for g in build_report_model(state).known_groups}
-    first, note = groups["Infected Computers With This Username"]
-    assert first == "Windows 11, 2025-03-01: 12 saved logins"
-    assert "can belong to another person" in note

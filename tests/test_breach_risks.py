@@ -1,14 +1,10 @@
-"""What a breach lost decides its place in the report, not only its name."""
+"""What a breach lost decides its leak, not only its name."""
 
 import pytest
 
-from eidolon.analysis.facts import lost_data
-from eidolon.analysis.summary import analyze
-from eidolon.core.findings import Account, Breach, Credential
-from eidolon.core.merge import merge_findings
+from eidolon.core.findings import Breach, Credential
 from eidolon.core.state import ScanState
 from eidolon.pipeline.leaks import leaks_of
-from eidolon.report.accounts import clues
 from eidolon.sources.hibp import BreachRecord, Hibp, HibpOutput
 from eidolon.sources.xposedornot import XonBreach, XposedOrNot, XposedOrNotOutput
 
@@ -45,22 +41,6 @@ STATE = ScanState(
 )
 
 
-def test_the_worst_loss_comes_first():
-    hashed, passwords, ids, mail = analyze(STATE).top_risks
-    assert "crack your password from Dumped" in hashed
-    # worst storage first, and not the one whose hash is already listed
-    assert "your password from OldForum, NewShop, Combo and 1 more on" in passwords
-    assert passwords.endswith("their users, 1 of them in plain text.")
-    assert ids.startswith("Someone could open credit in your name: BigBank lost")
-    assert "from the Newsletter breach" in mail
-
-
-def test_one_site_is_not_many_sites():
-    state = ScanState(findings=[_breach("Old", 2012, "Passwords", storage="plaintext")])
-    [risk] = analyze(state).top_risks
-    assert risk.endswith("This site lost the passwords of its users, in plain text.")
-
-
 def test_the_leak_says_how_the_site_stored_the_password():
     leaks = {x.fix.inputs.get("site"): x for x in leaks_of(STATE)}
     # nobody can change a password "for" a collection
@@ -80,14 +60,6 @@ def test_lost_id_numbers_need_a_credit_freeze():
         return leak.fix.inputs.get("forms", [])
 
     assert [len(forms(x)) for x in ("", "NY", "Bavaria")] == [3, 4, 0]
-
-
-def test_an_empty_profile_field_is_no_clue():
-    profile = {"country": "XX", "bio": " . ", "city": "Unknown", "fullname": "Jane Doe"}
-    account = Account(
-        title="X", dedup_key="x", platform="X", url="u", payload={"profile": profile}
-    )
-    assert clues(account) == 'X shows the name "Jane Doe". u'
 
 
 def test_a_breach_without_a_site_is_a_collection():
@@ -114,53 +86,22 @@ def _hibp(name, **flags):
 
 
 @pytest.mark.parametrize(
-    "flags, severity, note",
+    "flags, severity",
     [
-        ({}, "high", ""),
-        ({"is_verified": False}, "high", "Nobody could prove"),
-        ({"is_malware": True}, "high", "Malware on computers"),
-        ({"is_stealer_log": True}, "high", "Malware on computers"),
-        ({"is_spam_list": True}, "low", "A list for spam"),
-        ({"is_fabricated": True}, "low", "this data is false"),
+        ({}, "high"),
+        ({"is_verified": False}, "high"),
+        ({"is_malware": True}, "high"),
+        ({"is_stealer_log": True}, "high"),
+        ({"is_spam_list": True}, "low"),
+        ({"is_fabricated": True}, "low"),
     ],
 )
-def test_the_kind_of_a_breach_decides_its_severity(flags, severity, note):
+def test_the_kind_of_a_breach_decides_its_severity(flags, severity):
     found = _hibp("Site", **flags)
     assert found.severity == severity
-    assert note in lost_data(found)
-
-
-def test_false_data_is_no_risk():
-    false = _hibp("Site", is_fabricated=True)
-    out = XposedOrNotOutput(
-        breaches=[XonBreach(name="Site", data_classes=["Passwords"])]
-    )
-    for findings in ([false], merge_findings([false], XposedOrNot().to_findings(out))):
-        [breach] = findings
-        assert breach.severity == "low"
-        state = ScanState(findings=findings)
-        assert analyze(state).top_risks == []
-        assert leaks_of(state) == []
-        assert "is false" in analyze(state).what_is_known.breach_history[0]
 
 
 @pytest.mark.parametrize("year, shown", [("2016", "2016"), ("0000", ""), ("", "")])
 def test_a_year_stays_a_year(year, shown):
     out = XposedOrNotOutput(breaches=[XonBreach(name="Site", year=year)])
     assert XposedOrNot().to_findings(out)[0].breach_date == shown
-
-
-def test_the_summary_says_what_was_lost():
-    assert analyze(STATE).identity_summary == (
-        "Your data is in 7 known breaches: 5 lost passwords (1 in plain text), "
-        "1 lost ID numbers. Leaked records show your passwords: 1 scrambled."
-    )
-
-
-def test_the_breach_list_says_what_each_site_lost():
-    known = analyze(STATE).what_is_known.breach_history
-    assert known[:2] == [
-        "BigBank (2024): social security numbers",
-        "OldForum (2012): passwords in plain text",
-    ]
-    assert known[-1] == "Newsletter (2020)"

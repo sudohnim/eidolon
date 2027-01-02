@@ -5,7 +5,6 @@ import pytest
 
 from eidolon.core.merge import merge_findings
 from eidolon.core.state import ScanState
-from eidolon.report.builders import build_report_model
 from eidolon.sources import phone_registers
 from eidolon.sources.base import collect
 from eidolon.sources.inputs import PhoneInput
@@ -116,10 +115,3 @@ def test_the_complaints_about_two_numbers_are_two_results():
 def test_the_name_goes_to_the_other_sources_only_when_it_is_the_only_one():
     assert resolve_name(_state("DOE, JANE")) == "Jane Doe"
     assert resolve_name(_state("DOE, JANE", "ROE, RICHARD")) is None
-
-
-def test_the_report_shows_the_records():
-    groups = build_report_model(_state("DOE, JANE")).known_groups
-    (group,) = [g for g in groups if g.title.endswith("With Your Phone Number")]
-    assert group.items[0] == "DOE, JANE (Reg, no date)"
-    assert "FCC, the last one in 2024" in group.items[-1]

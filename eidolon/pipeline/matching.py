@@ -228,7 +228,6 @@ def _account(state: ScanState, a: Account, name: str) -> tuple[Account, list[Pro
         **a.payload,
         "matches": named + [p.text for p in proof],
         "conflicts": against,
-        "strangers": _strangers(name, proof),
     }
     if level == Confidence.UNVERIFIED and named and (far or weight > 1):
         payload["other_person"] = f"place {far}" if far else against[-1]
@@ -248,11 +247,6 @@ def _is_state(place: str) -> bool:
     return place.lower() in STATES and place.lower() != "new york"
 
 
-def _strangers(name: str, proof: list[Proof]) -> int:
-    """About how many other people have the name and fit as well."""
-    return round(10 ** -strength(name, proof)) if name else 0
-
-
 def _record(
     state: ScanState, r: PersonRecord, name: str
 ) -> tuple[PersonRecord, list[Proof]]:
@@ -270,7 +264,6 @@ def _record(
         "in_area": in_area,
         "matches": ["name", *(p.text for p in proof)],
         "conflicts": against,
-        "strangers": _strangers(name, proof),
     }
     level = _level(r, name, proof, weight)
     return r.model_copy(update={"confidence": level, "payload": payload}), proof

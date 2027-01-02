@@ -5,44 +5,11 @@ from __future__ import annotations
 import re
 from urllib.parse import quote, quote_plus, urlencode
 
-from eidolon.analysis.facts import area_records
-from eidolon.core.findings import BrokerExposure
 from eidolon.core.names import fold
 from eidolon.core.places import STATES, state_code
-from eidolon.core.playbooks import playbook_of, playbooks, rank
+from eidolon.core.playbooks import playbooks, rank
 from eidolon.core.state import ScanState
 from eidolon.sources.registry import resolve_name
-
-
-def places_to_look(state: ScanState) -> dict[str, str]:
-    """label -> the link of a search for this person."""
-    name = resolve_name(state)
-    if not name:
-        return {}
-    city, region = state.location_city or "", state.location_state or ""
-    near = city or region
-    exact = f'"{name}"'
-    records = area_records(state)
-    employers = dict.fromkeys(
-        job.rpartition(" at ")[2]
-        for r in records
-        for job in r.jobs
-        if not re.search("^(property )?owner", job, re.I)
-    )
-    queries = [
-        ("Google", f"{exact} {near}"),
-        *((f"Google, with {e}", f'{exact} "{e}"') for e in list(employers)[:3]),
-        ("LinkedIn, through Google", f"site:linkedin.com/in {exact} {near}"),
-        ("PDF files, through Google", f"{exact} {near} filetype:pdf"),
-    ]
-    out = {
-        label: f"https://www.google.com/search?{urlencode({'q': q.strip()})}"
-        for label, q in queries
-    }
-    brokers = state.findings_of(BrokerExposure)
-    seen = {p.site for b in brokers if (p := playbook_of(b.domain))}
-    links = {s: link for s, link in site_links(state).items() if s not in seen}
-    return out | {playbooks()[s].name: link for s, link in links.items()}
 
 
 def site_links(state: ScanState) -> dict[str, str]:

@@ -17,7 +17,6 @@ from eidolon.core import repository
 from eidolon.core.pages import SeenPage
 from eidolon.core.request import ScanRequest
 from eidolon.mcp import server
-from eidolon.report import render
 from tests.invented import decide, scan_person, see
 
 SNAPSHOTS = Path(__file__).parent / "snapshots"
@@ -68,13 +67,12 @@ def _check(name, value, person="<person>"):
 
 
 @pytest.mark.parametrize("kind, request_", [("person", PERSON), ("name", NAME)])
-def test_a_scan_gives_the_same_leaks_page_and_report(kind, request_):
+def test_a_scan_gives_the_same_leaks_and_page(kind, request_):
     person = scan_person(request_).person
     see(person, PAGE)
     state = repository.load(person)
     _check(f"{kind}_leaks.json", [x.model_dump(mode="json") for x in state.leaks])
     _check(f"{kind}_status.md", server.status(person), person)
-    _check(f"{kind}_report.md", render(state), person)
 
 
 def test_a_second_scan_gives_the_same_changes():
@@ -82,9 +80,8 @@ def test_a_second_scan_gives_the_same_changes():
     of = {x.status: x for x in repository.load(person).leaks}
     server.record(leaks={of["open"].id: "done"})
     decide(not_mine=of["undecided"].fix.inputs["values"])
-    state = scan_person(PERSON)
+    scan_person(PERSON)
     _check("second_status.md", server.status(), person)
-    _check("second_report.md", render(state), person)
 
 
 def test_each_tool_keeps_its_name_its_inputs_and_its_text():

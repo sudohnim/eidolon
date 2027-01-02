@@ -18,21 +18,21 @@ def test_a_command_takes_the_id_or_the_name_of_a_person(capsys):
     with pytest.raises(SystemExit, match="there is no person yet"):
         cli.main(["delete"])
     jane = scan_person(ScanRequest(name="Jane Doe", city="Reno", state="NV")).person
-    cli.main(["status", "--full"])
-    assert "# Your Privacy Report" in capsys.readouterr().out
+    cli.main(["status"])
+    assert "Last scan: " in capsys.readouterr().out
     john = remember(ScanRequest(name="John Doe", state="CA")).id
     for name in (jane, "jane", "reno"):
-        cli.main(["status", "--full", name])
-        assert "# Your Privacy Report" in capsys.readouterr().out
-    with pytest.raises(SystemExit, match="there is no scan of this person yet"):
-        cli.main(["status", "--full", john])
+        cli.main(["status", name])
+        assert "Last scan: " in capsys.readouterr().out
+    cli.main(["status", john])
+    assert "There is no scan yet." in capsys.readouterr().out
     both = f"  {jane}  Jane Doe, Reno, NV\n  {john}  John Doe, CA"
     for name, problem in (("", "name the person"), ("doe", "name the person")):
         with pytest.raises(SystemExit) as caught:
-            cli.main(["status", "--full", name])
+            cli.main(["status", name])
         assert str(caught.value) == f"Error: {problem}. Eidolon knows:\n{both}"
     with pytest.raises(SystemExit, match="there is no person 'nope'. Eidolon knows:"):
-        cli.main(["status", "--full", "nope"])
+        cli.main(["status", "nope"])
 
 
 def test_the_help_has_the_four_commands(capsys):

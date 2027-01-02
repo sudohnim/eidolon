@@ -238,13 +238,17 @@ def test_a_request_that_needs_the_user_goes_to_their_list(person):
         assert run["step"] == {"sent": "confirm", "confirmed": "wait"}[after]
 
 
+def _sites_of(page):
+    """The part of the page about the people-search sites."""
+    return page.partition("## People-Search Sites\n\n")[2].partition("\n\n## ")[0]
+
+
 def test_one_table_says_what_waits_for_the_user_and_until_when(person):
     all_searched(person)
     sites = {*site_links(repository.load(person))}
-    assert server.status(person).splitlines() == [
-        f"Last scan: {date.today()}.",
-        "It found no leak.",
-        "",
+    page = server.status(person)
+    assert page.startswith(f"Last scan: {date.today()}. It found no leak.")
+    assert _sites_of(page).splitlines() == [
         "No site waits for you.",
         "",
         "Left to do: nothing.",
@@ -264,7 +268,7 @@ def test_one_table_says_what_waits_for_the_user_and_until_when(person):
         tell(person, site, "needs user", reason="Access denied")
     add(person, NUWBER, mine=False, address="1 Elm St, Troy")
     until = datetime.now() + timedelta(days=3)
-    page = server.status(person).partition("found no leak.\n\n")[2]
+    page = _sites_of(server.status(person))
     head, _, *rows, _, left, pages, empty, day = page.splitlines()
     assert head == "| Sites | State | You do | Until |"
     assert rows == [
@@ -499,9 +503,7 @@ def test_a_page_has_its_state_only_in_the_requests(person):
     assert shown(person) == {"yours?": 1, "ready": 1, "sent": 1, "gone": 1}
     said = f"{repository.load(person).leaks} {people.everyone()[0].leaks}"
     assert not re.search("nuwber|spokeo|radaris", said, re.I)
-    text = server.get_report(person)
-    for line in ("Yours?: 1 (Radaris)", "Ready: 1 (Spokeo)", "Sent: 1 (Nuwber)"):
-        assert f"- {line}\n" in text
+    assert "Pages: " in server.status(person)
     # the next scan keeps each state, and calls nothing closed
     second = runner.scan_person(person)
     assert shown(person) == {"yours?": 1, "ready": 1, "sent": 1, "gone": 1}

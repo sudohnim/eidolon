@@ -9,7 +9,7 @@ from eidolon.core.request import ScanRequest
 from eidolon.core.state import SourceResult
 from eidolon.pipeline.earlier import carry_node
 from eidolon.pipeline.steps import save_node
-from eidolon.report.builders import build_report_model
+from eidolon.report.sources import unsearched
 from tests.invented import intake
 
 JANE = ScanRequest(name="Jane Doe", city="Queens", state="NY")
@@ -43,7 +43,7 @@ def test_a_failed_source_keeps_its_recent_results():
     state = scan()
     [record] = state.findings
     assert isinstance(record, PersonRecord) and record.address == "1 Oak St"
-    row = build_report_model(state).unanswered[0]
+    row = unsearched(state)[-2]
     assert "no answer today. We used the results of 20" in row
 
 

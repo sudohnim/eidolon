@@ -18,7 +18,6 @@ _LEADING_MARKER_RX = re.compile(r"^(?:#{1,6}\s*|[->*\s]\s*|\d+[.)](?:\s+|$))+")
 _INLINE_WS_RX = re.compile(r"[\n\t]+")
 # an image loads without a click, and tells its owner who reads the report
 _IMAGE_RX = re.compile(r"(!(?=\[)|<(?=[a-zA-Z/!?]))")
-_URL_SCHEME_RX = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*://")
 
 
 def _strip_control(value: Any) -> str:
@@ -36,19 +35,3 @@ def sanitize_text(value: Any) -> str:
 def sanitize_inline(value: Any) -> str:
     """Dynamic text for a single-line slot (titles, bullets, list items)."""
     return _INLINE_WS_RX.sub(" ", sanitize_text(value)).strip()
-
-
-def sanitize_url(value: Any) -> str:
-    """A URL for a ``[link](url)`` / ``(url)`` target: no control bytes, no
-    whitespace, no non-http(s) scheme. Returns ``""`` for anything that isn't a
-    clean http(s) URL. Whitespace is rejected, never glued - joining fragments
-    would happily turn ``.../opt-out ) javascript:alert(1)`` into a live link."""
-    s = sanitize_text(value or "")
-    if re.search(r"\s", s):
-        return ""
-    s = s.rstrip(".,;])}")
-    if not _URL_SCHEME_RX.match(s):
-        return ""
-    if not s.lower().startswith(("http://", "https://")):
-        return ""
-    return s

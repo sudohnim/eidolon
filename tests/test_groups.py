@@ -13,7 +13,6 @@ from eidolon.core.findings import (
 from eidolon.core.request import ScanRequest
 from eidolon.pipeline.groups import namesakes
 from eidolon.pipeline.matching import match_node
-from eidolon.report.builders import build_report_model
 from tests.invented import intake
 
 
@@ -62,14 +61,6 @@ def test_a_rare_name_needs_fewer_facts(name, level):
     found = account(name, location="New York", company="Walmart")
     state = resolve(found, name=name, state="NY", employers=["Walmart"])
     assert levels(state) == [level]
-
-
-def test_strangers_with_a_common_name_are_counted():
-    homes = (HOME, "9 Elm St, Buffalo, NY 14201", "77 Pine St, Queens, NY 11101")
-    found = [record(h, "John Smith", h) for h in homes]
-    state = resolve(*found, name="John Smith", state="NY")
-    text = str(build_report_model(state).known_groups)
-    assert "About 1,100 others can fit as well." in text
 
 
 def test_a_street_address_chooses_the_person_on_a_broker_page():

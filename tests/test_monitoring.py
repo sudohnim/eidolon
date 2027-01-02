@@ -60,27 +60,6 @@ class TestDiff:
         assert [f.title for f in previous_findings(odd)] == ["A"]
 
 
-class TestReportWithChanges:
-    def test_the_report_shows_the_changes(self):
-        from eidolon.report import build_report_model, render_markdown
-
-        state = ScanState(
-            findings=[_breach("NewCorp")],
-            diff=ScanDiff(
-                compared=True,
-                new_findings=["NewCorp"],
-                resolved_findings=["OldCorp"],
-                unchanged_count=3,
-            ),
-        )
-        model = build_report_model(state)
-        assert model.changes is not None
-
-        md = render_markdown(model)
-        assert "## What Changed Since Last Scan" in md
-        assert "NewCorp" in md and "OldCorp" in md
-
-
 def test_a_source_that_did_not_finish_resolves_nothing():
     gone = _breach("A").model_copy(update={"sources": ["hibp"]})
     kept = _breach("B").model_copy(update={"sources": ["xposedornot"]})

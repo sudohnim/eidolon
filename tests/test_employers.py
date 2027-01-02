@@ -5,7 +5,6 @@ import pytest
 from eidolon.core.findings import Account, Confidence, PersonRecord
 from eidolon.core.state import ScanState
 from eidolon.pipeline.groups import group_results
-from eidolon.report import build_report_model
 
 
 def _record(job: str, confidence="possible", key="r") -> PersonRecord:
@@ -82,14 +81,3 @@ def test_a_profile_of_another_person_is_not_linked():
     account.payload["other_person"] = "country Peru"
     _, found = _run(_record("Engineer at Acme Rockets", "confirmed"), account)
     assert found.confidence == Confidence.UNVERIFIED
-
-
-def test_the_report_shows_the_link():
-    findings = _run(
-        _record("Engineer at Acme Rockets"),
-        _account("possible", bio="Engines at Acme Rockets"),
-    )
-    model = build_report_model(ScanState(findings=findings))
-    text = str([g.items for g in model.known_groups])
-    assert "It has the same employer as GitHub." in text
-    assert "the same employer as US election donations" in text

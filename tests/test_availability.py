@@ -4,7 +4,7 @@ import httpx
 
 from eidolon import config
 from eidolon.core.state import ScanState
-from eidolon.report import build_report_model, render_markdown
+from eidolon.report.sources import unsearched
 from eidolon.sources.base import collect
 from eidolon.sources.hibp import Hibp
 from eidolon.sources.inputs import EmailInput
@@ -79,13 +79,9 @@ def test_keyless_source_403_stays_an_error(vendor):
     assert (sr.status, sr.locked_keys) == ("error", {})
 
 
-def test_report_opens_with_the_skipped_sources(vendor):
+def test_the_page_names_the_skipped_sources(vendor):
     state = ScanState(results={"hibp": collect(Hibp(), HIBP)})
-    model = build_report_model(state)
-
-    md = render_markdown(model)
-    assert "## Not Searched: These Need Your Own Account" in md
-    assert "THIS REPORT IS INCOMPLETE" in md
-    assert "Paid subscription: https://haveibeen" in md and "HIBP_API_KEY" in md
+    (row,) = unsearched(state)
+    assert "Paid subscription: https://haveibeen" in row and "HIBP_API_KEY" in row
 
     assert "SKIPPED. HIBP_API_KEY is not set." in state.skipped_sources()[0]

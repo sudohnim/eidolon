@@ -1,5 +1,7 @@
 Last scan: <today + 0>.
 
+## Leaks
+
 0 of 22 leaks closed.
 From <today + 30> on, a new scan can prove 1 change.
 
@@ -28,9 +30,35 @@ From <today + 30> on, a new scan can prove 1 change.
 | Common Crawl has copies of https://github.com/janedoe and janedoe.com | Stop new copies of these pages | de848a |
 | New York attorneys shows the phone number with Test User, New York, NY (address 60c1cf). It can be about another person | Say if this is the right person | 74a090 |
 
+## People-Search Sites
+
 | Sites | State | You do | Until |
 |---|---|---|---|
 | PropertyChecker, PropertyIQ, InfoTracer, RealtyHop, Sync.ME, Lookify, NumLookup, ZLOOKUP | to search | Open the search of the site, and look for the person | any time |
 
 Left to do: 73 searches.
 Pages: none.
+
+## Who Got the Data
+
+- HIBP: haveibeenpwned.com
+- XposedOrNot: api.xposedornot.com
+- DeHashed: api.dehashed.com
+- Whoxy: api.whoxy.com
+- Paste sites: haveibeenpwned.com
+- Infostealer logs: cavalier.hudsonrock.com
+- Infostealer logs by username: cavalier.hudsonrock.com
+- Registers with phone numbers: hosts not recorded
+- Gravatar: gravatar.com
+- GitHub commits: api.github.com
+- PGP keys: keyserver.ubuntu.com
+- Holehe: hosts not recorded
+- Email sign-up checks: hosts not recorded
+- Username search (Maigret): hosts not recorded
+- Username in public APIs: hosts not recorded
+- US election donations: api.open.fec.gov
+- State and city registers: hosts not recorded
+- Search by real name: hosts not recorded
+- Websites at the name: hosts not recorded
+- Common Crawl: index.commoncrawl.org
+- Each one got only the identifier that it searched for. The hosts of the profile pictures, and the sites that Maigret checks, are not in this list.

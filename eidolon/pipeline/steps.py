@@ -3,7 +3,6 @@
 import logging
 from collections.abc import Callable
 
-from eidolon.analysis.summary import analysis_node
 from eidolon.core import people, progress, repository
 from eidolon.core.monitoring import apply_temporal, not_searched, previous_findings
 from eidolon.core.pages import with_pages
@@ -82,7 +81,6 @@ STEPS: tuple[tuple[str, Step], ...] = (
     ("compare the profile pictures", picture_node),
     ("", page_node),
     ("", judge_node),
-    ("write the summary", analysis_node),
     ("", monitoring_node),
     ("", closing_node),
     ("", save_node),
@@ -99,6 +97,6 @@ def run_steps(state: ScanState) -> ScanState:
 
 def judge_again(state: ScanState) -> ScanState:
     """After a new answer of the user: the steps that ask no source."""
-    for step in (judge_node, analysis_node, monitoring_node):
+    for step in (judge_node, monitoring_node):
         state = step(state)
     return state

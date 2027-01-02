@@ -10,10 +10,11 @@ from eidolon.app.optouts import SiteResult
 from eidolon.core import people, repository
 from eidolon.core.findings import BrokerExposure, BrokerRecord
 from eidolon.core.pages import SeenPage, with_pages
+from eidolon.core.playbooks import playbook_of
 from eidolon.core.request import ScanRequest
 from eidolon.core.state import ScanState
 from eidolon.mcp import questions, server
-from eidolon.pipeline.look import places_to_look
+from eidolon.pipeline.look import site_links
 from tests.invented import decide, scan_person, shown
 
 NUWBER = "https://nuwber.com/person/1"
@@ -124,8 +125,13 @@ def test_a_page_needs_a_full_link(url):
         SeenPage(url=url)
 
 
+def _links(state):
+    """The search link of each site, by its name."""
+    return {playbook_of(x).name: link for x, link in site_links(state).items()}
+
+
 def test_each_site_without_a_result_has_a_search_link(person):
-    links = places_to_look(runner.state_of(person))
+    links = _links(runner.state_of(person))
     assert links["TruePeopleSearch"].endswith(
         "?name=Jane+Quackenbush&citystatezip=Albany%2C+NY"
     )
@@ -134,13 +140,11 @@ def test_each_site_without_a_result_has_a_search_link(person):
         "%22Jane+Quackenbush%22+Albany"
     )
     assert not any("{" in link for link in links.values())
-    add(person, **SHOWN)
-    assert "Nuwber" not in places_to_look(runner.state_of(person))
 
 
 def test_a_search_link_has_the_name_without_accents():
     state = scan_person(ScanRequest(name="José Núñez", state="NY"))
-    links = places_to_look(state)
+    links = _links(state)
     assert links["FastPeopleSearch"].endswith("/jose-nunez")
     assert links["TruePeopleSearch"].startswith("https://www.truepeoplesearch.com/")
     assert "?name=Jose+Nunez&" in links["TruePeopleSearch"]
@@ -186,7 +190,7 @@ def test_a_search_link_has_the_name_without_accents():
     ],
 )
 def test_a_search_link_stops_before_a_place_that_is_missing(place, ends):
-    links = places_to_look(scan_person(ScanRequest(name="José Núñez", **place)))
+    links = _links(scan_person(ScanRequest(name="José Núñez", **place)))
     for site, end in ends.items():
         assert links[site].endswith(end), links[site]
 
@@ -204,16 +208,14 @@ def test_a_search_link_stops_before_a_place_that_is_missing(place, ends):
     ],
 )
 def test_a_site_of_one_state_is_for_people_who_lived_there(place, end):
-    links = places_to_look(scan_person(ScanRequest(name="Jane Doe", **place)))
+    links = _links(scan_person(ScanRequest(name="Jane Doe", **place)))
     start = "https://www.ohioresidentdatabase.com/name"
     assert links.get("Ohio Resident Database") == (end and start + end)
 
 
 def test_a_person_outside_of_the_us_gets_no_us_sites():
     state = scan_person(ScanRequest(name="Jane Quackenbush", state="Bavaria"))
-    links = places_to_look(state)
-    assert all("google.com/search" in x for x in links.values()) and links
-    assert not any("site%3A" in x and "linkedin" not in x for x in links.values())
+    assert _links(state) == {}
 
 
 def test_a_page_that_is_gone_leaves_the_other_pages_of_the_broker():
