@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from eidolon.core.findings import Confidence, Severity
 from eidolon.utils import counted
 
-#: a file in eidolon/skills/close-leaks/, or what comes before each fix
+#: a file in eidolon/skills/eidolon/fixes/, or what comes before each fix
 Skill = Literal[
     "confirm-identity",
     "broker-optout",

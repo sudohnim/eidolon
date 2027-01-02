@@ -158,23 +158,23 @@ def get_steps(leak: str = "", person: str = "") -> dict:
     for the people-search sites: read them first, unless you have the skill.
     """
     if not leak:
-        return {"steps": _skill("broker-optout")}
+        return {"steps": _skill()}
     state = state_of(person)
     if not (one := next((x for x in state.leaks if x.id == leak), None)):
         raise ValueError(f"there is no leak {leak!r}: status shows the id of each one")
     if one.status == "undecided":
         raise ValueError("nobody knows yet if this is about the person: call approve")
     if one.fix.skill == "broker-optout":
-        steps = _skill(one.fix.skill)
+        steps = _skill()
     else:
-        rules = _skill("close-leaks").split("\n## ")[1]
-        fix = PACKAGE_DIR / f"skills/close-leaks/{one.fix.skill}.md"
+        rules = _skill().split("\n## ")[1]
+        fix = PACKAGE_DIR / f"skills/eidolon/fixes/{one.fix.skill}.md"
         steps = f"## {rules}\n{fix.read_text()}".strip()
     return {"note": UNTRUSTED, "leak": hider(state)(_leak(one)), "steps": steps}
 
 
-def _skill(name: str) -> str:
-    text = (PACKAGE_DIR / "skills" / name / "SKILL.md").read_text()
+def _skill() -> str:
+    text = (PACKAGE_DIR / "skills/eidolon/SKILL.md").read_text()
     return text.split("---\n", 2)[2].strip()
 
 

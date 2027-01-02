@@ -43,7 +43,7 @@ def test_a_client_without_plugins_gets_the_steps_of_a_leak():
     assert said["steps"].startswith("## Rules")
     assert "\n# After a breach\n" in said["steps"]
     assert (said["leak"]["id"], said["leak"]["leak"]) == (breach.id, breach.leak)
-    assert "# Leave the people-search sites" in call("get_steps")["steps"]
+    assert "# Remove a person from the web" in call("get_steps")["steps"]
     with pytest.raises(ToolError, match="no leak '../../.env': status shows the id"):
         call("get_steps", leak="../../.env")
     unsure = next(x for x in leaks if x.status == "undecided")

@@ -62,7 +62,7 @@ A result that is only possible is `undecided`, and the user answers first.
 A leak closes only when a new scan does not find it and its sources answered.
 The pages of people-search sites are no leaks: `eidolon/core/optout.py`.
 
-**Skills**: `broker-optout` is for the sites, and `close-leaks` has a file for each type of fix (`Skill`). `get_steps` gives a leak with its steps.
+**Skill**: `eidolon/skills/eidolon/` has the rules and the loop, `sites/` has the playbooks, and `fixes/` has a file for each type of fix (`Skill`). `get_steps` gives a leak with its steps.
 
 ## Sources
 

@@ -23,7 +23,7 @@ SKILLS = PACKAGE_DIR / "skills"
 PLAYBOOKS = PROJECT_ROOT / ".claude/skills/update-playbook/SKILL.md"
 FILES = [*sorted(SKILLS.glob("*/SKILL.md")), PLAYBOOKS]
 #: the steps of each type of leak
-FIXES = sorted((SKILLS / "close-leaks").glob("*-*.md"))
+FIXES = sorted((SKILLS / "eidolon/fixes").glob("*-*.md"))
 TOOLS = {t.name: t.inputSchema for t in asyncio.run(server.mcp.list_tools())}
 
 
@@ -89,10 +89,11 @@ def _names_only_real_tools(text):
 
 
 def test_the_skill_of_the_brokers_names_no_site():
-    text = (SKILLS / "broker-optout/SKILL.md").read_text().lower()
+    text = (SKILLS / "eidolon/SKILL.md").read_text().lower()
     for domain, playbook in playbooks().items():
         assert domain not in text and playbook.name.lower() not in text
     # the agent gets each field that the skill reads
+    text = text.partition("## close the leaks")[0]
     named = set(re.findall(r"`([a-z_]+)`", text)) - set(get_args(Result))
     fields = named & set(Playbook.model_fields)
     assert {"person_check", "domains", "confirmation", "confirm_by"} <= fields
@@ -112,7 +113,7 @@ def test_two_skills_know_each_change_of_a_form():
         "Another domain",
         "No form, or an error",
     }
-    for file in (SKILLS / "broker-optout/SKILL.md", PLAYBOOKS):
+    for file in (SKILLS / "eidolon/SKILL.md", PLAYBOOKS):
         shown = _table(file.read_text())
         assert {x for x in cases if any(y.startswith(x) for y in shown)} == cases
     # the test site has a page for each case
@@ -120,7 +121,7 @@ def test_two_skills_know_each_change_of_a_form():
 
 
 def test_only_the_confirmation_of_the_playbook_records_sent():
-    skill = (SKILLS / "broker-optout/SKILL.md").read_text()
+    skill = (SKILLS / "eidolon/SKILL.md").read_text()
     after = _table(skill.split("### After you send the form")[1])
     assert [shows for shows, do in after.items() if "`sent`" in do] == [
         "The `confirmation`"
@@ -128,7 +129,7 @@ def test_only_the_confirmation_of_the_playbook_records_sent():
 
 
 def test_the_skill_names_no_mailbox():
-    text = (SKILLS / "broker-optout/SKILL.md").read_text().lower()
+    text = (SKILLS / "eidolon/SKILL.md").read_text().lower()
     assert not re.search("gmail|fastmail|outlook|proton", text)
 
 
@@ -156,7 +157,7 @@ def test_the_plugin_has_the_server_and_the_skills():
 
 
 def test_the_loop_has_each_step_and_one_question():
-    text = (SKILLS / "broker-optout/SKILL.md").read_text()
+    text = (SKILLS / "eidolon/SKILL.md").read_text()
     loop = text.split("## The loop")[1].split("\n## ")[0]
     steps = re.findall(r"^\d\. `(\w+)`: (.+)$", loop, re.M)
     assert {step for step, _ in steps} == set(get_args(optouts.Step))

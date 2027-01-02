@@ -7,7 +7,7 @@ description: Write, check or repair the playbook of a people-search site. Use it
 
 A playbook says how a person leaves one site.
 The steps can change, but the `goal` stays the same.
-The files are in `eidolon/skills/broker-optout/sites/`, and the `README.md` there explains each field.
+The files are in `eidolon/skills/eidolon/sites/`, and the `README.md` there explains each field.
 
 ## Rules
 

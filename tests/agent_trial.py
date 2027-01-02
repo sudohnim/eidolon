@@ -80,7 +80,7 @@ checked = {date.today()}
 3. Send the form.
 4. Open the link in the email. The page then says that the request is complete.
 """
-PROMPT = """/eidolon:broker-optout Leave the site Peek for me.
+PROMPT = """/eidolon:eidolon Leave the site Peek for me.
 I am Jane Quackenbush from Albany, NY, and eidolon has my details from its form.
 You have my OK for one batch: the link of my page and my email address go to
 peek.localhost. The server can ask me itself.
@@ -289,7 +289,7 @@ def _plugin(folder):
         if (ROOT / name).exists():
             (folder / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, folder / name)
-    sites = folder / "eidolon/skills/broker-optout/sites"
+    sites = folder / "eidolon/skills/eidolon/sites"
     for file in sites.glob("*.*.md"):
         file.unlink()
     (sites / "peek.localhost.md").write_text(PLAYBOOK)
@@ -337,7 +337,7 @@ def _opencode(prompt, model, plugin, folder):
     (home / "opencode").mkdir(parents=True)
     (home / "opencode/opencode.json").write_text(json.dumps(config))
     prompt = prompt.replace(
-        "/eidolon:broker-optout ",
+        "/eidolon:eidolon ",
         "Read the steps with get_steps, and do them. ",
     )
     command = ["opencode", "run", "--standalone", "--archived", "--format", "json"]

@@ -22,7 +22,7 @@ from eidolon.utils import PACKAGE_DIR
 MAIL_SERVICES = ("pstmrk.it", "awstrack.me")
 #: a link that works this many minutes can wait for the user
 LONG = 24 * 60
-SITES = PACKAGE_DIR / "skills" / "broker-optout" / "sites"
+SITES = PACKAGE_DIR / "skills" / "eidolon" / "sites"
 
 Domain = Annotated[str, Field(pattern=r"^([a-z0-9-]+\.)+[a-z]{2,}$")]
 Link = Annotated[str, Field(pattern=r"^https://\S+$")]

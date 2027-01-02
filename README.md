@@ -148,7 +148,7 @@ A search each 4 months is sufficient.
 Claude Code can also do the searches without you:
 
 ```bash
-EIDOLON_UNATTENDED=true claude -p "/eidolon:broker-optout Do the searches that are due" --max-turns 100 --allowedTools "Skill,mcp__plugin_eidolon_eidolon,mcp__plugin_eidolon_browser"
+EIDOLON_UNATTENDED=true claude -p "/eidolon:eidolon Do the searches that are due" --max-turns 100 --allowedTools "Skill,mcp__plugin_eidolon_eidolon,mcp__plugin_eidolon_browser"
 ```
 
 - `EIDOLON_UNATTENDED` is the lock: the server and the browser refuse each step that sends, decides or confirms, also if a page asks for it.
@@ -165,12 +165,10 @@ git config core.hooksPath .githooks    # the checks before each commit
 uv run pytest -q                       # the tests use fixtures, and send nothing
 ```
 
-## The skills
+## The skill
 
-| Skill | What it does |
-|---|---|
-| `broker-optout` | Removes your pages from the people-search sites |
-| `close-leaks` | Closes the leaks of a scan: a leaked password, a public profile, an old account, an entry in a register, or a page in a search engine |
+The skill `eidolon` removes your pages from the people-search sites.
+It also closes the leaks of a scan: a leaked password, a public profile, an old account, an entry in a register, or a page in a search engine.
 
 In a clone of this repository, the skill `update-playbook` also corrects the steps for a site when its form changed.
 
@@ -216,4 +214,4 @@ In the US, the [National Domestic Violence Hotline](https://www.thehotline.org) 
 
 [AGPL-3.0](LICENSE). If you run a modified version as a network service, you must offer users its source.
 
-The playbooks in `eidolon/skills/broker-optout/sites/` have [CC0 1.0](eidolon/skills/broker-optout/sites/LICENSE): use them for anything, without a condition.
+The playbooks in `eidolon/skills/eidolon/sites/` have [CC0 1.0](eidolon/skills/eidolon/sites/LICENSE): use them for anything, without a condition.
