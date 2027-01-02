@@ -1,7 +1,7 @@
 [
   {
     "name": "start",
-    "description": "Let eidolon ask the USER who the person is, in one form: if it is them or a\nperson who agreed, and all details that the sites can need. Ask for no detail in\nthe chat.\n\nCall it first for a new ``person``, with what the user said, such as \"Jane Doe,\nAlbany, NY\". For a known one, the form shows the details, and the user corrects\nthem. ``user_gave`` has the names of the details that they typed, and never a\nvalue. Then call next_step or scan.",
+    "description": "Let eidolon ask the USER who the person is, in one form: if it is them or a\nperson who agreed, and all details that the sites can need. Ask for no detail in\nthe chat.\n\nCall it first for a new ``person``, with what the user said, such as \"Jane Doe,\nAlbany, NY\". For a known one, the user corrects the details in the form.\n``user_gave`` has the names of what they typed, and no value. Then call next_step\nor scan.",
     "inputSchema": {
       "properties": {
         "person": {
@@ -45,7 +45,7 @@
   },
   {
     "name": "get_steps",
-    "description": "One leak with its proof, its fix and the steps that close it. ``check_on`` is the\nfirst day on which a new scan can prove the change. Without a ``leak``, the steps\nfor the people-search sites. Read them before you start, unless you have the skill.",
+    "description": "One leak with its proof, its fix and the steps that close it. ``check_on`` is the\nfirst day on which a new scan can prove the change. Without a ``leak``, the steps\nfor the people-search sites: read them first, unless you have the skill.",
     "inputSchema": {
       "properties": {
         "leak": {

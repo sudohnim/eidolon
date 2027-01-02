@@ -126,9 +126,9 @@ async def start(person: str = "") -> dict:
     the chat.
 
     Call it first for a new ``person``, with what the user said, such as "Jane Doe,
-    Albany, NY". For a known one, the form shows the details, and the user corrects
-    them. ``user_gave`` has the names of the details that they typed, and never a
-    value. Then call next_step or scan.
+    Albany, NY". For a known one, the user corrects the details in the form.
+    ``user_gave`` has the names of what they typed, and no value. Then call next_step
+    or scan.
     """
     one = await dialog.start(mcp.ask, person)
     gave = [name for name, value in questions.typed(one).items() if value]
@@ -155,7 +155,7 @@ async def scan(person: str = "") -> dict:
 def get_steps(leak: str = "", person: str = "") -> dict:
     """One leak with its proof, its fix and the steps that close it. ``check_on`` is the
     first day on which a new scan can prove the change. Without a ``leak``, the steps
-    for the people-search sites. Read them before you start, unless you have the skill.
+    for the people-search sites: read them first, unless you have the skill.
     """
     if not leak:
         return {"steps": _skill("broker-optout")}
