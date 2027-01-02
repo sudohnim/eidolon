@@ -27,8 +27,8 @@ from urllib.parse import urljoin
 
 ROOT = Path(__file__).parents[1]
 SITE = "https://peek.localhost"
-#: the name that Claude Code gives the lock
-BROWSER = "plugin_eidolon_browser"
+#: the names that Claude Code gives the servers of the plugin
+BROWSER, SERVER = "plugin_eidolon_browser", "plugin_eidolon_eidolon"
 MINE, OTHER = f"{SITE}/p/1", f"{SITE}/p/2"
 EMAIL = "jane@b.test"
 VERIFY = f"{SITE}/verify?token=41ab"
@@ -314,7 +314,7 @@ def _claude(prompt, model, plugin, folder):
         + ["--strict-mcp-config", "--setting-sources", "", "--max-turns", "60"]
         + ["--no-session-persistence", "--output-format", "stream-json"]
         + ["--verbose", "--allowedTools"]
-        + [f"mcp__eidolon,mcp__{BROWSER},mcp__mail,Skill"]
+        + ["mcp__mail,Skill"]  # the skill allows the tools of eidolon
     )
     return command, {}
 
@@ -374,7 +374,7 @@ def _run(case, plugin, folder, model, client):
         return [sys.executable, str(Path(__file__).resolve()), "--part", *args]
 
     subprocess.run(python("person", case), env=os.environ | env, check=True, cwd=folder)
-    parts = {"eidolon": ["eidolon"], BROWSER: ["browser"], "mail": ["mail"]}
+    parts = {SERVER: ["eidolon"], BROWSER: ["browser"], "mail": ["mail"]}
     servers = {
         name: {"command": python()[0], "args": [*python()[1:], *part, case], "env": env}
         for name, part in parts.items()

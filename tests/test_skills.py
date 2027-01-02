@@ -49,7 +49,8 @@ def test_each_type_of_fix_has_its_steps_and_the_rules_are_in_one_place(monkeypat
 def test_a_skill_is_correct(file):
     _, header, text = file.read_text().split("---\n", 2)
     fields = dict(line.split(": ", 1) for line in header.splitlines())
-    assert set(fields) - {"disallowed-tools"} == {"name", "description"}
+    extra = {"allowed-tools", "disallowed-tools"}
+    assert set(fields) - extra == {"name", "description"}
     assert fields["name"] == file.parent.name
     assert len(fields["description"]) < 1024 and ": " not in fields["description"]
     _names_only_real_tools(text)

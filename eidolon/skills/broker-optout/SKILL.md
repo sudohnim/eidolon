@@ -1,6 +1,7 @@
 ---
 name: broker-optout
 description: Remove a person from people-search and data broker sites. Use it to search these sites, and to send and follow the requests.
+allowed-tools: mcp__plugin_eidolon_eidolon__*, mcp__plugin_eidolon_browser__*
 disallowed-tools: Bash, WebFetch, mcp__playwright__*, mcp__claude-in-chrome__*, mcp__Claude_Browser__*
 ---
 
