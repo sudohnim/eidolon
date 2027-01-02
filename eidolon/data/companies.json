@@ -1,0 +1,2881 @@
+{
+ "source": "https://cppa.ca.gov/data_broker_registry/registry.csv",
+ "day": "2027-01-01",
+ "companies": [
+  {
+   "name": "01Advertising Inc.",
+   "domain": "01advertising.com",
+   "email": "privacy@01advertising.com"
+  },
+  {
+   "name": "33Across, Inc.",
+   "domain": "33across.com",
+   "email": "privacy@33across.com"
+  },
+  {
+   "name": "33 Mile Radius LLC",
+   "domain": "33mileradius.com",
+   "email": "operations@ignitevisibility.com"
+  },
+  {
+   "name": "5x5 US, LLC",
+   "domain": "5x5data.com",
+   "email": "contact@join5x5.com"
+  },
+  {
+   "name": "6sense Insights, Inc.",
+   "domain": "6sense.com",
+   "email": "privacy@6sense.com"
+  },
+  {
+   "name": "Above Data, Inc.",
+   "domain": "abovedata.io",
+   "email": "privacy@abovedata.io"
+  },
+  {
+   "name": "Accudata Integrated Marketing, LLC",
+   "domain": "acculeads.com; https",
+   "email": "legal@deepsync.com"
+  },
+  {
+   "name": "Accurate Append Inc.",
+   "domain": "accurateappend.com",
+   "email": "shawn@accurateappend.com"
+  },
+  {
+   "name": "ACH, Address Clearing House",
+   "domain": "achcoop.com",
+   "email": "privacy@achcoop.com"
+  },
+  {
+   "name": "Acronymix LLC",
+   "domain": "acronymix.com",
+   "email": "privacy@acronymix.com"
+  },
+  {
+   "name": "ActivImpact, LLC",
+   "domain": "activimpact.ai",
+   "email": "privacy@activimpact.ai"
+  },
+  {
+   "name": "Onfocus SAS",
+   "domain": "adagio.io",
+   "email": "dpo@adagio.io"
+  },
+  {
+   "name": "AdeptID, Inc.",
+   "domain": "adept-id.com",
+   "email": "privacy@adept-id.com"
+  },
+  {
+   "name": "Adprime Media LLC",
+   "domain": "adprime.com",
+   "email": "privacy@adprime.com"
+  },
+  {
+   "name": "adsquare GmbH",
+   "domain": "adsquare.com",
+   "email": "privacy@adsquare.com"
+  },
+  {
+   "name": "Adstra LLC",
+   "domain": "adstradata.com",
+   "email": "privacy.officer@adstradata.com"
+  },
+  {
+   "name": "AdsWizz, Inc.",
+   "domain": "adswizz.com",
+   "email": "privacyrequests@adswizz.com"
+  },
+  {
+   "name": "Adttribution Inc",
+   "domain": "adttribution.com",
+   "email": "hello@adttribution.com"
+  },
+  {
+   "name": "Mississippi Tornado Alley, LLC",
+   "domain": "advancedbackgroundchecks.com; cyberbackgroundchecks.com; fastbackgroundcheck.com; fastpeoplesearch.com; peoplesearchnow.com; phonebooks.com; searchpeoplefree.com; smartbackgroundchecks.com; usa-people-search.com; usphonebook.com",
+   "email": "support@fastpeoplesearch.com"
+  },
+  {
+   "name": "Project Affinity, Inc.",
+   "domain": "affinity.co",
+   "email": "privacy@affinity.co"
+  },
+  {
+   "name": "Affinity Solutions Inc.",
+   "domain": "affinity.solutions",
+   "email": "privacy@affinitysolutions.com"
+  },
+  {
+   "name": "Affinity Answers Corporation",
+   "domain": "affinityanswers.com",
+   "email": "dataprivacy@affinityanswers.com"
+  },
+  {
+   "name": "NEXT WAVE MARKETING STRATEGIES, INC",
+   "domain": "agedleadstore.com; nextwavemarketingstrategies.com",
+   "email": "privacy_requests@nextwavemarketingstrategies.com"
+  },
+  {
+   "name": "AggKnowledge Inc.",
+   "domain": "aggknowledge.ai",
+   "email": "privacy@aggknowledge.ai"
+  },
+  {
+   "name": "Agile Education Marketing, LLC",
+   "domain": "agile-ed.com",
+   "email": "personal_data_opt_out@agile-ed.com"
+  },
+  {
+   "name": "AGR Marketing Solutions LLC",
+   "domain": "agrmarketingsolutions.com",
+   "email": "info@agrmarketingsolutions.com"
+  },
+  {
+   "name": "Aidentified, Inc.",
+   "domain": "aidentified.com",
+   "email": "privacy@aidentified.com"
+  },
+  {
+   "name": "The Alesco Group LLC",
+   "domain": "alescodata.com",
+   "email": "legal@alescodata.com"
+  },
+  {
+   "name": "AlikeAudience Inc",
+   "domain": "alikeaudience.com",
+   "email": "privacy@alikeaudience.com"
+  },
+  {
+   "name": "Allant Group, LLC",
+   "domain": "allantgroup.com",
+   "email": "privacy@allantgroup.com"
+  },
+  {
+   "name": "Alliant Cooperative Data Solutions LLC",
+   "domain": "alliantinsight.com",
+   "email": "compliance@alliantdata.com"
+  },
+  {
+   "name": "AWL Holdings, LLC",
+   "domain": "allwebleads.com; insurancequotes.com; usinsuranceonline.com; affordable-home-insurance.org; discount-car-insurance-rates.com; general-liability-insurance-rates.com; affordable-health-insurance-plans.org; affordable-life-insurance-rates.org",
+   "email": "onlineops@awl.com"
+  },
+  {
+   "name": "Alphonso Inc.",
+   "domain": "alphonso.tv",
+   "email": "tom.cushing@lgads.tv"
+  },
+  {
+   "name": "Alpine Digital Group, Inc.",
+   "domain": "alpinedigitalgroup.com; selectmypolicy.com; selecymyquotes.com; remodel-guru.com; selectyourinsurance.com",
+   "email": "privacy@mg.alpinedigitalgroup.com"
+  },
+  {
+   "name": "Altair Data Resources, Inc",
+   "domain": "altairdata.com",
+   "email": "dciriello@altairci.com"
+  },
+  {
+   "name": "Altrata, Inc.",
+   "domain": "altrata.com",
+   "email": "legal@altrata.com"
+  },
+  {
+   "name": "Tagis Inc",
+   "domain": "amplemarket.com",
+   "email": "legal@amplemarket.com"
+  },
+  {
+   "name": "AnalyticsIQ Inc",
+   "domain": "analytics-iq.com",
+   "email": "privacy@analyticsiq.com"
+  },
+  {
+   "name": "Anchor Computer Inc.",
+   "domain": "anchorcomputer.com",
+   "email": "privacyteam@anchorcomputer.com"
+  },
+  {
+   "name": "Aniline, Inc.",
+   "domain": "aniline.ai; www.salesassistiq.ai",
+   "email": "jen@aniline.io"
+  },
+  {
+   "name": "Anteriad, LLC",
+   "domain": "anteriad.com",
+   "email": "privacy@anteriad.com"
+  },
+  {
+   "name": "Zenleads, Inc.",
+   "domain": "apollo.io",
+   "email": "dpo@apollo.io"
+  },
+  {
+   "name": "Hunt Club Inc",
+   "domain": "app.exploreatlas.io",
+   "email": "scott@huntclub.com"
+  },
+  {
+   "name": "AppLovin Corporation",
+   "domain": "applovin.com",
+   "email": "datarequests@applovin.com"
+  },
+  {
+   "name": "App Science, Inc",
+   "domain": "appscience.ai",
+   "email": "privacy@appscience.inc"
+  },
+  {
+   "name": "Airlines Reporting Corporation",
+   "domain": "arccorp.com",
+   "email": "legalteam@arccorp.com"
+  },
+  {
+   "name": "Aristotle International, Inc.",
+   "domain": "aristotle.com",
+   "email": "dpo@aristotle.com"
+  },
+  {
+   "name": "American Spirit Data Solutions",
+   "domain": "aspire-north.com",
+   "email": "privacy@privacy.aspire-north.com"
+  },
+  {
+   "name": "Astoria Company",
+   "domain": "astoriacompany.com",
+   "email": "bizdev@astoriacompany.com"
+  },
+  {
+   "name": "AtData, LLC",
+   "domain": "atdata.com",
+   "email": "privacy_support@atdata.com"
+  },
+  {
+   "name": "Attribits",
+   "domain": "attribits.com",
+   "email": "compliance@allgoodmediagroup.com"
+  },
+  {
+   "name": "Audience Acuity LLC",
+   "domain": "audienceacuity.com",
+   "email": "privacy@audienceacuity.com"
+  },
+  {
+   "name": "Audience Mix LLC",
+   "domain": "audiencemix.net",
+   "email": "privacy@audiencemix.net"
+  },
+  {
+   "name": "Predictive Pop, Inc.",
+   "domain": "audigent.com",
+   "email": "ca_drop_audigent@experian.com"
+  },
+  {
+   "name": "AutoWeb, Inc.",
+   "domain": "autoweb.com",
+   "email": "autolegal@autoweb.com"
+  },
+  {
+   "name": "Bachmanity, Inc.",
+   "domain": "aviato.co",
+   "email": "privacy@aviato.co"
+  },
+  {
+   "name": "Azerion US Inc.",
+   "domain": "azerion.com",
+   "email": "dpo_hybridtheory@azerion.com"
+  },
+  {
+   "name": "Azira, LLC",
+   "domain": "azira.com",
+   "email": "privacy@azira.com"
+  },
+  {
+   "name": "Babel Street, Inc.",
+   "domain": "babelstreet.com",
+   "email": "privacy@babelstreet.com"
+  },
+  {
+   "name": "EquiMine Inc.",
+   "domain": "batchleads.io",
+   "email": "ops@equimine.com"
+  },
+  {
+   "name": "BB Direct Inc",
+   "domain": "bbdirect.com",
+   "email": "privacy@bbdirect.com"
+  },
+  {
+   "name": "BDEX, LLC",
+   "domain": "bdex.com",
+   "email": "privacy@bdex.com"
+  },
+  {
+   "name": "BDO GCI, LLC",
+   "domain": "bdo.com",
+   "email": "privacy@bdo-gci.com"
+  },
+  {
+   "name": "BECAUSAL, INC.",
+   "domain": "becausal.com",
+   "email": "privacy@becausal.com"
+  },
+  {
+   "name": "BeenVerified, LLC and its subsidiaries and affiliates",
+   "domain": "beenverified.com; https",
+   "email": "privacy@beenverified.com"
+  },
+  {
+   "name": "Beeswax",
+   "domain": "beeswax.com",
+   "email": "privacy@beeswax.com"
+  },
+  {
+   "name": "Belardi Ostroy, ALC, LLC",
+   "domain": "belardiwong.com",
+   "email": "privacy.officer@belardiwong.com"
+  },
+  {
+   "name": "Voxtur Data Services",
+   "domain": "benutech.com",
+   "email": "chad.brown@benutech.com"
+  },
+  {
+   "name": "Best Pick Reports, LLC",
+   "domain": "bestpickreports.com",
+   "email": "operations@ignitevisibility.com"
+  },
+  {
+   "name": "BV Insights LLC",
+   "domain": "big-village.com",
+   "email": "jp.sardi@brightmountainmedia.com"
+  },
+  {
+   "name": "BIGDBM",
+   "domain": "bigdbm.com; https",
+   "email": "privacy@bigdbm.com"
+  },
+  {
+   "name": "Biointelli Corporation",
+   "domain": "biointelli.com",
+   "email": "privacy@biointelli.net"
+  },
+  {
+   "name": "B.I Science (2009) Ltd",
+   "domain": "biscience.com",
+   "email": "privacy@biscience.com"
+  },
+  {
+   "name": "Biscred",
+   "domain": "biscred.com",
+   "email": "privacy@biscred.com"
+  },
+  {
+   "name": "Blackbaud, Inc",
+   "domain": "blackbaud.com",
+   "email": "privacy@blackbaud.com"
+  },
+  {
+   "name": "Black Pearl Group Limited",
+   "domain": "blackpearl.com",
+   "email": "privacy@blackpearl.com"
+  },
+  {
+   "name": "Blis Global Ltd",
+   "domain": "blis.com",
+   "email": "drop@blis.com"
+  },
+  {
+   "name": "Blue Action Inc.",
+   "domain": "blueaction.io",
+   "email": "info@blueaction.io"
+  },
+  {
+   "name": "Solar Connect, LLC",
+   "domain": "bluefireleads.com; homeupgradepros.us; americanroofers.org; homeupgradepros.net; homeupgradeprofessionals.us; xpertroofers.com; homeupgradepros.org; homeupgradepros.io; homeupgradeprofessionals.net; kwikac.com; homeupgradeprofessionals.com; kwiksiding.com; kwik-kitchen.com; upgradepros.services; betterhousenow.com; kwikroofs.com",
+   "email": "legal@homeupgradepros.us"
+  },
+  {
+   "name": "Blueprint Audiences",
+   "domain": "blueprintaudiences.com",
+   "email": "privacy@blueprintaudiences.com"
+  },
+  {
+   "name": "Gigabite Inc",
+   "domain": "boam.ai",
+   "email": "privacy@boam.com"
+  },
+  {
+   "name": "Bombora, Inc.",
+   "domain": "bombora.com",
+   "email": "legal@bombora.com"
+  },
+  {
+   "name": "A Direct Marketing Inc",
+   "domain": "bookyourdata.com",
+   "email": "data@bookyourdata.com"
+  },
+  {
+   "name": "Crimson Hexagon",
+   "domain": "brandwatch.com",
+   "email": "dpo@cision.com"
+  },
+  {
+   "name": "Bridg, a division of Cardlytics, Inc.",
+   "domain": "bridg.com",
+   "email": "legalnotices@cardlytics.com"
+  },
+  {
+   "name": "Brightquery Inc",
+   "domain": "brightquery.com",
+   "email": "privacy@brightquery.com"
+  },
+  {
+   "name": "Brooks Integrated Marketing, LLC",
+   "domain": "brooksim.com",
+   "email": "privacy@brooksim.com"
+  },
+  {
+   "name": "Buildertrend Solutions, Inc.",
+   "domain": "buildertrend.com; https",
+   "email": "privacy@buildertrend.com"
+  },
+  {
+   "name": "BMG Services, LLC",
+   "domain": "bulldogmediagroup.com",
+   "email": "privacy@bulldogmedia.com"
+  },
+  {
+   "name": "Buxton Company, LLC",
+   "domain": "buxtonco.com",
+   "email": "consumerprivacy@buxtonco.com"
+  },
+  {
+   "name": "Buyerlink Inc.",
+   "domain": "buyerlink.co",
+   "email": "legal@buyerlink.com"
+  },
+  {
+   "name": "Cadent LLC",
+   "domain": "cadent.tv",
+   "email": "privacy@cadent.tv"
+  },
+  {
+   "name": "J2 Global Canada Inc.",
+   "domain": "campaigner.com; https",
+   "email": "privacy@ziffdavis.com"
+  },
+  {
+   "name": "Baron App, Inc.",
+   "domain": "candl.app; cameo.com",
+   "email": "safety@cameo.com"
+  },
+  {
+   "name": "Captify Technologies",
+   "domain": "captifytechnologies.com",
+   "email": "legal-captify@verve.com"
+  },
+  {
+   "name": "Captiv8 Inc.",
+   "domain": "captiv8.io",
+   "email": "privacy@captiv8.io"
+  },
+  {
+   "name": "Guidestar Direct, Corp.",
+   "domain": "carneydirect.com",
+   "email": "privacy@carneydirect.com"
+  },
+  {
+   "name": "Pludo Inc",
+   "domain": "cashmereai.com",
+   "email": "privacy@cashmereai.com"
+  },
+  {
+   "name": "Catalina Marketing Corporation",
+   "domain": "catalina.com",
+   "email": "privacyteam@catalina.com"
+  },
+  {
+   "name": "Catalist LLC",
+   "domain": "catalist.us",
+   "email": "privacy@catalist.us"
+  },
+  {
+   "name": "CB Information Services, Inc.",
+   "domain": "cbinsights.com",
+   "email": "privacy@cbinsights.com"
+  },
+  {
+   "name": "CDK Global, LLC",
+   "domain": "cdkglobal.com",
+   "email": "james.kinzer@cdk.com"
+  },
+  {
+   "name": "Censia, Inc.",
+   "domain": "censia.com",
+   "email": "support@censia.com"
+  },
+  {
+   "name": "Truth Now LLC",
+   "domain": "checksecrets.com; peoplesearchusa.org; inmatesearcher.com; sealedrecords.net",
+   "email": "support@checksecrets.com"
+  },
+  {
+   "name": "Choreograph LLC",
+   "domain": "choreograph.com",
+   "email": "datagovernance@choreograph.com"
+  },
+  {
+   "name": "MV Digital Group, LLC",
+   "domain": "cinqdi.com",
+   "email": "support@cinqdi.com"
+  },
+  {
+   "name": "Circana, LLC",
+   "domain": "circana.com",
+   "email": "privacy@circana.com"
+  },
+  {
+   "name": "Cision",
+   "domain": "cision.com",
+   "email": "dpo@cision.com"
+  },
+  {
+   "name": "CITYDATA Inc.",
+   "domain": "citydata.ai",
+   "email": "business@citydata.ai"
+  },
+  {
+   "name": "Civis Analytics, Inc.",
+   "domain": "civisanalytics.com",
+   "email": "dataprotectionmail@civisanalytics.com"
+  },
+  {
+   "name": "Claritas LLC",
+   "domain": "claritas.com",
+   "email": "rhonda.rich@claritas.com"
+  },
+  {
+   "name": "Clarivate",
+   "domain": "clarivate.com",
+   "email": "drgdsr@clarivate.com"
+  },
+  {
+   "name": "Clay Labs, Inc.",
+   "domain": "clay.com",
+   "email": "privacy@clay.com"
+  },
+  {
+   "name": "ClearCompany, LLC",
+   "domain": "clearcompany.com",
+   "email": "privacy@clearcompany.com"
+  },
+  {
+   "name": "Clearview AI, Inc.",
+   "domain": "clearview.ai",
+   "email": "privacy-requests@clearview.ai"
+  },
+  {
+   "name": "Clickagy LLC",
+   "domain": "clickagy.com",
+   "email": "privacy@clickagy.com"
+  },
+  {
+   "name": "Summit Resources, LLC",
+   "domain": "clientcommand.com",
+   "email": "legal@clientcommand.com"
+  },
+  {
+   "name": "Coast Technology, LLC",
+   "domain": "coasttechnology.com",
+   "email": "info@dealershiptoolkit.com"
+  },
+  {
+   "name": "Cognism",
+   "domain": "cognism.com",
+   "email": "privacy@cognism.com"
+  },
+  {
+   "name": "Collective Data Solutions, LLC",
+   "domain": "collectivedata.io",
+   "email": "legal@collectivedata.io"
+  },
+  {
+   "name": "Commerce Signals, Inc.",
+   "domain": "commercesignals.com",
+   "email": "info@commercesignals.com"
+  },
+  {
+   "name": "Common Room, Inc.",
+   "domain": "commonroom.io",
+   "email": "compliance@commonroom.io"
+  },
+  {
+   "name": "eContext.ai LLC",
+   "domain": "complementics.com",
+   "email": "privacy@complementics.com"
+  },
+  {
+   "name": "Complete Mailing Lists LLC",
+   "domain": "completemailinglists.com",
+   "email": "ewoolf@completemailinglists.com"
+  },
+  {
+   "name": "Complete Medical Lists, Inc.",
+   "domain": "completemedicallists.com",
+   "email": "tburnell@completemedicallists.com"
+  },
+  {
+   "name": "Comscore, Inc",
+   "domain": "comscore.com",
+   "email": "privacy@comscore.com"
+  },
+  {
+   "name": "Connected Investors, LLC",
+   "domain": "connectedinvestors.com",
+   "email": "dataprivacy@connectedinvestors.com"
+  },
+  {
+   "name": "Connection Holdings",
+   "domain": "connectionholdings.com",
+   "email": "amanda@connectionholdings.com"
+  },
+  {
+   "name": "Consumer Canvas, LLC",
+   "domain": "consumercanvas.net",
+   "email": "privacy@consumercanvas.net"
+  },
+  {
+   "name": "ContactOut Limited",
+   "domain": "contactout.com",
+   "email": "albert@contactout.io"
+  },
+  {
+   "name": "Converge Marketing LLC",
+   "domain": "convergemarketing.com",
+   "email": "privacy@convergemarketing.com"
+  },
+  {
+   "name": "Convex Labs LLC",
+   "domain": "convex.com",
+   "email": "support@convexlabs.io"
+  },
+  {
+   "name": "Narvar, Inc",
+   "domain": "corp.narvar.com",
+   "email": "legal@narvar.com"
+  },
+  {
+   "name": "Cox Automotive, Inc.",
+   "domain": "coxautoinc.com; www.autotrader.com; www.fordblueadvantage.com; www.kbb.com",
+   "email": "consumer-privacy-ops@coxautoinc.com"
+  },
+  {
+   "name": "Commercial Real Estate Exchange, Inc.",
+   "domain": "crexi.com",
+   "email": "privacy@crexi.com"
+  },
+  {
+   "name": "Criteo Corp.",
+   "domain": "criteo.com",
+   "email": "dpo@criteo.com"
+  },
+  {
+   "name": "Cross Pixel Media, Inc.",
+   "domain": "crosspixel.net",
+   "email": "privacy@rbarrel.com"
+  },
+  {
+   "name": "Crunchbase, Inc.",
+   "domain": "crunchbase.com",
+   "email": "legal@crunchbase.com"
+  },
+  {
+   "name": "Cuebiq Group, LLC",
+   "domain": "cuebiq.com",
+   "email": "legal@cuebiq.com"
+  },
+  {
+   "name": "MobileMonkey, Inc",
+   "domain": "customers.ai",
+   "email": "privacy@customers.ai"
+  },
+  {
+   "name": "Cybba Inc.",
+   "domain": "cybba.com",
+   "email": "privacy@cybba.com"
+  },
+  {
+   "name": "Data Axle Inc.",
+   "domain": "data-axle.com",
+   "email": "privacyteam@data-axle.com"
+  },
+  {
+   "name": "Data Decisions Group",
+   "domain": "datadecisionsgroup.com",
+   "email": "privacy@datadecisionsgroup.com"
+  },
+  {
+   "name": "DataDelivers, LLC",
+   "domain": "datadelivers.com",
+   "email": "privacy@datadelivers.com"
+  },
+  {
+   "name": "Datadesk Inc.",
+   "domain": "datadesk.io",
+   "email": "privacy@datadesk.io"
+  },
+  {
+   "name": "Datafy, LLC",
+   "domain": "datafy.com",
+   "email": "opt-out@datafy.com"
+  },
+  {
+   "name": "Task Genie, Inc.",
+   "domain": "datalane.com",
+   "email": "admin@datalane.com"
+  },
+  {
+   "name": "Dataline, Inc.",
+   "domain": "datalinedata.com",
+   "email": "privacy.officer@datalinedata.com"
+  },
+  {
+   "name": "Dataman Group Inc",
+   "domain": "datamangroup.com",
+   "email": "privacy@datamangroup.com"
+  },
+  {
+   "name": "Datanyze LLC",
+   "domain": "datanyze.com",
+   "email": "privacy@datanyze.com"
+  },
+  {
+   "name": "Data Partners, Inc.",
+   "domain": "datapartners.com",
+   "email": "info@datapartners.com"
+  },
+  {
+   "name": "Datasys Group, Inc.",
+   "domain": "datasys.com",
+   "email": "privacy@datasys.com"
+  },
+  {
+   "name": "Date Detective Inc",
+   "domain": "date-detective.app; https",
+   "email": "info@date-detective.app"
+  },
+  {
+   "name": "Datonics LLC",
+   "domain": "datonics.com",
+   "email": "data-broker-ca@datonics.com"
+  },
+  {
+   "name": "DealerSocket, LLC (US)",
+   "domain": "dealersocket.com",
+   "email": "dealersocketprivacy@solera.com"
+  },
+  {
+   "name": "DealerX Partners LLC",
+   "domain": "dealerx.com",
+   "email": "privacy@dealerx.com"
+  },
+  {
+   "name": "DealMachine Operations Inc.",
+   "domain": "dealmachine.com",
+   "email": "support@dealmachine.com"
+  },
+  {
+   "name": "Decide Technologies Inc.",
+   "domain": "decide.co",
+   "email": "privacy@decide.co"
+  },
+  {
+   "name": "DecisionLinks LLC",
+   "domain": "decisionlinks.com",
+   "email": "support@decisionlinks.com"
+  },
+  {
+   "name": "Deep Root Analytics, LLC",
+   "domain": "deeprootanalytics.com",
+   "email": "notice@deeprootanalytics.com"
+  },
+  {
+   "name": "Compact Information Systems, LLC",
+   "domain": "deepsync.com",
+   "email": "privacy.compliance@deepsync.com"
+  },
+  {
+   "name": "Definitive Healthcare LLC",
+   "domain": "definitivehc.com",
+   "email": "privacy@definitivehc.com"
+  },
+  {
+   "name": "Delivr.ai Inc.",
+   "domain": "delivr.ai",
+   "email": "privacy@delivr.ai"
+  },
+  {
+   "name": "Deloitte Financial Advisory Services LLP",
+   "domain": "deloitte.com",
+   "email": "usprivacyquestions@deloitte.com"
+  },
+  {
+   "name": "Demandbase, Inc.",
+   "domain": "demandbase.com",
+   "email": "privacy@demandbase.com"
+  },
+  {
+   "name": "Demand Science US, LLC",
+   "domain": "demandscience.com",
+   "email": "legal@demandscience.com"
+  },
+  {
+   "name": "Dice Career Solutions, Inc.",
+   "domain": "dice.com",
+   "email": "support@dice.com"
+  },
+  {
+   "name": "Digital Media Solutions, LLC",
+   "domain": "digitalmediasolutions.com",
+   "email": "compliancedept@dmsgroup.com"
+  },
+  {
+   "name": "Digital Viking Media Inc",
+   "domain": "digitalvikingmedia.com",
+   "email": "privacy@digitalvikingmedia.com"
+  },
+  {
+   "name": "Disco Technology Inc",
+   "domain": "disconetwork.com",
+   "email": "privacy@disconetwork.com"
+  },
+  {
+   "name": "Disqus",
+   "domain": "disqus.com",
+   "email": "privacy@disqus.com"
+  },
+  {
+   "name": "Dun and Bradstreet Inc.",
+   "domain": "dnb.com",
+   "email": "privacyofficer@dnb.com"
+  },
+  {
+   "name": "DonorBase, Inc.",
+   "domain": "donorbase.com",
+   "email": "doba_privacy@donorbase.com"
+  },
+  {
+   "name": "DonorBureau LLC",
+   "domain": "donorbureau.com",
+   "email": "ccpa@donorbureau.com"
+  },
+  {
+   "name": "Draup, Inc.",
+   "domain": "draup.com",
+   "email": "privacy@draup.com"
+  },
+  {
+   "name": "Dresden Direct inc.",
+   "domain": "dresdendirect.com",
+   "email": "phil@dresdendirect.com"
+  },
+  {
+   "name": "DSPolitical, LLC",
+   "domain": "dspolitical.com",
+   "email": "privacy@dspolitical.com"
+  },
+  {
+   "name": "Dstillery, Inc.",
+   "domain": "dstillery.com",
+   "email": "privacy@dstillery.com"
+  },
+  {
+   "name": "DTN, LLC",
+   "domain": "dtn.com",
+   "email": "privacy@dtn.com"
+  },
+  {
+   "name": "EAB Global, Inc.",
+   "domain": "eab.com",
+   "email": "legal@eab.com"
+  },
+  {
+   "name": "Edvisors Network, Inc.",
+   "domain": "edvisors.com",
+   "email": "customerservice@edvisors.com"
+  },
+  {
+   "name": "eLocal USA, LLC",
+   "domain": "elocal.com",
+   "email": "privacy@elocal.com"
+  },
+  {
+   "name": "El Toro.com, LLC",
+   "domain": "eltoro.com",
+   "email": "privacy@eltoro.com"
+  },
+  {
+   "name": "Endgame Labs, Inc.",
+   "domain": "endgame.io",
+   "email": "info@endgame.io"
+  },
+  {
+   "name": "Enformion, LLC",
+   "domain": "enformion.com; tracers.com; go.enformion.com",
+   "email": "support@enformion.com"
+  },
+  {
+   "name": "Enigma Technologies, Inc.",
+   "domain": "enigma.com",
+   "email": "privacy@enigma.com"
+  },
+  {
+   "name": "Enlyft Inc.",
+   "domain": "enlyft.com",
+   "email": "chirag@enlyft.com"
+  },
+  {
+   "name": "Vertical Int, Inc.",
+   "domain": "enrichlayer.com",
+   "email": "privacy@enrichlayer.com"
+  },
+  {
+   "name": "Epsilon Data Management, LLC",
+   "domain": "epsilon.com",
+   "email": "privacy@epsilon.com"
+  },
+  {
+   "name": "Austin Consolidated Holdings, Inc.",
+   "domain": "equifax.com",
+   "email": "usprivacy@equifax.com"
+  },
+  {
+   "name": "e.Republic, LLC",
+   "domain": "erepublic.com; govtech.com; governing.com; marketing.governmentnavigator.com; insider.govtech.com",
+   "email": "privacy@erepublic.com"
+  },
+  {
+   "name": "ListsOnline.com, Inc.",
+   "domain": "everleads.com",
+   "email": "privacy@everleads.com"
+  },
+  {
+   "name": "EverView HoldCo, Inc",
+   "domain": "evertrue.com",
+   "email": "privacy@evertrue.com"
+  },
+  {
+   "name": "Evorra Ltd",
+   "domain": "evorra.com",
+   "email": "privacy@evorra.com"
+  },
+  {
+   "name": "Exa Labs Inc.",
+   "domain": "exa.ai",
+   "email": "compliance@exa.ai"
+  },
+  {
+   "name": "Exact Opco, LLC",
+   "domain": "exactcustomer.com",
+   "email": "info@exactcustomer.com"
+  },
+  {
+   "name": "Consumerbase, LLC",
+   "domain": "exactdata.com",
+   "email": "privacy@exactdata.com"
+  },
+  {
+   "name": "Exact Match Marketing Inc",
+   "domain": "exactmatchmarketing.com; app.exactmatchmarketing.com; exactmatch.io",
+   "email": "datarequest@exactmatch.io"
+  },
+  {
+   "name": "ExlService.com, LLC",
+   "domain": "exlservice.com",
+   "email": "privacy@exlservice.com"
+  },
+  {
+   "name": "Experian Information Solutions, Inc",
+   "domain": "experian.com",
+   "email": "ca_drop_fsd@experian.com"
+  },
+  {
+   "name": "BuyersRoad, Inc",
+   "domain": "experience.com",
+   "email": "privacy@experience.com"
+  },
+  {
+   "name": "Explorium Inc.",
+   "domain": "explorium.ai",
+   "email": "contact@explorium.ai"
+  },
+  {
+   "name": "Eyeota Pte Ltd",
+   "domain": "eyeota.com",
+   "email": "privacy@eyeota.com"
+  },
+  {
+   "name": "Faraday, Inc.",
+   "domain": "faraday.ai",
+   "email": "ccpa@faraday.io"
+  },
+  {
+   "name": "Feedzai, Inc.",
+   "domain": "feedzai.com",
+   "email": "privacy@dsr.feedzai.cloud"
+  },
+  {
+   "name": "Fetch Rewards, LLC",
+   "domain": "fetch.com",
+   "email": "privacy@fetch.com"
+  },
+  {
+   "name": "FI Navigator Corporation",
+   "domain": "fi-navigator.com",
+   "email": "privacy@fi-navigator.com"
+  },
+  {
+   "name": "Fideo Intelligence, Inc.",
+   "domain": "fideo.ai",
+   "email": "dpo@fideo.ai"
+  },
+  {
+   "name": "Fifty Technology Ltd",
+   "domain": "fifty.io",
+   "email": "privacy@fifty.io"
+  },
+  {
+   "name": "Findem, Inc.",
+   "domain": "findem.ai",
+   "email": "privacy@findem.ai"
+  },
+  {
+   "name": "Peanuts SaaS Studio SAS",
+   "domain": "findymail.com",
+   "email": "privacy@findymail.com"
+  },
+  {
+   "name": "AdvisorTarget, LLC",
+   "domain": "finsum.com",
+   "email": "privacy@broadridge.com"
+  },
+  {
+   "name": "TSG Holdco, LLC",
+   "domain": "finthrive.com",
+   "email": "tsg@finthrive.com"
+  },
+  {
+   "name": "First Direct, Inc.",
+   "domain": "firstdirectmarketing.com; nationallistcounts.com",
+   "email": "privacy@firstdirectmarketing.com"
+  },
+  {
+   "name": "First Orion Corp",
+   "domain": "firstorion.com",
+   "email": "snichols@firstorion.com"
+  },
+  {
+   "name": "Home Contractors Review, LLC",
+   "domain": "fivestarrated.com",
+   "email": "operations@ignitevisibility.com"
+  },
+  {
+   "name": "Focus USA, Inc.",
+   "domain": "focus-usa.com",
+   "email": "privacy@focus-usa.com"
+  },
+  {
+   "name": "Fog Data Science LLC",
+   "domain": "fogdatascience.com",
+   "email": "privacy@fogdatascience.com"
+  },
+  {
+   "name": "Forager.ai, LLC",
+   "domain": "forager.ai",
+   "email": "privacy@forager.ai"
+  },
+  {
+   "name": "DealerDirect LLC",
+   "domain": "forddirect.com",
+   "email": "dprivacy@forddirect.com"
+  },
+  {
+   "name": "Four Corner Media Corp",
+   "domain": "fourcornerhome.com; https",
+   "email": "privacy@fourcornermediaprivacy.com"
+  },
+  {
+   "name": "Fourleaf LLC",
+   "domain": "fourleafdata.com",
+   "email": "privacy@fourleafdata.com"
+  },
+  {
+   "name": "Foursquare Labs, Inc.",
+   "domain": "foursquare.com",
+   "email": "privacyteam@foursquare.com"
+  },
+  {
+   "name": "FourthWall Media, Inc.",
+   "domain": "fourthwall.tv",
+   "email": "californiadrop@fourthwall.tv"
+  },
+  {
+   "name": "Fraiser LLC",
+   "domain": "fraiser.org",
+   "email": "privacy@fraiser.org"
+  },
+  {
+   "name": "FreeWheel Media Inc",
+   "domain": "freewheel.com",
+   "email": "legalnotices@freewheel.com"
+  },
+  {
+   "name": "J2 Martech Corp",
+   "domain": "fullcontact.com",
+   "email": "privacy@fullcontact.com"
+  },
+  {
+   "name": "Randall-Reilly, LLC",
+   "domain": "fusable.com",
+   "email": "privacy@fusable.com"
+  },
+  {
+   "name": "Fushia Media, LLC",
+   "domain": "fushiamedia.com",
+   "email": "lgold@fushiamedia.com"
+  },
+  {
+   "name": "Virtual Marketing LLC",
+   "domain": "fusion92.com",
+   "email": "databroker@fusion92.com"
+  },
+  {
+   "name": "Elevar, LLC",
+   "domain": "getelevar.com",
+   "email": "privacy@getelevar.com"
+  },
+  {
+   "name": "Nachal Inc.",
+   "domain": "getliminal.com",
+   "email": "privacy@getliminal.com"
+  },
+  {
+   "name": "LeadCrunch",
+   "domain": "getrev.ai",
+   "email": "privacy@getrev.ai"
+  },
+  {
+   "name": "Giant Partners, Inc.",
+   "domain": "giantpartners.com; www.listgiant.com",
+   "email": "nikki@giantpartners.com"
+  },
+  {
+   "name": "General Motors LLC",
+   "domain": "gm.com",
+   "email": "privacy@gm.com"
+  },
+  {
+   "name": "Grassroots Analytics",
+   "domain": "grassrootsanalytics.com",
+   "email": "operations@grassrootsanalytics.com"
+  },
+  {
+   "name": "GrayHair Software LLC",
+   "domain": "grayhairsoftware.com",
+   "email": "compliance@grayhairsoftware.com"
+  },
+  {
+   "name": "Graze Social PBC",
+   "domain": "graze.social",
+   "email": "devin@graze.social"
+  },
+  {
+   "name": "Great Lakes List, Inc.",
+   "domain": "greatlakeslists.com",
+   "email": "ccpa@greatlakeslists.com"
+  },
+  {
+   "name": "Crisil Irvena US LLC",
+   "domain": "greenwich.com",
+   "email": "privacy1@crisil.com"
+  },
+  {
+   "name": "xAd, Inc.",
+   "domain": "groundtruth.com",
+   "email": "legal@groundtruth.com"
+  },
+  {
+   "name": "Bushwick Growbots LLC",
+   "domain": "growbots.com",
+   "email": "operations@growbots.com"
+  },
+  {
+   "name": "GrowthCode, LLC",
+   "domain": "growthcode.io",
+   "email": "jonathon@growthcode.io"
+  },
+  {
+   "name": "Global Source Data Solutions Inc",
+   "domain": "gsdsi.com",
+   "email": "privacy@gsdsi.com"
+  },
+  {
+   "name": "H1 Insights, Inc.",
+   "domain": "h1.co",
+   "email": "inquiries@h1.co"
+  },
+  {
+   "name": "Haines & Co.",
+   "domain": "haines.com",
+   "email": "optout@haines.com"
+  },
+  {
+   "name": "Health Union, LLC",
+   "domain": "health-union.com",
+   "email": "privacy@health-union.com"
+  },
+  {
+   "name": "Healthcare Inc",
+   "domain": "healthcare.com; https",
+   "email": "security@healthcare.com"
+  },
+  {
+   "name": "HealthLink Dimensions",
+   "domain": "healthlinkdimensions.com",
+   "email": "privacy@healthlinkdimensions.com"
+  },
+  {
+   "name": "HealthWise Data",
+   "domain": "healthwisedata.com",
+   "email": "privacy@healthwisedata.com"
+  },
+  {
+   "name": "Heartbeat.AI Inc",
+   "domain": "heartbeat.ai",
+   "email": "contact@heartbeat.ai"
+  },
+  {
+   "name": "Helix Campaigns LLC",
+   "domain": "helixcampaigns.com",
+   "email": "info@helixcampaigns.com"
+  },
+  {
+   "name": "Carry Technologies Inc.",
+   "domain": "hightouch.com",
+   "email": "legal@hightouch.com"
+  },
+  {
+   "name": "HireTeamMate, Inc.",
+   "domain": "hireez.com",
+   "email": "privacy@hireez.com"
+  },
+  {
+   "name": "HubSpot, Inc.",
+   "domain": "hubspot.com; https",
+   "email": "privacy@hubspot.com"
+  },
+  {
+   "name": "Hunter Web Services, Inc",
+   "domain": "hunter.io",
+   "email": "matt@hunter.io"
+  },
+  {
+   "name": "i360, LLC",
+   "domain": "i-360.com",
+   "email": "privacy@i-360.com"
+  },
+  {
+   "name": "ID5 Technology Ltd",
+   "domain": "id5.io",
+   "email": "privacy@id5.io"
+  },
+  {
+   "name": "Innovative Database Solutions, Inc.",
+   "domain": "idatabasesolutions.com",
+   "email": "justin@idatabasesolutions.com"
+  },
+  {
+   "name": "Interactive Data, LLC",
+   "domain": "ididata.com",
+   "email": "statebasedprivacy@ididata.com"
+  },
+  {
+   "name": "Integrated Direct Marketing, LLC",
+   "domain": "idm.us.com",
+   "email": "ccpa@idm.us.com"
+  },
+  {
+   "name": "IDMAP Inc",
+   "domain": "idmap.ai",
+   "email": "michael.belsky@idmap.ai"
+  },
+  {
+   "name": "iLeads.com, LLC",
+   "domain": "ileads.com",
+   "email": "remove@ileads.com"
+  },
+  {
+   "name": "illumin Inc.",
+   "domain": "illumin.com",
+   "email": "itops@illumin.com"
+  },
+  {
+   "name": "Inbound Insight, LLC",
+   "domain": "inboundinsight.com",
+   "email": "privacy@inboundinsight.com"
+  },
+  {
+   "name": "Index Exchange Inc.",
+   "domain": "indexexchange.com",
+   "email": "privacy@indexexchange.com"
+  },
+  {
+   "name": "PaeDae, Inc.",
+   "domain": "infillion.com",
+   "email": "privacy@infillion.com"
+  },
+  {
+   "name": "InfoPay, Inc",
+   "domain": "infopay.com; infotracer.com; propertychecker.com; goodcar.com; statecourts.org; courtcasefinder.com; thepublicindex.org; entitycheck.com; sentinex.org; idstrong.com; courtrecords.us; staterecords.org; recordsfinder.com",
+   "email": "compliance@infopay.com"
+  },
+  {
+   "name": "Informa Group Limited",
+   "domain": "informa.com",
+   "email": "privacysupport@informa.com"
+  },
+  {
+   "name": "Lead Intelligence Inc.",
+   "domain": "infutor.com",
+   "email": "privacy@infutor.com"
+  },
+  {
+   "name": "Inmar-OIQ, LLC",
+   "domain": "inmar.com",
+   "email": "databroker@inmar.com"
+  },
+  {
+   "name": "InMarket Media, LLC",
+   "domain": "inmarket.com",
+   "email": "privacy@inmarket.com"
+  },
+  {
+   "name": "DR Decision Resources, LLC",
+   "domain": "insiraglobal.com",
+   "email": "kristyn.sama@clarivate.com"
+  },
+  {
+   "name": "Foo Monk, LLC",
+   "domain": "instantly.ai",
+   "email": "privacy@instantly.ai"
+  },
+  {
+   "name": "Intalytics, Inc.",
+   "domain": "intalytics.com",
+   "email": "privacy@kalibrate.com"
+  },
+  {
+   "name": "Intent IQ LLC",
+   "domain": "intentiq.com",
+   "email": "privacy@intentiq.com"
+  },
+  {
+   "name": "Intentsify, LLC",
+   "domain": "intentsify.io",
+   "email": "legal@intentsify.io"
+  },
+  {
+   "name": "MH Sub I, LLC",
+   "domain": "internetbrands.com",
+   "email": "privacy@internetbrands.com"
+  },
+  {
+   "name": "Kloudend, Inc.",
+   "domain": "ipapi.co",
+   "email": "privacy@kloudend.com"
+  },
+  {
+   "name": "IQVIA Digital Inc.",
+   "domain": "iqviadigital.com; https",
+   "email": "privacyofficer@iqvia.com"
+  },
+  {
+   "name": "Irys, Inc",
+   "domain": "irys.us",
+   "email": "privacy@irys.us"
+  },
+  {
+   "name": "iSpot.tv, Inc.",
+   "domain": "ispot.tv",
+   "email": "privacy@ispot.tv"
+  },
+  {
+   "name": "Institutional Shareholder Services Inc.",
+   "domain": "issgovernance.com",
+   "email": "dataprotectionofficer@issgovernance.com"
+  },
+  {
+   "name": "Asset International, Inc.",
+   "domain": "issmarketintelligence.com",
+   "email": "dataprotectionofficer@iss-stoxx.com"
+  },
+  {
+   "name": "JDM LIST SERVICES",
+   "domain": "jdmlistservices.com",
+   "email": "chrissy@jdmlistservices.com"
+  },
+  {
+   "name": "Autodata Solutions, Inc.",
+   "domain": "jdpower.com",
+   "email": "jdpowerprivacy@jdpa.com"
+  },
+  {
+   "name": "JMR Media Consulting, Inc.",
+   "domain": "jmr-media.com",
+   "email": "jon@jmr-media.com"
+  },
+  {
+   "name": "Juicebox App, Inc.",
+   "domain": "juicebox.ai",
+   "email": "privacy@juicebox.work"
+  },
+  {
+   "name": "Jun Group Productions, LLC",
+   "domain": "jungroup.com",
+   "email": "ccpa@jungroup.com"
+  },
+  {
+   "name": "Connatix Native Exchange Inc.",
+   "domain": "jwx.com",
+   "email": "privacy@connatix.com"
+  },
+  {
+   "name": "Kargo Global LLC",
+   "domain": "kargo.com",
+   "email": "ccparequest@kargo.com"
+  },
+  {
+   "name": "KB Synergy Inc",
+   "domain": "kbsynergy.com",
+   "email": "info@kbsynergy.com"
+  },
+  {
+   "name": "Key Marketing Advantage",
+   "domain": "keymarketingadvantage.com",
+   "email": "lbridson@keymarketingadvantage.com"
+  },
+  {
+   "name": "Keyword Connects LLC",
+   "domain": "keywordconnects.com",
+   "email": "operations@ignitevisibility.com"
+  },
+  {
+   "name": "Scalable Commerce LLC",
+   "domain": "kidslivesafe.com; quickpublicrecords.com",
+   "email": "privacyinfo@kidslivesafe.com"
+  },
+  {
+   "name": "iWave Information Systems",
+   "domain": "kindsight.io",
+   "email": "privacy+california@iwave.com"
+  },
+  {
+   "name": "Kind Skiptracing, Inc",
+   "domain": "kindskiptracing.com",
+   "email": "compliance@kindskiptracing.com"
+  },
+  {
+   "name": "Rainbarrel USA LLC",
+   "domain": "knowertech.com",
+   "email": "privacy@rbarrel.com"
+  },
+  {
+   "name": "Koddi, Inc",
+   "domain": "koddi.com",
+   "email": "dataprivacy@koddi.com"
+  },
+  {
+   "name": "Komodo Health, Inc.",
+   "domain": "komodohealth.com",
+   "email": "trust-and-safety@komodohealth.com"
+  },
+  {
+   "name": "Kontext Data",
+   "domain": "kontextdata.com",
+   "email": "info@kontextdata.com"
+  },
+  {
+   "name": "Labels & Lists, Inc",
+   "domain": "l2-data.com",
+   "email": "lauren.pembo@l2political.com"
+  },
+  {
+   "name": "LEAD ENHANCE LLC",
+   "domain": "lead-enhance.com",
+   "email": "info@lead-enhance.com"
+  },
+  {
+   "name": "Lead411 Corporation",
+   "domain": "lead411.com; growjo.com; quickenrich.io",
+   "email": "tom@lead411.io"
+  },
+  {
+   "name": "Dealfront Group GmbH",
+   "domain": "leadfeeder.com",
+   "email": "legal@dealfront.com"
+  },
+  {
+   "name": "LeadIQ, Inc",
+   "domain": "leadiq.com",
+   "email": "privacy@leadiq.com"
+  },
+  {
+   "name": "Lead Me Media LLC",
+   "domain": "leadmemedia.com",
+   "email": "californiaregistry@leadmemedia.com"
+  },
+  {
+   "name": "LeadPost LLC",
+   "domain": "leadpost.com",
+   "email": "amanda@leadpost.com"
+  },
+  {
+   "name": "Leadspace Inc",
+   "domain": "leadspace.com",
+   "email": "compliance_privacy@leadspace.com"
+  },
+  {
+   "name": "LearnMore, LLC",
+   "domain": "learnmore.com",
+   "email": "compliance@learnmore.com"
+  },
+  {
+   "name": "Leidos Digital Solutions, Inc.",
+   "domain": "leidosiq.com",
+   "email": "privacy@leidos.com"
+  },
+  {
+   "name": "Lempire SAS",
+   "domain": "lemlist.com",
+   "email": "privacy@lempire.co"
+  },
+  {
+   "name": "Blue Hill Marketing Solutions, Inc",
+   "domain": "liftbasedata.com; www.liftengine.com; www.launchpadltv.com",
+   "email": "dataprivacy@liftbasedata.com"
+  },
+  {
+   "name": "LightBox Parent, L.P.",
+   "domain": "lightboxre.com",
+   "email": "privacyinfo@lightboxre.com"
+  },
+  {
+   "name": "Lightcast, LLC",
+   "domain": "lightcast.io; rhetorik.com",
+   "email": "privacy@lightcast.io"
+  },
+  {
+   "name": "LionShare Marketing, Inc",
+   "domain": "lionsharemarketing.com",
+   "email": "ap@lionsharemarketing.com"
+  },
+  {
+   "name": "ListKit LLC",
+   "domain": "listkit.io",
+   "email": "andre@listkit.io"
+  },
+  {
+   "name": "Live Data Technologies, Inc.",
+   "domain": "livedatatechnologies.com",
+   "email": "support@livedatatechnologies.com"
+  },
+  {
+   "name": "LiveIntent",
+   "domain": "liveintent.com",
+   "email": "privacy@zetaglobal.com"
+  },
+  {
+   "name": "LiveRamp Holdings, Inc.",
+   "domain": "liveramp.com",
+   "email": "consumercare@liveramp.com"
+  },
+  {
+   "name": "LizDev,Inc",
+   "domain": "lizdev.com",
+   "email": "privacyanddatacompliancereview@lizdev.com"
+  },
+  {
+   "name": "Lob.com, Inc.",
+   "domain": "lob.com",
+   "email": "privacy.inbox@lob.com"
+  },
+  {
+   "name": "LocateSmarter, LLC",
+   "domain": "locatesmarter.com",
+   "email": "teri.ettelson@locatesmarter.com"
+  },
+  {
+   "name": "LogicTree, Inc.",
+   "domain": "logictree.com; https",
+   "email": "marc@logictree.com"
+  },
+  {
+   "name": "LoopMe Ltd",
+   "domain": "loopme.com",
+   "email": "optout@loopme.com"
+  },
+  {
+   "name": "L.S Mobile Apps Holdings LTD",
+   "domain": "lsmapps.com",
+   "email": "guy.hamawi@lsmapps.com"
+  },
+  {
+   "name": "Lusha Systems, Inc",
+   "domain": "lusha.com",
+   "email": "legal@lusha.com"
+  },
+  {
+   "name": "M1 Data & Analytics, LLC",
+   "domain": "m1-data.com",
+   "email": "service@m1-data.com"
+  },
+  {
+   "name": "Madhive, Inc.",
+   "domain": "madhive.com",
+   "email": "privacy@madhive.com"
+  },
+  {
+   "name": "Magnite Inc",
+   "domain": "magnite.com",
+   "email": "privacy@magnite.com"
+  },
+  {
+   "name": "Infinite Media Concepts, Inc.",
+   "domain": "mailinglists.com",
+   "email": "unsubscribe@mailinglists.com"
+  },
+  {
+   "name": "Malvern Media Inc.",
+   "domain": "malvernmedia.com",
+   "email": "info@malvernmedia.com"
+  },
+  {
+   "name": "Marketing Architects, Inc.",
+   "domain": "marketingarchitects.com",
+   "email": "privacy@markarch.com"
+  },
+  {
+   "name": "MarketOps LLC",
+   "domain": "marketops.com",
+   "email": "privacy@marketops.com"
+  },
+  {
+   "name": "Marriott International, Inc.",
+   "domain": "marriott.com",
+   "email": "privacy@marriott.com"
+  },
+  {
+   "name": "Matchbook Data, LLC",
+   "domain": "matchbookdata.com",
+   "email": "privacy@matchbookdata.com"
+  },
+  {
+   "name": "MaxMind, Inc.",
+   "domain": "maxmind.com",
+   "email": "tgonzalez@maxmind.com"
+  },
+  {
+   "name": "Media.net Advertising FZ, LLC",
+   "domain": "media.net",
+   "email": "privacy@media.net"
+  },
+  {
+   "name": "MediaWallah Inc",
+   "domain": "mediawallah.com",
+   "email": "privacy@mediawallah.com"
+  },
+  {
+   "name": "MedPro Systems, LLC",
+   "domain": "medprosystems.com",
+   "email": "privacy@medprosystems.com"
+  },
+  {
+   "name": "Revenue Roll Inc.",
+   "domain": "meettie.com",
+   "email": "info@meettie.com"
+  },
+  {
+   "name": "Melissa Data Corporation",
+   "domain": "melissa.com",
+   "email": "compliance+ccpa@melissa.com"
+  },
+  {
+   "name": "Meltwater News US, Inc.",
+   "domain": "meltwater.com",
+   "email": "privacy@meltwater.com"
+  },
+  {
+   "name": "Merkle Inc.",
+   "domain": "merkle.com",
+   "email": "americas.dpo@dentsu.com"
+  },
+  {
+   "name": "Message Digital LLC",
+   "domain": "messagedigital.com",
+   "email": "privacy@messagedigital.com"
+  },
+  {
+   "name": "Milestone Marketing Solutions",
+   "domain": "milestonemarketingsolutions.com",
+   "email": "accounting@milestonemarketingsolutions.com"
+  },
+  {
+   "name": "Minerva BI Inc",
+   "domain": "minerva.io",
+   "email": "privacy@minerva.io"
+  },
+  {
+   "name": "Anne Lewis Strategies LLC",
+   "domain": "missionwired.com",
+   "email": "info@missionwired.com"
+  },
+  {
+   "name": "MMS Inc",
+   "domain": "mmslists.com",
+   "email": "privacy@mmslists.com"
+  },
+  {
+   "name": "MobileFuse LLC",
+   "domain": "mobilefuse.com",
+   "email": "privacy@mobilefuse.com"
+  },
+  {
+   "name": "Mobilewalla, Inc.",
+   "domain": "mobilewalla.com",
+   "email": "jclark@mobilewalla.com"
+  },
+  {
+   "name": "R.L. Polk & Co.",
+   "domain": "mobilityglobal.com; www.spglobal.com",
+   "email": "privacy@mobilityglobal.com"
+  },
+  {
+   "name": "ModFx Labs Pvt Ltd",
+   "domain": "modfxlabs.com",
+   "email": "mandeep@modfxlabs.com"
+  },
+  {
+   "name": "Modigie Inc",
+   "domain": "modigie.com",
+   "email": "kleclaire@modigie.com"
+  },
+  {
+   "name": "Mogean, Inc.",
+   "domain": "mogean.com",
+   "email": "reid@mogean.com"
+  },
+  {
+   "name": "Ownco, LLC",
+   "domain": "monitorbase.com",
+   "email": "privacy@monitorbase.com"
+  },
+  {
+   "name": "Moody's Corporation",
+   "domain": "moodys.com",
+   "email": "privacy@moodys.com"
+  },
+  {
+   "name": "M&R Strategic Services, Inc.",
+   "domain": "mrss.com",
+   "email": "privacy@mrss.com"
+  },
+  {
+   "name": "MULTIMEDIA LISTS, INC.",
+   "domain": "multimedialists.com",
+   "email": "daniel@multimedialists.com"
+  },
+  {
+   "name": "NFocus Consulting, Inc.",
+   "domain": "n-focus.com",
+   "email": "consumer@n-focus.com"
+  },
+  {
+   "name": "National Opinion Institute, LLC",
+   "domain": "nationalopinioninstitute.com",
+   "email": "privacy@nationalopinioninstitute.com"
+  },
+  {
+   "name": "Neptune Ops LLC",
+   "domain": "neptuneops.com",
+   "email": "databrokerregistry@neptuneops.com"
+  },
+  {
+   "name": "NetWise Data, LLC",
+   "domain": "netwisedata.com",
+   "email": "privacyofficer@dnb.com"
+  },
+  {
+   "name": "Networx Systems Inc.",
+   "domain": "networx.com",
+   "email": "privacy@networx.com"
+  },
+  {
+   "name": "New Mexico Data Insights",
+   "domain": "newmexicodatainsights.com",
+   "email": "privacy@eleris.com"
+  },
+  {
+   "name": "NextRoll, Inc.",
+   "domain": "nextroll.com",
+   "email": "legal@nextroll.com"
+  },
+  {
+   "name": "Nexxen Inc",
+   "domain": "nexxen.com",
+   "email": "compliance@nexxen.com"
+  },
+  {
+   "name": "eXelate, Inc.",
+   "domain": "nielsen.com",
+   "email": "privacy.department@nielsen.com"
+  },
+  {
+   "name": "Nordic Data Resources AS",
+   "domain": "nordicdataresources.com",
+   "email": "privacy@nordicdataresources.com"
+  },
+  {
+   "name": "Online Advertising Network sp. z o.o.",
+   "domain": "oan.pl; https",
+   "email": "privacy@oan.pl"
+  },
+  {
+   "name": "Obra, Inc.",
+   "domain": "obra.co",
+   "email": "hello@obrajobs.com"
+  },
+  {
+   "name": "Ocean Global Inc",
+   "domain": "ocean.io",
+   "email": "global@ocean.io"
+  },
+  {
+   "name": "Ogury Ltd",
+   "domain": "ogury.com",
+   "email": "legal@ogury.co"
+  },
+  {
+   "name": "Online Media Group Inc.",
+   "domain": "omginc.xyz; www.mixrank.com",
+   "email": "privacy@omginc.xyz"
+  },
+  {
+   "name": "ONAUDIENCE LTD",
+   "domain": "onaudience.com",
+   "email": "privacy@onaudience.com"
+  },
+  {
+   "name": "Mobile Technology Corporation",
+   "domain": "onspotdata.com",
+   "email": "accounting@onspotdata.com"
+  },
+  {
+   "name": "Opensend Inc",
+   "domain": "opensend.com",
+   "email": "privacy@opensend.com"
+  },
+  {
+   "name": "OpenX Technologies, Inc.",
+   "domain": "openx.com",
+   "email": "privacy@openx.com"
+  },
+  {
+   "name": "Optable Technologies US Inc.",
+   "domain": "optable.co",
+   "email": "legal@optable.co"
+  },
+  {
+   "name": "Teads Holding Co",
+   "domain": "outbrain.com",
+   "email": "privacy@teads.com"
+  },
+  {
+   "name": "Outlogic, LLC",
+   "domain": "outlogic.io",
+   "email": "privacy@outlogic.io"
+  },
+  {
+   "name": "Outward Media Inc.",
+   "domain": "outwardmedia.com",
+   "email": "privacy@outwardmedia.com"
+  },
+  {
+   "name": "Pacific East Research Inc",
+   "domain": "pacificeast.com",
+   "email": "privacy@pacificeast.com"
+  },
+  {
+   "name": "Paramount Lists, Inc.",
+   "domain": "paramountdirectmarketing.com",
+   "email": "ccpa@paramountdirectmarketing.com"
+  },
+  {
+   "name": "Path2Response, LLC",
+   "domain": "path2response.com",
+   "email": "privacyinfo@path2response.com"
+  },
+  {
+   "name": "Pen-Link, Ltd.",
+   "domain": "penlink.com",
+   "email": "privacy@penlink.com"
+  },
+  {
+   "name": "People Data Labs",
+   "domain": "peopledatalabs.com",
+   "email": "privacy@peopledatalabs.com"
+  },
+  {
+   "name": "Peoplefinders, LLC",
+   "domain": "peoplefinders.com; findaneighborhood.com; studordud.com",
+   "email": "customercare@peoplefinders.com"
+  },
+  {
+   "name": "PeoplefindersDaaS",
+   "domain": "peoplefindersdaas.com",
+   "email": "bryce@peoplefindersdaas.com"
+  },
+  {
+   "name": "The People Searchers LLC",
+   "domain": "peoplesearcher.com; http",
+   "email": "support@peoplesearcher.com"
+  },
+  {
+   "name": "Hivestack Technologies Inc.",
+   "domain": "perion.com",
+   "email": "privacy@hivestack.com"
+  },
+  {
+   "name": "Command Precision Inc.",
+   "domain": "persistent.id",
+   "email": "privacy@persistent.id"
+  },
+  {
+   "name": "Pipeline 360 Inc.",
+   "domain": "pipeline360.com",
+   "email": "drop-compliance@pipeline-360.com"
+  },
+  {
+   "name": "PitchBook Data Inc",
+   "domain": "pitchbook.com",
+   "email": "legal@pitchbook.com"
+  },
+  {
+   "name": "Place Exchange, Inc.",
+   "domain": "placeexchange.com",
+   "email": "privacy@placeexchange.com"
+  },
+  {
+   "name": "Plug Chargers LLC",
+   "domain": "plug-industries.com",
+   "email": "blakehogan@plug-industries.com"
+  },
+  {
+   "name": "Plunge, LLC",
+   "domain": "plungedigital.com",
+   "email": "privacy@plungedigital.com"
+  },
+  {
+   "name": "PMG Worldwide, LLC",
+   "domain": "pmg.com",
+   "email": "dataprivacy@pmg.com"
+  },
+  {
+   "name": "Podible Inc",
+   "domain": "podscribe.com",
+   "email": "privacy@podscribe.com"
+  },
+  {
+   "name": "Pop Acta Media, LLC",
+   "domain": "popacta.com",
+   "email": "legal@popacta.com"
+  },
+  {
+   "name": "POPL CO",
+   "domain": "popl.co",
+   "email": "compliance@popl.co"
+  },
+  {
+   "name": "Datamentors LLC",
+   "domain": "porchgroupmedia.com",
+   "email": "lchiodo@porchgroupmedia.com"
+  },
+  {
+   "name": "PossibleNOW, Inc.",
+   "domain": "possiblenow.com",
+   "email": "californiadrop@possiblenowmarketing.com"
+  },
+  {
+   "name": "Postie, Inc",
+   "domain": "postie.com",
+   "email": "legal@postie.com"
+  },
+  {
+   "name": "PostPilot, Inc.",
+   "domain": "postpilot.com",
+   "email": "privacy@postpilot.com"
+  },
+  {
+   "name": "PlaceIQ, Inc.",
+   "domain": "precisely.com",
+   "email": "placeiq.privacy@precisely.com"
+  },
+  {
+   "name": "Precisely Software Incorporated",
+   "domain": "precisely.com; www.cloud.precisely.com; www.cloudnative.precisely.com; www.data.precisely.com; www.developer.precisely.com; www.geotax.com; www.mapinfomarketplace.precisely.com; www.portal.spectrum.precisely.com",
+   "email": "privacy@precisely.com"
+  },
+  {
+   "name": "Predactiv",
+   "domain": "predactiv.com",
+   "email": "privacy@predactiv.com"
+  },
+  {
+   "name": "Preqin Ltd",
+   "domain": "preqin.com",
+   "email": "preqin.dp@blackrock.com"
+  },
+  {
+   "name": "Private Records LLC",
+   "domain": "privaterecords.net; peoplesearch123.com; backgroundcheckers.net; personsearchers.com",
+   "email": "support@privaterecords.net"
+  },
+  {
+   "name": "Infomatics LLC",
+   "domain": "privatereports.com; mugshotlook.com; publicsearcher.com",
+   "email": "support@privatereports.com"
+  },
+  {
+   "name": "PrivCo Holding Inc",
+   "domain": "privco.com",
+   "email": "legal@privco.com"
+  },
+  {
+   "name": "Addapptation, Inc.",
+   "domain": "propensity.com",
+   "email": "infosec@propensity.com"
+  },
+  {
+   "name": "PropertyRadar, Inc.",
+   "domain": "propertyradar.com",
+   "email": "privacy@propertyradar.com"
+  },
+  {
+   "name": "Property Reach, L.P.",
+   "domain": "propertyreach.com; leadsherpa.com",
+   "email": "compliance@propertyreach.com"
+  },
+  {
+   "name": "ProspectBase UK Limited",
+   "domain": "prospectbase.com",
+   "email": "privacyrequests@prospectbase.com"
+  },
+  {
+   "name": "Innovation Brands Corp",
+   "domain": "proxima.ai",
+   "email": "privacy@proxima.ai"
+  },
+  {
+   "name": "PubMatic Inc.",
+   "domain": "pubmatic.com",
+   "email": "privacy@pubmatic.com"
+  },
+  {
+   "name": "PulsePoint, Inc.",
+   "domain": "pulsepoint.com",
+   "email": "dataprivacy@pulsepoint.com"
+  },
+  {
+   "name": "Quad Graphics, Inc.",
+   "domain": "quad.com",
+   "email": "databroker@quad.com"
+  },
+  {
+   "name": "Quadrant Global Pte. Ltd.",
+   "domain": "quadrant.io",
+   "email": "privacy@quadrant.io"
+  },
+  {
+   "name": "Qualfon",
+   "domain": "qualfon.com",
+   "email": "consumerprivacy@qualfon.com"
+  },
+  {
+   "name": "Quorum Data, Inc",
+   "domain": "quorum.inc; app.quorum.live",
+   "email": "privacy@quorum.inc"
+  },
+  {
+   "name": "Quorum Analytics, LLC",
+   "domain": "quorum.us",
+   "email": "ccpa@quorum.us"
+  },
+  {
+   "name": "RampedUp",
+   "domain": "rampedup.io",
+   "email": "privacy@rampedup.io"
+  },
+  {
+   "name": "Ray CDP, Inc.",
+   "domain": "rayinsights.com; www.raycdp.com",
+   "email": "privacy@raycdp.com"
+  },
+  {
+   "name": "Realeflow LLC",
+   "domain": "realeflow.com; www.leadflow.com",
+   "email": "privacy@realeflow.com"
+  },
+  {
+   "name": "REAL INTENT INC",
+   "domain": "realintent.co",
+   "email": "privacy@realintent.co"
+  },
+  {
+   "name": "RealSource, Inc",
+   "domain": "realsourcedata.com",
+   "email": "privacy@realsourcedata.com"
+  },
+  {
+   "name": "Globicom Inc",
+   "domain": "recordsfinder.com; https",
+   "email": "aregsakanyan@gmail.com"
+  },
+  {
+   "name": "RecruitBot",
+   "domain": "recruitbot.com",
+   "email": "privacy@salesbot.io"
+  },
+  {
+   "name": "Redi-Data Inc",
+   "domain": "redidata.com",
+   "email": "privacy@redidata.com"
+  },
+  {
+   "name": "Redmob LLC",
+   "domain": "redmob.io",
+   "email": "privacy@redmob.io"
+  },
+  {
+   "name": "Reklaim Ltd.",
+   "domain": "reklaimyours.com",
+   "email": "privacy@reklaimyours.com"
+  },
+  {
+   "name": "RelPro, Inc.",
+   "domain": "relpro.com",
+   "email": "info@relpro.com"
+  },
+  {
+   "name": "Remodeling.com, LLC",
+   "domain": "remodeling.com",
+   "email": "operations@ignitevisibility.com"
+  },
+  {
+   "name": "Scryer,Inc",
+   "domain": "reonomy.com",
+   "email": "privacy@reonomy.com"
+  },
+  {
+   "name": "Resonate",
+   "domain": "resonate.com",
+   "email": "ca-drop@resonate.com"
+  },
+  {
+   "name": "Response America, Inc.",
+   "domain": "responseamerica.net",
+   "email": "ncoa@responseamerica.net"
+  },
+  {
+   "name": "GETEMAILS LLC",
+   "domain": "retention.com; www.rb2b.com",
+   "email": "support@retention.com"
+  },
+  {
+   "name": "RevContent, LLC",
+   "domain": "revcontent.com",
+   "email": "privacy@revcontent.com"
+  },
+  {
+   "name": "Reveal Mobile, Inc.",
+   "domain": "revealmobile.com",
+   "email": "info@revealmobile.com"
+  },
+  {
+   "name": "Revelio Labs, Inc.",
+   "domain": "reveliolabs.com",
+   "email": "privacy@reveliolabs.com"
+  },
+  {
+   "name": "RevenueBase, Inc",
+   "domain": "revenuebase.ai",
+   "email": "privacy@revenuebase.ai"
+  },
+  {
+   "name": "RevOptimal, LLC",
+   "domain": "revoptimal.com",
+   "email": "privacy@revoptimal.com"
+  },
+  {
+   "name": "RGR Marketing LLC",
+   "domain": "rgrmarketing.com",
+   "email": "drop@rgrmarketing.com"
+  },
+  {
+   "name": "Rich Media LLC",
+   "domain": "richmediallc.com",
+   "email": "jeff@richmediallc.com"
+  },
+  {
+   "name": "Ripple Effect Strategies",
+   "domain": "ripple-roi.com",
+   "email": "roi@ripple-fx.com"
+  },
+  {
+   "name": "RocketReach LLC",
+   "domain": "rocketreach.co",
+   "email": "privacy@rocketreach.co"
+  },
+  {
+   "name": "Roq.ad Inc.",
+   "domain": "roq.ad",
+   "email": "contact@roq.ad"
+  },
+  {
+   "name": "ROR Partners, LLC",
+   "domain": "rorpartners.com",
+   "email": "privacy@rorpartners.com"
+  },
+  {
+   "name": "Round Sky, Inc.",
+   "domain": "roundsky.com",
+   "email": "legal@roundsky.com"
+  },
+  {
+   "name": "Valassis Communications, Inc.",
+   "domain": "rrd.com",
+   "email": "valassisprivacy.request@rrd.com"
+  },
+  {
+   "name": "Rushmore Labs, LLC",
+   "domain": "rushmorelabs.com; https",
+   "email": "privacy@rushmorelabs.com"
+  },
+  {
+   "name": "Sabio Inc",
+   "domain": "sabioctv.com",
+   "email": "privacy@sabio.inc"
+  },
+  {
+   "name": "SalesIntel Research, Inc.",
+   "domain": "salesintel.io",
+   "email": "support@salesintel.io"
+  },
+  {
+   "name": "Salutary Data LLC.",
+   "domain": "salutarydata.com",
+   "email": "privacy@salutarydata.com"
+  },
+  {
+   "name": "Samba TV, Inc.",
+   "domain": "samba.tv",
+   "email": "jagdip.sekhon@samba.tv"
+  },
+  {
+   "name": "SBFE, LLC",
+   "domain": "sbfe.org",
+   "email": "info@sbfe.org"
+  },
+  {
+   "name": "Knowledge Works, Inc.",
+   "domain": "sbinsights.paynetonline.com",
+   "email": "usprivacy@equifax.com"
+  },
+  {
+   "name": "SciLeads Ltd",
+   "domain": "scileads.com",
+   "email": "privacy@scileads.com"
+  },
+  {
+   "name": "Seamless Contacts, Inc.",
+   "domain": "seamless.ai",
+   "email": "privacy@seamlessleads.com"
+  },
+  {
+   "name": "ZipStorm, Inc.",
+   "domain": "seekout.com",
+   "email": "legal@seekout.com"
+  },
+  {
+   "name": "SEMANTIQ INC",
+   "domain": "semantiqhealth.com",
+   "email": "privacy-inbox@semantiqhealth.com"
+  },
+  {
+   "name": "Semasio GmbH",
+   "domain": "semasio.com",
+   "email": "info@semasio.com"
+  },
+  {
+   "name": "Semcasting, Inc.",
+   "domain": "semcasting.com",
+   "email": "privacychoice@semcasting.com"
+  },
+  {
+   "name": "SenioROI, LLC",
+   "domain": "senioroi.com",
+   "email": "privacy@senioroi.com"
+  },
+  {
+   "name": "The Segerdahl LLC",
+   "domain": "sg360.com",
+   "email": "charlesg@sg360.com"
+  },
+  {
+   "name": "Share Local Media, Inc.",
+   "domain": "sharelocalmedia.com",
+   "email": "privacy-team@sharelocalmedia.com"
+  },
+  {
+   "name": "Sharethrough",
+   "domain": "sharethrough.com",
+   "email": "dataprotection@sharethrough.com"
+  },
+  {
+   "name": "SheerID, Inc.",
+   "domain": "sheerid.com",
+   "email": "privacy@sheerid.com"
+  },
+  {
+   "name": "Similarweb Ltd.",
+   "domain": "similarweb.com",
+   "email": "legal@similarweb.com"
+  },
+  {
+   "name": "Simio Cloud, LLC",
+   "domain": "simiocloud.com",
+   "email": "privacy@simiocloud.com"
+  },
+  {
+   "name": "Site Impact LLC",
+   "domain": "siteimpact.com",
+   "email": "dataprivacy@siteimpact.com"
+  },
+  {
+   "name": "Skydeo Inc.",
+   "domain": "skydeo.com",
+   "email": "privacy@skydeo.com"
+  },
+  {
+   "name": "Slashdot Media, LLC",
+   "domain": "slashdotmedia.com; www.sourceforge.net; www.slashdot.org; www.voipreview.org; www.linuxjournal.com; www.myrateplan.com; wirefly.com",
+   "email": "roger.abbott@slashdotmedia.com"
+  },
+  {
+   "name": "SMARTe Inc",
+   "domain": "smarte.pro",
+   "email": "privacy@smarteprivacy.com"
+  },
+  {
+   "name": "CTAM LeadShare Corp.",
+   "domain": "smartmove.us",
+   "email": "compliance@ctam.com"
+  },
+  {
+   "name": "Specialists Marketing Services, Inc.",
+   "domain": "sms-inc.com",
+   "email": "dataprivacyteam@sms-inc.com"
+  },
+  {
+   "name": "Snovio Inc",
+   "domain": "snov.io",
+   "email": "v.budkevych@snov.io"
+  },
+  {
+   "name": "Effyis, Inc.",
+   "domain": "socialgist.ai",
+   "email": "cwolfe@socialgist.com"
+  },
+  {
+   "name": "Sojern, Inc",
+   "domain": "sojern.com",
+   "email": "sojernprivacy@sojern.com"
+  },
+  {
+   "name": "Source Path Digital",
+   "domain": "sourcepathdigital.com",
+   "email": "privacy@sourcepathdigital.com"
+  },
+  {
+   "name": "Sovrn, Inc.",
+   "domain": "sovrn.com",
+   "email": "privacy@sovrn.com"
+  },
+  {
+   "name": "The Data Guru Group Llc",
+   "domain": "spectrummailinglists.com; onlinelists.com",
+   "email": "privacy@spectrumlists.com"
+  },
+  {
+   "name": "Speedeon Data LLC",
+   "domain": "speedeondata.com",
+   "email": "accounting@speedeondata.com"
+  },
+  {
+   "name": "S&P Global Inc",
+   "domain": "spglobal.com",
+   "email": "privacy@spglobal.com"
+  },
+  {
+   "name": "Spokeo, Inc.",
+   "domain": "spokeo.com; www.freepeopledirectory.com; www.thatsthem.com; www.peoplewin.com; www.anywho.com; www.family.me",
+   "email": "jmatthes@spokeo.com"
+  },
+  {
+   "name": "Sports Innovation Lab, inc.",
+   "domain": "sportsilab.com",
+   "email": "privacy@sportsilab.com"
+  },
+  {
+   "name": "Sprout Social, Inc.",
+   "domain": "sproutsocial.com",
+   "email": "privacy@sproutsocial.com"
+  },
+  {
+   "name": "SpyCloud Inc.",
+   "domain": "spycloud.com",
+   "email": "privacy@spycloud.com"
+  },
+  {
+   "name": "Digital Safety Products, LLC",
+   "domain": "spyfly.com; publicrecordreports.com",
+   "email": "privacyinfo@spyfly.com"
+  },
+  {
+   "name": "StackAdapt Inc.",
+   "domain": "stackadapt.com",
+   "email": "privacy@stackadapt.com"
+  },
+  {
+   "name": "Start.io Inc.",
+   "domain": "start.io",
+   "email": "omer@start.io"
+  },
+  {
+   "name": "Statara Solutions LLC",
+   "domain": "statara.com",
+   "email": "privacy@statara.com"
+  },
+  {
+   "name": "Intermedia Ventures, LLC",
+   "domain": "staterecords.org; courtrecords.us; californiacourtrecords.us",
+   "email": "compliance@intermedia.team"
+  },
+  {
+   "name": "StatSocial",
+   "domain": "statsocial.com",
+   "email": "privacy@statsocial.com"
+  },
+  {
+   "name": "Steppingblocks, Inc.",
+   "domain": "steppingblocks.com",
+   "email": "privacy@steppingblocks.com"
+  },
+  {
+   "name": "Sterling Data Company LLC",
+   "domain": "sterling.ai",
+   "email": "privacy@sterling.ai"
+  },
+  {
+   "name": "Stirista, LLC",
+   "domain": "stirista.com; www.lbdigitaldata.com; www.mediasourcesolutions.com; ameribase.com; www.lighthouselist.com; www.andrewswharton.com; www.listconnection.net; www.magnetik.com",
+   "email": "info@stirista.com"
+  },
+  {
+   "name": "Strategic Data Intelligence, LLC",
+   "domain": "strategicdataintelligence.com",
+   "email": "m.curtis@sdintelligence.com"
+  },
+  {
+   "name": "Subgraph, Inc",
+   "domain": "subgraph.tech",
+   "email": "privacy@subgraph.tech"
+  },
+  {
+   "name": "Qurium Solutions, Inc.",
+   "domain": "supplier.io",
+   "email": "dj.merino@supplier.io"
+  },
+  {
+   "name": "Swoop.com Inc",
+   "domain": "swoop.com",
+   "email": "privacyrights@swoop.com"
+  },
+  {
+   "name": "Swordfish AI Inc",
+   "domain": "swordfish.ai",
+   "email": "contact@swordfish.ai"
+  },
+  {
+   "name": "T-Mobile USA, Inc.",
+   "domain": "t-mobile.com",
+   "email": "mmp-privacy@t-mobile.com"
+  },
+  {
+   "name": "Taboola, Inc.",
+   "domain": "taboola.com",
+   "email": "privacy@taboola.com"
+  },
+  {
+   "name": "TargetSmart Communications LLC",
+   "domain": "targetsmart.com",
+   "email": "privacy@targetsmart.com"
+  },
+  {
+   "name": "Tauxbe Data Inc.",
+   "domain": "tauxbe.com; www.natcrim.com",
+   "email": "sourcing@tauxbe.com"
+  },
+  {
+   "name": "Teads Inc",
+   "domain": "teads.com",
+   "email": "dpo@teads.com"
+  },
+  {
+   "name": "Electronic Voice Services, Inc.",
+   "domain": "telephonelists.biz",
+   "email": "richard@evs7.com"
+  },
+  {
+   "name": "Telesign Corporation",
+   "domain": "telesign.com",
+   "email": "california-opt-out@telesign.com"
+  },
+  {
+   "name": "OWMN, LTD.",
+   "domain": "thebridgecorp.com",
+   "email": "privacy@thebridgecorp.com"
+  },
+  {
+   "name": "The Data Group, LLC",
+   "domain": "thedatagroup.com",
+   "email": "compliance@thedatagroup.com"
+  },
+  {
+   "name": "DT Client Services, LLC",
+   "domain": "thedatatrust.com",
+   "email": "info@thedatatrust.com"
+  },
+  {
+   "name": "Orgio, Inc.",
+   "domain": "theorg.com",
+   "email": "privacy@theorg.com"
+  },
+  {
+   "name": "Swarm Holdings, Inc.",
+   "domain": "theswarm.com",
+   "email": "privcy@theswarm.com"
+  },
+  {
+   "name": "Equifax Workforce Solutions LLC",
+   "domain": "theworknumber.com",
+   "email": "usprivacy@equifax.com"
+  },
+  {
+   "name": "Think Data Group Inc",
+   "domain": "thinkdatagroup.com",
+   "email": "barry.gold@thinkdatagroup.com"
+  },
+  {
+   "name": "THE LINEA 1 MKT SL",
+   "domain": "tl1mkt.com",
+   "email": "privacy@tl1mkt.com"
+  },
+  {
+   "name": "AdSwapper Inc",
+   "domain": "toptopleads.com; https",
+   "email": "ops@adswapper.co"
+  },
+  {
+   "name": "Traackr, Inc.",
+   "domain": "traackr.com",
+   "email": "legal@traackr.com"
+  },
+  {
+   "name": "Tracerfy LLC",
+   "domain": "tracerfy.com; https",
+   "email": "compliance@tracerfy.com"
+  },
+  {
+   "name": "Trans Union LLC",
+   "domain": "transunion.com",
+   "email": "privacy@transunion.com"
+  },
+  {
+   "name": "Trestle Solutions, Inc.",
+   "domain": "trestleiq.com",
+   "email": "privacy@trestleiq.com"
+  },
+  {
+   "name": "TripleLift, Inc.",
+   "domain": "triplelift.com",
+   "email": "privacy@triplelift.com"
+  },
+  {
+   "name": "True Blue Analytics LLC",
+   "domain": "trueblueanalytics.org",
+   "email": "privacy@trueblueanalytics.org"
+  },
+  {
+   "name": "TrueData Solutions, Inc.",
+   "domain": "truedata.co",
+   "email": "privacy@truedata.co"
+  },
+  {
+   "name": "Huge Legal Technology Company, Inc",
+   "domain": "trustandwill.com",
+   "email": "privacy@hugelegaltech.com"
+  },
+  {
+   "name": "Truthed, Inc",
+   "domain": "truthed.com",
+   "email": "anita@truthed.com"
+  },
+  {
+   "name": "Tunnl, LLC",
+   "domain": "tunnldata.com",
+   "email": "notice@tunnldata.com"
+  },
+  {
+   "name": "Unacast, Inc.",
+   "domain": "unacast.com",
+   "email": "privacy@unacast.com"
+  },
+  {
+   "name": "Unearth Campaigns LLC",
+   "domain": "unearthcampaigns.com; www.atlasinfluence.com",
+   "email": "privacy@unearthcampaigns.com"
+  },
+  {
+   "name": "upcell, LLC",
+   "domain": "upcell.io",
+   "email": "policy@upcell.io"
+  },
+  {
+   "name": "Uplead LLC",
+   "domain": "uplead.com",
+   "email": "techteam@uplead.com"
+  },
+  {
+   "name": "UPS Capital Corporation",
+   "domain": "upscapital.com; insureshield.com",
+   "email": "upscprivacyinfosec@ups.com"
+  },
+  {
+   "name": "Upwork, Inc.",
+   "domain": "upwork.com",
+   "email": "privacy@upwork.com"
+  },
+  {
+   "name": "Urban Cyber Security Inc.",
+   "domain": "urban-vpn.com",
+   "email": "privacy@urban-vpn.com"
+  },
+  {
+   "name": "Urban Science Applications, Inc.",
+   "domain": "urbanscience.com",
+   "email": "usdatabroker@urbanscience.com"
+  },
+  {
+   "name": "USADATA, Inc",
+   "domain": "usadata.com",
+   "email": "privacy@usadata.com"
+  },
+  {
+   "name": "US Data Corporation",
+   "domain": "usdatacorporation.com",
+   "email": "privacy@usdatacorporation.com"
+  },
+  {
+   "name": "BH Marketing Group LLC",
+   "domain": "usmarketinggrp.com",
+   "email": "privacy@usmarketinggrp.com"
+  },
+  {
+   "name": "USPeopleSearch.com, LLC",
+   "domain": "uspeoplesearch.com",
+   "email": "compliance@uspeoplesearch.com"
+  },
+  {
+   "name": "GetVector, Inc.",
+   "domain": "vector.co",
+   "email": "security@vector.co"
+  },
+  {
+   "name": "Veeva Systems Inc.",
+   "domain": "veeva.com",
+   "email": "privacy@veeva.com"
+  },
+  {
+   "name": "Vendelux, Inc.",
+   "domain": "vendelux.com",
+   "email": "ben@vendelux.com"
+  },
+  {
+   "name": "Venntel, Inc.",
+   "domain": "venntel.com",
+   "email": "privacy@venntel.com"
+  },
+  {
+   "name": "VentiveIQ LLC",
+   "domain": "ventiveiq.com",
+   "email": "privacy@ventiveiq.com"
+  },
+  {
+   "name": "Veraset, LLC",
+   "domain": "veraset.com",
+   "email": "tax@veraset.com"
+  },
+  {
+   "name": "Versar Data Solutions Inc",
+   "domain": "versium.com; www.datafinder.com",
+   "email": "privacy@versium.com"
+  },
+  {
+   "name": "Vi Technologies, Inc.",
+   "domain": "vi.co",
+   "email": "privacy@vi.co"
+  },
+  {
+   "name": "Viant US LLC",
+   "domain": "viantinc.com",
+   "email": "privacy@viantinc.com"
+  },
+  {
+   "name": "VideoAmp, Inc.",
+   "domain": "videoamp.com",
+   "email": "privacy@videoamp.com"
+  },
+  {
+   "name": "VisitIQ LLC",
+   "domain": "visitiq.io",
+   "email": "james.dunay@visitiq.io"
+  },
+  {
+   "name": "Vistar Media Inc.",
+   "domain": "vistarmedia.com",
+   "email": "privacy@vistarmedia.com"
+  },
+  {
+   "name": "Visual Visitor L.L.C.",
+   "domain": "visualvisitor.com",
+   "email": "privacy@visualvisitor.com"
+  },
+  {
+   "name": "VRTCAL Markets Inc.",
+   "domain": "vrtcal.com",
+   "email": "privacy@vrtcal.com"
+  },
+  {
+   "name": "Warmly, Inc.",
+   "domain": "warmly.ai",
+   "email": "privacy@warmly.ai"
+  },
+  {
+   "name": "WealthFeed, Inc.",
+   "domain": "wealthfeed.com",
+   "email": "privacy@wealthfeed.com"
+  },
+  {
+   "name": "Webbula, LLC",
+   "domain": "webbula.com",
+   "email": "legal@webbula.com"
+  },
+  {
+   "name": "Wiland, Inc.",
+   "domain": "wiland.com",
+   "email": "privacy@wiland.com"
+  },
+  {
+   "name": "Windfall Data, Inc.",
+   "domain": "windfall.com",
+   "email": "privacy@windfall.com"
+  },
+  {
+   "name": "WINR Data Pty Ltd",
+   "domain": "winrdata.com",
+   "email": "privacyoffice@winrdata.com"
+  },
+  {
+   "name": "Wiza, Inc.",
+   "domain": "wiza.com",
+   "email": "harrison@wiza.com"
+  },
+  {
+   "name": "Wunderkind Corporation",
+   "domain": "wunderkind.co",
+   "email": "legal@wunderkind.co"
+  },
+  {
+   "name": "WURL, LLC",
+   "domain": "wurl.com",
+   "email": "dataprotection@wurl.com"
+  },
+  {
+   "name": "Subdirect LLC",
+   "domain": "www360mediadirect.com",
+   "email": "privacy@360mediadirect.com"
+  },
+  {
+   "name": "Xcelerated Data LLC",
+   "domain": "xcelerated.com",
+   "email": "privacy@xcelerated.com"
+  },
+  {
+   "name": "Yieldmo, Inc.",
+   "domain": "yieldmo.com",
+   "email": "privacy@yieldmo.com"
+  },
+  {
+   "name": "Yobi Ventures, Inc.",
+   "domain": "yobi.ai",
+   "email": "privacy@yobi.ai"
+  },
+  {
+   "name": "ZeroToOne.AI Inc.",
+   "domain": "zerotoone.ai",
+   "email": "legal@zerotoone.ai"
+  },
+  {
+   "name": "Zeta Global",
+   "domain": "zetaglobal.com",
+   "email": "privacy@zetaglobal.com"
+  },
+  {
+   "name": "Ziff Davis LLC",
+   "domain": "ziffdavis.com",
+   "email": "privacy@ziffdavis.com"
+  },
+  {
+   "name": "ZoomInfo Technologies, LLC",
+   "domain": "zoominfo.com",
+   "email": "privacy@zoominfo.com"
+  },
+  {
+   "name": "ZS Associates, Inc.",
+   "domain": "zs.com",
+   "email": "dataprivacy@zs.com"
+  }
+ ]
+}
