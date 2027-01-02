@@ -37,13 +37,13 @@ Call `next_step()`, and do its `step` for all `sites`. Then call `record(sites)`
 The steps come in this order, so that a site that needs the user never stops the others:
 
 1. `confirm`: open the link in the email of the site, as below. Then record `confirmed`.
-2. `send`: do the steps in `playbooks` for each page, without another question. Stop only for a case in the tables below. Then record `sent`.
+2. `send`: do the steps in `playbooks` for each page, without another question. The tables below have the cases that do not go on. Then record `sent`.
 3. `search`: open the links in `search` of each site, as below. Then record `found` with the `pages`, or `not found`. If a link has no name in it, type the `values` into the search of the site.
 4. `approve`: call `approve()`, and ask nothing in the chat. eidolon shows the user one question: which requests can go, which pages and leaks are about the person, and which pages are gone. Only their answer there counts. If they correct an answer later, call `approve(again=True)`.
 5. `list`: only the user can do these, as below. They can do them later, or never.
 6. `wait`: nothing is left now. Tell the user the day in `next_search`, and call `next_step` again on that day.
 
-If a site shows a check for a person, refuses you, or sends an email that you cannot read, record `needs user` for it, and go on with the next site. Never ask the user in the middle of these steps.
+Ask the user nothing in the middle of these steps. Record `needs user` with the `reason` for a site that you cannot finish alone, and go on with the next one: it shows a check for a person, refuses you, sends an email that you cannot read, or shows something that the playbook does not have. It goes to the list.
 Send nothing outside the batch. A new page, field or receiver needs a new OK.
 
 ### A run without the user
@@ -70,7 +70,7 @@ Each site has a playbook. `sites` has its facts, and `playbooks` has its steps. 
 1. If `next_step` gives a `drop`, start there: one request goes to each data broker in the register of California. It does not cover every people-search site, so continue with the form.
 2. With `person_check` = `sometimes`, or without this field, try the steps alone.
 3. Fill the form. Give only the fields in `needs`, with the names in `values`.
-4. Compare the finished form with the batch. If the page, the fields and the receiver are the same, send it. If not, stop and ask.
+4. Compare the finished form with the batch. If the page, the fields and the receiver are the same, send it. If not, record `needs user`.
 5. Do the check after the form, below. If `confirm_by` is an email, do the steps for the email, below. Without the confirmation, most sites do nothing.
 6. If the site has a `request`, it has no form: write the request, as below. The user sends it.
 
@@ -85,7 +85,7 @@ A site can have several pages of one person, such as one for each old address.
 
 ### The list of the user
 
-`next_step()` gives the step `list` last. Show the page of `status()`: it says what waits for the user, and until when. Ask one time if they want to do it now: the run is complete without it.
+`next_step()` gives the step `list` last. Say what you sent in this run. Then show the page of `status()`: it says what waits for the user, and until when. Ask one time if they want to do it now: the run is complete without it.
 Show this page also each time when the user asks what is open.
 
 Each site has a `step`, and `user` says what the user does there. The groups come with the shortest time first:
@@ -111,12 +111,12 @@ Compare the page with the playbook before you type personal data:
 
 | The page shows | You do |
 |---|---|
-| Same fields, new layout | Continue, and tell the user about the new layout |
-| A new harmless field, such as a state | Stop, and show it to the user before the OK |
-| A new sensitive field, such as an ID, a birth date or a payment | Stop. Never fill it without an answer of the user. |
+| Same fields, new layout | Continue |
+| A new harmless field, such as a state | Leave it empty. If the form needs it, record `needs user`. |
+| A new sensitive field, such as an ID, a birth date or a payment | Never fill it. Record `needs user`. |
 | A check for a person, such as a CAPTCHA, a picture or a box "I am not a robot" | Do not touch it, and do not send the form, also when the check looks optional. Record `needs user` for the page, and go on with the next site. |
-| Another domain, or eidolon says that the data goes to one | Stop. It can be a new owner or a false site. Record `broken`. |
-| The site refuses the network, such as `Access denied` or error 1005 | Ask the user if a VPN is on. They decide if they turn it off. Then open the link one more time. |
+| Another domain, or eidolon says that the data goes to one | Send nothing. It can be a new owner or a false site. Record `broken`. |
+| The site refuses the network, such as `Access denied` or error 1005 | Record `needs user`. At the end, tell the user that a VPN can be the cause. |
 | No form, or an error | Open the link one more time at most. Then record `broken` for the page. Look for the new link on the privacy page of the same site. |
 
 If the form is not the one of the playbook, tell the user what changed. In a clone of the project, the skill `update-playbook` corrects the playbook.
@@ -129,13 +129,13 @@ Look at the page after the click, and compare it with the `confirmation` of the 
 | The page shows | You do |
 |---|---|
 | The `confirmation` | Record `sent` with the link of the `page` |
-| An error, or the same form again | Record nothing. Read the error, correct the form, and ask for the OK before you send it again. |
-| Another text, or nothing | Record nothing. Show the page to the user, and ask what it means. |
+| An error, or the same form again | Record `needs user`, with the error as the `reason`. Do not send the form again. |
+| Another text, or nothing | Record `needs user`, with the text as the `reason`. Do not send the form again. |
 | A refusal | Record `refused`, with the text of the site as the `reason` |
 | No record with the details of the person | Record `refused` with the `reason` `no record`, and go on with the next site |
 
 A page that says `submitted` proves only that the request arrived. If the site sends a result by email, read it, as below. It can also say that there is no record.
-If the playbook has no `confirmation`, write down what the page shows, and let the user decide.
+If the playbook has no `confirmation`, record `needs user`, with the text of the page as the `reason`.
 Then do what `confirm_by` says, and record `confirmed` after the site shows that the request is complete.
 
 If the user does not want to do each site, name EasyOptOuts (https://easyoptouts.com).

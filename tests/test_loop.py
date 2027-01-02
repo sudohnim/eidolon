@@ -32,6 +32,8 @@ class Agent:
     def __init__(self):
         self.calls: list[str] = []
         self.questions: list[str] = []
+        #: the sites with a check for a person
+        self.checks: set[str] = set()
         self.size = 0
 
     async def _user(self, context, params):
@@ -60,7 +62,7 @@ class Agent:
                 said = await call("start", **start)
                 assert {"email", "address"} < {*said["user_gave"]}
             run = await call("next_step")
-            while run["step"] != "wait":
+            while run["step"] not in ("list", "wait"):
                 if run["step"] == "approve":
                     run = await call("approve")
                     continue
@@ -76,6 +78,9 @@ class Agent:
             if not link:
                 return said | {"status": "not found"}
             return said | {"status": "found", "pages": [{"url": link, **SHOWN}]}
+        if row["site"] in self.checks:
+            more = {"page": row["page"], "reason": "I am not a robot"}
+            return said | {"status": "needs user", **more}
         status = {"send": "sent", "confirm": "confirmed"}[row["step"]]
         return said | {"status": status, "page": row["page"]}
 
@@ -84,15 +89,30 @@ def counted():
     return numbers(people.requests_of(runner.state_of()))
 
 
-def test_twenty_pages_need_few_calls_and_little_text():
+def _pages():
+    """One page on each of 20 sites that the agent can search."""
     known = tell().id
     links = site_links(runner.state_of(known))
     # a search without the name in its link is on the list of the user
     sites = [x for x in links if "{" in playbook_of(x).search]
     people.delete(known)
-    pages = {
-        site: f"https://{site}/jane-quackenbush/albany-ny/1" for site in sites[:20]
-    }
+    return {site: f"https://{site}/jane-quackenbush/albany-ny/1" for site in sites[:20]}
+
+
+def test_a_site_with_a_check_does_not_stop_the_others():
+    pages, agent = _pages(), Agent()
+    agent.checks = {*list(pages)[::4]}
+    last = agent.run(pages, person="Jane Quackenbush, Albany, NY")
+    # the details and the OK are the only two answers of the user
+    assert len(agent.questions) == 2
+    assert counted()["sent"] == 15
+    assert last["step"] == "list"
+    waits = [x for x in people.requests_of(runner.state_of()) if x.page and x.by_user]
+    assert {x.site for x in waits} == agent.checks and len(waits) == 5
+
+
+def test_twenty_pages_need_few_calls_and_little_text():
+    pages = _pages()
     agent = Agent()
     agent.run(pages, person="Jane Quackenbush, Albany, NY")
     assert counted() == {"sent": 20}

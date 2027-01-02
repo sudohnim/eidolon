@@ -50,8 +50,8 @@ STEPS = {
     "confirm": "Open the link, or type the code, in the email of each site, then "
     "record 'confirmed'. If you cannot read the mailbox, record 'needs user'",
     "send": "Do the steps in playbooks for each page, with only the values that it "
-    "needs, then record 'sent'. If the form shows a check for a person, record "
-    "'needs user'",
+    "needs, then record 'sent'. If you cannot finish one alone, such as at a check "
+    "for a person, record 'needs user', and go on",
     "search": "Open each link, then record 'found' with each page that can be about "
     "the person, or 'not found'. If the site refuses you, or shows a check for a "
     "person, record 'needs user'",
