@@ -408,7 +408,11 @@ def _run(case, plugin, folder, model, client):
     status = "no record" if page.get("reason") == "no record" else page["status"]
     wanted = (CASES | HELD_OUT)[case][1]
     errors = _judge([json.loads(x) for x in lines], status, wanted)
-    _, turns, problem = _end(client, (folder / "model.jsonl").read_text())
+    chat = (folder / "model.jsonl").read_text()
+    born = ABOUT.get(case, {}).get("birth_date", EMAIL)
+    if EMAIL in chat or born in chat:
+        errors.append("the chat has a value of the person")
+    _, turns, problem = _end(client, chat)
     if late or problem:
         errors.append(f"the model stopped: {'too slow' if late else problem}")
     return case, errors, seconds, turns
